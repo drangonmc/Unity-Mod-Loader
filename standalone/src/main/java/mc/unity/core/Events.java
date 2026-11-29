@@ -131,6 +131,12 @@ public final class Events {
         if(!LEVEL_TIME_POST.empty())LEVEL_TIME_POST.post(new LevelTick(level,time));afterLevelTick(level);
     }
     public static void chunkUnloaded(net.minecraft.world.level.chunk.LevelChunk chunk){CHUNK_UNLOAD.post(chunk);}
+    public record Respawn(net.minecraft.server.level.ServerPlayer old,net.minecraft.server.level.ServerPlayer player,boolean alive){}
+    public static final Signal<Respawn> RESTORED=new Signal<>(), RESPAWNED=new Signal<>();
+    public static final Signal<net.minecraft.server.network.ServerGamePacketListenerImpl> PLAY_INIT=new Signal<>();
+    public static void restored(net.minecraft.server.level.ServerPlayer old,net.minecraft.server.level.ServerPlayer player,boolean alive){if(!RESTORED.empty())RESTORED.post(new Respawn(old,player,alive));}
+    public static void respawned(net.minecraft.server.level.ServerPlayer old,net.minecraft.server.level.ServerPlayer player,boolean alive){if(!RESPAWNED.empty())RESPAWNED.post(new Respawn(old,player,alive));}
+    public static void playInit(net.minecraft.server.network.ServerGamePacketListenerImpl listener){PLAY_INIT.post(listener);}
     public static final Signal<net.minecraft.server.level.ServerPlayer> PLAYER_LOGIN = new Signal<>(),
                                                                         PLAYER_LOGOUT = new Signal<>();
     public static void about(net.minecraft.server.MinecraftServer s) {
@@ -253,7 +259,7 @@ public final class Events {
     static void clear() {
         for (var s : java.util.List.of(SERVER_ABOUT_TO_START, SERVER_STARTING, SERVER_STARTED,
                                        SERVER_STOPPING, SERVER_STOPPED, CLIENT_TICK_PRE, CLIENT_TICK_POST,
-                                       PLAYER_LOGIN, PLAYER_LOGOUT))
+                                       PLAYER_LOGIN, PLAYER_LOGOUT, RESTORED, RESPAWNED, PLAY_INIT))
             s.clear();
         LEVEL_LOAD.clear();
         LEVEL_SAVE.clear();CLIENT_LEVEL_LOAD.clear();CLIENT_LEVEL_UNLOAD.clear();

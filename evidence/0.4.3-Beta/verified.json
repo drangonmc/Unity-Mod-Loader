@@ -1,0 +1,57 @@
+{
+  "version": "0.4.3-Beta",
+  "minecraft": "26.2",
+  "loaderSHA256": "04fd4887bff9235ffb0ddb65159f977cc080d4c7b7f4df2676b0a41b89566a6b",
+  "archiveSHA256": "961554505bd0fa5f620e80d087ddf204e074988f6941f5040c7f4ad110b4999f",
+  "serverSDKBuild": "04fd4887bff9235ffb0ddb65159f977cc080d4c7b7f4df2676b0a41b89566a6b",
+  "offlineDiagnosticSHA256": "3e0631dca9c9acfe491582a0cd365935d16b60e1af297a7107fde163631ad59f",
+  "staticSummary": {
+    "forge": {
+      "before": {
+        "clear": 22,
+        "missingReferences": 583
+      },
+      "after": {
+        "clear": 30,
+        "missingReferences": 433
+      },
+      "files": 50
+    },
+    "neoforge": {
+      "before": {
+        "clear": 22,
+        "missingReferences": 743
+      },
+      "after": {
+        "clear": 31,
+        "missingReferences": 623
+      },
+      "files": 50
+    },
+    "fabric": {
+      "before": {
+        "clear": 21,
+        "missingReferences": 926
+      },
+      "after": {
+        "clear": 30,
+        "missingReferences": 721
+      },
+      "files": 50
+    }
+  },
+  "files": {
+    "full-persisted-keys.json": "3b3f449c10918ec14f54cd6924175c4ef144fa0b54d5cc33af935bc0e319eeac",
+    "full.json": "83f3f6596f7efc98be75bf59870162932972e1c9d768605bfcbb61731d4cd27b",
+    "lands-api-contract.json": "fa1d2e494046199b0399edc1e4b8828916cd0826fb4dc767a478d38d4cd07bc1",
+    "light-persisted-keys.json": "3b3f449c10918ec14f54cd6924175c4ef144fa0b54d5cc33af935bc0e319eeac",
+    "light.json": "6452bf5b0f226942316306d5d9b23a30e70e72d119de019aeab6b5031021d903",
+    "observations.txt": "85c4fe36d5e80b300b5f684a0575bde984a18a6e0b2d8df461709484cc0e35cf",
+    "resource-errors.json": "4a3695a36ff78ca2821c94145e9951f1c187c6ac2752515af9291587a834cff7",
+    "static-comparison.json": "ee44de23de8d4539622834570d819d242d668815dc0098f138eab90633679ed1",
+    "top20.json": "6a058980d42dac886c1ab74000243e79650e642e4f04f1f299ef8fc03c79b89f",
+    "top20.md": "69044a0e1629f9602047533f2441d8fb6d178ad6caec35ad7729d6d573c637db",
+    "unpacked.json": "f4b543531dc0924f9ebf2999d20691315d5f01fba0b748045802d2230eccab3d",
+    "xaero-preflight.json": "71f3bd91e70c0fea3149a5ec604dc258ecdc8805580263527296c298e6e5818a"
+  }
+}

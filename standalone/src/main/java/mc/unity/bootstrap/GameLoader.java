@@ -21,9 +21,21 @@ public final class GameLoader extends URLClassLoader {
     private boolean fullFabricApi;
     private BiFunction<String,byte[],byte[]> optionalGuard;
     public boolean alreadyDefined(String name) {return findLoadedClass(name)!=null;}
+    private Map<Path,String> childLocations=Map.of();
+    public Map<Path,String> childLocations(){return childLocations;}
     private Map<Path, Path> containers = Map.of();
     public Path vanillaPath() {
         return Path.of(vanilla.getName());
+    }
+    public void bootstrapGraphics(String[] args) throws Exception {
+        String typeName="net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper";
+        Class<?> api=Class.forName(typeName,false,this);
+        for(var provider:ServiceLoader.load(api,this).stream().toList()){
+            Class<?> type=provider.type();
+            var source=type.getProtectionDomain().getCodeSource();
+            if(source==null || !neoMods.contains(Path.of(source.getLocation().toURI())))continue;
+            api.getMethod("bootstrap",String[].class).invoke(provider.get(),(Object)args.clone());
+        }
     }
     public Map<Path, Path> containers() {
         return containers;
@@ -130,6 +142,7 @@ public final class GameLoader extends URLClassLoader {
             var resolver = Class.forName("mc.unity.adapter.common.NestedArchives", true, this);
             nested = (AutoCloseable)resolver.getMethod("resolve", Path.class, boolean.class)
                          .invoke(null, game.resolve("mods"), client);
+            childLocations = (Map<Path,String>)resolver.getMethod("childLocations").invoke(nested);
             containers = (Map<Path, Path>)resolver.getMethod("containers").invoke(nested);
             generatedLibraries=(Map<Path,String[]>)resolver.getMethod("generatedLibraries").invoke(nested);
             plainLibraries = (Set<Path>)resolver.getMethod("plainLibraries").invoke(nested);
@@ -225,7 +238,11 @@ public final class GameLoader extends URLClassLoader {
                                 .invoke(null);
                 puzzlesGuard = guard;
             }
+            if(!fullFabricApi && mods.values().stream().anyMatch(jar->jar.getEntry("fabric.mod.json")!=null)) configs.add("unity-resource-conditions.mixins.json");
+            if(client && !mods.isEmpty())configs.add("unity-gui-health.mixins.json");
             if (client && !fullFabricApi && mods.values().stream().anyMatch(jar -> jar.getJarEntry("fabric.mod.json") != null)) {
+                configs.add("unity-screens.client.mixins.json");
+                configs.add("unity-hud.client.mixins.json");
                 configs.add("unity-commands-help.mixins.json");
                 configs.add("unity-commands-client.mixins.json");
             }
@@ -277,7 +294,7 @@ public final class GameLoader extends URLClassLoader {
         mixinOwners.clear();
         mounted = null;
         fullFabricApi = false;
-        containers = Map.of();
+        childLocations=Map.of();containers = Map.of();
         kffService=null;
         puzzles = null;
         puzzlesGuard = null;
@@ -446,7 +463,9 @@ public final class GameLoader extends URLClassLoader {
                         }
                     }
                 }
-                boolean adapterApi = mixin != null && key.startsWith("net/neoforged/neoforge/");
+                // Bundled accessor mixins need the same Mixin post-processing as accessors from a mod JAR.
+                boolean adapterApi = mixin != null && (key.startsWith("net/neoforged/neoforge/") ||
+                    key.startsWith("net/fabricmc/fabric/mixin/") || key.startsWith("mc/unity/client/mixin/"));
                 if (reserved(key) && !adapterApi)
                     return super.findClass(name);
                 var resource = super.findResource(path);

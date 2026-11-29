@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "mc.unity.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "HudHealth"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

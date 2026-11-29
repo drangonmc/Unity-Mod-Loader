@@ -6,7 +6,7 @@ import java.nio.file.*;
 import java.util.*;
 
 public final class Main {
-    public static final String VERSION = "0.4.2-Beta";
+    public static final String VERSION = "0.4.3-Beta";
     public static void main(String[] args) throws Throwable {
         try{launch(args);}catch(Throwable failure){
             if(!(failure instanceof VirtualMachineError) && !(failure instanceof ThreadDeath))Diagnostics.failure(Path.of("."),failure);

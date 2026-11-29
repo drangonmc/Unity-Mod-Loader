@@ -23,6 +23,8 @@ public final class PacketDistributor<T> {
             for (var player : level.getChunkSource().chunkMap.getPlayers(chunk.getPos(), false))
                 player.connection.send(packet);
         }, false);
+    public static final PacketDistributor<net.minecraft.world.entity.Entity> TRACKING_ENTITY_AND_SELF=new PacketDistributor<>(PacketFlow.CLIENTBOUND,
+        e->payload->((ServerLevel)e.level()).getChunkSource().sendToTrackingPlayersAndSelf(e,new ClientboundCustomPayloadPacket(payload)),false);
     private final PacketFlow flow;
     private final Function<T, Consumer<CustomPacketPayload>> target;
     private final boolean noArg;

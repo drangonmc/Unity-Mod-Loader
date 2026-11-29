@@ -2,7 +2,7 @@
 import argparse,hashlib,json,os,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-VERSION="0.4.2-Beta"
+VERSION="0.4.3-Beta"
 def digest(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def build(engine,evidence,out):
@@ -15,6 +15,11 @@ def build(engine,evidence,out):
     for run in runs:
         for player in ("VolumeA","VolumeB"):
             seen=run[player]
+            key=seen["chord"]
+            if not (key["plainSecondary"] and key["chordMain"] and not key["plainMain"] and not key["chordSecondary"] and "+" in key["text"]):
+                raise ValueError(f"Incomplete key persistence and input evidence for {player}")
+            if "spectator" not in seen["spectator"] or "neo-hearts" not in seen["survival"] or seen["effects"][1]["effectDraws"]!=0:
+                raise ValueError(f"Incomplete 0.4.3 HUD or effects evidence for {player}")
             all_keys,filtered=seen["bindings"]
             if not (seen["hud"].get("minecraft:diamond",0)>0 and seen["changedHud"].get("minecraft:lapis_lazuli",0)>0):
                 raise ValueError(f"Missing original HUD render evidence for {player}")

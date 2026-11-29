@@ -1,10 +1,22 @@
 package mc.unity.adapter.fabric;
 import mc.unity.core.*;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.networking.v1.*;
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
 import net.fabricmc.fabric.api.event.player.*;
 import net.minecraft.world.InteractionResult;
 public final class FabricGameEvents implements Actions.Adapter {
+    private static final class Conditions {
+        static final boolean READY=register();
+        private static boolean register(){new net.fabricmc.fabric.impl.resource.conditions.ResourceConditionsImpl().onInitialize();return true;}
+    }
     public static void wire() {
+        Events.INIT.listen(ignored->{if(!Conditions.READY)throw new IllegalStateException("Condition registration failed");});
+        Events.RESTORED.listen(r->ServerPlayerEvents.COPY_FROM.invoker().copyFromPlayer(r.old(),r.player(),r.alive()));
+        Events.RESPAWNED.listen(r->ServerPlayerEvents.AFTER_RESPAWN.invoker().afterRespawn(r.old(),r.player(),r.alive()));
+        Events.PLAY_INIT.listen(h->ServerPlayConnectionEvents.INIT.invoker().onPlayInit(h,h.getPlayer().level().getServer()));
+        Events.PLAYER_LOGIN.listen(p->{ServerPlayerEvents.JOIN.invoker().onJoin(p);ServerPlayConnectionEvents.JOIN.invoker().onPlayReady(p.connection,ServerPlayNetworking.getSender(p),p.level().getServer());});
+        Events.PLAYER_LOGOUT.listen(p->{ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(p.connection,p.level().getServer());ServerPlayerEvents.LEAVE.invoker().onLeave(p);});
         Events.SERVER_ABOUT_TO_START.listen(
             s -> ServerLifecycleEvents.SERVER_STARTING.invoker().onServerStarting(s));
         Events.SERVER_STARTED.listen(s -> ServerLifecycleEvents.SERVER_STARTED.invoker().onServerStarted(s));
@@ -44,13 +56,13 @@ public final class FabricGameEvents implements Actions.Adapter {
         Actions.attach(new FabricGameEvents());
     }
     public boolean handles(Actions.Kind kind) {
-        return kind == Actions.Kind.RIGHT_BLOCK && ((SessionEvent<?>)UseBlockCallback.EVENT).subscribed() ||
+        return kind==Actions.Kind.LEFT_BLOCK && ((SessionEvent<?>)AttackBlockCallback.EVENT).subscribed() || kind==Actions.Kind.INTERACT_ENTITY && ((SessionEvent<?>)UseEntityCallback.EVENT).subscribed() || kind == Actions.Kind.RIGHT_BLOCK && ((SessionEvent<?>)UseBlockCallback.EVENT).subscribed() ||
             kind == Actions.Kind.RIGHT_ITEM && ((SessionEvent<?>)UseItemCallback.EVENT).subscribed();
     }
     public void accept(Actions.Action a) {
-        if (a.level.isClientSide() || a.cancelled)
+        if (a.level.isClientSide() && a.kind!=Actions.Kind.INTERACT_ENTITY && a.kind!=Actions.Kind.LEFT_BLOCK || a.cancelled)
             return;
-        var result = a.kind == Actions.Kind.RIGHT_BLOCK
+        var result = a.kind==Actions.Kind.LEFT_BLOCK ? AttackBlockCallback.EVENT.invoker().interact(a.player,a.level,net.minecraft.world.InteractionHand.MAIN_HAND,a.pos,a.face) : a.kind==Actions.Kind.INTERACT_ENTITY ? UseEntityCallback.EVENT.invoker().interact(a.player,a.level,a.hand,a.target,a.location==null?null:new net.minecraft.world.phys.EntityHitResult(a.target,a.target.position().add(a.location))) : a.kind == Actions.Kind.RIGHT_BLOCK
                          ? UseBlockCallback.EVENT.invoker().interact(a.player, a.level, a.hand, a.hit)
                          : UseItemCallback.EVENT.invoker().interact(a.player, a.level, a.hand);
         if (result != InteractionResult.PASS) {

@@ -12,6 +12,9 @@ public interface PlayerEvent extends net.minecraftforge.event.entity.living.Livi
         implements PlayerEvent, net.minecraftforge.eventbus.api.event.RecordEvent {
         public static final EventBus<PlayerLoggedOutEvent> BUS = new CommandBus<>();
     }
+    record Clone(Player getEntity,Player getOriginal,boolean isWasDeath) implements PlayerEvent,net.minecraftforge.eventbus.api.event.RecordEvent {
+        public static final EventBus<Clone> BUS=new CommandBus<>();
+    }
     record StartTracking(Player getEntity,net.minecraft.world.entity.Entity getTarget)
         implements PlayerEvent,net.minecraftforge.eventbus.api.event.RecordEvent {
         public static final EventBus<StartTracking> BUS=new CommandBus<>();

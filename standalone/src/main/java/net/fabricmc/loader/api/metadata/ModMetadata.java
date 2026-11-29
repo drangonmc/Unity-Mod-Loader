@@ -1,6 +1,12 @@
 package net.fabricmc.loader.api.metadata;
 import net.fabricmc.loader.api.Version;
 public interface ModMetadata {
+    java.util.Collection<Person> getAuthors();
+    java.util.Collection<Person> getContributors();
+    java.util.Collection<String> getProvides();
+    ContactInformation getContact();
+    ModEnvironment getEnvironment();
+    java.util.Collection<String> getLicense();
     String getId();
     String getName();
     String getDescription();

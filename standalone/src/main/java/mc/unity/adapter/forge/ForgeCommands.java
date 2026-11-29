@@ -74,6 +74,7 @@ public final class ForgeCommands {
         });
         Events.START_TRACKING.listen(e->GameEvents.tracking(e,true));
         Events.STOP_TRACKING.listen(e->GameEvents.tracking(e,false));
+        Events.RESTORED.listen(r->{var bus=net.minecraftforge.event.entity.player.PlayerEvent.Clone.BUS;if(bus.hasListeners())bus.post(new net.minecraftforge.event.entity.player.PlayerEvent.Clone(r.player(),r.old(),!r.alive()));});
         Events.PLAYER_LOGIN.listen(GameEvents::joined);
         Events.PLAYER_LOGOUT.listen(GameEvents::left);
         Events.CREATIVE.listen(
@@ -158,8 +159,12 @@ public final class ForgeCommands {
         GameEvents.clear();
         ActionAdapter.clear();
         CommandBus.INSTANCE.clear();
+        ((CommandBus<?>)net.minecraftforge.event.TickEvent.PlayerTickEvent.Pre.BUS).clear();
         ((CommandBus<?>)net.minecraftforge.event.TickEvent.PlayerTickEvent.Post.BUS).clear();
+        for(var bus:java.util.List.of(net.minecraftforge.server.permission.events.PermissionGatherEvent.BUS,net.minecraftforge.server.permission.events.PermissionGatherEvent.Handler.BUS,net.minecraftforge.server.permission.events.PermissionGatherEvent.Nodes.BUS))((CommandBus<?>)bus).clear();
+        ((CommandBus<?>)net.minecraftforge.event.entity.player.PlayerEvent.Clone.BUS).clear();
         net.minecraftforge.event.BuildCreativeModeTabContentsEvent.clear();
         net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent.clear();
+        net.minecraftforge.fml.event.lifecycle.FMLDedicatedServerSetupEvent.clear();net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.clear();
     }
 }

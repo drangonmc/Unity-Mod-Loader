@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.4.2-Beta";
+    static final String VERSION = "0.4.3-Beta";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -60,6 +60,17 @@ class Build {
                     var out=license?bundled.resolve("META-INF/licenses/"+part[1]+"/"+n):bundled.resolve(n);
                     Files.createDirectories(out.getParent());try(var in=jar.getInputStream(e)){Files.copy(in,out);}
                 }}
+            }
+            // Ship corresponding source for the upstream Forge/ForgeSPI classes adapted into the loader.
+            for (var sourceRoot : List.of(root.resolve("standalone/src/main/java"),root.resolve("standalone/adapters/client14/src"))) {
+                try(var forgeSourcePaths=Files.walk(sourceRoot)) {
+                    for(var source:forgeSourcePaths.filter(p->p.toString().endsWith(".java")).toList()){
+                        String notice=Files.readString(source);
+                        if(!notice.contains("Forge Development LLC") || !(notice.contains("LGPL") || notice.contains("Lesser General Public")))continue;
+                        var out=bundled.resolve("META-INF/unity-sources").resolve(sourceRoot.relativize(source));
+                        Files.createDirectories(out.getParent());Files.copy(source,out);
+                    }
+                }
             }
             List<Path> compileGame = new ArrayList<>(game);
             if (args.length == 3) {

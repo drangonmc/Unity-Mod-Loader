@@ -14,14 +14,19 @@ import net.minecraftforge.network.payload.*;
 /** Connect Forge play codecs and typed handlers to the host connection's direction and executor. */
 public final class PlayChannels {
     public static PayloadConnection<CustomPacketPayload> create(Identifier id, int version) {
-        return new PlayChannel(id, version);
+        return create(id,version,false);
+    }
+    public static PayloadConnection<CustomPacketPayload> create(Identifier id,int version,boolean optional){
+        return new PlayChannel(id,version,optional);
     }
     private static final class PlayChannel
         extends Channel<CustomPacketPayload> implements PayloadConnection<CustomPacketPayload> {
         private final Identifier name;
         private final int version;
         private boolean built;
-        PlayChannel(Identifier name, int version) {
+        final boolean optional;
+        PlayChannel(Identifier name, int version,boolean optional) {
+            this.optional=optional;
             this.name = name;
             this.version = version;
         }
@@ -44,8 +49,8 @@ public final class PlayChannels {
             StreamCodec<RegistryFriendlyByteBuf, M> codec, BiConsumer<M, Context> handler, boolean main) {
             if (channel.built)
                 throw new IllegalStateException("Channel already built " + channel.name);
-            PlayNetwork.add(channel.name, channel.version, direction, type, codec,
-                (msg, ctx) -> handler.accept(msg, new Context(ctx)), main);
+            PlayNetwork.register(channel.name, Integer.toString(channel.version), direction, type, codec,
+                (msg, ctx) -> handler.accept(msg, new Context(ctx)), main,channel.optional);
             return this;
         }
         public <M extends CustomPacketPayload> Flow addMain(CustomPacketPayload.Type<M> type,

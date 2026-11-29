@@ -40,7 +40,7 @@ final class ConfigurationPatches {
                      var faces = new ArrayList<ClassDesc>();
                      m.interfaces().forEach(i -> faces.add(i.asSymbol()));
                      faces.add(
-                         ClassDesc.of("net.neoforged.neoforge.common.extensions.ICommonPacketListener"));
+                         ClassDesc.of(client?"net.neoforged.neoforge.common.extensions.ICommonPacketListener":"net.neoforged.neoforge.common.extensions.IServerCommonPacketListenerExtension"));
                      b.withInterfaceSymbols(faces);
                  })));
         plan.add(common, 308, "Configuration connection", "connection access / custom packet", (cf, m) -> {
@@ -72,7 +72,7 @@ final class ConfigurationPatches {
                         m.interfaces().forEach(i -> faces.add(i.asSymbol()));
                         faces.add(ClassDesc.of("mc.unity.core.ConfigurationNetwork$Link"));
                         faces.add(
-                            ClassDesc.of("net.neoforged.neoforge.common.extensions.ICommonPacketListener"));
+                            ClassDesc.of(client?"net.neoforged.neoforge.common.extensions.ICommonPacketListener":"net.neoforged.neoforge.common.extensions.IServerCommonPacketListenerExtension"));
                         b.withInterfaceSymbols(faces).withMethodBody(
                             "unity$connection", mt(CONN), ClassFile.ACC_PUBLIC,
                             c -> c.aload(0).getfield(base, "connection", CONN).areturn());

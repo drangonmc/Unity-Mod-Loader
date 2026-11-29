@@ -39,8 +39,9 @@ final class MachineRegions {
         boolean res=evaluate(residence,at,subject,identity,mine);
         boolean grief=evaluate(gp,at,subject,identity,mine);
         boolean claims=evaluate(just,at,subject,identity,mine);
-        if(Boolean.getBoolean("mc.unity.machineQA"))Host.LOG.info("U33 POLICY "+operation+" "+pos.toShortString()+" "+owner.id()+" WorldGuard="+worldGuard+" Residence="+res+" GriefPrevention="+grief+" JustClaim="+claims);
-        return worldGuard && res && grief && claims && evaluate(lands,at,subject,identity,mine);
+        boolean land=evaluate(lands,at,subject,identity,mine);
+        if(Boolean.getBoolean("mc.unity.machineQA"))Host.LOG.info("U33 POLICY "+operation+" "+pos.toShortString()+" "+owner.id()+" WorldGuard="+worldGuard+" Residence="+res+" GriefPrevention="+grief+" JustClaim="+claims+" Lands="+land);
+        return worldGuard && res && grief && claims && land;
     }
     private boolean evaluate(PluginFile.Loader loader,Location at,Player player,OfflinePlayer owner,boolean mine){
         if(loader==null)return true;

@@ -29,6 +29,7 @@ public final class GameEvents {
         emit(ServerAboutToStartEvent.BUS, () -> e);
     }
     public static void starting(MinecraftServer s) {
+        net.minecraftforge.server.permission.PermissionAPI.initializePermissionAPI();
         var e = new ServerStartingEvent(s);
         emit(ServerLifecycleEvent.BUS, () -> e);
         emit(ServerStartingEvent.BUS, () -> e);
@@ -45,6 +46,7 @@ public final class GameEvents {
         emit(ServerStoppingEvent.BUS, () -> e);
     }
     public static void stopped(MinecraftServer s) {
+        net.minecraftforge.server.permission.PermissionAPI.unityClose();
         var e = new ServerStoppedEvent(s);
         try {
             emit(ServerLifecycleEvent.BUS, () -> e);

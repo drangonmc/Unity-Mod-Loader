@@ -151,6 +151,7 @@ public final class LoginSync {
                     return null;
         }
         boolean config = extended ? parts[3].equals("cfg1") : fields.remove(LEGACY_CONFIGURATION);
+        if(!PlayNetwork.requiredPresent(fields,true))return null;
         fields.retainAll(local.play);
         return new Reply(digest, fields, config && local.configuration, extended);
     }
@@ -208,7 +209,7 @@ public final class LoginSync {
             (reply.extended() != entry.offer.extended() ||
              reply.configuration() && !entry.offer.configuration ||
              !reply.configuration() && ConfigurationNetwork.required() ||
-             !entry.offer.play.containsAll(reply.optional()))) {
+             !PlayNetwork.requiredPresent(reply.optional(),false) || !entry.offer.play.containsAll(reply.optional()))) {
             System.out.println("[Unity] Registry handshake rejected: payload=" +
                                (packet.payload() == null ? "absent" : packet.payload().getClass().getName()) +
                                " decoded=" + (reply != null) +

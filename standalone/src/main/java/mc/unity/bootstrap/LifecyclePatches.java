@@ -7,6 +7,8 @@ import java.util.function.*;
 final class LifecyclePatches {
     private static final ClassDesc EVENTS = ClassDesc.of("mc.unity.core.Events");
     static void add(TransformPlan plan, boolean client) {
+        ClientSurfacePatches.add(plan,client);
+        TagPatches.add(plan,client);
         var config = ClassDesc.of("net.neoforged.fml.config.ConfigSync");
         var connection = ClassDesc.of("net.minecraft.network.Connection");
         String serverConfig = "net/minecraft/server/network/ServerConfigurationPacketListenerImpl";
@@ -40,7 +42,9 @@ final class LifecyclePatches {
         hook(plan,callbacks,"onTrackingStart",entityArg,null,b->b.aload(1).invokestatic(EVENTS,"loadedEntity",MethodTypeDesc.ofDescriptor(entityArg)));
         hook(plan,callbacks,"onTrackingEnd",entityArg,b->b.aload(1).invokestatic(EVENTS,"unloadingEntity",MethodTypeDesc.ofDescriptor(entityArg)),
             b->b.aload(1).invokestatic(EVENTS,"leftEntity",MethodTypeDesc.ofDescriptor(entityArg)));
-        hook(plan,"net/minecraft/world/entity/player/Player","tick","()V",null,
+        hook(plan,"net/minecraft/world/entity/player/Player","tick","()V",
+             b->b.aload(0).invokestatic(ClassDesc.of("net.minecraftforge.event.TickEvent$PlayerTickEvent$Pre"),"fire",
+                    MethodTypeDesc.ofDescriptor("(Lnet/minecraft/world/entity/player/Player;)V")),
              b->b.aload(0).invokestatic(ClassDesc.of("net.minecraftforge.event.TickEvent$PlayerTickEvent$Post"),"fire",
                     MethodTypeDesc.ofDescriptor("(Lnet/minecraft/world/entity/player/Player;)V")));
         if (client) {
@@ -101,15 +105,16 @@ final class LifecyclePatches {
                         String parameters="(Lnet/minecraft/client/gui/screens/Screen;"+args+"F)";
                         int screen=b.allocateLocal(TypeKind.REFERENCE),graphics=b.allocateLocal(TypeKind.REFERENCE);
                         int x=b.allocateLocal(TypeKind.INT),y=b.allocateLocal(TypeKind.INT),tick=b.allocateLocal(TypeKind.FLOAT),eventTick=b.allocateLocal(TypeKind.FLOAT),active=b.allocateLocal(TypeKind.INT);
-                        var draw=b.newLabel();var completed=b.newLabel();var failed=b.newLabel();var rethrow=b.newLabel();var finish=b.newLabel();var done=b.newLabel();
+                        var cancelled=b.newLabel();var draw=b.newLabel();var completed=b.newLabel();var failed=b.newLabel();var rethrow=b.newLabel();var finish=b.newLabel();var done=b.newLabel();
                         b.fstore(tick).istore(y).istore(x).astore(graphics).astore(screen);
                         b.invokestatic(bridge,"listening",MethodTypeDesc.ofDescriptor("()Z"),true).istore(active).fload(tick).fstore(eventTick).iload(active).ifeq(draw);
                         b.invokestatic(bridge,"partialTick",MethodTypeDesc.ofDescriptor("()F"),true).fstore(eventTick);
-                        b.aload(screen).aload(graphics).iload(x).iload(y).fload(eventTick).fload(tick).invokestatic(bridge,"before",MethodTypeDesc.ofDescriptor(parameters+"Z"),true).ifne(finish);
+                        b.aload(screen).aload(graphics).iload(x).iload(y).fload(eventTick).fload(tick).invokestatic(bridge,"before",MethodTypeDesc.ofDescriptor(parameters+"Z"),true).ifne(cancelled);
                         // Preserve the actual vanilla invocation so Fabric Screen API and author Mixins can still target it.
                         b.labelBinding(draw).aload(screen).aload(graphics).iload(x).iload(y).fload(tick).with(e).labelBinding(completed).goto_(finish);
                         b.labelBinding(failed).iload(active).ifeq(rethrow).aload(graphics).invokestatic(bridge,"abort",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"),true);
                         b.labelBinding(rethrow).athrow().exceptionCatchAll(draw,completed,failed);
+                        b.labelBinding(cancelled).aload(graphics).invokestatic(bridge,"abort",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"),true).goto_(done);
                         b.labelBinding(finish).iload(active).ifeq(done).aload(screen).aload(graphics).iload(x).iload(y).fload(eventTick).fload(tick)
                          .invokestatic(bridge,"after",MethodTypeDesc.ofDescriptor(parameters+"V"),true).labelBinding(done);
                     }else b.with(e);

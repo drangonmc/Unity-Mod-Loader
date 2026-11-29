@@ -6,7 +6,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 public final class ScreenInputs {
-    private static boolean listening(Class<?> type) {
+    static boolean listening(Class<?> type) {
         for (var family = type; family != null && ScreenEvent.class.isAssignableFrom(family); family = family.getSuperclass())
             if (NeoBus.clientEvent(family)) return true;
         return false;
@@ -36,8 +36,19 @@ public final class ScreenInputs {
             return pre?new ScreenEvent.Init.Pre(screen,children,add,remove):new ScreenEvent.Init.Post(screen,children,add,remove);
         }
     }
-    public static boolean initPre(Screen s){return listening(ScreenEvent.Init.Pre.class) && ((ScreenEvent.Init.Pre)NeoForge.EVENT_BUS.post(Widgets.event(s,true))).isCanceled();}
-    public static void initPost(Screen s){if(listening(ScreenEvent.Init.Post.class))NeoForge.EVENT_BUS.post(Widgets.event(s,false));}
+    public static boolean initPre(Screen s){
+        var bus=net.minecraftforge.client.event.ScreenEvent.Init.Pre.BUS;boolean neo=listening(ScreenEvent.Init.Pre.class);
+        if(!bus.hasListeners() && !neo)return false;
+        var e=(ScreenEvent.Init.Pre)Widgets.event(s,true);
+        boolean denied=bus.hasListeners() && bus.post(new net.minecraftforge.client.event.ScreenEvent.Init.Pre(s,e.getListenersList(),e::addListener,e::removeListener));
+        if(!neo)return denied;e.setCanceled(denied);return NeoForge.EVENT_BUS.post(e).isCanceled();
+    }
+    public static void initPost(Screen s){
+        var bus=net.minecraftforge.client.event.ScreenEvent.Init.Post.BUS;boolean neo=listening(ScreenEvent.Init.Post.class);
+        if(!bus.hasListeners()&&!neo)return;
+        var e=(ScreenEvent.Init.Post)Widgets.event(s,false);if(bus.hasListeners())bus.post(new net.minecraftforge.client.event.ScreenEvent.Init.Post(s,e.getListenersList(),e::addListener,e::removeListener));
+        if(neo)NeoForge.EVENT_BUS.post(e);
+    }
     public static boolean renderListening(){return listening(ScreenEvent.Render.Pre.class)||listening(ScreenEvent.Render.Post.class);}
     public static boolean renderPre(Screen s,net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float t,boolean denied) {
         if(!listening(ScreenEvent.Render.Pre.class))return denied;
@@ -59,18 +70,25 @@ public final class ScreenInputs {
     public static boolean upPost(Screen s,net.minecraft.client.input.KeyEvent key,boolean handled){return handled || (listening(ScreenEvent.KeyReleased.Post.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.KeyReleased.Post(s,key)).isCanceled());}
     public static boolean typedPre(Screen s,net.minecraft.client.input.CharacterEvent key){return listening(ScreenEvent.CharacterTyped.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.CharacterTyped.Pre(s,key)).isCanceled();}
     public static boolean typedPost(Screen s,net.minecraft.client.input.CharacterEvent key,boolean handled){if(!handled && listening(ScreenEvent.CharacterTyped.Post.class))NeoForge.EVENT_BUS.post(new ScreenEvent.CharacterTyped.Post(s,key));return handled;}
-    public static boolean openListening() { return listening(ScreenEvent.Opening.class) || listening(ScreenEvent.Closing.class); }
-    public static Screen opening(Screen old, Screen next) {
+    public static boolean openListening() { return net.minecraftforge.client.event.ScreenEvent.Opening.BUS.hasListeners() || listening(ScreenEvent.Opening.class) || listening(ScreenEvent.Closing.class); }
+    public record Opening(boolean cancelled,Screen screen) {}
+    public static Opening opening(Screen old, Screen next) {
+        var forge=net.minecraftforge.client.event.ScreenEvent.Opening.BUS;
+        if(next!=null && forge.hasListeners()){
+            var e=new net.minecraftforge.client.event.ScreenEvent.Opening(old,next);
+            if(forge.post(e))return new Opening(true,old);
+            next=e.getNewScreen();
+        }
         if (next != null && listening(ScreenEvent.Opening.class)) {
             var event = new ScreenEvent.Opening(old,next);
-            if (NeoForge.EVENT_BUS.post(event).isCanceled()) return old;
+            if (NeoForge.EVENT_BUS.post(event).isCanceled()) return new Opening(true,old);
             next = event.getNewScreen();
         }
-        if (old != null && old != next) {
-            if (listening(ScreenEvent.Closing.class)) NeoForge.EVENT_BUS.post(new ScreenEvent.Closing(old));
+        if (old != null) {
+            if (old != next && listening(ScreenEvent.Closing.class)) NeoForge.EVENT_BUS.post(new ScreenEvent.Closing(old));
             old.removed();
         }
-        return next;
+        return new Opening(false,next);
     }
     public static boolean clickPre(Screen screen, MouseButtonEvent mouse, boolean twice) {
         return listening(ScreenEvent.MouseButtonPressed.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.MouseButtonPressed.Pre(screen,mouse,twice)).isCanceled();

@@ -1,0 +1,11 @@
+{
+  "platform": "fabric",
+  "corpus": "030-Jade-mc26.2-Fabric-26.2.11.jar",
+  "file": "Jade-mc26.2-Fabric-26.2.11.jar",
+  "url": "https://cdn.modrinth.com/data/nvQzSEkH/versions/ue8CO97w/Jade-mc26.2-Fabric-26.2.11.jar",
+  "sha512": "730e07dd5cbbf850ba0e7fd4852b528867d3e2fc2de63b156c89eee9ee6dd92d882b744f97fe724f2aa0afc5b468577486d9558f80d3e46cc5fa133ba241b9c9",
+  "project": "jade",
+  "version": "26.2.11+fabric",
+  "client": "optional",
+  "server": "optional"
+}

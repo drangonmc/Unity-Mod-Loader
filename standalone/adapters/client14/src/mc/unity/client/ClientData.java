@@ -13,6 +13,7 @@ import net.neoforged.neoforge.client.extensions.IBlockEntityRendererExtension;
 import mc.unity.adapter.neoforge.NeoBus;
 
 public final class ClientData {
+    private static final Set<ReloadableResourceManager> forgeInstalled=Collections.newSetFromMap(new WeakHashMap<>());
     private static final VarHandle LIST;
     private static final Set<ReloadableResourceManager> installed=Collections.newSetFromMap(new WeakHashMap<>());
     private static Map<Identifier,DebugScreenEntry> debugEntries;
@@ -22,6 +23,8 @@ public final class ClientData {
     @SuppressWarnings("unchecked") public static List<PreparableReloadListener> listeners(ReloadableResourceManager manager){return (List<PreparableReloadListener>)LIST.get(manager);}
     public static List<PreparableReloadListener> reload(List<PreparableReloadListener> original,PackType type,ReloadableResourceManager manager){
         if(type!=PackType.CLIENT_RESOURCES)return original;
+        var bus=net.minecraftforge.client.event.RegisterClientReloadListenersEvent.BUS;
+        if(bus.hasListeners() && forgeInstalled.add(manager))bus.post(new net.minecraftforge.client.event.RegisterClientReloadListenersEvent(manager));
         if(NeoBus.clientEvent(AddClientReloadListenersEvent.class) && !installed.contains(manager)){
             var event=new AddClientReloadListenersEvent(manager);
             mc.unity.runtime.Platforms.clientModEvent(event);var sorted=event.unityOrder();

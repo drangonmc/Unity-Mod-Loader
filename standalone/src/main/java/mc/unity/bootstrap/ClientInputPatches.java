@@ -45,30 +45,7 @@ final class ClientInputPatches {
         ClassDesc modifier=ClassDesc.of("net.neoforged.neoforge.client.settings.KeyModifier");
         ClassDesc key=ClassDesc.of("com.mojang.blaze3d.platform.InputConstants$Key");
         String md=modifier.descriptorString(), kd=key.descriptorString(), km=mapping.descriptorString();
-        plan.add(CLIENT+"KeyMapping",82,"Unity client screens","modifier conflicts",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->{
-            c.withField("unityModifier",modifier,ClassFile.ACC_PRIVATE);
-            var component=ClassDesc.of("net.minecraft.network.chat.Component");
-            c.withMethodBody("getDisplayName",mt("()"+component.descriptorString()),ClassFile.ACC_PUBLIC,b->b.aload(0)
-                .invokevirtual(mapping,"getName",mt("()Ljava/lang/String;")).invokestatic(component,"translatable",
-                    mt("(Ljava/lang/String;)Lnet/minecraft/network/chat/MutableComponent;"),true).areturn());
-            c.withMethodBody("setToDefault",mt("()V"),ClassFile.ACC_PUBLIC,b->b.aload(0)
-                .getstatic(modifier,"NONE",modifier).aload(0).invokevirtual(mapping,"getDefaultKey",mt("()"+kd))
-                .invokevirtual(mapping,"setKeyModifierAndCode",mt("("+md+kd+")V")).return_());
-            c.withMethodBody("getKey",mt("()"+kd),ClassFile.ACC_PUBLIC,b->b.aload(0).getfield(mapping,"key",key).areturn());
-            c.withMethodBody("getKeyModifier",mt("()"+md),ClassFile.ACC_PUBLIC,b->{
-                var found=b.newLabel();b.aload(0).getfield(mapping,"unityModifier",modifier).dup().ifnonnull(found).pop().getstatic(modifier,"NONE",modifier).labelBinding(found).areturn();
-            });
-            c.withMethodBody("setKeyModifierAndCode",mt("("+md+kd+")V"),ClassFile.ACC_PUBLIC,b->{
-                var set=b.newLabel();b.aload(1).aload(2).invokevirtual(modifier,"matches",mt("("+kd+")Z")).ifeq(set)
-                    .getstatic(modifier,"NONE",modifier).astore(1).labelBinding(set).aload(0).aload(1).putfield(mapping,"unityModifier",modifier)
-                    .aload(0).aload(2).invokevirtual(mapping,"setKey",mt("("+kd+")V")).return_();
-            });
-            c.withMethodBody("hasKeyModifierConflict",mt("("+km+")Z"),ClassFile.ACC_PUBLIC,b->{
-                var yes=b.newLabel();b.aload(0).invokevirtual(mapping,"getKeyModifier",mt("()"+md)).aload(1).getfield(mapping,"key",key)
-                    .invokevirtual(modifier,"matches",mt("("+kd+")Z")).ifne(yes).aload(1).invokevirtual(mapping,"getKeyModifier",mt("()"+md))
-                    .aload(0).getfield(mapping,"key",key).invokevirtual(modifier,"matches",mt("("+kd+")Z")).ireturn().labelBinding(yes).iconst_1().ireturn();
-            });
-        })));
+        KeyMappingPatches.add(plan);
         String bindScreen=CLIENT+"gui/screens/options/controls/KeyBindsScreen";
         plan.add(bindScreen,82,"Unity client screens","modifier capture state",(cf,model)->{
             var owner=ClassDesc.ofInternalName(bindScreen);
@@ -116,24 +93,7 @@ final class ClientInputPatches {
             if(hits.size()!=INPUTS.size()+1)throw new IOException("Changed mouse anchors "+hits);
             return bytes;
         });
-        plan.add(HUD,82,"Unity client HUD","vanilla overlay ordering",(cf,model)->{
-            var hits=new HashSet<String>();
-            var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("extractRenderState") && m.methodType().equalsString("("+GFX+DELTA+")V"),(b,e)->{
-                if(e instanceof InvokeInstruction call && call.owner().asInternalName().equals(HUD) && call.type().equalsString("("+GFX+DELTA+")V")){
-                    var anchor=OVERLAYS.get(call.name().stringValue());
-                    if(anchor!=null){
-                        if(!hits.add(anchor))throw new IllegalStateException("Duplicate HUD anchor "+anchor);
-                        var draw=b.newLabel();var after=b.newLabel();
-                        b.getstatic(LAYERS,anchor,ID).aload(1).aload(2).invokestatic(LAYERS,"before",mt("("+ID.descriptorString()+GFX+DELTA+")Z"))
-                            .ifne(draw).pop().pop().pop().goto_(after).labelBinding(draw).with(e).labelBinding(after)
-                            .getstatic(LAYERS,anchor,ID).aload(1).aload(2).invokestatic(LAYERS,"after",mt("("+ID.descriptorString()+GFX+DELTA+")V"));
-                        return;
-                    }
-                }b.with(e);
-            }));
-            if(hits.size()!=OVERLAYS.size())throw new IOException("Changed native HUD anchors "+hits);
-            return bytes;
-        });
+        HudOrderPatch.add(plan);
         screenLifecycle(plan);
         keyboard(plan);
         plan.add(GUI,82,"Unity client screens","screen opening and closing",(cf,model)->{
@@ -146,9 +106,10 @@ final class ClientInputPatches {
                 if(e instanceof FieldInstruction i && i.opcode()==Opcode.PUTFIELD && i.owner().asInternalName().equals(GUI) && i.name().equalsString("screen")){
                     hits[1]++;var vanilla=b.newLabel();var set=b.newLabel();
                     b.invokestatic(SCREENS,"openListening",mt("()Z")).ifeq(vanilla).pop().pop().aload(0).invokevirtual(ClassDesc.ofInternalName(GUI),"screen",mt("()L"+SCREEN+";")).aload(1)
-                        .invokestatic(SCREENS,"opening",mt("(L"+SCREEN+";L"+SCREEN+";)L"+SCREEN+";")).astore(1)
-                        .aload(1).aload(0).invokevirtual(ClassDesc.ofInternalName(GUI),"screen",mt("()L"+SCREEN+";")).if_acmpne(set).return_()
-                        .labelBinding(set).aload(0).aload(1).labelBinding(vanilla).with(e);return;
+                        .invokestatic(SCREENS,"opening",mt("(L"+SCREEN+";L"+SCREEN+";)Lmc/unity/client/ScreenInputs$Opening;"))
+                        .dup().invokevirtual(ClassDesc.of("mc.unity.client.ScreenInputs$Opening"),"cancelled",mt("()Z")).ifeq(set).pop().return_()
+                        .labelBinding(set).invokevirtual(ClassDesc.of("mc.unity.client.ScreenInputs$Opening"),"screen",mt("()L"+SCREEN+";")).astore(1)
+                        .aload(0).aload(1).labelBinding(vanilla).with(e);return;
                 }b.with(e);
             }));if(hits[0]!=1 || hits[1]!=1)throw new IOException("Changed screen switch anchors "+Arrays.toString(hits));return bytes;
         });
@@ -180,11 +141,11 @@ final class ClientInputPatches {
                     Label post;
                     public void accept(CodeBuilder b,CodeElement e){
                         if(e instanceof InvokeInstruction call && call.owner().asInternalName().equals(SCREEN) && call.type().equalsString("()V")){
-                            if(call.name().equalsString("init")){
+                            if(call.name().equalsString(code.parent().orElseThrow().methodName().equalsString("rebuildWidgets")?"clearWidgets":"init")){
                                 hits[0]++;post=b.newLabel();var vanilla=b.newLabel();
                                 b.dup().invokestatic(SCREENS,"initPre",mt("(L"+SCREEN+";)Z")).ifeq(vanilla).pop().goto_(post).labelBinding(vanilla);
                             }else if(call.name().equalsString("setInitialFocus") && post!=null){
-                                hits[1]++;b.with(e).labelBinding(post).aload(0).invokestatic(SCREENS,"initPost",mt("(L"+SCREEN+";)V"));post=null;return;
+                                hits[1]++;b.with(e).aload(0).invokestatic(SCREENS,"initPost",mt("(L"+SCREEN+";)V")).labelBinding(post);post=null;return;
                             }
                         }
                         b.with(e);

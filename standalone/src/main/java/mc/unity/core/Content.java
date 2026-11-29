@@ -208,6 +208,7 @@ public final class Content {
                 line(hash, entry.getKey() + " " + archiveHash + " " +
                                dependencyStamps.getOrDefault(entry.getValue(), ""));
             }
+            ExtraRegistries.digest(row->line(hash,row));
             for (Block block : BuiltInRegistries.BLOCK) {
                 for (var state : block.getStateDefinition().getPossibleStates()) {
                     if (Block.BLOCK_STATE_REGISTRY.getId(state) < 0) {

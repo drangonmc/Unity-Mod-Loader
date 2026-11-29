@@ -2,6 +2,7 @@ package net.minecraftforge.eventbus.api.bus;
 import java.util.function.Consumer;
 import net.minecraftforge.eventbus.api.listener.EventListener;
 public interface EventBus<T> {
+    static <T> EventBus<T> create(Class<T> type){java.util.Objects.requireNonNull(type);return new mc.unity.adapter.forge.CommandBus<>();}
     default boolean post(net.minecraftforge.eventbus.internal.Event event) {
         throw new UnsupportedOperationException("Posting not supported by this bus");
     }

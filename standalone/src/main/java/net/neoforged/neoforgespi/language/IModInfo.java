@@ -4,6 +4,12 @@ public interface IModInfo {
     String getModId();
     String getDisplayName();
     String getDescription();
+    default java.util.Map<String,Object> getModProperties(){
+        Object value=getConfig().getConfigElement("properties").orElse(null);
+        if(value instanceof com.electronwill.nightconfig.core.UnmodifiableConfig config)return java.util.Map.copyOf(config.valueMap());
+        if(value instanceof java.util.Map<?,?> map){var out=new java.util.LinkedHashMap<String,Object>();map.forEach((k,v)->out.put(k.toString(),v));return java.util.Map.copyOf(out);}
+        return java.util.Map.of();
+    }
     default IModFileInfo getOwningFile() {
         return net.neoforged.fml.loading.LoadingModList.get().getModFileById(getModId());
     }

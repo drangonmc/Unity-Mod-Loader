@@ -10,6 +10,7 @@ public final class ModFileInfo implements net.neoforged.neoforgespi.language.IMo
     public java.net.URL getIssueURL() {
         return net.minecraftforge.fml.ModList.issueTracker(source.getMods().getFirst().getModId()).map(ModFileInfo::url).orElse(null);
     }
+    public <T> java.util.Optional<T> getConfigElement(String... path){return net.minecraftforge.fml.ModList.fileConfig(source.getMods().getFirst().getModId(),path);}
     public String getLicense(){return source.getLicense();}
     public String versionString(){return source.getMods().getFirst().getVersion().toString();}
     public ModFile getFile(){return file;}

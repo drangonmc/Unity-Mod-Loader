@@ -38,6 +38,47 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         FileSystem fs;
         com.google.gson.JsonObject metadata = new com.google.gson.JsonObject();
         View parent;
+        String subLocation;
+        public net.fabricmc.loader.api.metadata.ModOrigin getOrigin(){
+            return new net.fabricmc.loader.api.metadata.ModOrigin(){
+                public Kind getKind(){return parent==null?Kind.PATH:Kind.NESTED;}
+                public List<Path> getPaths(){if(parent!=null)throw new UnsupportedOperationException("Nested origin");return List.of(entry.file());}
+                public String getParentModId(){if(parent==null)throw new UnsupportedOperationException("File origin");return parent.getId();}
+                public String getParentSubLocation(){if(parent==null)throw new UnsupportedOperationException("File origin");return Objects.requireNonNull(subLocation);}
+            };
+        }
+        public Collection<String> getLicense(){
+            var license=metadata.get("license");if(license==null)return List.of();
+            if(license.isJsonPrimitive())return List.of(license.getAsString());
+            var result=new ArrayList<String>();license.getAsJsonArray().forEach(x->result.add(x.getAsString()));return List.copyOf(result);
+        }
+        public Collection<net.fabricmc.loader.api.metadata.Person> getAuthors(){
+            return people("authors");
+        }
+        public Collection<net.fabricmc.loader.api.metadata.Person> getContributors(){return people("contributors");}
+        private static net.fabricmc.loader.api.metadata.ContactInformation contact(com.google.gson.JsonObject holder){
+            var links=new LinkedHashMap<String,String>();if(holder.has("contact"))
+                holder.getAsJsonObject("contact").entrySet().forEach(x->links.put(x.getKey(),x.getValue().getAsString()));
+            var data=Map.copyOf(links);
+            return new net.fabricmc.loader.api.metadata.ContactInformation(){public Optional<String> get(String key){return Optional.ofNullable(data.get(key));}public Map<String,String> asMap(){return data;}};
+        }
+        public net.fabricmc.loader.api.metadata.ContactInformation getContact(){return contact(metadata);}
+        public net.fabricmc.loader.api.metadata.ModEnvironment getEnvironment(){
+            var value=metadata.get("environment");return value==null || value.getAsString().equals("*")?net.fabricmc.loader.api.metadata.ModEnvironment.UNIVERSAL:
+                net.fabricmc.loader.api.metadata.ModEnvironment.valueOf(value.getAsString().toUpperCase(Locale.ROOT));
+        }
+        public Collection<String> getProvides(){
+            if(!metadata.has("provides"))return List.of();
+            var ids=new ArrayList<String>();metadata.getAsJsonArray("provides").forEach(v->ids.add(v.getAsString()));return List.copyOf(ids);
+        }
+        private Collection<net.fabricmc.loader.api.metadata.Person> people(String key){
+            if(!metadata.has(key))return List.of();var result=new ArrayList<net.fabricmc.loader.api.metadata.Person>();
+            for(var el:metadata.getAsJsonArray(key)){
+                var name=el.isJsonPrimitive()?el.getAsString():el.getAsJsonObject().get("name").getAsString();
+                var info=el.isJsonObject()?contact(el.getAsJsonObject()):net.fabricmc.loader.api.metadata.ContactInformation.EMPTY;
+                result.add(new net.fabricmc.loader.api.metadata.Person(){public String getName(){return name;}public net.fabricmc.loader.api.metadata.ContactInformation getContact(){return info;}});
+            }return List.copyOf(result);
+        }
         final List<ModContainer> children = new ArrayList<>();
         final Map<EntryKey, Resolution> instances = new HashMap<>();
         public Optional<ModContainer> getContainingMod() {
@@ -155,7 +196,7 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         for (String id :
              List.of("fabricloader", "fabric-api", "fabric-lifecycle-events-v1", "fabric-entity-events-v1",
                      "fabric-api-base", "fabric-resource-loader-v1", "fabric-data-attachment-api-v1",
-                     "fabric-object-builder-api-v1", "fabric-networking-api-v1", "fabric-command-api-v2",
+                     "fabric-resource-conditions-api-v1","fabric-screen-api-v1","fabric-object-builder-api-v1", "fabric-networking-api-v1", "fabric-command-api-v2",
                      "fabric-creative-tab-api-v1", "fabric-registry-sync-v0", "fabric-rendering-v1",
                      "fabric-model-loading-api-v1", "fabric-events-interaction-v0")) {
             if (upstream && !id.equals("fabricloader"))
@@ -170,13 +211,14 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
             map.put("minecraft", mods.getOrDefault("minecraft", new View(mc, "Minecraft")));
             @SuppressWarnings("unchecked")
             var parents = (Map<Path, Path>)loader.getClass().getMethod("containers").invoke(loader);
+            var locations=(Map<Path,String>)loader.getClass().getMethod("childLocations").invoke(loader);
             var owners = new HashMap<Path, View>();
             map.values().forEach(v -> owners.putIfAbsent(v.entry.file(), v));
             for (var v : map.values()) {
                 var file = parents.get(v.entry.file());
                 var parent = file == null ? null : owners.get(file);
                 if (parent != null) {
-                    v.parent = parent;
+                    v.parent = parent;v.subLocation=locations.get(v.entry.file());
                     parent.children.add(v);
                 }
             }

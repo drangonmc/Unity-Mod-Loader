@@ -24,6 +24,7 @@ public interface InputEvent {
         public int getScanCode(){return getInfo.scancode();}
         public int getModifiers(){return getInfo.modifiers();}
         public static void dispatch(KeyEvent event,int action){
+            mc.unity.client.ClientSurface.key(event,action);
             var bus=(CommandBus<Key>)BUS;
             if(!bus.empty())bus.dispatch(new Key(event,action));
         }

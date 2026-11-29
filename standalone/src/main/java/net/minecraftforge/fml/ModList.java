@@ -11,6 +11,11 @@ public final class ModList {
     private static final Map<String,Map<String,Object>> configs=new LinkedHashMap<>();
     private static final Map<String,String> issueTrackers = new HashMap<>();
     public static synchronized Optional<String> issueTracker(String id){return Optional.ofNullable(issueTrackers.get(id));}
+    private static List<ModFileScanData> scanData;
+    public static synchronized List<ModFileScanData> getAllScanData(){
+        if(scanData==null)scanData=files.values().stream().map(file->mc.unity.adapter.forge.ScanMetadata.read(file.path,file)).toList();
+        return scanData;
+    }
     private static final Map<String,Info> infos=new LinkedHashMap<>();
     private static final Map<Path,FileInfo> files=new LinkedHashMap<>();
     private static final Map<String,ModContainer> containers=new LinkedHashMap<>();
@@ -42,6 +47,9 @@ public final class ModList {
         infos.put(id,info);file.mods.add(info);containers.put(id,container);
     }
     public static synchronized void config(String id,Map<String,Object> data){configs.put(id,data);}
+    private static final Map<String,com.electronwill.nightconfig.core.UnmodifiableConfig> documents=new HashMap<>();
+    public static synchronized void document(String id, com.electronwill.nightconfig.core.UnmodifiableConfig doc){documents.put(id,doc);}
+    public static synchronized <T> Optional<T> fileConfig(String id,String... parts){var doc=documents.get(id);return doc==null?Optional.empty():doc.getOptional(List.of(parts));}
     public static synchronized <T> Optional<T> configValue(String id,String... parts){
         Object node=configs.get(id);
         for(String part:parts){
@@ -55,7 +63,7 @@ public final class ModList {
     private static final Map<Object, ModContainer> instances = new IdentityHashMap<>();
     public static synchronized void bindInstance(Object instance, ModContainer container) { instances.put(instance,container); }
     public static synchronized Optional<ModContainer> getModContainerByObject(Object instance) { return Optional.ofNullable(instances.get(instance)); }
-    public static synchronized void clear(){instances.clear();issueTrackers.clear();configs.clear();infos.clear();files.clear();containers.clear();}
+    public static synchronized void clear(){documents.clear();scanData=null;instances.clear();issueTrackers.clear();configs.clear();infos.clear();files.clear();containers.clear();}
     static synchronized IModInfo info(String id){return Objects.requireNonNull(infos.get(id),"Unknown mod "+id);}
     public static List<IModInfo> getMods(){return List.copyOf(infos.values());}
     public static List<IModFileInfo> getModFiles(){return List.copyOf(files.values());}

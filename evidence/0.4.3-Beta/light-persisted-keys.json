@@ -1,0 +1,10 @@
+{
+  "VolumeA": [
+    "key_zoomify.key.zoom:key.keyboard.p:SHIFT",
+    "key_zoomify.key.zoom.secondary:key.keyboard.p"
+  ],
+  "VolumeB": [
+    "key_zoomify.key.zoom:key.keyboard.p:CONTROL",
+    "key_zoomify.key.zoom.secondary:key.keyboard.p"
+  ]
+}

@@ -156,6 +156,20 @@ public final class PlayNetwork {
         });
         return Set.copyOf(ids);
     }
+    private static final Map<Identifier,Boolean> needServer=new HashMap<>(),needClient=new HashMap<>();
+    public static synchronized void requirePeer(Identifier channel,boolean server,boolean client){
+        if(frozen)throw new IllegalStateException("Channel policy registered after freeze");
+        if(server)needServer.put(channel,true);if(client)needClient.put(channel,true);
+    }
+    static synchronized boolean requiredPresent(Collection<String> offered,boolean checkingServer){
+        var required=checkingServer?needServer:needClient;
+        if(required.isEmpty())return true;
+        for(var row:optionalTokens.entrySet()){
+            var binding=entries.get(row.getValue());
+            if(required.containsKey(binding.channel) && !offered.contains(row.getKey()))return false;
+        }
+        return true;
+    }
     public static synchronized List<String> manifest() {
         if (!frozen) {
             var tasks=List.copyOf(finalizers);finalizers.clear();tasks.forEach(Runnable::run);
@@ -236,6 +250,7 @@ public final class PlayNetwork {
             throw new IllegalArgumentException("Unregistered message " + payload.type().id());
     }
     public static synchronized void clear() {
+        needServer.clear();needClient.clear();
         entries = Map.of();
         registrations.clear();finalizers.clear();
         agreed.clear();

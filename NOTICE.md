@@ -19,3 +19,5 @@ Bukkit 插件宿主按原包加载 `META-INF/unity/bukkit/` 中的库。构件�
 Fabric Loader 0.19.3 的版本比较与解析类使用原版字节码，Apache-2.0 许可随主 JAR 的 `META-INF/licenses/unity-fabric-version-0.19.3.jar/` 提供。
 
 Fabric 客户端命令适配使用 Fabric API 0.152.1+26.2 发行的 command-api-v2 3.1.0 客户端类与访问器。许可位于主 JAR 的 `META-INF/licenses/unity-fabric-client-command-26.2.jar/`。MixinExtras Common 0.5.5 使用上游发行构件，适用于多注入点的 Redirect。[Fabric API](https://github.com/FabricMC/fabric) · [MixinExtras](https://github.com/LlamaLad7/MixinExtras)
+
+Forge 65.1.5 与 ForgeSPI 8.0.0 的权限、客户端命令、事件和扫描元数据中包含 LGPL-2.1-only 上游实现。主 JAR 在 `META-INF/licenses/forge-65.1.5/` 保留许可，`META-INF/unity-sources/` 提供随包的对应 Java 源码。Fabric 轻量屏幕、HUD 模块来自 Fabric API 0.152.1+26.2，适用许可保存在 `META-INF/licenses/unity-fabric-client-surface-26.2.jar/`。

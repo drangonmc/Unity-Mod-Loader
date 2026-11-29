@@ -227,6 +227,7 @@ public final class Platforms implements AutoCloseable {
                 var forgeContext=new FMLJavaModLoadingContext(BusGroup.create(e.id()));
                 session.forgeById.put(e.id(),forgeContext);
                 var sourceInfo=metadata.get(e.id());
+                if(sourceInfo!=null)net.minecraftforge.fml.ModList.document(e.id(),FmlDescriptor.document(jars.get(e.file()),e.kind()==Entry.Kind.NEOFORGE));
                 if(sourceInfo!=null)net.minecraftforge.fml.ModList.config(e.id(),FmlDescriptor.modConfiguration(jars.get(e.file()),e.kind()==Entry.Kind.NEOFORGE,e.id()));
                 net.minecraftforge.fml.ModList.register(e.id(),sourceInfo==null?e.id():sourceInfo.title(),sourceInfo==null?"":sourceInfo.description(),e.version(),e.file(),forgeContext.getActiveContainer(),sourceInfo==null?"":FmlDescriptor.license(jars.get(e.file()),e.kind()==Entry.Kind.NEOFORGE),
                         sourceInfo==null?null:FmlDescriptor.issueTracker(jars.get(e.file()),e.kind()==Entry.Kind.NEOFORGE));
@@ -284,9 +285,13 @@ public final class Platforms implements AutoCloseable {
             Events.PLAY_REGISTRATION.listen(v -> {
                 net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent.fire(session.forgeContexts);
                 session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent::new);
-                if (!session.client)
+                if (!session.client){
+                    net.minecraftforge.fml.event.lifecycle.FMLDedicatedServerSetupEvent.fire(session.forgeContexts);
+                    net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(session.forgeContexts);
                     session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent::new);
+                }
             });
+            if(session.client)Events.CLIENT_SETUP.listen(Byte.MIN_VALUE,v->net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(session.forgeContexts));
             if (session.client)
                 Events.CLIENT_SETUP.listen(v -> {
                     session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent::new);
@@ -336,6 +341,11 @@ public final class Platforms implements AutoCloseable {
                     net.minecraftforge.fml.event.lifecycle.FMLConstructModEvent.fire(session.forgeContexts);
                     net.minecraftforge.common.capabilities.CapabilityManager.injectCapabilities();
                     net.minecraftforge.registries.NewRegistryEvent.fire();
+                    for(var mod:session.neoContainers.values()){
+                        var event=new net.neoforged.neoforge.registries.NewRegistryEvent();
+                        mod.getEventBus().post(event);
+                        if(event.unityCommit())Content.include(mod.getModId());
+                    }
                 } catch (ReflectiveOperationException | IOException e) {
                     throw new IllegalStateException("Platform initialization failed", e);
                 }

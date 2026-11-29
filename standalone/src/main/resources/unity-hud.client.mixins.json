@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "net.fabricmc.fabric.mixin.client.rendering",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "HudAccessor",
+    "HudMixin",
+    "GuiRendererDrawAccessor",
+    "StagedVertexBufferDrawAccessor",
+    "GuiRendererMixin",
+    "RenderPipelineMixin",
+    "RenderPipelineBuilderMixin",
+    "RenderPipelineSnippetMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

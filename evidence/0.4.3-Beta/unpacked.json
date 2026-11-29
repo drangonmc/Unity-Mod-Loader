@@ -1,0 +1,8 @@
+{
+  "archiveSHA256": "961554505bd0fa5f620e80d087ddf204e074988f6941f5040c7f4ad110b4999f",
+  "engineSHA256": "04fd4887bff9235ffb0ddb65159f977cc080d4c7b7f4df2676b0a41b89566a6b",
+  "singleJar": true,
+  "firstBoot": true,
+  "restartCount": 1,
+  "clientProfile": "unity-standalone-0.4.3-Beta-26.2"
+}

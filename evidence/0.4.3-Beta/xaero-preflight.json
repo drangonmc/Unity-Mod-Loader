@@ -1,0 +1,17 @@
+{
+  "candidate": {
+    "platform": "forge",
+    "corpus": "001-xaerominimap-forge-26.2-26.6.2.jar",
+    "file": "xaerominimap-forge-26.2-26.6.2.jar",
+    "url": "https://cdn.modrinth.com/data/1bokaNcj/versions/JmmbabSy/xaerominimap-forge-26.2-26.6.2.jar",
+    "sha512": "7e1c821ff5fb975ba7ac2529ae1b0829341a600033fb00fb425db56969874c7e055ecb48249f6316728c19971f2d02cc33dc0d4adaa45456c812b1f6cecb290d",
+    "project": "xaeros-minimap",
+    "version": "forge-26.2-26.6.2",
+    "client": "required",
+    "server": "optional"
+  },
+  "stage": "isolated preflight",
+  "message": "xaerominimap-forge-26.2-26.6.2.jar: Unsupported Forge coremods",
+  "loaderSHA256": "3cd6c48840d2c8cca66a32991f38d47c039437f90780c360b8500291bd77a033",
+  "logSHA256": "12344623a8efc97b5d9cdf589c390674b767cc57c5f04ea33de13679bdf0b0d4"
+}

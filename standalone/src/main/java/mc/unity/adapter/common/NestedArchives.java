@@ -86,6 +86,12 @@ public final class NestedArchives implements AutoCloseable {
         return Map.copyOf(origins);
     }
     private final Map<Path, Path> containers = new LinkedHashMap<>();
+    private final Map<Path,Map<Path,String>> childPaths=new HashMap<>();
+    public Map<Path,String> childLocations(){
+        var locations=new HashMap<Path,String>();
+        containers.forEach((child,parent)->{var names=childPaths.get(parent);if(names!=null && names.containsKey(child))locations.put(child,names.get(child));});
+        return Map.copyOf(locations);
+    }
     public Map<Path, Path> containers() {
         return Map.copyOf(containers);
     }
@@ -493,6 +499,7 @@ public final class NestedArchives implements AutoCloseable {
         }
         owned.remove(part);
         var parent = Path.of(jar.getName());
+        childPaths.computeIfAbsent(parent,k->new LinkedHashMap<>()).putIfAbsent(dest,path);
         origins.putIfAbsent(dest, origins.getOrDefault(parent, parent.getFileName().toString()) + "!" + path);
         return scan(dest, hex, depth + 1);
     }

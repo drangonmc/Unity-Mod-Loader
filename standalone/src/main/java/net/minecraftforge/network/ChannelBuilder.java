@@ -7,6 +7,14 @@ public final class ChannelBuilder {
     private final Identifier name;
     private int version;
     private Channel.VersionTest accepted;
+    private boolean missingServer,missingClient;
+    public ChannelBuilder optional(){return optionalServer().optionalClient();}
+    public ChannelBuilder optionalServer(){missingServer=true;return this;}
+    public ChannelBuilder optionalClient(){missingClient=true;return this;}
+    private boolean negotiatesPresence(){
+        if(missingServer!=missingClient)mc.unity.core.PlayNetwork.requirePeer(name,!missingServer,!missingClient);
+        return missingServer || missingClient;
+    }
     private ChannelBuilder(Identifier name) {
         this.name = name;
     }
@@ -24,8 +32,9 @@ public final class ChannelBuilder {
         accepted = policy;
         return this;
     }
-    public SimpleChannel simpleChannel(){return new SimpleChannel(name,version,accepted==null?Channel.VersionTest.exact(version):accepted);}
-    public PayloadConnection<CustomPacketPayload> payloadChannel() {checkPolicy();return PlayChannels.create(name, version);}
+    public EventNetworkChannel eventNetworkChannel(){return new EventNetworkChannel(name,version,accepted==null?Channel.VersionTest.exact(version):accepted,negotiatesPresence());}
+    public SimpleChannel simpleChannel(){var base=accepted==null?Channel.VersionTest.exact(version):accepted;return new SimpleChannel(name,version,negotiatesPresence()?(status,v)->status!=Channel.VersionTest.Status.PRESENT || base.accepts(status,v):base);}
+    public PayloadConnection<CustomPacketPayload> payloadChannel() {checkPolicy();return PlayChannels.create(name, version, negotiatesPresence());}
     private void checkPolicy(){
         if (accepted != null
             && (!(accepted instanceof Channel.VersionTest.Exact exact) || exact.version() != version))

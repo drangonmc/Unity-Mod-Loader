@@ -68,8 +68,9 @@ public final class ForgeConfigSpec
         public T getDefault() { return initial; }
         public T get() {
             var doc = spec == null ? null : spec.loaded;
-            return doc == null ? initial : decode.apply(doc.get(path));
+            return doc == null ? initial : getRaw(doc,path,()->initial);
         }
+        protected T getRaw(Config config,List<String> path,Supplier<T> fallback){Object raw=config.get(path);return raw==null?fallback.get():decode.apply(raw);}
         public void set(T value) {
             if (!valid(value))
                 throw new IllegalArgumentException("Invalid config value for " + path);
@@ -97,6 +98,9 @@ public final class ForgeConfigSpec
             });
         }
     }
+    public static final class FloatValue extends ConfigValue<Float>{
+        FloatValue(float initial,float min,float max){super(initial,x->x instanceof Number n && n.floatValue()>=min && n.floatValue()<=max?n.floatValue():null);}
+    }
     public static class BooleanValue extends ConfigValue<Boolean> {
         BooleanValue(boolean v) { super(v, Boolean.class ::cast); }
     }
@@ -108,19 +112,17 @@ public final class ForgeConfigSpec
             });
         }
     }
-    public static final class EnumValue<E extends Enum<E>> extends ConfigValue<E> {
-        EnumValue(E initial) {
-            super(initial, raw -> {
-                if (initial.getDeclaringClass().isInstance(raw)) return initial.getDeclaringClass().cast(raw);
-                if (raw instanceof String name)
-                    for (E option : initial.getDeclaringClass().getEnumConstants())
-                        if (option.name().equalsIgnoreCase(name)) return option;
-                return null;
-            });
+    public static class EnumValue<E extends Enum<E>> extends ConfigValue<E> {
+        private final Class<E> clazz;
+        private final EnumGetMethod converter;
+        EnumValue(Builder builder,List<String> path,Supplier<E> initial,EnumGetMethod converter,Class<E> clazz){
+            super(initial.get(),raw->raw==null?null:converter.get(raw,clazz));this.converter=converter;this.clazz=clazz;
+            builder.bindPath(path,this);
         }
+        protected E getRaw(Config config,List<String> path,Supplier<E> fallback){return config.getEnumOrElse(path,clazz,converter,fallback);}
     }
     public static class Builder {
-        public <E extends Enum<E>> EnumValue<E> defineEnum(String key, E value) { return add(key,new EnumValue<>(value)); }
+        public <E extends Enum<E>> EnumValue<E> defineEnum(String key, E value) { var path=new ArrayList<>(sections);path.addAll(parts(key));return new EnumValue<>(this,path,()->value,EnumGetMethod.NAME_IGNORECASE,value.getDeclaringClass()); }
         private final Config schema = Config.inMemory();
         private final List<ConfigValue<?>> values = new ArrayList<>();
         private final List<String> sections = new ArrayList<>();
@@ -158,6 +160,9 @@ public final class ForgeConfigSpec
         private <V extends ConfigValue<?>> V add(String key, V value) {
             var path = new ArrayList<>(sections);
             path.addAll(parts(key));
+            return bindPath(path,value);
+        }
+        private <V extends ConfigValue<?>> V bindPath(List<String> path,V value){
             ConfigValue<?> v = value;
             if (built || schema.contains(path) || !v.valid(v.initial))
                 throw new IllegalArgumentException("Invalid or duplicate config setting " + path);
@@ -170,6 +175,8 @@ public final class ForgeConfigSpec
             return value;
         }
         public BooleanValue define(String key, boolean v) { return add(key, new BooleanValue(v)); }
+        public <T> ConfigValue<T> defineInList(String key,T initial,Collection<? extends T> choices){return define(key,initial,choices::contains);}
+        public FloatValue defineInRange(String key,float initial,float min,float max){return add(key,new FloatValue(initial,min,max));}
         public IntValue defineInRange(String key, int v, int lo, int hi) {
             return add(key, new IntValue(v, lo, hi));
         }

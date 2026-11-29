@@ -49,7 +49,7 @@ public final class FmlDescriptor {
         }
         return Map.of();
     }
-    static UnmodifiableConfig document(JarFile jar, boolean neo) throws IOException {
+    public static UnmodifiableConfig document(JarFile jar, boolean neo) throws IOException {
         // The same JAR may contain both descriptors. Cache only unambiguous platform documents.
         boolean cacheable =
             jar.getJarEntry(neo ? "META-INF/mods.toml" : "META-INF/neoforge.mods.toml") == null;
@@ -210,7 +210,7 @@ public final class FmlDescriptor {
         }
         if (ids.isEmpty())
             throw new IOException("FML descriptor has no [[mods]] entries");
-        if (dependencies != null && !ids.containsAll(dependencies.valueMap().keySet()))
+        if (neo && dependencies != null && !ids.containsAll(dependencies.valueMap().keySet()))
             throw new IOException("Unknown dependency owner in " + dependencies.valueMap().keySet());
         return List.copyOf(result);
     }

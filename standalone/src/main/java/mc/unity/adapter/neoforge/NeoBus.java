@@ -17,7 +17,7 @@ public final class NeoBus implements IEventBus {
         if (name.equals(prefix)) return true;
         if (!name.startsWith(prefix + "$")) return false;
         String family = name.substring(prefix.length() + 1).split("\\$", 2)[0];
-        return Set.of("MouseButtonPressed","MouseButtonReleased","MouseDragged","MouseScrolled","Opening","Closing","MouseInput","Render","Init","KeyInput","KeyPressed","KeyReleased","CharacterTyped").contains(family);
+        return Set.of("MouseButtonPressed","MouseButtonReleased","MouseDragged","MouseScrolled","Opening","Closing","MouseInput","Render","Init","KeyInput","KeyPressed","KeyReleased","CharacterTyped","Preedit","RenderInventoryMobEffects").contains(family);
     }
     private final Events.Signal<Event> handlers = new Events.Signal<>();
     private final Map<Class<?>, Runnable> bridges = new HashMap<>();
@@ -198,6 +198,11 @@ public final class NeoBus implements IEventBus {
                     "net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent").contains(kind.getName())){
                 clientCallbacks.add(kind.getName());supported=true;
             }
+            if ((owner==null && Set.of("net.neoforged.neoforge.client.event.RegisterClientCommandsEvent","net.neoforged.neoforge.client.event.InputEvent","net.neoforged.neoforge.client.event.InputEvent$Key","net.neoforged.neoforge.client.event.RenderGuiEvent","net.neoforged.neoforge.client.event.RenderGuiEvent$Pre","net.neoforged.neoforge.client.event.RenderGuiEvent$Post").contains(kind.getName()))
+                || (owner!=null && kind.getName().equals("net.neoforged.neoforge.client.event.RegisterGuiLayersEvent"))) {
+                clientCallbacks.add(kind.getName());supported=true;
+            }
+            if(owner==null && net.neoforged.neoforge.event.TagsUpdatedEvent.class.isAssignableFrom(kind)){clientCallbacks.add(kind.getName());supported=true;}
             if (owner == null && isScreenInput(kind.getName())) {
                 clientCallbacks.add(kind.getName());
                 supported = true;
@@ -222,7 +227,7 @@ public final class NeoBus implements IEventBus {
                    kind == net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.class ||
                    kind == net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent.class ||
                    kind == net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent.class ||
-                   kind == net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry.class ||
+                   kind == net.neoforged.neoforge.registries.NewRegistryEvent.class || kind == net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry.class ||
                    kind == net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent.class)) &&
                 kind.getName().startsWith("net.neoforged."))
                 throw new IllegalArgumentException("Unsupported NeoForge event or bus: " + kind);

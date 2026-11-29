@@ -34,6 +34,7 @@ public final class LifeHooks {
         var host=ServerHooks.pluginHost();return host==null?t:host.respawning(old,t,alive);
     }
     public static void restored(ServerPlayer p,ServerPlayer old,boolean alive){
+        mc.unity.core.Events.restored(old,p,alive);
         var host=ServerHooks.pluginHost();if(host!=null)host.restored(p,old,alive);
     }
     public static boolean open(AbstractContainerMenu menu,ServerPlayer p,MenuProvider provider){

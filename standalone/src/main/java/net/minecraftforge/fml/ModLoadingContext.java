@@ -13,6 +13,7 @@ public class ModLoadingContext {
     public <T extends Record> void registerExtensionPoint(Class<? extends IExtensionPoint<T>> type,java.util.function.Supplier<T> extension){
         container.registerExtensionPoint(type,extension);
     }
+    public void registerDisplayTest(java.util.function.Supplier<IExtensionPoint.DisplayTest> test){registerExtensionPoint(IExtensionPoint.DisplayTest.class,test);}
     public ModContainer getActiveContainer(){return container;}
     public static ModLoadingContext get() {
         return Objects.requireNonNull(active.get(), "No active Forge mod constructor");

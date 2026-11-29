@@ -22,6 +22,16 @@ public interface TickEvent {
     }
     interface PlayerTickEvent extends TickEvent {
         net.minecraftforge.fml.LogicalSide side();
+        record Pre(net.minecraft.world.entity.player.Player player, net.minecraftforge.fml.LogicalSide side) implements RecordEvent, PlayerTickEvent {
+            public static final EventBus<Pre> BUS = new CommandBus<>();
+            public Pre(net.minecraft.world.entity.player.Player player) {
+                this(player, player.level().isClientSide() ? net.minecraftforge.fml.LogicalSide.CLIENT : net.minecraftforge.fml.LogicalSide.SERVER);
+            }
+            public static void fire(net.minecraft.world.entity.player.Player player) {
+                var bus = (CommandBus<Pre>)BUS;
+                if (!bus.empty()) bus.dispatch(new Pre(player));
+            }
+        }
         record Post(net.minecraft.world.entity.player.Player player, net.minecraftforge.fml.LogicalSide side) implements RecordEvent, PlayerTickEvent {
             public static final EventBus<Post> BUS = new CommandBus<>();
             public Post(net.minecraft.world.entity.player.Player player) {

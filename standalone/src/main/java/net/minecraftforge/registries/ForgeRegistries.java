@@ -24,15 +24,7 @@ public final class ForgeRegistries {
     }
     public static final DeferredRegister.RegistryHolder<com.mojang.serialization.MapCodec<? extends net.minecraftforge.common.loot.IGlobalLootModifier>>
         GLOBAL_LOOT_MODIFIER_SERIALIZERS=new DeferredRegister.RegistryHolder<>(new View<>(mc.unity.adapter.common.LootModifiers.FORGE));
-    record View<T>(Registry<T> registry) implements IForgeRegistry<T> {
-        public ResourceKey<? extends Registry<T>> getRegistryKey() {
-            return registry.key();
-        }
-        public T getValue(Identifier id) {
-            return registry.getValue(id);
-        }
-        public Identifier getKey(T value) {
-            return registry.getKey(value);
-        }
-    }
+    static final class View<T> extends ForgeRegistry<T> {View(Registry<T> registry){ super(registry); }}
+    public static final IForgeRegistry<net.minecraft.core.particles.ParticleType<?>> PARTICLE_TYPES=new View<>(BuiltInRegistries.PARTICLE_TYPE);
+    public static final IForgeRegistry<net.minecraft.world.effect.MobEffect> MOB_EFFECTS=new View<>(BuiltInRegistries.MOB_EFFECT);
 }

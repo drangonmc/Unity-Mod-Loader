@@ -3,8 +3,14 @@ import java.nio.file.*;
 import java.util.*;
 import net.fabricmc.loader.api.metadata.ModMetadata;
 public interface ModContainer {
+    net.fabricmc.loader.api.metadata.ModOrigin getOrigin();
     ModMetadata getMetadata();
     List<Path> getRootPaths();
+    default Path getPath(String name){
+        var root=getRootPaths().getFirst();var path=root.resolve(name).normalize();
+        if(!path.startsWith(root))throw new IllegalArgumentException("Path outside mod root");
+        return findPath(name).orElse(path);
+    }
     default Optional<Path> findPath(String name) {
         for (var root : getRootPaths()) {
             var p = root.resolve(name).normalize();

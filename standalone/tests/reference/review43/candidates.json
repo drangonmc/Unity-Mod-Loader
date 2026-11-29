@@ -1,0 +1,79 @@
+[
+  {
+    "platform": "forge",
+    "corpus": "004-voicechat-forge-2.6.22+26.2.jar",
+    "file": "voicechat-forge-2.6.22+26.2.jar",
+    "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/7l8Vp7GH/voicechat-forge-2.6.22%2B26.2.jar",
+    "sha512": "a3438ff34928de97020527d470abb6dbba047270b16592266a56da0b60f52e519eb2721557be0c99194601870d4593100c617a5d4de6a28ca278ed7c8949b88e",
+    "project": "simple-voice-chat",
+    "version": "forge-2.6.22+26.2",
+    "client": "optional",
+    "server": "optional"
+  },
+  {
+    "platform": "forge",
+    "corpus": "001-xaerominimap-forge-26.2-26.6.2.jar",
+    "file": "xaerominimap-forge-26.2-26.6.2.jar",
+    "url": "https://cdn.modrinth.com/data/1bokaNcj/versions/JmmbabSy/xaerominimap-forge-26.2-26.6.2.jar",
+    "sha512": "7e1c821ff5fb975ba7ac2529ae1b0829341a600033fb00fb425db56969874c7e055ecb48249f6316728c19971f2d02cc33dc0d4adaa45456c812b1f6cecb290d",
+    "project": "xaeros-minimap",
+    "version": "forge-26.2-26.6.2",
+    "client": "required",
+    "server": "optional"
+  },
+  {
+    "platform": "fabric",
+    "corpus": "025-veinminer-client-fabric-2.12.1.jar",
+    "file": "veinminer-client-fabric-2.12.1.jar",
+    "url": "https://cdn.modrinth.com/data/dxa0Bm8m/versions/bZ7WIGCC/veinminer-client-fabric-2.12.1.jar",
+    "sha512": "3eef111a782ef76cf1e38a29aeea2e2b2f2c7c2e76b8893e4673a417cab9e5763c576027de5d19770d4e2a5bea2c45ef7d49660da600c2ef1ea4832fc2cbf903",
+    "project": "veinminer-client",
+    "version": "2.12.1",
+    "client": "required",
+    "server": "unsupported"
+  },
+  {
+    "platform": "neoforge",
+    "corpus": "021-veinminer-client-neoforge-2.12.1.jar",
+    "file": "veinminer-client-neoforge-2.12.1.jar",
+    "url": "https://cdn.modrinth.com/data/dxa0Bm8m/versions/A8MIAvsa/veinminer-client-neoforge-2.12.1.jar",
+    "sha512": "7f8b11db42b25b3ee5cab9c4d13ac4789f1cf2e4ba556a66a36cb38f41c5592808f93ea7f4160c8eba0d3a12413a26fa7e097c5dfd22b5014ad1e2a6e6a4b14b",
+    "project": "veinminer-client",
+    "version": "2.12.1",
+    "client": "required",
+    "server": "unsupported"
+  },
+  {
+    "platform": "neoforge",
+    "corpus": "027-dynamic-fps-3.11.9+minecraft-26.2.0-neoforge.jar",
+    "file": "dynamic-fps-3.11.9+minecraft-26.2.0-neoforge.jar",
+    "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/NIDCSqrK/dynamic-fps-3.11.9%2Bminecraft-26.2.0-neoforge.jar",
+    "sha512": "b0c51a7cb1bf39676c04f7189bab1b8fa050e7d8793319617f0239a96731089416dfd4e3aab9333eed1803e53a0e9fbd7e9c4e28b6addd8f10af61ca0824ad9e",
+    "project": "dynamic-fps",
+    "version": "3.11.9",
+    "client": "required",
+    "server": "unsupported"
+  },
+  {
+    "platform": "fabric",
+    "corpus": "038-MouseTweaks-fabric-mc26.2-2.31.jar",
+    "file": "MouseTweaks-fabric-mc26.2-2.31.jar",
+    "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/jOiTBIaB/MouseTweaks-fabric-mc26.2-2.31.jar",
+    "sha512": "bc77723465dc4aef7a3a8fa2fea3641df1e6ba7cc8a2d86cd2659ef65ca661f6a763d3997fdaed1f8ff6c78a4c6061f8074160ca3162a29021735779a6c55e46",
+    "project": "mouse-tweaks",
+    "version": "26.2-2.31-fabric",
+    "client": "required",
+    "server": "unsupported"
+  },
+  {
+    "platform": "fabric",
+    "corpus": "027-voicechat-fabric-2.6.22+26.2.jar",
+    "file": "voicechat-fabric-2.6.22+26.2.jar",
+    "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/DKSq5wO6/voicechat-fabric-2.6.22%2B26.2.jar",
+    "sha512": "eb45e75e8b031f3bb27e178ed44fd7b78ba681f077f5972e170726b4837146efd49c7b67d63a95ec4ce87e5672cf76bed85ac8fa7790a9e7ff7309a6c3f424ee",
+    "project": "simple-voice-chat",
+    "version": "fabric-2.6.22+26.2",
+    "client": "optional",
+    "server": "optional"
+  }
+]
