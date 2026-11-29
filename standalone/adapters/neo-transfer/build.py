@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[3]
 PREFIX="net/neoforged/neoforge/"
 # Only the transfer subsystem is part of this artifact. Unity bootstraps Minecraft and owns capabilities.
 PACKAGES=("transfer/resource/","transfer/transaction/","transfer/energy/","transfer/item/","transfer/access/")
-CLASSES=("common/util/VanillaClassToKey","event/entity/player/PlayerXpEvent","client/extensions/IBlockEntityRendererExtension","client/resources/VanillaClientListeners","client/event/RegisterDebugEntriesEvent","transfer/TransferPreconditions","transfer/ResourceHandler","transfer/ResourceHandlerUtil",
+CLASSES=("client/settings/KeyModifier","client/settings/IKeyConflictContext","client/settings/KeyConflictContext","client/event/ScreenEvent","common/util/VanillaClassToKey","event/entity/player/PlayerXpEvent","client/extensions/IBlockEntityRendererExtension","client/resources/VanillaClientListeners","client/event/RegisterDebugEntriesEvent","transfer/TransferPreconditions","transfer/ResourceHandler","transfer/ResourceHandlerUtil",
          "transfer/StacksResourceHandler","transfer/CombinedResourceHandler","transfer/RangedResourceHandler",
          "transfer/fluid/FluidResource","transfer/fluid/FluidStacksResourceHandler",
          "fluids/FluidStack","fluids/FluidInstance","fluids/FluidStackTemplate","fluids/capability/IFluidHandler","registries/RegisterEvent",

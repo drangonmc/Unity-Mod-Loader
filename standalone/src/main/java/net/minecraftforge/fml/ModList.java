@@ -52,7 +52,10 @@ public final class ModList {
         @SuppressWarnings("unchecked") T result=(T)node;
         return Optional.ofNullable(result);
     }
-    public static synchronized void clear(){issueTrackers.clear();configs.clear();infos.clear();files.clear();containers.clear();}
+    private static final Map<Object, ModContainer> instances = new IdentityHashMap<>();
+    public static synchronized void bindInstance(Object instance, ModContainer container) { instances.put(instance,container); }
+    public static synchronized Optional<ModContainer> getModContainerByObject(Object instance) { return Optional.ofNullable(instances.get(instance)); }
+    public static synchronized void clear(){instances.clear();issueTrackers.clear();configs.clear();infos.clear();files.clear();containers.clear();}
     static synchronized IModInfo info(String id){return Objects.requireNonNull(infos.get(id),"Unknown mod "+id);}
     public static List<IModInfo> getMods(){return List.copyOf(infos.values());}
     public static List<IModFileInfo> getModFiles(){return List.copyOf(files.values());}

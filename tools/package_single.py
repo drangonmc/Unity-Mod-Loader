@@ -2,24 +2,25 @@
 import argparse,hashlib,json,os,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-VERSION="0.4.1-Beta"
+VERSION="0.4.2-Beta"
 def digest(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def build(engine,evidence,out):
     verified=json.loads((evidence/"result.json").read_bytes())
-    runs = verified["runs"]
-    if verified["engine"] != digest(engine) or len(runs) != 2 or runs[0]["bags"] != runs[1]["bags"]:
-        raise ValueError("Fresh and restart receipts must use this loader and preserve both inventories")
+    runs=verified["runs"]
+    if verified["engine"]!=digest(engine) or len(runs)!=2:
+        raise ValueError("This build needs fresh and restart receipts from this exact loader")
+    if runs[0]["bags"]!=runs[1]["restoredBags"] or runs[0]["chest"]!=runs[1]["restoredChest"]:
+        raise ValueError("Authoritative inventories and chest failed to survive the restart")
     for run in runs:
-        for index, player in enumerate(("VolumeA", "VolumeB")):
-            compass, stick = (run[player][key] for key in ("paddlingCompass", "paddlingStick"))
-            if not (compass["rowing"] and stick["rowing"] and compass["height"] > 0.85 and stick["height"] < 0.3):
-                raise ValueError(f"Missing Boat Item View gameplay evidence for {player}")
-            open_path, wall = (run["sound"][key][index] for key in ("open", "wall"))
-            if not (wall[0] < open_path[0] or wall[1] < open_path[1]):
-                raise ValueError(f"Missing acoustic occlusion evidence for {player}")
-            if run["bags"][player].get("4") != f"minecraft:gold_ingot*{7+index}@0":
-                raise ValueError(f"Unexpected saved inventory for {player}")
+        for player in ("VolumeA","VolumeB"):
+            seen=run[player]
+            all_keys,filtered=seen["bindings"]
+            if not (seen["hud"].get("minecraft:diamond",0)>0 and seen["changedHud"].get("minecraft:lapis_lazuli",0)>0):
+                raise ValueError(f"Missing original HUD render evidence for {player}")
+            if ("minecraft:diamond" in seen["changedHud"] or abs(seen["wheel"][1]-seen["wheel"][0])!=1
+                or seen["zoomify"]["title"]!="Zoomify" or not 0<filtered["entries"]<all_keys["entries"]):
+                raise ValueError(f"Incomplete author command, search or wheel verification for {player}")
     with zipfile.ZipFile(engine) as z:
         assert "mc/unity/runtime/WorldMarker.class" in z.namelist()
         assert not any(p.startswith("mc/unity/qa/") for p in z.namelist())

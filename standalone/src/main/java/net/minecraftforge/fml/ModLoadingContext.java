@@ -8,7 +8,7 @@ public class ModLoadingContext {
     private final ModContainer container;
     protected ModLoadingContext(BusGroup group) {
         this.group=Objects.requireNonNull(group);
-        this.container=new ModContainer(group){};
+        this.container=new net.minecraftforge.fml.javafmlmod.FMLModContainer(group);
     }
     public <T extends Record> void registerExtensionPoint(Class<? extends IExtensionPoint<T>> type,java.util.function.Supplier<T> extension){
         container.registerExtensionPoint(type,extension);

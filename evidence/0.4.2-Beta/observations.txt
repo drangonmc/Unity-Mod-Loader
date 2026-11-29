@@ -1,0 +1,54 @@
+fresh 信息: U41 CLAIM 164 VolumeA permitted=false block+biome+entity+machine
+fresh 信息: U41 CLAIM 164 VolumeB permitted=true block+biome+entity+machine
+fresh 信息: U41 CLAIM 196 VolumeA permitted=false block+biome+entity+machine
+fresh 信息: U41 CLAIM 196 VolumeB permitted=true block+biome+entity+machine
+fresh 信息: U41 CLAIM 216 VolumeA permitted=true block+biome+entity+machine
+fresh 信息: U41 CLAIM 216 VolumeB permitted=true block+biome+entity+machine
+fresh [12:12:47] [Server thread/INFO]: [STDOUT]: U41 NET acknowledged VolumeA 884
+fresh [12:12:48] [Server thread/INFO]: [STDOUT]: U41 NET acknowledged VolumeB 889
+fresh 信息: U42 SERVER COMMAND unity42remote VolumeA
+fresh 信息: U42 SERVER COMMAND unity42remote VolumeB
+fresh [12:13:03] [Server thread/INFO]: [Not Secure] [Server] U42_CHEST_13
+fresh [12:13:04] [Server thread/INFO]: [Not Secure] [Server] U42_CHEST_12
+fresh [12:13:09] [Server thread/INFO]: [STDOUT]: [Unity] Standalone stopped
+restart 信息: U41 CLAIM 164 VolumeA permitted=false block+biome+entity+machine
+restart 信息: U41 CLAIM 164 VolumeB permitted=true block+biome+entity+machine
+restart 信息: U41 CLAIM 196 VolumeA permitted=false block+biome+entity+machine
+restart 信息: U41 CLAIM 196 VolumeB permitted=true block+biome+entity+machine
+restart 信息: U41 CLAIM 216 VolumeA permitted=true block+biome+entity+machine
+restart 信息: U41 CLAIM 216 VolumeB permitted=true block+biome+entity+machine
+restart [12:14:27] [Server thread/INFO]: [STDOUT]: U41 NET acknowledged VolumeA 785
+restart [12:14:27] [Server thread/INFO]: [STDOUT]: U41 NET acknowledged VolumeB 791
+restart [12:14:28] [Server thread/INFO]: [Not Secure] [Server] U42_CHEST_12
+restart 信息: U42 SERVER COMMAND unity42remote VolumeA
+restart 信息: U42 SERVER COMMAND unity42remote VolumeB
+restart [12:14:44] [Server thread/INFO]: [Not Secure] [Server] U42_CHEST_11
+restart [12:14:45] [Server thread/INFO]: [Not Secure] [Server] U42_CHEST_10
+restart [12:14:50] [Server thread/INFO]: [STDOUT]: [Unity] Standalone stopped
+fresh 信息: U41 CLAIM 164 VolumeA permitted=false block+biome+entity+machine
+fresh 信息: U41 CLAIM 164 VolumeB permitted=true block+biome+entity+machine
+fresh 信息: U41 CLAIM 196 VolumeA permitted=false block+biome+entity+machine
+fresh 信息: U41 CLAIM 196 VolumeB permitted=true block+biome+entity+machine
+fresh 信息: U41 CLAIM 216 VolumeA permitted=true block+biome+entity+machine
+fresh 信息: U41 CLAIM 216 VolumeB permitted=true block+biome+entity+machine
+fresh [12:12:28] [Server thread/INFO]: [STDOUT]: U41 NET acknowledged VolumeA 638
+fresh [12:12:28] [Server thread/INFO]: [STDOUT]: U41 NET acknowledged VolumeB 643
+fresh 信息: U42 SERVER COMMAND unity42remote VolumeA
+fresh 信息: U42 SERVER COMMAND unity42remote VolumeB
+fresh [12:12:41] [Server thread/INFO]: [Not Secure] [Server] U42_CHEST_13
+fresh [12:12:42] [Server thread/INFO]: [Not Secure] [Server] U42_CHEST_12
+fresh [12:12:48] [Server thread/INFO]: [STDOUT]: [Unity] Standalone stopped
+restart 信息: U41 CLAIM 164 VolumeA permitted=false block+biome+entity+machine
+restart 信息: U41 CLAIM 164 VolumeB permitted=true block+biome+entity+machine
+restart 信息: U41 CLAIM 196 VolumeA permitted=false block+biome+entity+machine
+restart 信息: U41 CLAIM 196 VolumeB permitted=true block+biome+entity+machine
+restart 信息: U41 CLAIM 216 VolumeA permitted=true block+biome+entity+machine
+restart 信息: U41 CLAIM 216 VolumeB permitted=true block+biome+entity+machine
+restart [12:13:54] [Server thread/INFO]: [STDOUT]: U41 NET acknowledged VolumeA 642
+restart [12:13:55] [Server thread/INFO]: [STDOUT]: U41 NET acknowledged VolumeB 649
+restart [12:13:55] [Server thread/INFO]: [Not Secure] [Server] U42_CHEST_12
+restart 信息: U42 SERVER COMMAND unity42remote VolumeA
+restart 信息: U42 SERVER COMMAND unity42remote VolumeB
+restart [12:14:09] [Server thread/INFO]: [Not Secure] [Server] U42_CHEST_11
+restart [12:14:10] [Server thread/INFO]: [Not Secure] [Server] U42_CHEST_10
+restart [12:14:14] [Server thread/INFO]: [STDOUT]: [Unity] Standalone stopped

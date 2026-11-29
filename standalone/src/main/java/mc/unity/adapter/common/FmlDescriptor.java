@@ -77,6 +77,21 @@ public final class FmlDescriptor {
         var doc=document(jar,true);
         return "kotlinforforge".equals(string(doc,"modLoader","javafml"))?string(doc,"loaderVersion","[0,)"):null;
     }
+    public static List<String> mixinConfigs(JarFile jar) throws IOException {
+        var names=new ArrayList<String>();
+        for(var entry:tables(document(jar,true),"mixins"))names.add(string(entry,"config",""));
+        return List.copyOf(names);
+    }
+    public static boolean clientDependencies(JarFile jar,String id) throws IOException {
+        var root=document(jar,false); Object deps=root.get(List.of("dependencies",id));
+        if(!(deps instanceof List<?> list) || list.isEmpty())return false;
+        boolean scopedGame=false;
+        for(var value:list){
+            if(!(value instanceof UnmodifiableConfig row) || !"CLIENT".equals(string(row,"side","BOTH")))return false;
+            if("minecraft".equals(string(row,"modId","")))scopedGame=true;
+        }
+        return scopedGame;
+    }
     public static String issueTracker(JarFile jar,boolean neo) throws IOException {
         return string(document(jar,neo),"issueTrackerURL",null);
     }

@@ -108,7 +108,19 @@ public final class ForgeConfigSpec
             });
         }
     }
+    public static final class EnumValue<E extends Enum<E>> extends ConfigValue<E> {
+        EnumValue(E initial) {
+            super(initial, raw -> {
+                if (initial.getDeclaringClass().isInstance(raw)) return initial.getDeclaringClass().cast(raw);
+                if (raw instanceof String name)
+                    for (E option : initial.getDeclaringClass().getEnumConstants())
+                        if (option.name().equalsIgnoreCase(name)) return option;
+                return null;
+            });
+        }
+    }
     public static class Builder {
+        public <E extends Enum<E>> EnumValue<E> defineEnum(String key, E value) { return add(key,new EnumValue<>(value)); }
         private final Config schema = Config.inMemory();
         private final List<ConfigValue<?>> values = new ArrayList<>();
         private final List<String> sections = new ArrayList<>();

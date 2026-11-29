@@ -245,7 +245,18 @@ public final class Platforms implements AutoCloseable {
                 if (fabric != null && fabric.has("environment") &&
                     !fabric.get("environment").getAsString().equals("*"))
                     Content.localResources(e.id());
-                if(e.kind()==Entry.Kind.FORGE && jar.versionedStream().noneMatch(x->!x.isDirectory() && x.getName().startsWith("data/"))){
+                boolean assetOnly=jar.versionedStream().noneMatch(x->!x.isDirectory() && x.getName().startsWith("data/"));
+                if (assetOnly && e.kind()==Entry.Kind.FABRIC && fabric!=null && fabric.has("entrypoints")) {
+                    var points=fabric.getAsJsonObject("entrypoints");
+                    if(points.has("client") && !points.getAsJsonArray("client").isEmpty() &&
+                       List.of("main","server","preLaunch").stream().noneMatch(key->points.has(key) && !points.getAsJsonArray(key).isEmpty()))
+                        Content.localResources(e.id());
+                }
+                if(assetOnly && e.kind()==Entry.Kind.NEOFORGE && clientMixinsOnly(jar,FmlDescriptor.mixinConfigs(jar)))
+                    Content.localResources(e.id());
+                if(assetOnly && e.kind()==Entry.Kind.FORGE && FmlDescriptor.clientDependencies(jar,e.id()))
+                    Content.localResources(e.id());
+                if(e.kind()==Entry.Kind.FORGE && assetOnly){
                     session.presentationCandidates.add(e.id());
                     Object policy=net.minecraftforge.fml.ModList.configValue(e.id(),"displayTest").orElse("");
                     if("IGNORE_ALL_VERSION".equals(policy) || "IGNORE_SERVER_VERSION".equals(policy) || clientMixinsOnly(jar))Content.localResources(e.id());
@@ -398,12 +409,16 @@ public final class Platforms implements AutoCloseable {
         var manifest=jar.getManifest();
         String configs=manifest==null?null:manifest.getMainAttributes().getValue("MixinConfigs");
         if(configs==null || configs.isBlank())return false;
+        return clientMixinsOnly(jar,Arrays.asList(configs.split(",")));
+    }
+    private static boolean clientMixinsOnly(JarFile jar,List<String> configs)throws IOException{
         boolean hasClient=false;
-        for(String name:configs.split(",")){
+        for(String name:configs){
             var entry=jar.getJarEntry(name.strip());
             if(entry==null)return false;
             try(var reader=new InputStreamReader(jar.getInputStream(entry),java.nio.charset.StandardCharsets.UTF_8)){
                 var config=com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                if(config.has("plugin"))return false;
                 for(String key:List.of("mixins","server"))if(config.has(key) && !config.getAsJsonArray(key).isEmpty())return false;
                 hasClient |= config.has("client") && !config.getAsJsonArray("client").isEmpty();
             }
@@ -473,8 +488,9 @@ public final class Platforms implements AutoCloseable {
                         } catch (NoSuchMethodException absent) {
                             constructor = type.getConstructor();
                         }
-                        constructor.newInstance(
+                        Object instance = constructor.newInstance(
                             constructor.getParameterCount() == 0 ? new Object[0] : new Object[] {context});
+                        net.minecraftforge.fml.ModList.bindInstance(instance, context.getActiveContainer());
                     } finally {
                         net.minecraftforge.fml.ModLoadingContext.enter(previous);
                     }

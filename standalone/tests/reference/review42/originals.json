@@ -1,0 +1,68 @@
+[
+  {
+    "platform": "forge",
+    "corpus": "048-inventoryhud.forge.26.2-3.4.34.jar",
+    "file": "inventoryhud.forge.26.2-3.4.34.jar",
+    "url": "https://cdn.modrinth.com/data/Kp2uclYl/versions/TxZPyhBC/inventoryhud.forge.26.2-3.4.34.jar",
+    "sha512": "15a2b4e8554039866261c9b472d91535146fc2460f0e2b490d1db065ddb922cffe2190735981fc1c9207f769086e8de1e3522d832b3fa36762caf76e31c1afb4",
+    "project": "inventoryhudplus",
+    "version": "3.4.34",
+    "client": "required",
+    "server": "unsupported"
+  },
+  {
+    "platform": "neoforge",
+    "corpus": "033-MouseTweaks-neoforge-mc26.2-2.31.jar",
+    "file": "MouseTweaks-neoforge-mc26.2-2.31.jar",
+    "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/rokwij6O/MouseTweaks-neoforge-mc26.2-2.31.jar",
+    "sha512": "2cc9fbf44a704bfcec9a6744ff1c8025c22c6675196e25fbeae213d4e30872478763ffc82e902f0b19cfb7fdd8c4295407dab57f22911e34f299df1b1ed20379",
+    "project": "mouse-tweaks",
+    "version": "26.2-2.31-neoforge",
+    "client": "required",
+    "server": "unsupported"
+  },
+  {
+    "platform": "neoforge",
+    "corpus": "049-Controlling-neoforge-26.2-26.2.4.jar",
+    "file": "Controlling-neoforge-26.2-26.2.4.jar",
+    "url": "https://cdn.modrinth.com/data/xv94TkTM/versions/dnK3EzBH/Controlling-neoforge-26.2-26.2.4.jar",
+    "sha512": "959774d5999d51ac0effe8106e1e63886ca3f10ff40cb4760e5b6bf1f9481fe2c59fe6b6f3dcba6bbdde3d11b1dc1b8b79a958da917488754af4c00b4f4cd5e2",
+    "project": "controlling",
+    "version": "26.2.4",
+    "client": "required",
+    "server": "unsupported"
+  },
+  {
+    "platform": "neoforge",
+    "corpus": "048-Searchables-neoforge-26.2-1.0.1.jar",
+    "file": "Searchables-neoforge-26.2-1.0.1.jar",
+    "url": "https://cdn.modrinth.com/data/fuuu3xnx/versions/AUn6wxKQ/Searchables-neoforge-26.2-1.0.1.jar",
+    "sha512": "85c2388343c6fa33e1adb889e42df9136c6d105a89af7934ee60eb56a93ae7859c448dc3b2d015c4320a9b73df8a8ad038190fcf648739a8ecb1dc8f00f4dc75",
+    "project": "searchables",
+    "version": "1.0.1",
+    "client": "required",
+    "server": "unsupported"
+  },
+  {
+    "platform": "fabric",
+    "corpus": "031-zoomify-2.17.0+mc26.2-universal.jar",
+    "file": "zoomify-2.17.0+mc26.2-universal.jar",
+    "url": "https://cdn.modrinth.com/data/w7ThoJFB/versions/D64cvU6G/zoomify-2.17.0%2Bmc26.2-universal.jar",
+    "sha512": "0367a44c0cfe0b81e210057cd4464275a34d1dac4653b58facb084c36d5770551fb9f474af69ce05c6f8109be837304ccf6c9dfa83d752de5037bb99fdc54eb3",
+    "project": "zoomify",
+    "version": "2.17.0+mc26.2",
+    "client": "required",
+    "server": "unsupported"
+  },
+  {
+    "platform": "fabric",
+    "corpus": "010-yet_another_config_lib_v3-3.9.7+26.2-fabric.jar",
+    "file": "yet_another_config_lib_v3-3.9.7+26.2-fabric.jar",
+    "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/DoR7RYgi/yet_another_config_lib_v3-3.9.7%2B26.2-fabric.jar",
+    "sha512": "f36d91a9506ad9addbaaeecaea01d2b0cb5b060f52486b17688746cb597f0f3b23a80f8441f7a73a9cb8cde85af8809fe54825984b56345325359d505a80e7f2",
+    "project": "yacl",
+    "version": "3.9.7+26.2-fabric",
+    "client": "optional",
+    "server": "optional"
+  }
+]

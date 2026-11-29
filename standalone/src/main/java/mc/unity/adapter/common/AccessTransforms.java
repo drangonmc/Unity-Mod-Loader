@@ -313,8 +313,13 @@ public final class AccessTransforms {
                         }
                     }, 0);
                     for (var r : applies)
-                        if (!found.contains(r) && !r.name.equals("*"))
-                            throw new IOException("Missing access member: " + r);
+                        if (!found.contains(r) && !r.name.equals("*")) {
+                            // Fabric applies wideners while visiting existing members. Some cross-version files
+                            // intentionally name members absent in this game version.
+                            if (!r.widen || Boolean.getBoolean("mc.unity.strictAccessWideners"))
+                                throw new IOException("Missing access member: " + r);
+                            System.getLogger("mc.unity").log(System.Logger.Level.DEBUG,"Unused Fabric access widener: " + r);
+                        }
                     return writer.toByteArray();
                 });
             }

@@ -21,18 +21,20 @@ public interface ScreenEvent {
                 implements Render,RecordEvent {
             public static final EventBus<Post> BUS=new CommandBus<>();
         }
-        static boolean listening(){return Pre.BUS.hasListeners() || Post.BUS.hasListeners();}
+        static boolean listening(){return Pre.BUS.hasListeners() || Post.BUS.hasListeners() || mc.unity.client.ScreenInputs.renderListening();}
         static float partialTick(){return Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks();}
-        static boolean before(Screen screen,GuiGraphicsExtractor graphics,int x,int y,float tick){
+        static boolean before(Screen screen,GuiGraphicsExtractor graphics,int x,int y,float tick,float gameTick){
             graphics.pose().pushMatrix();
             try{
-                return Pre.BUS.hasListeners() && Pre.BUS.post(new Pre(screen,graphics,x,y,tick));
+                boolean denied=Pre.BUS.hasListeners() && Pre.BUS.post(new Pre(screen,graphics,x,y,tick));
+                return mc.unity.client.ScreenInputs.renderPre(screen,graphics,x,y,gameTick,denied);
             }catch(RuntimeException|Error failure){abort(graphics);throw failure;}
         }
-        static void after(Screen screen,GuiGraphicsExtractor graphics,int x,int y,float tick){
+        static void after(Screen screen,GuiGraphicsExtractor graphics,int x,int y,float tick,float gameTick){
             try{
                 var bus=(CommandBus<Post>)Post.BUS;
                 if(!bus.empty())bus.dispatch(new Post(screen,graphics,x,y,tick));
+                mc.unity.client.ScreenInputs.renderPost(screen,graphics,x,y,gameTick);
             }finally{abort(graphics);}
         }
         static void abort(GuiGraphicsExtractor graphics){graphics.pose().popMatrix();}

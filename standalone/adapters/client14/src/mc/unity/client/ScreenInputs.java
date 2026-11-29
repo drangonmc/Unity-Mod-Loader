@@ -1,0 +1,101 @@
+package mc.unity.client;
+import mc.unity.adapter.neoforge.NeoBus;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+public final class ScreenInputs {
+    private static boolean listening(Class<?> type) {
+        for (var family = type; family != null && ScreenEvent.class.isAssignableFrom(family); family = family.getSuperclass())
+            if (NeoBus.clientEvent(family)) return true;
+        return false;
+    }
+    private static final class Widgets {
+        static final java.lang.invoke.VarHandle CHILDREN, RENDERABLES, NARRATABLES;
+        static final java.lang.invoke.MethodHandle REMOVE;
+        static {
+            try {
+                var lookup=java.lang.invoke.MethodHandles.privateLookupIn(Screen.class,java.lang.invoke.MethodHandles.lookup());
+                CHILDREN=lookup.findVarHandle(Screen.class,"children",java.util.List.class);
+                RENDERABLES=lookup.findVarHandle(Screen.class,"renderables",java.util.List.class);
+                NARRATABLES=lookup.findVarHandle(Screen.class,"narratables",java.util.List.class);
+                REMOVE=lookup.findVirtual(Screen.class,"removeWidget",java.lang.invoke.MethodType.methodType(void.class,net.minecraft.client.gui.components.events.GuiEventListener.class));
+            }catch(ReflectiveOperationException failure){throw new ExceptionInInitializerError(failure);}
+        }
+        @SuppressWarnings("unchecked") static ScreenEvent.Init event(Screen screen,boolean pre) {
+            java.util.List<net.minecraft.client.gui.components.events.GuiEventListener> children=(java.util.List<net.minecraft.client.gui.components.events.GuiEventListener>)CHILDREN.get(screen);
+            java.util.function.Consumer<net.minecraft.client.gui.components.events.GuiEventListener> add=listener->{
+                if(listener instanceof net.minecraft.client.gui.components.Renderable r)((java.util.List<net.minecraft.client.gui.components.Renderable>)RENDERABLES.get(screen)).add(r);
+                if(listener instanceof net.minecraft.client.gui.narration.NarratableEntry n)((java.util.List<net.minecraft.client.gui.narration.NarratableEntry>)NARRATABLES.get(screen)).add(n);
+                children.add(listener);
+            };
+            java.util.function.Consumer<net.minecraft.client.gui.components.events.GuiEventListener> remove=listener->{
+                try{REMOVE.invokeExact(screen,listener);}catch(RuntimeException|Error failure){throw failure;}catch(Throwable failure){throw new IllegalStateException(failure);}
+            };
+            return pre?new ScreenEvent.Init.Pre(screen,children,add,remove):new ScreenEvent.Init.Post(screen,children,add,remove);
+        }
+    }
+    public static boolean initPre(Screen s){return listening(ScreenEvent.Init.Pre.class) && ((ScreenEvent.Init.Pre)NeoForge.EVENT_BUS.post(Widgets.event(s,true))).isCanceled();}
+    public static void initPost(Screen s){if(listening(ScreenEvent.Init.Post.class))NeoForge.EVENT_BUS.post(Widgets.event(s,false));}
+    public static boolean renderListening(){return listening(ScreenEvent.Render.Pre.class)||listening(ScreenEvent.Render.Post.class);}
+    public static boolean renderPre(Screen s,net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float t,boolean denied) {
+        if(!listening(ScreenEvent.Render.Pre.class))return denied;
+        var e=new ScreenEvent.Render.Pre(s,g,x,y,t);e.setCanceled(denied);
+        return NeoForge.EVENT_BUS.post(e).isCanceled();
+    }
+    public static void renderPost(Screen s,net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float t){
+        if(listening(ScreenEvent.Render.Post.class))NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Post(s,g,x,y,t));
+    }
+    public static void background(Screen s,net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float t){
+        if(listening(ScreenEvent.Render.Background.class))NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Background(s,g,x,y,t));
+    }
+    public static void foreground(Screen s,net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float t){
+        if(listening(ScreenEvent.Render.Foreground.class))NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Foreground(s,g,x,y,t));
+    }
+    public static boolean keyPre(Screen s,net.minecraft.client.input.KeyEvent key){return listening(ScreenEvent.KeyPressed.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.KeyPressed.Pre(s,key)).isCanceled();}
+    public static boolean keyPost(Screen s,net.minecraft.client.input.KeyEvent key,boolean handled){return handled || (listening(ScreenEvent.KeyPressed.Post.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.KeyPressed.Post(s,key)).isCanceled());}
+    public static boolean upPre(Screen s,net.minecraft.client.input.KeyEvent key){return listening(ScreenEvent.KeyReleased.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.KeyReleased.Pre(s,key)).isCanceled();}
+    public static boolean upPost(Screen s,net.minecraft.client.input.KeyEvent key,boolean handled){return handled || (listening(ScreenEvent.KeyReleased.Post.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.KeyReleased.Post(s,key)).isCanceled());}
+    public static boolean typedPre(Screen s,net.minecraft.client.input.CharacterEvent key){return listening(ScreenEvent.CharacterTyped.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.CharacterTyped.Pre(s,key)).isCanceled();}
+    public static boolean typedPost(Screen s,net.minecraft.client.input.CharacterEvent key,boolean handled){if(!handled && listening(ScreenEvent.CharacterTyped.Post.class))NeoForge.EVENT_BUS.post(new ScreenEvent.CharacterTyped.Post(s,key));return handled;}
+    public static boolean openListening() { return listening(ScreenEvent.Opening.class) || listening(ScreenEvent.Closing.class); }
+    public static Screen opening(Screen old, Screen next) {
+        if (next != null && listening(ScreenEvent.Opening.class)) {
+            var event = new ScreenEvent.Opening(old,next);
+            if (NeoForge.EVENT_BUS.post(event).isCanceled()) return old;
+            next = event.getNewScreen();
+        }
+        if (old != null && old != next) {
+            if (listening(ScreenEvent.Closing.class)) NeoForge.EVENT_BUS.post(new ScreenEvent.Closing(old));
+            old.removed();
+        }
+        return next;
+    }
+    public static boolean clickPre(Screen screen, MouseButtonEvent mouse, boolean twice) {
+        return listening(ScreenEvent.MouseButtonPressed.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.MouseButtonPressed.Pre(screen,mouse,twice)).isCanceled();
+    }
+    public static boolean clickPost(Screen screen, MouseButtonEvent mouse, boolean twice, boolean handled) {
+        return listening(ScreenEvent.MouseButtonPressed.Post.class) ? NeoForge.EVENT_BUS.post(new ScreenEvent.MouseButtonPressed.Post(screen,mouse,twice,handled)).getClickResult() : handled;
+    }
+    public static boolean releasePre(Screen screen, MouseButtonEvent mouse) {
+        return listening(ScreenEvent.MouseButtonReleased.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.MouseButtonReleased.Pre(screen,mouse)).isCanceled();
+    }
+    public static boolean releasePost(Screen screen, MouseButtonEvent mouse, boolean handled) {
+        return listening(ScreenEvent.MouseButtonReleased.Post.class) ? NeoForge.EVENT_BUS.post(new ScreenEvent.MouseButtonReleased.Post(screen,mouse,handled)).getReleaseResult() : handled;
+    }
+    public static boolean dragPre(Screen screen, MouseButtonEvent mouse,double dx,double dy) {
+        return listening(ScreenEvent.MouseDragged.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.MouseDragged.Pre(screen,mouse,dx,dy)).isCanceled();
+    }
+    public static boolean dragPost(Screen screen, MouseButtonEvent mouse,double dx,double dy,boolean handled) {
+        if (!handled && listening(ScreenEvent.MouseDragged.Post.class)) NeoForge.EVENT_BUS.post(new ScreenEvent.MouseDragged.Post(screen,mouse,dx,dy));
+        return handled;
+    }
+    public static boolean scrollPre(Screen screen,double x,double y,double dx,double dy) {
+        return listening(ScreenEvent.MouseScrolled.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.MouseScrolled.Pre(screen,x,y,dx,dy)).isCanceled();
+    }
+    public static boolean scrollPost(Screen screen,double x,double y,double dx,double dy,boolean handled) {
+        if (!handled && listening(ScreenEvent.MouseScrolled.Post.class)) NeoForge.EVENT_BUS.post(new ScreenEvent.MouseScrolled.Post(screen,x,y,dx,dy));
+        return handled;
+    }
+}

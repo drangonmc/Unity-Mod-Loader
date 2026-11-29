@@ -61,14 +61,17 @@ final class CreativePagesPatch {
                     }
                     if (e instanceof InvokeInstruction i) {
                         if (i.owner().asInternalName().equals(tab + "s") && i.name().equalsString("tabs")) {
-                            b.invokestatic(pages, "visible", i.typeSymbol());
+                            b.with(e);
+                            // Tooltips enumerate every tab that contains an item, across all visible pages.
+                            if (!method.methodName().equalsString("getTooltipFromContainerItem"))
+                                b.invokestatic(pages,"visible",MethodTypeDesc.ofDescriptor("(Ljava/util/List;)Ljava/util/List;"));
                             matches[1]++;
                             return;
                         }
                         if (i.owner().asInternalName().equals(tab)
                             && (i.name().equalsString("column") || i.name().equalsString("row"))) {
-                            b.invokestatic(
-                                pages, i.name().stringValue(), i.typeSymbol().insertParameterTypes(0, ct));
+                            b.dup().with(e).invokestatic(pages, i.name().stringValue(),
+                                MethodTypeDesc.of(i.typeSymbol().returnType(),ct,i.typeSymbol().returnType()));
                             matches[i.name().equalsString("column") ? 2 : 3]++;
                             return;
                         }

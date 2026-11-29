@@ -192,7 +192,7 @@ public final class ServerHooks {
             })).executes(c -> {
             c.getSource().sendSuccess(
                 ()
-                    -> Component.literal("Unity 0.4.1-Beta standalone | MC 26.2 | native " + names() +
+                    -> Component.literal("Unity 0.4.2-Beta standalone | MC 26.2 | native " + names() +
                                          " | platform mods " + forge.ids() + " | plugins " +
                                          (plugins == null ? List.of() : plugins.host().names())),
                 false);

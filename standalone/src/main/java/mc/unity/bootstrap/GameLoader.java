@@ -225,6 +225,10 @@ public final class GameLoader extends URLClassLoader {
                                 .invoke(null);
                 puzzlesGuard = guard;
             }
+            if (client && !fullFabricApi && mods.values().stream().anyMatch(jar -> jar.getJarEntry("fabric.mod.json") != null)) {
+                configs.add("unity-commands-help.mixins.json");
+                configs.add("unity-commands-client.mixins.json");
+            }
             if (!configs.isEmpty()) {
                 var fabric = Class.forName("mc.unity.adapter.fabric.LoaderView", true, this);
                 fabric.getMethod("bootstrap", Path.class, boolean.class, Collection.class)

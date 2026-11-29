@@ -1,0 +1,21 @@
+{
+  "tag": "7.25.4",
+  "artifact": "com.github.angeschossen:LandsAPI:7.25.4",
+  "sha256": "e90e6813f82913c5f9ab4fb1381f62459759cc3e16b8024c6c7ddf53953fe234",
+  "verifiedMembers": {
+    "LandsIntegration": [
+      "of(org.bukkit.plugin.Plugin)",
+      "getWorld(org.bukkit.World)"
+    ],
+    "land.LandWorld": [
+      "hasRoleFlag(org.bukkit.entity.Player, org.bukkit.Location, me.angeschossen.lands.api.flags.type.RoleFlag, org.bukkit.Material, boolean)",
+      "hasRoleFlag(java.util.UUID, org.bukkit.Location, me.angeschossen.lands.api.flags.type.RoleFlag)"
+    ],
+    "flags.type.Flags": [
+      "me.angeschossen.lands.api.flags.type.RoleFlag BLOCK_BREAK;",
+      "me.angeschossen.lands.api.flags.type.RoleFlag BLOCK_PLACE;",
+      "me.angeschossen.lands.api.flags.type.RoleFlag INTERACT_CONTAINER;"
+    ]
+  },
+  "livePluginTest": false
+}

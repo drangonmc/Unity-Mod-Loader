@@ -41,6 +41,8 @@ public final class ClientHooks {
         cleanup = () -> {
             ((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.client.event.InputEvent.Key.BUS).clear();
             net.minecraftforge.client.event.ScreenEvent.Render.clear();
+            net.minecraftforge.client.gui.overlay.ForgeLayeredDraw.reset();
+            ((mc.unity.adapter.forge.CancelBus<?>)net.minecraftforge.client.event.InputEvent.MouseButton.Pre.BUS).clear();
             mc.unity.client.ConnectionEvents.clear();
             ServerHooks.detachClient();
             mc.unity.client.Renderers.close();

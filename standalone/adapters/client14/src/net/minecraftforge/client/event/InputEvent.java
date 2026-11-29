@@ -5,6 +5,19 @@ import net.minecraftforge.eventbus.api.bus.EventBus;
 import net.minecraftforge.eventbus.api.event.RecordEvent;
 
 public interface InputEvent {
+    interface MouseButton extends InputEvent {
+        net.minecraft.client.input.MouseButtonInfo getInfo();
+        int getAction();
+        default int getButton(){return getInfo().button();}
+        default int getModifiers(){return getInfo().modifiers();}
+        record Pre(net.minecraft.client.input.MouseButtonInfo getInfo, int getAction)
+            implements MouseButton, RecordEvent, net.minecraftforge.eventbus.api.event.characteristic.Cancellable {
+            public static final net.minecraftforge.eventbus.api.bus.CancellableEventBus<Pre> BUS = new mc.unity.adapter.forge.CancelBus<>(Pre.class);
+            public static boolean fire(net.minecraft.client.input.MouseButtonInfo info,int action) {
+                return BUS.hasListeners() && BUS.post(new Pre(info,action));
+            }
+        }
+    }
     record Key(KeyEvent getInfo,int getAction) implements RecordEvent,InputEvent {
         public static final EventBus<Key> BUS=new CommandBus<>();
         public int getKey(){return getInfo.key();}

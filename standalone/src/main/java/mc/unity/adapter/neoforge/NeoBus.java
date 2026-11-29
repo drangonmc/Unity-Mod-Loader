@@ -12,6 +12,13 @@ public final class NeoBus implements IEventBus {
     private static final Set<String> clientCallbacks=java.util.concurrent.ConcurrentHashMap.newKeySet();
     public static boolean clientEvent(Class<?> type){return clientCallbacks.contains(type.getName());}
 
+    private static boolean isScreenInput(String name) {
+        String prefix = "net.neoforged.neoforge.client.event.ScreenEvent";
+        if (name.equals(prefix)) return true;
+        if (!name.startsWith(prefix + "$")) return false;
+        String family = name.substring(prefix.length() + 1).split("\\$", 2)[0];
+        return Set.of("MouseButtonPressed","MouseButtonReleased","MouseDragged","MouseScrolled","Opening","Closing","MouseInput","Render","Init","KeyInput","KeyPressed","KeyReleased","CharacterTyped").contains(family);
+    }
     private final Events.Signal<Event> handlers = new Events.Signal<>();
     private final Map<Class<?>, Runnable> bridges = new HashMap<>();
     private static final Set<NeoBus> sessions = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -190,6 +197,10 @@ public final class NeoBus implements IEventBus {
             if(owner==null && Set.of("net.neoforged.neoforge.client.event.ClientTickEvent","net.neoforged.neoforge.client.event.ClientTickEvent$Pre","net.neoforged.neoforge.client.event.ClientTickEvent$Post","net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent","net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent$LoggingIn","net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent$LoggingOut","net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent",
                     "net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent").contains(kind.getName())){
                 clientCallbacks.add(kind.getName());supported=true;
+            }
+            if (owner == null && isScreenInput(kind.getName())) {
+                clientCallbacks.add(kind.getName());
+                supported = true;
             }
             if(owner!=null && (kind.getName().equals("net.neoforged.neoforge.client.event.AddClientReloadListenersEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterDebugEntriesEvent"))){
                 clientCallbacks.add(kind.getName());supported=true;

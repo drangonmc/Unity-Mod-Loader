@@ -1,0 +1,53 @@
+{
+  "version": "0.4.2-Beta",
+  "minecraft": "26.2",
+  "loaderSHA256": "cecb494c2191d8ccbcdaf54d1f9d8b4d6390f537ebed45b19cbc38bc4e5ecaed",
+  "archiveSHA256": "8e01eed0efeae976aceaa72cbe96ca7be6e3a0205183e2ca0770114c26923b51",
+  "serverSDKBuild": "cecb494c2191d8ccbcdaf54d1f9d8b4d6390f537ebed45b19cbc38bc4e5ecaed",
+  "offlineDiagnosticSHA256": "02a8d777203cc8eae75db9ce929a2d55f6d36ee0f4c7b2c157318d1b7c8cdf47",
+  "staticSummary": {
+    "forge": {
+      "before": {
+        "clear": 21,
+        "missingReferences": 630
+      },
+      "after": {
+        "clear": 22,
+        "missingReferences": 583
+      },
+      "files": 50
+    },
+    "neoforge": {
+      "before": {
+        "clear": 20,
+        "missingReferences": 907
+      },
+      "after": {
+        "clear": 22,
+        "missingReferences": 743
+      },
+      "files": 50
+    },
+    "fabric": {
+      "before": {
+        "clear": 21,
+        "missingReferences": 941
+      },
+      "after": {
+        "clear": 21,
+        "missingReferences": 926
+      },
+      "files": 50
+    }
+  },
+  "files": {
+    "full.json": "b7609b2170e4f896c57a2729bc4057540a8394c16ce112150d150be4cf8f7599",
+    "lands-api-contract.json": "fa1d2e494046199b0399edc1e4b8828916cd0826fb4dc767a478d38d4cd07bc1",
+    "light.json": "b0ea3067eac70398aa2e4ab596e51f4533f1e84167386736060d56f6819c02af",
+    "observations.txt": "4f9290af7a9680f25b482068724ca2e005a2a9e5267711c4ca53c087f27e20d0",
+    "static-comparison.json": "aa486fdb1c85bf50db60bb6b9bdd60f445dbcf0f143658232b03ba1bb9dea85e",
+    "top20.json": "df162db752325e6a85e9fd51de9a2cb8644439bf9a3f47c8ff555638aee12140",
+    "top20.md": "61189a260c327906cf13abada297445ce023953bb68e05dd4aa0996704554460",
+    "unpacked.json": "1c816bb48eab49cb02173bd2a1e3ec264347d20d9363869099dbd87ba01cdf52"
+  }
+}

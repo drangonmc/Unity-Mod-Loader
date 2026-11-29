@@ -1,42 +1,34 @@
-# Unity 0.4.1 Beta
+# Unity 0.4.2 Beta
 
-Minecraft Java 26.2，Java 25。解压 Standalone 后运行 `Start-Unity.cmd`。将作者发布的 Bukkit、Spigot 和 Paper 插件及其依赖放在脚本旁的 `plugins/`，服务端模组放在 `standalone-instance/mods/`。客户端先安装原版 26.2，再运行 `Install-Unity-Client.cmd`。两端均由 Unity 独立内核启动。
+Minecraft Java 26.2，Java 25。解压 Standalone，运行 `Start-Unity.cmd`。Bukkit、Spigot 和 Paper 插件及作者前置放入启动脚本旁的 `plugins/`，服务端模组放入 `standalone-instance/mods/`。客户端先安装原版 26.2，再运行 `Install-Unity-Client.cmd`。两端使用 Unity 独立加载内核。服内管理员可用 `/unity doctor` 生成诊断；启动失败时可用 `Unity-Diagnostics.cmd` 查看磁盘清单和首批错误。
 
-## Forge 原包实测
+## 本版作者原包与实际行为
 
-在同一台专服上保留 More Berry Uses、Macaw’s Windows、Macaw’s Fences、Advanced Furnace 和 Bedrock Crafter，以及 WorldEdit、WorldGuard、Residence、LuckPerms 等插件。按作者发布的端侧安装样本。两台真实客户端在隐藏窗口各完成首启和重启测试。
-
-| 作者原包 | 双客户端观察 |
+| 平台及原包 | 首启、重启后的两客户端验证 |
 | --- | --- |
-| Sound Physics Remastered 1.5.2 | 在相同声源和听者坐标播放同一音符。两端日志中的直达增益均随石墙降低。测量来自作者的声学处理日志，测试使用静音输出。 |
-| Boat Item View 0.0.9 | 玩家实际划船时，白名单罗盘的手持渲染高度为 1，木棍为 0。重启后可再次骑乘相同标签的船。 |
-| Prism 1.1.2 | 两端通过被作者 Mixin 扩展的游戏颜色解析器，读回带透明度的 `8012ab34`。 |
-| BHMenu | 两端均打开作者的 PackConfigScreen，可见 5 个控件。 |
-| Durability Tooltip | 普通提示模式下，损耗 37 点的钻石镐显示 `Durability: 1524 / 1561`。同时加载其前置 SuperMartijn642’s Config Lib。 |
+| Forge · Inventory HUD+ 3.4.34 | 服务端把非快捷栏中的钻石换为青金石，两个真实客户端均在作者的 InventoryOverlay 调用栈内向原版图形提取器提交了对应物品，替换后钻石绘制消失。 |
+| NeoForge · Mouse Tweaks 2.31 | 两人同时打开同一只箱子，依次向原版鼠标处理器提交滚轮输入。每次从箱中转移一个绿宝石给操作人，另一客户端和服务端读回相同的数量。 |
+| NeoForge · Controlling 26.2.4 和 Searchables 1.0.1 | 打开原版按键设置入口后出现作者的 NewKeyBindsScreen。实际 Searchables 输入框输入 inventory 后，列表收窄，保留匹配项。 |
+| Fabric · Zoomify 2.17.0 和 YACL 3.9.7 | 通过客户端发送命令的正常入口执行 `/zoomify`，进入作者的 Zoomify 配置页。测试服安装的同名命令执行数为零，对照命令正常到达服务端。轻量模式使用内置的原版 Fabric 客户端命令模块，完整模式使用官方 Fabric API。 |
+| Fabric · Jade 26.2.11 | 完整矩阵中两端分别执行 `/jadec config`，进入作者的配置页。创造标签页分页保留了原版获取标签列表的调用，Jade 的工具提示 Mixin 能命中。 |
 
-两人的背包分别保有 7 和 8 个金锭，胸箱中有 11 个绿宝石。服务端与两个客户端均在重启后读回这些数量。独立测试通道通过两个真实连接完成服务端发送、客户端处理并回传、服务端主线程核对发送者与序号。
+完整矩阵的专服含 91 个作者模组、17 个第三方插件，两个客户端各含 99 个作者模组。官方 Fabric API、Unity 测试探针另计。轻量矩阵单独运行相同的 HUD、搜索、滚轮和 Zoomify 用例。每台客户端的图形设备、联机状态与窗口隐藏状态均在测试中确认。账号运行于本地离线回环环境。
 
-## 保护插件与运维
+首轮滚轮操作使箱内绿宝石从 14 变为 12。关闭进程并重启后，先对照双方背包和服务端箱子，再依次转移至 10。背包中的金锭、损耗 37 的钻石镐和非快捷栏测试物品逐槽核对。
 
-以免费 JustClaim 替换 Lands，并加入 GriefPrevention。WorldEdit 7.4.6 在两种真实领地内分别测试所有者和访客。方块、盔甲架与生物群系写入遵守领地规则，公共区域允许双方编辑；领地随存档重载。针对两个新插件验证了机器挖掘、放入、取出三种权限查询。原有完整存档另外以真实无人机复核 Residence 拒绝路径。标准 WorldEdit 是这轮验证范围，FAWE 和 Lands 尚待单独验证。
+## 客户端适配范围
 
-服务器内执行 `/unity doctor`，可以在实例中的 `unity-diagnostics.txt` 查看实际加载的模组、插件及首批缺失符号或保护查询告警。启动失败时使用 `Unity-Diagnostics.cmd` 生成离线报告，列出磁盘上的 JAR 与留存的启动诊断。
+- Forge HUD 保留原版绘制调用，支持在已接入的原版图层及自定义图层前后插入，设置可见条件或替换图层。已接入相机覆盖、准星、快捷栏整体、效果、Boss 栏、睡眠、演示提示、计分板、消息、标题、聊天和玩家列表。快捷栏内部逐项重排及任意 Forge HUD 扩展仍需独立验证。
+- NeoForge 使用上游 ScreenEvent 类，桥接屏幕打开、关闭、初始化、渲染、背景、容器前景、鼠标、按键和字符输入。支持初始化时增删控件、取消按键 Pre、保留原版绘制时间。输入法预编辑和背包效果布局事件尚待接入。按键组合的跨重启保存与全部自定义冲突上下文尚待单独验证。
+- Fabric 轻量客户端使用 command-api-v2 3.1.0 的上游回调、调度器及注入器。完整 Fabric API 继续使用整包中的官方实现。MixinExtras 升至 0.5.5，可解析现代 Redirect 的多注入点。默认访问扩展遵循 Fabric 按实际存在成员访问的行为，开发检查可开启 `-Dmc.unity.strictAccessWideners=true`。
+- 继承 0.4.1 的 Paper 类型化物品工厂、非法方块数据异常、旧版玩家显隐、Forge 空栈处理及惰性能力失效传播。混装回归中同时执行原有游戏内检查，保留 GriefPrevention 与 JustClaim 的领地覆盖。WorldEdit 7.4.6 是实测编辑器。Lands 可选适配按官方 LandsAPI 7.25.4 核对了方法与权限标志，付费运行插件和 FAWE 均未纳入真机清单。
 
-## 加载器改动与边界
+## 固定样本静态对照
 
-- Forge 扩充模组路径与元数据、配置列表、显示兼容声明、公共初始化、物品提示和带判别号的 SimpleChannel。惰性能力映射跟随父对象失效，注册前的监听在能力实际注册时收到通知。两个空栈按不可堆叠处理，数量小于或等于零的复制返回空栈。
-- NeoForge 增加模组文件、元数据、资源访问、客户端重载与调试条目、经验球拾取和方块实体渲染扩展的适配。Fabric 轻量模式扩充版本解析、元数据、输入、连接及资源重载。完整 Fabric API 继续使用匹配版本的官方模块。
-- 修正 Paper 类型化物品工厂的 Consumer 重载、非法方块数据的异常类型，以及已废弃的单参数玩家显隐调用。Forge 的屏幕渲染事件保留传给原版的时间参数。Fabric 的实体加载许可回调在已有平台否决后跳过。
-- 以同一套 88 个服务端原包、14 个插件、每客户端 86 个原包回测完整 Fabric API 和已有存档。另一次混装在这组作者模组上按端侧叠加六个新样本，专服共 90 个、每客户端 92 个，配合 17 个第三方插件验证同一套玩法与重启。以上计数单列官方 Fabric API，排除验收探针。联机环境为本地离线回环。TerraBlender 原包有不匹配 26.2 原版的方法访问转换规则，保留为未通过样本。
+沿用每个平台原有的 50 个作者 JAR，统计扫描中没有缺失符号或描述符问题的样本数。这个指标与上面的运行清单分别核对。Evidence 包的 top20.md 和 top20.json 按受影响 JAR 数列出前后排名及原文件名。
 
-## 固定样本的静态扫描
-
-每个平台使用同一批 50 个原始 JAR。表中“清零”表示扫描顶层 JAR 时，所有被检查的类、成员及元数据均通过。运行时依赖、分支语义和 Mixin 注入仍须通过游戏验证。
-
-| 平台 | 静态清零的 JAR，0.4.0 → 0.4.1 | 按 JAR 去重的缺失符号合计 |
+| 平台 | 0.4.1 → 0.4.2 静态清零 JAR | 按 JAR 去重的缺失符号合计 |
 | --- | --- | --- |
-| forge | 9/50 → 21/50 | 870 → 630 |
-| neoforge | 8/50 → 20/50 | 1092 → 907 |
-| fabric | 16/50 → 21/50 | 1024 → 941 |
-
-逐符号的 Top 20 和受影响 JAR 名单收录在 Evidence 的 top20.json。覆盖面以此版本的实测组合为准。
+| forge | 21/50 → 22/50 | 630 → 583 |
+| neoforge | 20/50 → 22/50 | 907 → 743 |
+| fabric | 21/50 → 21/50 | 941 → 926 |

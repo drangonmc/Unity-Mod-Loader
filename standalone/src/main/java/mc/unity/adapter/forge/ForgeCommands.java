@@ -158,6 +158,7 @@ public final class ForgeCommands {
         GameEvents.clear();
         ActionAdapter.clear();
         CommandBus.INSTANCE.clear();
+        ((CommandBus<?>)net.minecraftforge.event.TickEvent.PlayerTickEvent.Post.BUS).clear();
         net.minecraftforge.event.BuildCreativeModeTabContentsEvent.clear();
         net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent.clear();
     }

@@ -22,8 +22,8 @@ final class MachineRegions {
     boolean allows(ServerLevel level,BlockPos pos,NameAndId owner,String operation){
         boolean mine=operation.equals("MINE");
         var wg=host.providers.get("WorldGuard");var residence=host.providers.get("Residence");
-        var gp=host.providers.get("GriefPrevention");var just=host.providers.get("JustClaim");
-        if(wg==null && residence==null && gp==null && just==null)return true;
+        var gp=host.providers.get("GriefPrevention");var just=host.providers.get("JustClaim");var lands=host.providers.get("Lands");
+        if(wg==null && residence==null && gp==null && just==null && lands==null)return true;
         if(owner==null || !level.getServer().isSameThread())return false;
         var online=level.getServer().getPlayerList().getPlayer(owner.id());
         var identity=online==null?host.server.getOfflinePlayer(owner.id()):host.views.player(online);
@@ -40,7 +40,7 @@ final class MachineRegions {
         boolean grief=evaluate(gp,at,subject,identity,mine);
         boolean claims=evaluate(just,at,subject,identity,mine);
         if(Boolean.getBoolean("mc.unity.machineQA"))Host.LOG.info("U33 POLICY "+operation+" "+pos.toShortString()+" "+owner.id()+" WorldGuard="+worldGuard+" Residence="+res+" GriefPrevention="+grief+" JustClaim="+claims);
-        return worldGuard && res && grief && claims;
+        return worldGuard && res && grief && claims && evaluate(lands,at,subject,identity,mine);
     }
     private boolean evaluate(PluginFile.Loader loader,Location at,Player player,OfflinePlayer owner,boolean mine){
         if(loader==null)return true;
@@ -67,6 +67,7 @@ final class MachineRegions {
                 case "residence" -> new Residence(plugin);
                 case "griefprevention" -> new Grief(plugin);
                 case "justclaim" -> new Just(plugin);
+                case "lands" -> new Lands(plugin);
                 default -> throw new IllegalArgumentException("Unknown region provider "+name);
             };
             bindings.put(name,rule);
@@ -77,12 +78,12 @@ final class MachineRegions {
     private static final boolean ALLOW_SYSTEM_EDITS=Boolean.getBoolean("mc.unity.allowSystemEdits");
     boolean allowsEdit(UUID actor,Location at,boolean placing) {
         var wg=active("WorldGuard");var res=active("Residence");
-        var gp=active("GriefPrevention");var just=active("JustClaim");
-        if(wg==null && res==null && gp==null && just==null)return true;
+        var gp=active("GriefPrevention");var just=active("JustClaim");var lands=active("Lands");
+        if(wg==null && res==null && gp==null && just==null && lands==null)return true;
         if(actor==null && ALLOW_SYSTEM_EDITS)return true;
         var player=actor==null?null:host.server.getPlayer(actor);
         if(actor!=null && player==null)return false;
-        return editCheck(wg,player,at,placing) && editCheck(res,player,at,placing) && editCheck(gp,player,at,placing) && editCheck(just,player,at,placing);
+        return editCheck(wg,player,at,placing) && editCheck(res,player,at,placing) && editCheck(gp,player,at,placing) && editCheck(just,player,at,placing) && editCheck(lands,player,at,placing);
     }
     private Plugin active(String name){
         var loader=host.providers.get(name);
@@ -102,6 +103,40 @@ final class MachineRegions {
         }
     }
     synchronized void disabled(Plugin plugin){bindings.remove(plugin.getName());warned.remove(plugin.getName());warned.remove("edit/"+plugin.getName());}
+    /** LandsAPI 7.25.4. Query LandWorld so sub-areas and wilderness use the provider's own policy. */
+    private static final class Lands implements Rule {
+        private final Object api, destroy, place, container;
+        private final Method world, online, offline;
+        Lands(Plugin plugin)throws ReflectiveOperationException {
+            var cl=plugin.getClass().getClassLoader();
+            var integration=cl.loadClass("me.angeschossen.lands.api.LandsIntegration");
+            var flags=cl.loadClass("me.angeschossen.lands.api.flags.type.Flags");
+            var role=cl.loadClass("me.angeschossen.lands.api.flags.type.RoleFlag");
+            api=integration.getMethod("of",Plugin.class).invoke(null,plugin);
+            world=integration.getMethod("getWorld",World.class);
+            var landWorld=world.getReturnType();
+            online=landWorld.getMethod("hasRoleFlag",Player.class,Location.class,role,Material.class,boolean.class);
+            offline=landWorld.getMethod("hasRoleFlag",UUID.class,Location.class,role);
+            destroy=Objects.requireNonNull(flags.getField("BLOCK_BREAK").get(null));
+            place=Objects.requireNonNull(flags.getField("BLOCK_PLACE").get(null));
+            container=Objects.requireNonNull(flags.getField("INTERACT_CONTAINER").get(null));
+        }
+        public boolean edit(Player player,Location at,boolean placing)throws ReflectiveOperationException {
+            var settings=world.invoke(api,at.getWorld());
+            if(settings==null)return true;
+            if(player==null)return false;
+            var material=at.getBlock().getType();
+            if(!material.isAir() && !(boolean)online.invoke(settings,player,at,destroy,material,false))return false;
+            return !placing || (boolean)online.invoke(settings,player,at,place,null,false);
+        }
+        public boolean allows(Location at,Player player,OfflinePlayer owner,boolean mining)throws ReflectiveOperationException {
+            var settings=world.invoke(api,at.getWorld());
+            if(settings==null)return true;
+            var flag=mining?destroy:container;
+            return player==null || !(owner instanceof Player) ? (boolean)offline.invoke(settings,owner.getUniqueId(),at,flag)
+                : (boolean)online.invoke(settings,player,at,flag,at.getBlock().getType(),false);
+        }
+    }
     private static final class Grief implements Rule {
         private final Plugin plugin;private final Field store;
         private final Method enabled,lookup,online,offline;

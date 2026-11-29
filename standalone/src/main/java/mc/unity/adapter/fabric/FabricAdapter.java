@@ -26,7 +26,7 @@ public final class FabricAdapter {
             case "fabric-model-loading-api-v1" -> "8.0.11+c80601bb9c";
             case "fabric-events-interaction-v0" -> "5.2.6+8f57f7ee9c";
             case "fabric-networking-api-v1" -> "6.3.3+72073ef09c";
-            case "fabric-command-api-v2" -> "3.1.0+00cb03469e";
+            case "fabric-command-api-v2" -> "3.1.0+00cb03469c";
             default -> null;
         };
     }
