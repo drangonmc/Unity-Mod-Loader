@@ -8,6 +8,7 @@ public final class FMLLoader {
     public static Dist getDist() {
         return dist;
     }
+    public static java.nio.file.Path getGamePath(){return FMLPaths.GAMEDIR.get();}
     public static boolean isProduction() {
         return true;
     }

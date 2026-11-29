@@ -1,0 +1,18 @@
+[
+  {
+    "slug": "griefprevention",
+    "file": "GriefPrevention.jar",
+    "sha512": "c9bc692253ba3860327e5c38767ce3dc66c798264fe650a08b4ae888337ff75bc16e9bd1db7b39a514a275bf2cc2a3f1f8cd95cf080b89ae42a0f684fc2bfc66",
+    "version": "16.18.7",
+    "versionId": "dGfCZHqk",
+    "url": "https://cdn.modrinth.com/data/O4o4mKaq/versions/dGfCZHqk/GriefPrevention.jar"
+  },
+  {
+    "slug": "just-claim",
+    "file": "JustClaim-1.1.0.jar",
+    "sha512": "08c2548c1675dfb86099337c4fced69cbfc3632105af689f8473585a9e589b5db8fd0aa496816b6e74a3769b95f54e63dae91437fa0f6c05243e1692cd26d3d5",
+    "version": "1.4.0",
+    "versionId": "Lk4ZeEuj",
+    "url": "https://cdn.modrinth.com/data/XDSRMwd7/versions/Lk4ZeEuj/JustClaim-1.1.0.jar"
+  }
+]

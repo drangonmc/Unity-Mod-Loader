@@ -6,8 +6,17 @@ import java.nio.file.*;
 import java.util.*;
 
 public final class Main {
-    public static final String VERSION = "0.4.0-Beta";
+    public static final String VERSION = "0.4.1-Beta";
     public static void main(String[] args) throws Throwable {
+        try{launch(args);}catch(Throwable failure){
+            if(!(failure instanceof VirtualMachineError) && !(failure instanceof ThreadDeath))Diagnostics.failure(Path.of("."),failure);
+            throw failure;
+        }
+    }
+    private static void launch(String[] args) throws Throwable {
+        if(args.length==1 && args[0].equals("--diagnose")){
+            System.out.println(Diagnostics.write(Path.of("."),null,null));return;
+        }
         if (args.length > 0 && args[0].equals("--client-home")) {
             if (args.length < 2)
                 throw new IllegalArgumentException("Expected an installed vanilla launcher root");

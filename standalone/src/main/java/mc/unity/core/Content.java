@@ -20,6 +20,7 @@ public final class Content {
     private static final List<Group> groups = new ArrayList<>();
     private static final Map<String, Path> sources = new TreeMap<>();
     private static final Map<String, Path> packs = new TreeMap<>();
+    private static final Set<String> networkOwners=new HashSet<>();
     private static final Set<String> localResourcePacks = new HashSet<>();
     private static Map<Path, String> dependencyStamps = Map.of();
     public static void dependencies(Map<Path, String> values) {
@@ -127,10 +128,10 @@ public final class Content {
         return registries().stream().mapToInt(Registry::size).sum();
     }
     public static void localResources(String id) {
-        localResourcePacks.add(id);
+        if(!networkOwners.contains(id))localResourcePacks.add(id);
     }
     public static void include(String id) {
-        localResourcePacks.remove(id);
+        networkOwners.add(id);localResourcePacks.remove(id);
         packs.put(id, Objects.requireNonNull(sources.get(id), id));
     }
     public static void checkOpen() {
@@ -144,7 +145,7 @@ public final class Content {
             throw new IllegalArgumentException("Unsupported registry " + type);
         if (groups.stream().anyMatch(g -> g.register == reg))
             throw new IllegalStateException("Duplicate register " + owner);
-        localResourcePacks.remove(owner);
+        networkOwners.add(owner);localResourcePacks.remove(owner);
         packs.put(owner, Objects.requireNonNull(sources.get(owner), "Undiscovered owner " + owner));
         groups.add(new Group(owner, type, reg));
     }
@@ -169,7 +170,7 @@ public final class Content {
             Attachments.register(mc.unity.api.MachineActors.OWNER);
             ExtraRegistries.freeze();
             frozen = true;
-            Events.PLAY_REGISTRATION.post(null);
+
         } catch (Exception | LinkageError e) {
             abort(e);
             throw new IllegalStateException("Content registration failed", e);
@@ -188,6 +189,8 @@ public final class Content {
             if (item instanceof BlockItem block && !Item.BY_BLOCK.containsKey(block.getBlock()))
                 block.registerBlocks(Item.BY_BLOCK, item);
 
+        // Register wire schemas after the built-in registries freeze and before sealing the login digest.
+        try{Events.PLAY_REGISTRATION.post(null);}catch(RuntimeException|Error failure){abort(failure);throw failure;}
         if (localResourcePacks.containsAll(packs.keySet()) && WorldRegistries.networkKeys().isEmpty() &&
             ConfigurationNetwork.manifest().isEmpty() && PlayNetwork.manifest().isEmpty())
             return;
@@ -344,7 +347,7 @@ public final class Content {
         packs.clear();
         dataArchives.clear();
         assetArchives.clear();
-        localResourcePacks.clear();
+        localResourcePacks.clear();networkOwners.clear();
         versions.clear();
         inventory = LoginInventory.snapshot(Map.of(), Map.of());
         dependencyStamps = Map.of();

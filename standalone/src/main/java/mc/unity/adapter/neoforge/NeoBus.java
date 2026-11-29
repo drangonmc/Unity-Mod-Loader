@@ -187,8 +187,11 @@ public final class NeoBus implements IEventBus {
                 supported = true;
             }
             if(owner==null) supported |= gameplay(kind);
-            if(owner==null && Set.of("net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent",
+            if(owner==null && Set.of("net.neoforged.neoforge.client.event.ClientTickEvent","net.neoforged.neoforge.client.event.ClientTickEvent$Pre","net.neoforged.neoforge.client.event.ClientTickEvent$Post","net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent","net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent$LoggingIn","net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent$LoggingOut","net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent",
                     "net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent").contains(kind.getName())){
+                clientCallbacks.add(kind.getName());supported=true;
+            }
+            if(owner!=null && (kind.getName().equals("net.neoforged.neoforge.client.event.AddClientReloadListenersEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterDebugEntriesEvent"))){
                 clientCallbacks.add(kind.getName());supported=true;
             }
             if (!supported &&
@@ -232,6 +235,12 @@ public final class NeoBus implements IEventBus {
     private static final class ClientBreakBinding {}
     private boolean gameplay(Class<?> kind) {
         boolean bound=false;
+        if(kind.isAssignableFrom(net.neoforged.neoforge.event.entity.player.PlayerXpEvent.PickupXp.class)){
+            bridges.computeIfAbsent(net.neoforged.neoforge.event.entity.player.PlayerXpEvent.PickupXp.class,k->Events.XP_PICKUP.listen(v->{
+                var event=new net.neoforged.neoforge.event.entity.player.PlayerXpEvent.PickupXp(v.player(),v.orb());
+                event.setCanceled(v.decision()[0]);v.decision()[0]=post(event).isCanceled();
+            }));bound=true;
+        }
         if(kind.isAssignableFrom(net.neoforged.neoforge.event.level.LevelEvent.Load.class)){
             bridges.computeIfAbsent(net.neoforged.neoforge.event.level.LevelEvent.Load.class,k->{
                 java.util.function.Consumer<net.minecraft.world.level.Level> dispatch=level->post(new net.neoforged.neoforge.event.level.LevelEvent.Load(level));

@@ -181,10 +181,18 @@ public final class ServerHooks {
         if (nativeMods == null)
             return;
         var dispatcher = commands.getDispatcher();
-        dispatcher.register(Commands.literal("unity").executes(c -> {
+        dispatcher.register(Commands.literal("unity").then(Commands.literal("doctor")
+            .requires(src->src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
+            .executes(c->{
+                try{
+                    var ids=new java.util.ArrayList<>(names());ids.addAll(forge.ids());
+                    var path=mc.unity.bootstrap.Diagnostics.write(Path.of("."),ids,plugins==null?List.of():plugins.host().names());
+                    c.getSource().sendSuccess(()->Component.literal("Unity diagnostics: "+path.getFileName()),false);return 1;
+                }catch(java.io.IOException failure){c.getSource().sendFailure(Component.literal("Diagnostics failed: "+failure.getMessage()));return 0;}
+            })).executes(c -> {
             c.getSource().sendSuccess(
                 ()
-                    -> Component.literal("Unity 0.4.0-Beta standalone | MC 26.2 | native " + names() +
+                    -> Component.literal("Unity 0.4.1-Beta standalone | MC 26.2 | native " + names() +
                                          " | platform mods " + forge.ids() + " | plugins " +
                                          (plugins == null ? List.of() : plugins.host().names())),
                 false);

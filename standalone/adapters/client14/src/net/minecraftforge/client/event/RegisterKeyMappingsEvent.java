@@ -34,6 +34,7 @@ public final class RegisterKeyMappingsEvent extends MutableEvent implements Self
         KEYS.set(options, next);
     }
     public static void fire(Options options) {
+        if(!mc.unity.adapter.fabric.LoaderView.upstream())mc.unity.client.Keys.applyTo(options);
         try {
             listeners.dispatch(new RegisterKeyMappingsEvent(options));
         } finally {

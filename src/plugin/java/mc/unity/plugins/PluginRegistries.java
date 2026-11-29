@@ -27,6 +27,7 @@ public final class PluginRegistries implements RegistryAccess {
         if(type==org.bukkit.GameRule.class)return registry(RegistryKey.GAME_RULE);
         if (type==org.bukkit.Fluid.class)return registry(RegistryKey.FLUID);
         if (type==org.bukkit.GameEvent.class)return registry(RegistryKey.GAME_EVENT);
+        if (type==org.bukkit.block.Biome.class)return registry(RegistryKey.BIOME);
         if (type==org.bukkit.entity.EntityType.class) return registry(RegistryKey.ENTITY_TYPE);
         if (type==org.bukkit.block.BlockType.class) return registry(RegistryKey.BLOCK);
         if (type==org.bukkit.inventory.ItemType.class) return registry(RegistryKey.ITEM);
@@ -45,6 +46,7 @@ public final class PluginRegistries implements RegistryAccess {
             else if(key==RegistryKey.MOB_EFFECT)source=BuiltInRegistries.MOB_EFFECT;
             else if(key==RegistryKey.FLUID)source=BuiltInRegistries.FLUID;
             else if(key==RegistryKey.GAME_EVENT)source=BuiltInRegistries.GAME_EVENT;
+            else if(key==RegistryKey.BIOME)source=Host.active().game.registryAccess().lookupOrThrow(Registries.BIOME);
             else if(key==RegistryKey.ENTITY_TYPE)source=BuiltInRegistries.ENTITY_TYPE;
             else if(key==RegistryKey.BLOCK)source=BuiltInRegistries.BLOCK;
             else if(key==RegistryKey.ITEM)source=BuiltInRegistries.ITEM;
@@ -90,6 +92,13 @@ public final class PluginRegistries implements RegistryAccess {
             var rule=BuiltInRegistries.GAME_RULE.getValue(Identifier.parse(name.toString()));
             var wrapped=new BukkitRule(rule);old=rules.putIfAbsent(name,wrapped);return old==null?wrapped:old;
         }
+        if(key==RegistryKey.BIOME)return Views.of(org.bukkit.block.Biome.class,name.toString(),name,(m,a)->switch(m){
+            case "getKey","key" -> name;
+            case "name" -> name.getKey().toUpperCase(Locale.ROOT);
+            case "translationKey","getTranslationKey" -> "biome."+name.getNamespace()+"."+name.getKey().replace('/','.');
+            case "ordinal" -> {var r=Host.active().game.registryAccess().lookupOrThrow(Registries.BIOME);yield r.getId(r.getValue(Identifier.parse(name.toString())));}
+            default -> throw Views.unsupported("Biome",m);
+        });
         if(key==RegistryKey.ENTITY_TYPE)return entityType(name.toString());
         if(key==RegistryKey.GAME_EVENT){
             var cached=gameEvents.get(name);if(cached!=null)return cached;
@@ -119,8 +128,15 @@ public final class PluginRegistries implements RegistryAccess {
                 case "key","getKey" -> name;
                 case "createItemStack" -> {
                     var item=BuiltInRegistries.ITEM.getOptional(Identifier.parse(name.toString())).orElseThrow();
-                    var stack=new BlockViews.Stack(new net.minecraft.world.item.ItemStack(item,a.length==0?1:(Integer)a[0]));
-                    if(a.length>1)throw Views.unsupported("ItemType","typed metadata factory");
+                    int count=a.length>0 && a[0] instanceof Integer amount?amount:1;
+                    var stack=new BlockViews.Stack(new net.minecraft.world.item.ItemStack(item,count));
+                    if(a.length>0 && !(a[a.length-1] instanceof Integer)){
+                        var meta=stack.getItemMeta();
+                        if(a[a.length-1] instanceof java.util.function.Consumer<?> configure && meta!=null){
+                            ((java.util.function.Consumer<org.bukkit.inventory.meta.ItemMeta>)configure).accept(meta);
+                            stack.setItemMeta(meta);
+                        }
+                    }
                     yield stack;
                 }
                 case "getMaxDurability" -> (short)BuiltInRegistries.ITEM.getValue(Identifier.parse(name.toString())).components().getOrDefault(net.minecraft.core.component.DataComponents.MAX_DAMAGE,0).intValue();
@@ -134,8 +150,10 @@ public final class PluginRegistries implements RegistryAccess {
                 case "asMaterial" -> BlockViews.material(Identifier.parse(name.toString()));
                 case "createBlockData" -> {
                     var state=BuiltInRegistries.BLOCK.getOptional(Identifier.parse(name.toString())).orElseThrow().defaultBlockState();
-                    if(a.length==1 && a[0] instanceof String suffix)
-                        state=net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK,name+suffix,false).blockState();
+                    if(a.length==1 && a[0] instanceof String suffix){
+                        try{state=net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK,name+suffix,false).blockState();}
+                        catch(com.mojang.brigadier.exceptions.CommandSyntaxException ex){throw new IllegalArgumentException("Invalid block data for "+name+": "+suffix,ex);}
+                    }
                     var data=BlockViews.data(state);
                     if(a.length==1 && a[0] instanceof java.util.function.Consumer<?> configure)
                         ((java.util.function.Consumer<org.bukkit.block.data.BlockData>)configure).accept(data);

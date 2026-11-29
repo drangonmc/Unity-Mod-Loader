@@ -96,6 +96,12 @@ public final class Events {
                                          net.minecraft.world.entity.LivingEntity entity,java.util.Map<net.minecraft.world.entity.EquipmentSlot,net.minecraft.world.item.ItemStack> previous){
         if(!EQUIPMENT.empty())EQUIPMENT.post(new Equipment(entity,slot,previous.get(slot),current));
     }
+    public record XpPickup(net.minecraft.world.entity.player.Player player,net.minecraft.world.entity.ExperienceOrb orb,boolean[] decision){}
+    public static final Signal<XpPickup> XP_PICKUP=new Signal<>();
+    public static boolean pickup(net.minecraft.world.entity.player.Player p,net.minecraft.world.entity.ExperienceOrb orb){
+        if(XP_PICKUP.empty())return true;
+        var cancelled=new boolean[1];XP_PICKUP.post(new XpPickup(p,orb,cancelled));return !cancelled[0];
+    }
     public record Tracking(net.minecraft.world.entity.Entity target,net.minecraft.server.level.ServerPlayer viewer){}
     public static final Signal<Tracking> START_TRACKING=new Signal<>(), STOP_TRACKING=new Signal<>();
     public static void tracking(net.minecraft.world.entity.Entity target,net.minecraft.server.level.ServerPlayer viewer,boolean start){
@@ -190,19 +196,19 @@ public final class Events {
     public static final Signal<Void> PLAY_REGISTRATION = new Signal<>();
     public record CommandsReady(CommandDispatcher<CommandSourceStack> dispatcher,
                                 Commands.CommandSelection selection, CommandBuildContext context) {}
-    public record Tooltip(net.minecraft.world.item.ItemStack stack,
+    public record Tooltip(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player,
                           net.minecraft.world.item.Item.TooltipContext context,
                           net.minecraft.world.item.TooltipFlag flag,
                           java.util.List<net.minecraft.network.chat.Component> lines) {}
     public static final Signal<Tooltip> TOOLTIP = new Signal<>();
     public static java.util.List<net.minecraft.network.chat.Component>
     tooltip(java.util.List<net.minecraft.network.chat.Component> original,
-            net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext context,
+            net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext context,net.minecraft.world.entity.player.Player player,
             net.minecraft.world.item.TooltipFlag flag) {
         if (TOOLTIP.empty())
             return original;
         var result = new java.util.ArrayList<>(original);
-        TOOLTIP.post(new Tooltip(stack, context, flag, result));
+        TOOLTIP.post(new Tooltip(stack,player,context,flag,result));
         return result;
     }
     public record Tab(CreativeModeTab tab, Object output) {}
@@ -253,14 +259,14 @@ public final class Events {
         LEVEL_SAVE.clear();CLIENT_LEVEL_LOAD.clear();CLIENT_LEVEL_UNLOAD.clear();
         LEVEL_UNLOAD.clear();
         REGISTRY.clear();
-        CLIENT_BREAK.clear();LEVEL_TIME_PRE.clear();LEVEL_TIME_POST.clear();CHUNK_LOAD.clear();CHUNK_UNLOAD.clear();ENTITY_JOIN.clear();ENTITY_LOADED.clear();ENTITY_UNLOADING.clear();ENTITY_LEFT.clear();EQUIPMENT.clear();START_TRACKING.clear();STOP_TRACKING.clear();
+        CLIENT_BREAK.clear();LEVEL_TIME_PRE.clear();LEVEL_TIME_POST.clear();CHUNK_LOAD.clear();CHUNK_UNLOAD.clear();XP_PICKUP.clear();ENTITY_JOIN.clear();ENTITY_LOADED.clear();ENTITY_UNLOADING.clear();ENTITY_LEFT.clear();EQUIPMENT.clear();START_TRACKING.clear();STOP_TRACKING.clear();
         LEVEL_TICK_PRE.clear();
         LEVEL_TICK_POST.clear();
         SERVER_TICK_PRE.clear();
         SERVER_TICK_POST.clear();
         BLOCK_ENTITY_LOAD.clear();
         BLOCK_ENTITY_UNLOAD.clear();
-        Reloads.COLLECT.clear();
+        Reloads.COLLECT.clear();ResourceCallbacks.clear();
         TOOLTIP.clear();
         AFTER_DEATH.clear();
         Actions.clear();

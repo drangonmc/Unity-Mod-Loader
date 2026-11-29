@@ -71,6 +71,11 @@ public final class UnityWorldEdit implements BukkitImplAdapter {
         };
     }
     @Override public void initializeRegistries() {
+        for(var biome:org.bukkit.Registry.BIOME){
+            String id=biome.getKey().toString();
+            var registry=com.sk89q.worldedit.world.biome.BiomeType.REGISTRY;
+            if(registry.get(id)==null)registry.register(id,new com.sk89q.worldedit.world.biome.BiomeType(id));
+        }
         for (var block : BuiltInRegistries.BLOCK) {
             String id = BuiltInRegistries.BLOCK.getKey(block).toString();
             if (BlockType.REGISTRY.get(id) == null)
@@ -135,8 +140,43 @@ public final class UnityWorldEdit implements BukkitImplAdapter {
             return true;
         });
     }
-    public com.sk89q.worldedit.entity.BaseEntity getEntity(org.bukkit.entity.Entity e){throw unsupported("entity NBT");}
-    public org.bukkit.entity.Entity createEntity(Location at,com.sk89q.worldedit.entity.BaseEntity e){throw unsupported("entity creation");}
+    public com.sk89q.worldedit.entity.BaseEntity getEntity(org.bukkit.entity.Entity e){
+        var access=access(e.getWorld());return access.onServer(()->{
+            var raw=access.level.getEntity(e.getUniqueId());if(raw==null)return null;
+            var output=net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING,access.level.registryAccess());
+            raw.saveWithoutId(output);
+            var snapshot=WorldBlocks.snapshot(output.buildResult());var type=com.sk89q.worldedit.world.entity.EntityTypes.get(BuiltInRegistries.ENTITY_TYPE.getKey(raw.getType()).toString());
+            return new com.sk89q.worldedit.entity.BaseEntity(type,com.sk89q.worldedit.util.concurrency.LazyReference.from(()->snapshot));
+        });
+    }
+    public org.bukkit.entity.Entity createEntity(Location at,com.sk89q.worldedit.entity.BaseEntity input){
+        var access=access(at.getWorld());return access.onServer(()->{
+            var world=access.level;var type=BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(input.getType().id())).orElseThrow();
+            var raw=type.create(world,net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);if(raw==null)return null;
+            if(input.getNbt()!=null){
+                var tag=WorldBlocks.nativeTag(input.getNbt());
+                for(String key:List.of("UUID","Pos","Motion","Rotation","Passengers","Dimension","Leash","leash"))tag.remove(key);
+                raw.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,world.registryAccess(),tag));
+            }
+            raw.snapTo(at.getX(),at.getY(),at.getZ(),at.getYaw(),at.getPitch());
+            if(!world.addFreshEntity(raw))return null;
+            return org.bukkit.Bukkit.getEntity(raw.getUUID());
+        });
+    }
+    public void setBiome(Location at,com.sk89q.worldedit.world.biome.BiomeType value){
+        var access=access(at.getWorld());access.onServer(()->{
+            var registry=access.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+            var biome=registry.get(Identifier.parse(value.id())).orElseThrow();
+            var pos=new BlockPos(at.getBlockX(),at.getBlockY(),at.getBlockZ());
+            var result=net.minecraft.server.commands.FillBiomeCommand.fill(access.level,pos,pos,biome);
+            if(result.right().isPresent())throw new IllegalArgumentException("Cannot apply biome at "+pos,result.right().get());
+            return null;
+        });
+    }
+    public com.sk89q.worldedit.world.biome.BiomeType getBiome(Location at){
+        var access=access(at.getWorld());return access.onServer(()->com.sk89q.worldedit.world.biome.BiomeTypes.get(
+            access.level.getNoiseBiome(at.getBlockX()>>2,at.getBlockY()>>2,at.getBlockZ()>>2).unwrapKey().orElseThrow().identifier().toString()));
+    }
     public void sendFakeNBT(org.bukkit.entity.Player p,com.sk89q.worldedit.math.BlockVector3 pos,org.enginehub.linbus.tree.LinCompoundTag nbt){throw unsupported("client NBT edits");}
     public void sendFakeOP(org.bukkit.entity.Player p){throw unsupported("client operator settings");}
     public boolean canPlaceAt(World world,com.sk89q.worldedit.math.BlockVector3 pos,BlockState state){

@@ -4,7 +4,13 @@ package mc.unity.plugins;
 public final class InternalBridge implements io.papermc.paper.InternalAPIBridge {
     @Override
     public org.bukkit.block.Biome constructLegacyCustomBiome() {
-        throw new UnsupportedOperationException("Paper API: constructLegacyCustomBiome");
+        return Views.of(org.bukkit.block.Biome.class,"CUSTOM","legacy-custom",(m,a)->switch(m){
+            case "name" -> "CUSTOM";
+            case "ordinal" -> -1;
+            case "getKey","key" -> org.bukkit.NamespacedKey.minecraft("custom");
+            case "translationKey","getTranslationKey" -> "biome.minecraft.custom";
+            default -> throw Views.unsupported("legacy biome",m);
+        });
     }
     @Override
     public io.papermc.paper.world.damagesource.CombatEntry

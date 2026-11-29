@@ -3,9 +3,9 @@ import net.minecraft.world.item.ItemStack;
 
 public class ItemHandlerHelper {
     public static boolean canItemStacksStack(ItemStack a,ItemStack b){
-        return ItemStack.isSameItemSameComponents(a,b);
+        return !a.isEmpty() && !b.isEmpty() && ItemStack.isSameItemSameComponents(a,b);
     }
-    public static ItemStack copyStackWithSize(ItemStack stack,int size){return size==0?ItemStack.EMPTY:stack.copyWithCount(size);}
+    public static ItemStack copyStackWithSize(ItemStack stack,int size){return size<=0?ItemStack.EMPTY:stack.copyWithCount(size);}
     public static ItemStack insertItem(IItemHandler handler,ItemStack stack,boolean simulate){
         if(handler==null || stack.isEmpty())return stack;
         for(int slot=0;slot<handler.getSlots() && !stack.isEmpty();slot++)stack=handler.insertItem(slot,stack,simulate);

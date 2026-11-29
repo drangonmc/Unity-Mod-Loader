@@ -108,11 +108,14 @@ public final class GameLoader extends URLClassLoader {
             .stream()
             .anyMatch(n::startsWith);
     }
+    private volatile Path instanceDirectory;
+    public Path instanceDirectory(){return Objects.requireNonNull(instanceDirectory,"Game directory not assigned");}
     void mixins(Path game, boolean client) throws Exception {
         archives(game, client);
     }
     public synchronized Map<Path, JarFile> archives(Path game, boolean client) throws Exception {
         game = game.toAbsolutePath().normalize();
+        if(instanceDirectory==null)instanceDirectory=game;
         if (mounted != null) {
             if (!mounted.equals(game))
                 throw new IOException("Loader already assigned to " + mounted);

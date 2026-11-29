@@ -10,6 +10,9 @@ public class ModLoadingContext {
         this.group=Objects.requireNonNull(group);
         this.container=new ModContainer(group){};
     }
+    public <T extends Record> void registerExtensionPoint(Class<? extends IExtensionPoint<T>> type,java.util.function.Supplier<T> extension){
+        container.registerExtensionPoint(type,extension);
+    }
     public ModContainer getActiveContainer(){return container;}
     public static ModLoadingContext get() {
         return Objects.requireNonNull(active.get(), "No active Forge mod constructor");

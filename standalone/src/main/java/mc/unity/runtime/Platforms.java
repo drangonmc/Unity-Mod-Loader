@@ -18,12 +18,21 @@ public final class Platforms implements AutoCloseable {
     private boolean client;
     private final Map<String, List<String>> neoSubscribers = new HashMap<>();
     private final Map<String, net.neoforged.fml.ModContainer> neoContainers = new LinkedHashMap<>();
+    private final Set<String> presentationCandidates=new HashSet<>();
+    private final Map<String,FMLJavaModLoadingContext> forgeById=new LinkedHashMap<>();
     private final Set<String> kotlinMods=new HashSet<>();
     private List<Entry> ordered = List.of();
     private Set<String> ids = Set.of();
     private boolean closed;
     public static boolean present(String id) {
         return "minecraft".equals(id) || active != null && active.ids.contains(id);
+    }
+    public static void clientModEvent(net.neoforged.bus.api.Event event){
+        var session=active;if(session==null || !session.client)return;
+        for(var owner:session.neoContainers.values()){
+            var previous=net.neoforged.fml.ModLoadingContext.enter(owner);
+            try{owner.getEventBus().post(event);}finally{net.neoforged.fml.ModLoadingContext.enter(previous);}
+        }
     }
     public List<String> ids() {
         return ordered.stream().map(Entry::id).toList();
@@ -215,6 +224,12 @@ public final class Platforms implements AutoCloseable {
             session.ordered = order(byId);
             for (var e : session.ordered) {
                 Content.version(e.id(), e.version());
+                var forgeContext=new FMLJavaModLoadingContext(BusGroup.create(e.id()));
+                session.forgeById.put(e.id(),forgeContext);
+                var sourceInfo=metadata.get(e.id());
+                if(sourceInfo!=null)net.minecraftforge.fml.ModList.config(e.id(),FmlDescriptor.modConfiguration(jars.get(e.file()),e.kind()==Entry.Kind.NEOFORGE,e.id()));
+                net.minecraftforge.fml.ModList.register(e.id(),sourceInfo==null?e.id():sourceInfo.title(),sourceInfo==null?"":sourceInfo.description(),e.version(),e.file(),forgeContext.getActiveContainer(),sourceInfo==null?"":FmlDescriptor.license(jars.get(e.file()),e.kind()==Entry.Kind.NEOFORGE),
+                        sourceInfo==null?null:FmlDescriptor.issueTracker(jars.get(e.file()),e.kind()==Entry.Kind.NEOFORGE));
                 var jar = jars.get(e.file());
                 if (e.kind() == Entry.Kind.NEOFORGE) {
                     var meta = metadata.get(e.id());
@@ -230,6 +245,11 @@ public final class Platforms implements AutoCloseable {
                 if (fabric != null && fabric.has("environment") &&
                     !fabric.get("environment").getAsString().equals("*"))
                     Content.localResources(e.id());
+                if(e.kind()==Entry.Kind.FORGE && jar.versionedStream().noneMatch(x->!x.isDirectory() && x.getName().startsWith("data/"))){
+                    session.presentationCandidates.add(e.id());
+                    Object policy=net.minecraftforge.fml.ModList.configValue(e.id(),"displayTest").orElse("");
+                    if("IGNORE_ALL_VERSION".equals(policy) || "IGNORE_SERVER_VERSION".equals(policy) || clientMixinsOnly(jar))Content.localResources(e.id());
+                }
                 if (fabric != null && UniversalData.matches(jar)) {
                     Content.dataArchive(e.id(), e.file(), UniversalData.hasAssets(jar),
                                         UniversalData.hasData(jar));
@@ -302,6 +322,9 @@ public final class Platforms implements AutoCloseable {
                     net.neoforged.neoforge.registries.NeoForgeRegistries.initialize();
                     LootModifiers.install();
                     session.initialize();
+                    net.minecraftforge.fml.event.lifecycle.FMLConstructModEvent.fire(session.forgeContexts);
+                    net.minecraftforge.common.capabilities.CapabilityManager.injectCapabilities();
+                    net.minecraftforge.registries.NewRegistryEvent.fire();
                 } catch (ReflectiveOperationException | IOException e) {
                     throw new IllegalStateException("Platform initialization failed", e);
                 }
@@ -371,6 +394,22 @@ public final class Platforms implements AutoCloseable {
         return List.copyOf(order);
     }
     private final List<net.minecraftforge.fml.ModLoadingContext> forgeContexts=new ArrayList<>();
+    private static boolean clientMixinsOnly(JarFile jar)throws IOException{
+        var manifest=jar.getManifest();
+        String configs=manifest==null?null:manifest.getMainAttributes().getValue("MixinConfigs");
+        if(configs==null || configs.isBlank())return false;
+        boolean hasClient=false;
+        for(String name:configs.split(",")){
+            var entry=jar.getJarEntry(name.strip());
+            if(entry==null)return false;
+            try(var reader=new InputStreamReader(jar.getInputStream(entry),java.nio.charset.StandardCharsets.UTF_8)){
+                var config=com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                for(String key:List.of("mixins","server"))if(config.has(key) && !config.getAsJsonArray(key).isEmpty())return false;
+                hasClient |= config.has("client") && !config.getAsJsonArray("client").isEmpty();
+            }
+        }
+        return hasClient;
+    }
     public void initialize() throws ReflectiveOperationException, IOException {
         for (var e : ordered) {
             if(e.kind()==Entry.Kind.FABRIC){
@@ -379,6 +418,7 @@ public final class Platforms implements AutoCloseable {
                 if(before!=Content.registrySize())Content.include(e.id());
                 continue;
             }
+            int registrationsBefore=Content.registrySize();
             for (String entry : e.classes()) {
                 Class<?> type = Class.forName(entry.split("::", 2)[0], false, domain());
                 if (type.getClassLoader() != domain() ||
@@ -422,8 +462,8 @@ public final class Platforms implements AutoCloseable {
                     }
                 }
                 case FORGE -> {
-                    var bus = BusGroup.create(e.id());
-                    var context = new FMLJavaModLoadingContext(bus);
+                    var context=forgeById.get(e.id());
+                    var bus=context.getModBusGroup();
                     forgeContexts.add(context);
                     var previous = net.minecraftforge.fml.ModLoadingContext.enter(context);
                     try {
@@ -439,6 +479,11 @@ public final class Platforms implements AutoCloseable {
                         net.minecraftforge.fml.ModLoadingContext.enter(previous);
                     }
                     ForgeCommands.subscribe(e.id(), domain(), bus);
+                    if(Content.registrySize()!=registrationsBefore)Content.include(e.id());
+                    if(presentationCandidates.contains(e.id())){
+                        var display=context.getActiveContainer().getCustomExtension(net.minecraftforge.fml.IExtensionPoint.DisplayTest.class);
+                        if(display.isPresent() && display.get().remoteVersionTest().test("ABSENT",true))Content.localResources(e.id());
+                    }
                 }
                 }
             }
@@ -530,7 +575,7 @@ public final class Platforms implements AutoCloseable {
         }
     }
     public void close() throws IOException {
-        forgeContexts.clear();
+        forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
         if (closed)
             return;
         closed = true;

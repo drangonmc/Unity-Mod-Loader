@@ -51,6 +51,10 @@ public final class StackMeta implements InvocationHandler {
             case "setPlayerProfile","setOwnerProfile"->{if(args[0]==null)item.remove(DataComponents.PROFILE);else item.set(DataComponents.PROFILE,net.minecraft.world.item.component.ResolvableProfile.createResolved(LoginProfiles.nativeProfile((org.bukkit.profile.PlayerProfile)args[0])));yield null;}
             case "getPersistentDataContainer" -> PersistentTags.item(item);
             case "clone" -> of(item);
+            case "displayName" -> {
+                if(args==null || args.length==0){var c=item.get(DataComponents.CUSTOM_NAME);yield c==null?null:Host.active().adventure(c);}
+                if(args[0]==null)item.remove(DataComponents.CUSTOM_NAME);else item.set(DataComponents.CUSTOM_NAME,Host.active().nativeReason((net.kyori.adventure.text.Component)args[0]));yield null;
+            }
             case "hasDisplayName", "hasCustomName" -> name != null;
             case "getDisplayName" -> name == null ? "" : legacy(name);
             case "setDisplayName" -> {

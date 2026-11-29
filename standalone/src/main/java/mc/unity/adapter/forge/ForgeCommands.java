@@ -67,6 +67,11 @@ public final class ForgeCommands {
             var bus=(CommandBus<net.minecraftforge.event.entity.EntityLeaveLevelEvent>)net.minecraftforge.event.entity.EntityLeaveLevelEvent.BUS;
             if(!bus.empty())bus.dispatch(new net.minecraftforge.event.entity.EntityLeaveLevelEvent(e,e.level()));
         });
+        Events.TOOLTIP.listen(e->{
+            var bus=(CommandBus<net.minecraftforge.event.entity.player.ItemTooltipEvent>)net.minecraftforge.event.entity.player.ItemTooltipEvent.BUS;
+            if(!bus.empty())bus.dispatch(new net.minecraftforge.event.entity.player.ItemTooltipEvent(e.stack(),e.player(),e.lines(),e.flag(),e.context(),
+                e.stack().getOrDefault(net.minecraft.core.component.DataComponents.TOOLTIP_DISPLAY,net.minecraft.world.item.component.TooltipDisplay.DEFAULT)));
+        });
         Events.START_TRACKING.listen(e->GameEvents.tracking(e,true));
         Events.STOP_TRACKING.listen(e->GameEvents.tracking(e,false));
         Events.PLAYER_LOGIN.listen(GameEvents::joined);
@@ -147,6 +152,9 @@ public final class ForgeCommands {
         subscribers.clear();
         net.minecraftforge.registries.DataPackRegistryEvent.NewRegistry.clear();
         net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent.clear();
+        ((CommandBus<?>)net.minecraftforge.registries.NewRegistryEvent.BUS).clear();
+        ((CommandBus<?>)net.minecraftforge.event.entity.player.ItemTooltipEvent.BUS).clear();
+        net.minecraftforge.fml.event.lifecycle.FMLConstructModEvent.clear();
         GameEvents.clear();
         ActionAdapter.clear();
         CommandBus.INSTANCE.clear();

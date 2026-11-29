@@ -1,7 +1,62 @@
 package net.minecraftforge.fml;
 import mc.unity.runtime.Platforms;
+import mc.unity.adapter.fabric.LoaderView;
+import net.minecraftforge.forgespi.language.*;
+import net.minecraftforge.forgespi.locating.IModFile;
+import org.apache.maven.artifact.versioning.*;
+import java.util.*;
+import java.nio.file.Path;
+
 public final class ModList {
-    public static boolean isLoaded(String id) {
-        return Platforms.present(id);
+    private static final Map<String,Map<String,Object>> configs=new LinkedHashMap<>();
+    private static final Map<String,String> issueTrackers = new HashMap<>();
+    public static synchronized Optional<String> issueTracker(String id){return Optional.ofNullable(issueTrackers.get(id));}
+    private static final Map<String,Info> infos=new LinkedHashMap<>();
+    private static final Map<Path,FileInfo> files=new LinkedHashMap<>();
+    private static final Map<String,ModContainer> containers=new LinkedHashMap<>();
+    private record Info(String getModId,String getDisplayName,String getDescription,ArtifactVersion getVersion,FileInfo getOwningFile) implements IModInfo{
+        public String getNamespace(){return getModId;}
     }
+    private static final class FileInfo implements IModFileInfo,IModFile {
+        private final Path path;private final List<IModInfo> mods=new ArrayList<>();
+        private String license;
+        FileInfo(Path path){this.path=path;}
+        public String getLicense(){return license;}
+        public List<IModInfo> getMods(){return List.copyOf(mods);}
+        public IModFile getFile(){return this;}
+        public IModFileInfo getModFileInfo(){return this;}
+        public Path getFilePath(){return path;}
+        public Path findResource(String... segments){
+            var mod=LoaderView.INSTANCE.getModContainer(mods.getFirst().getModId()).orElseThrow();
+            var root=mod.getRootPaths().getFirst();var at=root;
+            for(var part:segments)at=at.resolve(part);
+            at=at.normalize();if(!at.startsWith(root))throw new IllegalArgumentException("Resource outside mod file");
+            return at;
+        }
+    }
+    public static synchronized void register(String id,String title,String description,String version,Path path,ModContainer container,String license,String issueTracker){
+        if(issueTracker!=null)issueTrackers.put(id,issueTracker);
+        var file=files.computeIfAbsent(path.toAbsolutePath().normalize(),FileInfo::new);
+        file.license=license;
+        var info=new Info(id,title,description,new DefaultArtifactVersion(version),file);
+        infos.put(id,info);file.mods.add(info);containers.put(id,container);
+    }
+    public static synchronized void config(String id,Map<String,Object> data){configs.put(id,data);}
+    public static synchronized <T> Optional<T> configValue(String id,String... parts){
+        Object node=configs.get(id);
+        for(String part:parts){
+            if(node instanceof Map<?,?> map)node=map.get(part);
+            else if(node instanceof com.electronwill.nightconfig.core.UnmodifiableConfig config)node=config.get(List.of(part));
+            else return Optional.empty();
+        }
+        @SuppressWarnings("unchecked") T result=(T)node;
+        return Optional.ofNullable(result);
+    }
+    public static synchronized void clear(){issueTrackers.clear();configs.clear();infos.clear();files.clear();containers.clear();}
+    static synchronized IModInfo info(String id){return Objects.requireNonNull(infos.get(id),"Unknown mod "+id);}
+    public static List<IModInfo> getMods(){return List.copyOf(infos.values());}
+    public static List<IModFileInfo> getModFiles(){return List.copyOf(files.values());}
+    public static IModFileInfo getModFileById(String id){var info=infos.get(id);return info==null?null:info.getOwningFile();}
+    public static Optional<? extends ModContainer> getModContainerById(String id){return Optional.ofNullable(containers.get(id));}
+    public static boolean isLoaded(String id){return Platforms.present(id);}
 }

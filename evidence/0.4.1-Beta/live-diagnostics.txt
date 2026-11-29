@@ -1,0 +1,24 @@
+Unity 0.4.1-Beta | Minecraft 26.2 | Java 25.0.4+7-LTS
+Loaded mods: world-marker, advancedfurnace, bedrockcrafter-fabric, mcwfences, mcwwindows, moreberryuses, sound_physics_remastered, supermartijn642configlib, unity41channel
+Enabled plugins: LuckPerms, Vault, WorldEdit, Beta25Probe, CMILib, JustClaim, KotlinPlugins, Essentials, WorldGuard, GriefPrevention, Residence, Unity41Checks
+Installed [neoforge] advanced-furnace-neoforge-26.2-1.0.2.jar
+Installed [fabric] BedrockCrafter-1.3.5-MC26.2-Fabric.jar
+Installed [forge] mcw-fences-1.2.1-mc26.2forge.jar
+Installed [forge] mcw-windows-2.4.2-mc26.2forge.jar
+Installed [forge] moreberryuses-2.0.1-for-forge-26.2.jar
+Installed [forge] sound-physics-remastered-forge-1.5.2+26.2.jar
+Installed [forge] supermartijn642configlib-1.1.8a-forge-mc26.2.jar
+Installed [forge] unity41channel.jar
+Installed [bukkit] 007-worldedit-bukkit-7.4.6.jar
+Installed [bukkit] 022-worldguard-bukkit-7.0.19.jar
+Installed [bukkit] CMILib1.6.1.4.jar
+Installed [bukkit] EssentialsX-2.22.0.jar
+Installed [bukkit] GriefPrevention.jar
+Installed [bukkit] JustClaim-1.1.0.jar
+Installed [bukkit] KotlinPlugins-1.0-SNAPSHOT-all.jar
+Installed [bukkit] LuckPerms-Bukkit-5.5.71.jar
+Installed [bukkit] probe.jar
+Installed [bukkit] Residence6.0.4.2.jar
+Installed [bukkit] Unity41Checks.jar
+Installed [bukkit] Vault-1.7.3.jar
+Compatibility messages from latest.log: 0

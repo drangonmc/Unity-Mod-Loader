@@ -14,6 +14,9 @@ public final class ClientEvents {
         });
     }
     public static void wire() {
+        Events.CLIENT_TICK_PRE.listen(v->{if(mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.ClientTickEvent.Pre.class) || mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.ClientTickEvent.class))net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ClientTickEvent.Pre());});
+        Events.CLIENT_TICK_POST.listen(v->{if(mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class) || mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.ClientTickEvent.class))net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ClientTickEvent.Post());});
+
         if (LoaderView.upstream())
             return;
         Events.CLIENT_TICK_PRE.listen(

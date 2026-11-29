@@ -13,6 +13,10 @@ public enum FMLPaths {
         game = root.toAbsolutePath().normalize();
     }
     public Path get() {
+        if(game==null)try{
+            var domain=FMLPaths.class.getClassLoader();
+            setup((Path)domain.getClass().getMethod("instanceDirectory").invoke(domain));
+        }catch(ReflectiveOperationException failure){throw new IllegalStateException("Missing Unity game path",failure);}
         return game.resolve(path);
     }
 }

@@ -26,6 +26,15 @@ final class LifecyclePatches {
             if(hit[0]!=1)throw new IOException("Unexpected 26.2 equipment change anchor count "+hit[0]);
             return bytes;
         });
+        plan.add("net/minecraft/world/entity/ExperienceOrb",74,"Unity XP pickup","playerTouch",(cf,model)->{
+            int[] count={0};
+            var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("playerTouch"),(b,e)->{
+                if(e instanceof java.lang.classfile.instruction.FieldInstruction field && field.opcode()==Opcode.PUTFIELD && field.name().equalsString("takeXpDelay")){
+                    count[0]++;var allow=b.newLabel();
+                    b.aload(1).aload(0).invokestatic(EVENTS,"pickup",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/ExperienceOrb;)Z")).ifne(allow).pop2().return_().labelBinding(allow);
+                }b.with(e);
+            }));if(count[0]!=1)throw new IOException("Changed XP cooldown assignment");return bytes;
+        });
         String entityArg="(Lnet/minecraft/world/entity/Entity;)V";
         String callbacks="net/minecraft/server/level/ServerLevel$EntityCallbacks";
         hook(plan,callbacks,"onTrackingStart",entityArg,null,b->b.aload(1).invokestatic(EVENTS,"loadedEntity",MethodTypeDesc.ofDescriptor(entityArg)));
@@ -34,6 +43,49 @@ final class LifecyclePatches {
         if (client) {
             hook(plan,"net/minecraft/client/multiplayer/ClientLevel$EntityCallbacks","onTrackingEnd",entityArg,null,b->b.aload(1).invokestatic(EVENTS,"leftEntity",MethodTypeDesc.ofDescriptor(entityArg)));
             clientLevels(plan);
+            ClientRegistryPatches.add(plan);
+            String resourceManager="net/minecraft/server/packs/resources/ReloadableResourceManager";
+            plan.add(resourceManager,73,"Unity client resources","reload callbacks",(cf,model)->{
+                int[] hits={0};
+                byte[] result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("createReload"),(b,e)->{
+                    b.with(e);
+                    if(e instanceof java.lang.classfile.instruction.FieldInstruction field && field.opcode()==Opcode.GETFIELD &&
+                            field.owner().asInternalName().equals(resourceManager) && field.name().equalsString("listeners")){
+                        hits[0]++;b.aload(0).getfield(ClassDesc.ofInternalName(resourceManager),"type",ClassDesc.of("net.minecraft.server.packs.PackType"))
+                            .aload(0).invokestatic(ClassDesc.of("mc.unity.client.ClientData"),"reload",MethodTypeDesc.ofDescriptor("(Ljava/util/List;Lnet/minecraft/server/packs/PackType;Lnet/minecraft/server/packs/resources/ReloadableResourceManager;)Ljava/util/List;"));
+                    }
+                }));if(hits[0]!=1)throw new IOException("Changed client resource reload list");return result;
+            });
+            var connectionEvents=ClassDesc.of("mc.unity.client.ConnectionEvents");
+            String playHandler="net/minecraft/client/multiplayer/ClientPacketListener";
+            plan.add(playHandler,73,"Unity client play sessions","login",(cf,model)->{
+                int[] hits={0,0,0};
+                var result=cf.transformClass(model,ClassTransform.transformingMethods(m->m.methodName().equalsString("handleLogin") || m.methodName().equalsString("<init>"),(mb,element)->{
+                    if(!(element instanceof CodeModel code)){mb.with(element);return;}
+                    boolean login=code.parent().orElseThrow().methodName().equalsString("handleLogin");
+                    mb.transformCode(code,(b,e)->{
+                        if(e instanceof java.lang.classfile.instruction.ReturnInstruction){
+                            hits[login?1:0]++;b.aload(0).invokestatic(connectionEvents,login?"ready":"init",MethodTypeDesc.ofDescriptor("(L"+playHandler+";)V"));
+                        }
+                        b.with(e);
+                        if(login && e instanceof InvokeInstruction call && call.owner().asInternalName().equals("net/minecraft/client/player/LocalPlayer") && call.name().equalsString("resetPos")){
+                            hits[2]++;b.invokestatic(connectionEvents,"login",MethodTypeDesc.ofDescriptor("()V"));
+                        }
+                    });
+                }));
+                if(!java.util.Arrays.equals(hits,new int[]{1,1,1}))throw new IOException("Client play connection anchors "+java.util.Arrays.toString(hits));
+                return result;
+            });
+            plan.add("net/minecraft/client/Minecraft",73,"Unity client play sessions","logout",(cf,model)->{
+                int[] hits={0};
+                var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("disconnect") && m.methodType().equalsString("(Lnet/minecraft/client/gui/screens/Screen;ZZ)V"),(b,e)->{
+                    if(e instanceof java.lang.classfile.instruction.FieldInstruction field && field.opcode()==Opcode.PUTFIELD && field.name().equalsString("gameMode")){
+                        hits[0]++;b.invokestatic(connectionEvents,"logout",MethodTypeDesc.ofDescriptor("()V"));
+                    }
+                    b.with(e);
+                }));
+                if(hits[0]!=1)throw new IOException("Client logout anchor count "+hits[0]);return result;
+            });
             plan.add("net/minecraft/client/gui/Gui",73,"Forge screen rendering","screen extraction",(cf,model)->{
                 int[] changes={0};
                 String args="Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF";
@@ -44,17 +96,17 @@ final class LifecyclePatches {
                         var bridge=ClassDesc.of("net.minecraftforge.client.event.ScreenEvent$Render");
                         String parameters="(Lnet/minecraft/client/gui/screens/Screen;"+args+")";
                         int screen=b.allocateLocal(TypeKind.REFERENCE),graphics=b.allocateLocal(TypeKind.REFERENCE);
-                        int x=b.allocateLocal(TypeKind.INT),y=b.allocateLocal(TypeKind.INT),tick=b.allocateLocal(TypeKind.FLOAT),active=b.allocateLocal(TypeKind.INT);
+                        int x=b.allocateLocal(TypeKind.INT),y=b.allocateLocal(TypeKind.INT),tick=b.allocateLocal(TypeKind.FLOAT),eventTick=b.allocateLocal(TypeKind.FLOAT),active=b.allocateLocal(TypeKind.INT);
                         var draw=b.newLabel();var completed=b.newLabel();var failed=b.newLabel();var rethrow=b.newLabel();var finish=b.newLabel();var done=b.newLabel();
                         b.fstore(tick).istore(y).istore(x).astore(graphics).astore(screen);
-                        b.invokestatic(bridge,"listening",MethodTypeDesc.ofDescriptor("()Z"),true).istore(active).iload(active).ifeq(draw);
-                        b.invokestatic(bridge,"partialTick",MethodTypeDesc.ofDescriptor("()F"),true).fstore(tick);
-                        b.aload(screen).aload(graphics).iload(x).iload(y).fload(tick).invokestatic(bridge,"before",MethodTypeDesc.ofDescriptor(parameters+"Z"),true).ifne(finish);
+                        b.invokestatic(bridge,"listening",MethodTypeDesc.ofDescriptor("()Z"),true).istore(active).fload(tick).fstore(eventTick).iload(active).ifeq(draw);
+                        b.invokestatic(bridge,"partialTick",MethodTypeDesc.ofDescriptor("()F"),true).fstore(eventTick);
+                        b.aload(screen).aload(graphics).iload(x).iload(y).fload(eventTick).invokestatic(bridge,"before",MethodTypeDesc.ofDescriptor(parameters+"Z"),true).ifne(finish);
                         // Preserve the actual vanilla invocation so Fabric Screen API and author Mixins can still target it.
                         b.labelBinding(draw).aload(screen).aload(graphics).iload(x).iload(y).fload(tick).with(e).labelBinding(completed).goto_(finish);
                         b.labelBinding(failed).iload(active).ifeq(rethrow).aload(graphics).invokestatic(bridge,"abort",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"),true);
                         b.labelBinding(rethrow).athrow().exceptionCatchAll(draw,completed,failed);
-                        b.labelBinding(finish).iload(active).ifeq(done).aload(screen).aload(graphics).iload(x).iload(y).fload(tick)
+                        b.labelBinding(finish).iload(active).ifeq(done).aload(screen).aload(graphics).iload(x).iload(y).fload(eventTick)
                          .invokestatic(bridge,"after",MethodTypeDesc.ofDescriptor(parameters+"V"),true).labelBinding(done);
                     }else b.with(e);
                 }));

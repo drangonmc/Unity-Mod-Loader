@@ -24,11 +24,12 @@ public final class ChannelBuilder {
         accepted = policy;
         return this;
     }
-    public PayloadConnection<CustomPacketPayload> payloadChannel() {
+    public SimpleChannel simpleChannel(){return new SimpleChannel(name,version,accepted==null?Channel.VersionTest.exact(version):accepted);}
+    public PayloadConnection<CustomPacketPayload> payloadChannel() {checkPolicy();return PlayChannels.create(name, version);}
+    private void checkPolicy(){
         if (accepted != null
             && (!(accepted instanceof Channel.VersionTest.Exact exact) || exact.version() != version))
             throw new IllegalArgumentException(
                 "This Beta supports exact Forge play channel versions: " + name);
-        return PlayChannels.create(name, version);
     }
 }

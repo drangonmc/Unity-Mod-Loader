@@ -8,7 +8,7 @@ public record Reloads(ReloadableServerResources resources, RegistryAccess regist
     public static final Events.Signal<Reloads> COLLECT = new Events.Signal<>();
     public static List<PreparableReloadListener> collect(ReloadableServerResources resources,
                                                          RegistryAccess registries) {
-        var vanilla = resources.listeners();
+        var vanilla = ResourceCallbacks.append(resources.listeners(),net.minecraft.server.packs.PackType.SERVER_DATA);
         if (COLLECT.empty())
             return vanilla;
         var batch = new Reloads(resources, registries, new ArrayList<>(vanilla));

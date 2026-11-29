@@ -10,7 +10,8 @@ public final class FabricGameEvents implements Actions.Adapter {
         Events.SERVER_STARTED.listen(s -> ServerLifecycleEvents.SERVER_STARTED.invoker().onServerStarted(s));
         Events.SERVER_STOPPING.listen(s -> ServerLifecycleEvents.SERVER_STOPPING.invoker().onServerStopping(s));
         Events.SERVER_STOPPED.listen(s -> ServerLifecycleEvents.SERVER_STOPPED.invoker().onServerStopped(s));
-        Events.ENTITY_JOIN.listen(v->{
+        Events.ENTITY_JOIN.listen(Byte.MIN_VALUE,v->{
+            if(v.cancelled)return;
             if(v.entity.level() instanceof net.minecraft.server.level.ServerLevel world &&
                !ServerEntityEvents.ALLOW_LOAD.invoker().onAllowLoad(v.entity,world,mc.unity.runtime.WorldActions.spawnReason(v.entity),v.loaded))v.cancelled=true;
         });

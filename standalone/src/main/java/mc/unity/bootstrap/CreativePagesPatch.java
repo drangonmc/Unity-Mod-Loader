@@ -16,8 +16,8 @@ final class CreativePagesPatch {
                 (b,e) -> {
                     if (e instanceof java.lang.classfile.instruction.ReturnInstruction r && r.opcode() == Opcode.ARETURN) {
                         hits[0]++;
-                        b.aload(0).aload(1).aload(3).invokestatic(ClassDesc.of("mc.unity.core.Events"), "tooltip",
-                            MethodTypeDesc.ofDescriptor("(Ljava/util/List;" + item + "ItemStack;" + item + "Item$TooltipContext;" + item + "TooltipFlag;)Ljava/util/List;"));
+                        b.aload(0).aload(1).aload(2).aload(3).invokestatic(ClassDesc.of("mc.unity.core.Events"), "tooltip",
+                            MethodTypeDesc.ofDescriptor("(Ljava/util/List;" + item + "ItemStack;" + item + "Item$TooltipContext;Lnet/minecraft/world/entity/player/Player;" + item + "TooltipFlag;)Ljava/util/List;"));
                     }
                     b.with(e);
                 }));

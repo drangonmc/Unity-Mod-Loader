@@ -95,12 +95,12 @@ public final class Host implements PluginHost {
     private boolean closed;
     private AutoCloseable editRegions;
     private void enableRegionEdits(PluginFile.Loader loader){
-        if(editRegions!=null || !loader.file.description().getMain().equals("com.sk89q.worldedit.bukkit.WorldEditPlugin") || !(providers.containsKey("WorldGuard") || providers.containsKey("Residence")))return;
+        if(editRegions!=null || !loader.file.description().getMain().equals("com.sk89q.worldedit.bukkit.WorldEditPlugin") || !(java.util.stream.Stream.of("WorldGuard","Residence","GriefPrevention","JustClaim").anyMatch(providers::containsKey)))return;
         try{
             var bridge=loader.loadClass("mc.unity.adapter.worldedit.RegionEdits");
             RegionWritePolicy policy=machineRegions::allowsEdit;
             editRegions=(AutoCloseable)bridge.getMethod("install",RegionWritePolicy.class).invoke(null,policy);
-            LOG.info("Enabled built-in WorldEdit region protection (WorldGuard / Residence)");
+            LOG.info("Enabled built-in WorldEdit region protection (WorldGuard / Residence / GriefPrevention / JustClaim)");
         }catch(ReflectiveOperationException e){throw new IllegalStateException("Installing WorldEdit region protection",e);}
     }
     private record PaperHandler(Plugin plugin, LifecycleEventHandler handler) {}

@@ -49,6 +49,7 @@ public final class ForgeConfigSpec
         private final T initial;
         private final Function<Object, T> decode;
         private List<String> path;
+        private String translation;
         private String comment;
         private ForgeConfigSpec spec;
         ConfigValue(T initial, Function<Object, T> decode) {
@@ -62,6 +63,7 @@ public final class ForgeConfigSpec
                 return false;
             }
         }
+        public String getTranslationKey(){return translation;}
         public List<String> getPath() { return path; }
         public T getDefault() { return initial; }
         public T get() {
@@ -110,6 +112,7 @@ public final class ForgeConfigSpec
         private final Config schema = Config.inMemory();
         private final List<ConfigValue<?>> values = new ArrayList<>();
         private final List<String> sections = new ArrayList<>();
+        private String translation;
         private String comment;
         private boolean built;
         public Builder comment(String value) {
@@ -117,6 +120,14 @@ public final class ForgeConfigSpec
             return this;
         }
         public Builder comment(String... values) { return comment(String.join("\n", values)); }
+        public Builder translation(String key){translation=Objects.requireNonNull(key);return this;}
+        public <T> ConfigValue<List<? extends T>> defineList(String key,List<? extends T> defaults,Predicate<Object> element){
+            List<? extends T> initial=List.copyOf(defaults);
+            return add(key,new ConfigValue<>(initial,raw->{
+                if(!(raw instanceof List<?> list) || list.isEmpty() || !list.stream().allMatch(element))return null;
+                @SuppressWarnings("unchecked") var typed=(List<? extends T>)List.copyOf(list);return typed;
+            }));
+        }
         public Builder push(String path) {
             sections.addAll(parts(path));
             return this;
@@ -139,6 +150,7 @@ public final class ForgeConfigSpec
             if (built || schema.contains(path) || !v.valid(v.initial))
                 throw new IllegalArgumentException("Invalid or duplicate config setting " + path);
             v.path = List.copyOf(path);
+            v.translation=translation;translation=null;
             v.comment = comment;
             comment = null;
             schema.set(path, v);

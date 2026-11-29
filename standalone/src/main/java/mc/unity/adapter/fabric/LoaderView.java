@@ -55,6 +55,13 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         public boolean containsCustomValue(String key) {
             return metadata.has("custom") && metadata.getAsJsonObject("custom").has(key);
         }
+        public String getDescription(){return metadata.has("description")?metadata.get("description").getAsString():"";}
+        public Map<String,net.fabricmc.loader.api.metadata.CustomValue> getCustomValues(){
+            if(!metadata.has("custom") || !metadata.get("custom").isJsonObject())return Map.of();
+            var values=new LinkedHashMap<String,net.fabricmc.loader.api.metadata.CustomValue>();
+            metadata.getAsJsonObject("custom").entrySet().forEach(e->values.put(e.getKey(),MetadataValue.of(e.getValue())));
+            return Collections.unmodifiableMap(values);
+        }
         public net.fabricmc.loader.api.metadata.CustomValue getCustomValue(String key) {
             return containsCustomValue(key) ? MetadataValue.of(metadata.getAsJsonObject("custom").get(key))
                                             : null;

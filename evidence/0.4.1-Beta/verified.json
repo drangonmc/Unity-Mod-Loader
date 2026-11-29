@@ -1,0 +1,55 @@
+{
+  "version": "0.4.1-Beta",
+  "minecraft": "26.2",
+  "java": 25,
+  "loaderSHA256": "8ca3a538c069687f08200282344a65c2173cb3b36ceae38acab991a7ccff4c62",
+  "archiveSHA256": "fe4f2675e2fb81e6fa55943f4e4e4622deacd64261d223a5ada90c04b9e70628",
+  "independentServerSdkBuildSHA256": "8ca3a538c069687f08200282344a65c2173cb3b36ceae38acab991a7ccff4c62",
+  "offlineDiagnosticSHA256": "41769b09ad11e55538976e5f8fa9ace59a9634505f5aef40be04a1f4d9c59585",
+  "staticSummary": {
+    "forge": [
+      {
+        "clear": 9,
+        "missingReferences": 870
+      },
+      {
+        "clear": 21,
+        "missingReferences": 630
+      }
+    ],
+    "neoforge": [
+      {
+        "clear": 8,
+        "missingReferences": 1092
+      },
+      {
+        "clear": 20,
+        "missingReferences": 907
+      }
+    ],
+    "fabric": [
+      {
+        "clear": 16,
+        "missingReferences": 1024
+      },
+      {
+        "clear": 21,
+        "missingReferences": 941
+      }
+    ]
+  },
+  "files": {
+    "combined-diagnostics.txt": "803706f46a1789137306570d5c77eae13b4da9d68ea96ecccd0bb826f7c448f9",
+    "combined-matrix.json": "25a7a2aee26231a84c2804bc6fce155981f081deff7dab7305c0ce147db114da",
+    "forge-origins.json": "595d23f4e9e8783b66887c5cc80ddb6883a930ca73291c94bb061f6a6d737911",
+    "full.json": "38828606dcc175f0ac1d6060eb402ca7d8320e98ddf3a29db871435f7452ba95",
+    "live-diagnostics.txt": "1b2033dc1cc4e6ed9b3f14a00823c4fdccc67ae1390ff05d76c69e2f33dcc906",
+    "mixed.json": "ac5842f30d3fef53b3784731e79984f6e8235d0bebd987f23a30c7b51dd2efc9",
+    "observations.txt": "9f392caad565b8539816ec97b68f773552c49453e55140d8573464593feb62ef",
+    "plugin-origins.json": "f2f5b67d9f59bd4f405d8344ca3794b452b66b7621bbf43bfe1009f6e62d4266",
+    "static-comparison.json": "d7856525980a6a90853e3a3759a915508a868a72debe848f7ab18d0f14e326ee",
+    "top20.json": "c1f07a81b802e9639f03bcf7d9c162d30ec015adc1ca5259cf808ce036b32eaa",
+    "top20.md": "5ffe766165dfb4e19b362060c65264b1f5bcc89db2c2735dd3f911ff044f01c8",
+    "unpacked.json": "8bb8e1b5edd21d56e4cf916b89372864cd1fa79383462263b18eba41b323d993"
+  }
+}

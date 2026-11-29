@@ -1,0 +1,89 @@
+fresh.log U41 capability lifecycle passed
+fresh.log [11:24:59] [Server thread/INFO]: [STDOUT]: U41 NET acknowledged VolumeA 655
+fresh.log [11:24:59] [Server thread/INFO]: [STDOUT]: U41 NET acknowledged VolumeB 657
+fresh.log 信息: U41 CLAIM 164 VolumeA permitted=false block+biome+entity+machine
+fresh.log 信息: U41 CLAIM 164 VolumeB permitted=true block+biome+entity+machine
+fresh.log 信息: U41 CLAIM 196 VolumeA permitted=false block+biome+entity+machine
+fresh.log 信息: U41 CLAIM 196 VolumeB permitted=true block+biome+entity+machine
+fresh.log 信息: U41 CLAIM 216 VolumeA permitted=true block+biome+entity+machine
+fresh.log 信息: U41 CLAIM 216 VolumeB permitted=true block+biome+entity+machine
+fresh.log 信息: U41 CLAIMS PASS
+fresh.log [11:25:11] [Server thread/INFO]: [Not Secure] [Server] U41_CHEST
+fresh.log [11:25:12] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_0
+fresh.log [11:25:12] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_1
+fresh.log [11:25:12] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_4
+fresh.log [11:25:12] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_6
+fresh.log [11:25:12] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_0
+fresh.log [11:25:12] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_1
+fresh.log [11:25:12] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_4
+fresh.log [11:25:12] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_6
+fresh.log [11:26:00] [Server thread/INFO]: [STDOUT]: [Unity] Standalone stopped
+freshVolumeA-client.log U41 capability lifecycle passed
+freshVolumeA-client.log [11:25:11] [Render thread/INFO]: [System] [CHAT] [Server] U41_CHEST
+freshVolumeA-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_0
+freshVolumeA-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_1
+freshVolumeA-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_4
+freshVolumeA-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_6
+freshVolumeA-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_0
+freshVolumeA-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_1
+freshVolumeA-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_4
+freshVolumeA-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_6
+freshVolumeB-client.log U41 capability lifecycle passed
+freshVolumeB-client.log [11:25:11] [Render thread/INFO]: [System] [CHAT] [Server] U41_CHEST
+freshVolumeB-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_0
+freshVolumeB-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_1
+freshVolumeB-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_4
+freshVolumeB-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_6
+freshVolumeB-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_0
+freshVolumeB-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_1
+freshVolumeB-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_4
+freshVolumeB-client.log [11:25:12] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_6
+restart.log U41 capability lifecycle passed
+restart.log [11:26:42] [Server thread/INFO]: [STDOUT]: U41 NET acknowledged VolumeA 528
+restart.log [11:26:43] [Server thread/INFO]: [STDOUT]: U41 NET acknowledged VolumeB 532
+restart.log 信息: U41 CLAIM 164 VolumeA permitted=false block+biome+entity+machine
+restart.log 信息: U41 CLAIM 164 VolumeB permitted=true block+biome+entity+machine
+restart.log 信息: U41 CLAIM 196 VolumeA permitted=false block+biome+entity+machine
+restart.log 信息: U41 CLAIM 196 VolumeB permitted=true block+biome+entity+machine
+restart.log 信息: U41 CLAIM 216 VolumeA permitted=true block+biome+entity+machine
+restart.log 信息: U41 CLAIM 216 VolumeB permitted=true block+biome+entity+machine
+restart.log 信息: U41 CLAIMS PASS
+restart.log [11:26:54] [Server thread/INFO]: [Not Secure] [Server] U41_CHEST
+restart.log [11:26:55] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_0
+restart.log [11:26:55] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_1
+restart.log [11:26:55] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_4
+restart.log [11:26:55] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_6
+restart.log [11:26:55] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_0
+restart.log [11:26:55] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_1
+restart.log [11:26:55] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_4
+restart.log [11:26:55] [Server thread/INFO]: [Not Secure] [Server] MATCH_BAG_6
+restart.log [11:26:59] [Server thread/INFO]: [STDOUT]: [Unity] Standalone stopped
+restartVolumeA-client.log U41 capability lifecycle passed
+restartVolumeA-client.log [11:26:54] [Render thread/INFO]: [System] [CHAT] [Server] U41_CHEST
+restartVolumeA-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_0
+restartVolumeA-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_1
+restartVolumeA-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_4
+restartVolumeA-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_6
+restartVolumeA-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_0
+restartVolumeA-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_1
+restartVolumeA-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_4
+restartVolumeA-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_6
+restartVolumeB-client.log U41 capability lifecycle passed
+restartVolumeB-client.log [11:26:54] [Render thread/INFO]: [System] [CHAT] [Server] U41_CHEST
+restartVolumeB-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_0
+restartVolumeB-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_1
+restartVolumeB-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_4
+restartVolumeB-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_6
+restartVolumeB-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_0
+restartVolumeB-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_1
+restartVolumeB-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_4
+restartVolumeB-client.log [11:26:55] [Render thread/INFO]: [System] [CHAT] [Server] MATCH_BAG_6
+full-restart.log [11:20:59] [Server thread/INFO]: [Not Secure] [Server] U33_CHEST_69_12
+full-restart.log [11:21:12] [Server thread/INFO]: [STDOUT]: [Unity] Standalone stopped
+full-VolumeA-client.log [11:20:59] [Render thread/INFO]: [System] [CHAT] [Server] U33_CHEST_69_12
+full-VolumeB-client.log [11:20:59] [Render thread/INFO]: [System] [CHAT] [Server] U33_CHEST_69_12
+residence.log 信息: U33 POLICY EXTRACT 67, 80, 35 d72a93df-334e-34e6-81f8-67ddcdeb22db WorldGuard=true Residence=false GriefPrevention=true JustClaim=true
+residence.log [11:18:56] [Server thread/INFO]: [STDOUT]: U33 CARGO d72a93df-334e-34e6-81f8-67ddcdeb22db 0 IDLE false
+residence.log [11:18:56] [Server thread/INFO]: [Not Secure] [Server] U33_CHEST_67_6
+residence.log [11:18:56] [Server thread/INFO]: [Not Secure] [Server] U33_CHEST_69_12
+residence.log [11:18:58] [Server thread/INFO]: [STDOUT]: [Unity] Standalone stopped

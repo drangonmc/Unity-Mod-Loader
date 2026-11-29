@@ -24,7 +24,7 @@ public final class ForgeRegistries {
     }
     public static final DeferredRegister.RegistryHolder<com.mojang.serialization.MapCodec<? extends net.minecraftforge.common.loot.IGlobalLootModifier>>
         GLOBAL_LOOT_MODIFIER_SERIALIZERS=new DeferredRegister.RegistryHolder<>(new View<>(mc.unity.adapter.common.LootModifiers.FORGE));
-    private record View<T>(Registry<T> registry) implements IForgeRegistry<T> {
+    record View<T>(Registry<T> registry) implements IForgeRegistry<T> {
         public ResourceKey<? extends Registry<T>> getRegistryKey() {
             return registry.key();
         }

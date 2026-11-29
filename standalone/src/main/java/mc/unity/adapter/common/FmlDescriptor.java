@@ -37,6 +37,18 @@ public final class FmlDescriptor {
             throw new IOException("Invalid FML TOML: " + e.getMessage(), e);
         }
     }
+    public static Map<String,Object> modConfiguration(JarFile jar,boolean neo,String id)throws IOException{
+        var config=document(jar,neo);
+        List<? extends UnmodifiableConfig> mods=config.get("mods");
+        if(mods==null)return Map.of();
+        for(var mod:mods)if(id.equals(mod.get("modId"))){
+            var out=new LinkedHashMap<String,Object>(mod.valueMap());
+            Object props=config.get(List.of("modproperties",id));
+            if(props!=null)out.put("properties",props);
+            return Collections.unmodifiableMap(out);
+        }
+        return Map.of();
+    }
     static UnmodifiableConfig document(JarFile jar, boolean neo) throws IOException {
         // The same JAR may contain both descriptors. Cache only unambiguous platform documents.
         boolean cacheable =
@@ -64,6 +76,12 @@ public final class FmlDescriptor {
         if(!neo)return null;
         var doc=document(jar,true);
         return "kotlinforforge".equals(string(doc,"modLoader","javafml"))?string(doc,"loaderVersion","[0,)"):null;
+    }
+    public static String issueTracker(JarFile jar,boolean neo) throws IOException {
+        return string(document(jar,neo),"issueTrackerURL",null);
+    }
+    public static String license(JarFile jar,boolean neo) throws IOException {
+        return string(document(jar,neo),"license","");
     }
     public static boolean clientSideOnly(JarFile jar) throws IOException {
         Object value=document(jar,false).getRaw("clientSideOnly");

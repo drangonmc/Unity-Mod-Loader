@@ -102,6 +102,43 @@ final class GameActionProbe {
                 String name=req.get("name").getAsString();
                 out.addProperty("tracked",mc.level.players().stream().anyMatch(other->other.getGameProfile().name().equals(name)));
             }
+            case "qaPrism41" -> {
+                var color=net.minecraft.network.chat.TextColor.parseColor("#8012ab34").getOrThrow();
+                try{
+                    var prism=Class.forName("com.anthonyhilyard.prism.util.IColor",true,net.minecraft.client.Minecraft.class.getClassLoader());
+                    out.addProperty("extended",prism.isInstance(color));out.addProperty("value",Integer.toUnsignedString(color.getValue(),16));
+                }catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
+            }
+            case "qaDurability41" -> {
+                var item=me.getInventory().getItem(slot);
+                var lines=item.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc.level),me,net.minecraft.world.item.TooltipFlag.Default.NORMAL);
+                out.addProperty("tooltip",lines.stream().map(net.minecraft.network.chat.Component::getString).toList().toString());
+            }
+            case "qaBHMenu41" -> {
+                if(first){
+                    var mod=net.minecraftforge.fml.ModList.getModContainerById("bhmenu").orElseThrow();
+                    var factory=net.minecraftforge.client.ConfigScreenHandler.getScreenFactoryFor(mod.getModInfo()).orElseThrow();
+                    mc.gui.setScreen(factory.apply(mc,mc.gui.screen()));return false;
+                }
+                if(elapsed<4)return false;
+                var screen=java.util.Objects.requireNonNull(mc.gui.screen());
+                out.addProperty("screen",screen.getClass().getName());out.addProperty("controls",screen.children().size());
+                mc.gui.setScreen(null);
+            }
+            case "qaPaddle41" -> {
+                if(!(me.getVehicle() instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat))throw new IllegalStateException("Expected to be riding a boat");
+                me.getInventory().setSelectedSlot(slot);
+                mc.options.keyUp.setDown(true);
+                try{
+                    if(elapsed<18)return false;
+                    var renderer=mc.getEntityRenderDispatcher().getItemInHandRenderer();
+                    var height=renderer.getClass().getDeclaredField("mainHandHeight");height.setAccessible(true);
+                    out.addProperty("height",height.getFloat(renderer));out.addProperty("rowing",me.isHandsBusy());
+                    out.addProperty("item",net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(me.getMainHandItem().getItem()).toString());
+                    out.addProperty("x",me.getX());out.addProperty("z",me.getZ());
+                }catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}
+                finally{if(elapsed>=18)mc.options.keyUp.setDown(false);}
+            }
             case "qaKeyPulse" -> {
                 try{
                     var type=java.lang.invoke.MethodType.methodType(void.class,long.class,int.class,net.minecraft.client.input.KeyEvent.class);

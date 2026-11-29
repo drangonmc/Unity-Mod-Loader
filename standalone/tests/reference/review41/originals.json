@@ -1,0 +1,110 @@
+[
+  {
+    "corpusFile": "009-sound-physics-remastered-forge-1.5.2+26.2.jar",
+    "filename": "sound-physics-remastered-forge-1.5.2+26.2.jar",
+    "sha512": "1cf4c33b8f641a995d0a0dbb0958c5ff1cf154d2c9b01f4e4623d17632e0f95738a5b4b4c9f6ba6b5fd6cbb715660995e1e0485536afcfa6937e93754fbb8efd",
+    "size": 195121,
+    "version": "forge-1.5.2+26.2",
+    "versionId": "nG0fQELi",
+    "project": "qyVF9oeo",
+    "url": "https://cdn.modrinth.com/data/qyVF9oeo/versions/nG0fQELi/sound-physics-remastered-forge-1.5.2%2B26.2.jar",
+    "clientSide": "required",
+    "serverSide": "optional"
+  },
+  {
+    "corpusFile": "040-boatiview-forge-0.0.9-26.2.jar",
+    "filename": "boatiview-forge-0.0.9-26.2.jar",
+    "sha512": "fbf6264370680b3443134635c1807ea88e64110db7aa3d5e7a0c29fafe869e57930945a08c320417c2bae4bc4f32c2e46cb840d4d2d83530d46bf529f56cc79b",
+    "size": 41518,
+    "version": "26.2-0.0.9-forge",
+    "versionId": "xDL9b04L",
+    "project": "BdKIyOLe",
+    "url": "https://cdn.modrinth.com/data/BdKIyOLe/versions/xDL9b04L/boatiview-forge-0.0.9-26.2.jar",
+    "clientSide": "required",
+    "serverSide": "unsupported"
+  },
+  {
+    "corpusFile": "011-TerraBlender-forge-26.2-26.2.0.0.2.jar",
+    "filename": "TerraBlender-forge-26.2-26.2.0.0.2.jar",
+    "sha512": "409a8083a431fc2f1efc6b839f8278c6889ece61603f590ae89a55921ea67ed326d03c3631b774adb679a4984815bd7547afa22bceabdc09a864f1db3e09b67d",
+    "size": 141176,
+    "version": "26.2.0.0.2",
+    "versionId": "Omet0xYC",
+    "project": "kkmrDlKT",
+    "url": "https://cdn.modrinth.com/data/kkmrDlKT/versions/Omet0xYC/TerraBlender-forge-26.2-26.2.0.0.2.jar",
+    "clientSide": "required",
+    "serverSide": "required"
+  },
+  {
+    "corpusFile": "031-Prism-26.2-forge-1.1.2.jar",
+    "filename": "Prism-26.2-forge-1.1.2.jar",
+    "sha512": "27960b8965094adbc9ae43ce3f5e10c39370df177f81f2217601425ae86c8556fa0a22c817b9a56fff71006bd1dfe1ca65fa23edb75005243cf7097ae0ddcd55",
+    "size": 62114,
+    "version": "1.1.2",
+    "versionId": "gCbELHea",
+    "project": "1OE8wbN0",
+    "url": "https://cdn.modrinth.com/data/1OE8wbN0/versions/gCbELHea/Prism-26.2-forge-1.1.2.jar",
+    "clientSide": "required",
+    "serverSide": "unsupported"
+  },
+  {
+    "corpusFile": "036-bhmenu-forge-26.2-3.0.0.jar",
+    "filename": "bhmenu-forge-26.2-3.0.0.jar",
+    "sha512": "8e60010a320f126048a0f3f23044f6fc38f5710fa9f5010a405862a6cce8278bc614d28791f46198f0c9fb7cc4ee41fea32eb4821b7a08f9befeb5ae033e9f9d",
+    "size": 178569,
+    "version": "3.0.0",
+    "versionId": "qq9IJsC3",
+    "project": "yWSAtnfH",
+    "url": "https://cdn.modrinth.com/data/yWSAtnfH/versions/qq9IJsC3/bhmenu-forge-26.2-3.0.0.jar",
+    "clientSide": "required",
+    "serverSide": "unsupported"
+  },
+  {
+    "corpusFile": "008-NoChatReports-FORGE-MC26.2-v2.20.5.jar",
+    "filename": "NoChatReports-FORGE-MC26.2-v2.20.5.jar",
+    "sha512": "719044ae966e7d0efaf74b154c4b8a9da862e17dec8bc35640b5ba6af35899958cc4212fd1f02292322a1c088485fab6e2cd1095f5acecf03100fdae9083d23a",
+    "size": 224739,
+    "version": "Forge-MC26.2-v2.20.5",
+    "versionId": "lQRYPQHK",
+    "project": "qQyHxfxd",
+    "url": "https://cdn.modrinth.com/data/qQyHxfxd/versions/lQRYPQHK/NoChatReports-FORGE-MC26.2-v2.20.5.jar",
+    "clientSide": "optional",
+    "serverSide": "optional"
+  },
+  {
+    "corpusFile": "016-supermartijn642configlib-1.1.8a-forge-mc26.2.jar",
+    "filename": "supermartijn642configlib-1.1.8a-forge-mc26.2.jar",
+    "sha512": "8a9a0b7a891bec8b6d63940e4cb227f19112a848add521e1686d6c7c2c0ea14fb557ba56b151daa827e12a6369dbfb18a09e97bc2109caf0cc11affd283fa6f4",
+    "size": 205877,
+    "project": "LN9BxssP",
+    "version": "1.1.8a-forge-mc26.2",
+    "versionId": "1WLS20zA",
+    "url": "https://cdn.modrinth.com/data/LN9BxssP/versions/1WLS20zA/supermartijn642configlib-1.1.8a-forge-mc26.2.jar",
+    "clientSide": "optional",
+    "serverSide": "optional"
+  },
+  {
+    "corpusFile": "017-cwb-5.0.0+26.2.jar",
+    "filename": "cwb-5.0.0+26.2.jar",
+    "sha512": "ccd86e34dc252d59ec8ef5bbba0fb7f23f04facc4028e07b0bb6e8e0cf19b27c94a4c355886f9addd0a472ede0b21d19f95626fffb0b1ee4ce3d005b210e4cce",
+    "size": 95279,
+    "project": "ETlrkaYF",
+    "version": "5.0.0+26.2",
+    "versionId": "ZM0HUAhK",
+    "url": "https://cdn.modrinth.com/data/ETlrkaYF/versions/ZM0HUAhK/cwb-5.0.0%2B26.2.jar",
+    "clientSide": "required",
+    "serverSide": "unsupported"
+  },
+  {
+    "corpusFile": "038-durabilitytooltip-1.2.0a-forge-mc26.2.jar",
+    "filename": "durabilitytooltip-1.2.0a-forge-mc26.2.jar",
+    "sha512": "965b0396b7726c1d3715727f13bc926787892230b30d6efbca076040ab3807359252639d92d982ef98e4fdea5e11f8e87c28213afe73a608917349db8ea2d2e7",
+    "size": 21498,
+    "project": "smUP7V3r",
+    "version": "1.2.0a-forge-mc26.2",
+    "versionId": "VPkcH6kj",
+    "url": "https://cdn.modrinth.com/data/smUP7V3r/versions/VPkcH6kj/durabilitytooltip-1.2.0a-forge-mc26.2.jar",
+    "clientSide": "required",
+    "serverSide": "unsupported"
+  }
+]

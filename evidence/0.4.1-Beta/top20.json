@@ -1,0 +1,1599 @@
+{
+  "before": {
+    "forge": [
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/fml/IExtensionPoint$DisplayTest",
+        "count": 17,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "016-supermartijn642configlib-1.1.8a-forge-mc26.2.jar",
+          "020-BetterAdvancements-Forge-26.2-0.6.0.72.jar",
+          "025-spark-1.10.187-forge.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "031-Prism-26.2-forge-1.1.2.jar",
+          "032-AdvancementPlaques-26.2-forge-1.7.2.jar",
+          "034-Highlighter-26.2-forge-1.2.2.jar",
+          "035-fusion-1.3.16-forge-mc26.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "038-durabilitytooltip-1.2.0a-forge-mc26.2.jar",
+          "041-CraftPresence-2.7.1+26.2-forge.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/forgespi/language/IModInfo",
+        "count": 17,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "016-supermartijn642configlib-1.1.8a-forge-mc26.2.jar",
+          "017-cwb-5.0.0+26.2.jar",
+          "025-spark-1.10.187-forge.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar",
+          "035-fusion-1.3.16-forge-mc26.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "039-Ping-Wheel-1.12.1-forge-26.2.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/fml/javafmlmod/FMLJavaModLoadingContext.registerExtensionPoint(Ljava/lang/Class;Ljava/util/function/Supplier;)V",
+        "count": 16,
+        "jars": [
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+          "016-supermartijn642configlib-1.1.8a-forge-mc26.2.jar",
+          "020-BetterAdvancements-Forge-26.2-0.6.0.72.jar",
+          "024-physics-mod-3.2.4-mc-26.2-forge.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "031-Prism-26.2-forge-1.1.2.jar",
+          "032-AdvancementPlaques-26.2-forge-1.7.2.jar",
+          "034-Highlighter-26.2-forge-1.2.2.jar",
+          "035-fusion-1.3.16-forge-mc26.2.jar",
+          "036-bhmenu-forge-26.2-3.0.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "038-durabilitytooltip-1.2.0a-forge-mc26.2.jar",
+          "039-Ping-Wheel-1.12.1-forge-26.2.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/fml/IExtensionPoint",
+        "count": 16,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "016-supermartijn642configlib-1.1.8a-forge-mc26.2.jar",
+          "020-BetterAdvancements-Forge-26.2-0.6.0.72.jar",
+          "025-spark-1.10.187-forge.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "031-Prism-26.2-forge-1.1.2.jar",
+          "032-AdvancementPlaques-26.2-forge-1.7.2.jar",
+          "034-Highlighter-26.2-forge-1.2.2.jar",
+          "035-fusion-1.3.16-forge-mc26.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "038-durabilitytooltip-1.2.0a-forge-mc26.2.jar",
+          "041-CraftPresence-2.7.1+26.2-forge.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/ConfigScreenHandler$ConfigScreenFactory",
+        "count": 13,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "017-cwb-5.0.0+26.2.jar",
+          "024-physics-mod-3.2.4-mc-26.2-forge.jar",
+          "036-bhmenu-forge-26.2-3.0.0.jar",
+          "039-Ping-Wheel-1.12.1-forge-26.2.jar",
+          "041-CraftPresence-2.7.1+26.2-forge.jar",
+          "045-villagernames-26.2.0-8.9.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/fml/ModContainer.getModInfo()Lnet/minecraftforge/forgespi/language/IModInfo;",
+        "count": 12,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "016-supermartijn642configlib-1.1.8a-forge-mc26.2.jar",
+          "025-spark-1.10.187-forge.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar",
+          "035-fusion-1.3.16-forge-mc26.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "039-Ping-Wheel-1.12.1-forge-26.2.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/fml/ModList.getModContainerById(Ljava/lang/String;)Ljava/util/Optional;",
+        "count": 12,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "005-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Forge.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar",
+          "016-supermartijn642configlib-1.1.8a-forge-mc26.2.jar",
+          "020-BetterAdvancements-Forge-26.2-0.6.0.72.jar",
+          "025-spark-1.10.187-forge.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar",
+          "035-fusion-1.3.16-forge-mc26.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "039-Ping-Wheel-1.12.1-forge-26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/ConfigScreenHandler",
+        "count": 12,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "017-cwb-5.0.0+26.2.jar",
+          "024-physics-mod-3.2.4-mc-26.2-forge.jar",
+          "036-bhmenu-forge-26.2-3.0.0.jar",
+          "039-Ping-Wheel-1.12.1-forge-26.2.jar",
+          "041-CraftPresence-2.7.1+26.2-forge.jar",
+          "045-villagernames-26.2.0-8.9.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/common/MinecraftForge",
+        "count": 11,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "007-MouseTweaks-forge-mc26.2-2.31.jar",
+          "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "020-BetterAdvancements-Forge-26.2-0.6.0.72.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "029-Chunky-Forge-1.5.66.jar",
+          "032-AdvancementPlaques-26.2-forge-1.7.2.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/common/EventBusMigrationHelper",
+        "count": 10,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "020-BetterAdvancements-Forge-26.2-0.6.0.72.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "029-Chunky-Forge-1.5.66.jar",
+          "032-AdvancementPlaques-26.2-forge-1.7.2.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ClientPlayerNetworkEvent",
+        "count": 9,
+        "jars": [
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "005-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Forge.jar",
+          "008-NoChatReports-FORGE-MC26.2-v2.20.5.jar",
+          "016-supermartijn642configlib-1.1.8a-forge-mc26.2.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "039-Ping-Wheel-1.12.1-forge-26.2.jar",
+          "042-FallingTree-26.2-25.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ClientPlayerNetworkEvent$LoggingIn",
+        "count": 8,
+        "jars": [
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "008-NoChatReports-FORGE-MC26.2-v2.20.5.jar",
+          "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+          "016-supermartijn642configlib-1.1.8a-forge-mc26.2.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "039-Ping-Wheel-1.12.1-forge-26.2.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/forgespi/language/IModFileInfo",
+        "count": 7,
+        "jars": [
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+          "017-cwb-5.0.0+26.2.jar",
+          "024-physics-mod-3.2.4-mc-26.2-forge.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/fml/ModList.getModFileById(Ljava/lang/String;)Lnet/minecraftforge/forgespi/language/IModFileInfo;",
+        "count": 6,
+        "jars": [
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+          "017-cwb-5.0.0+26.2.jar",
+          "024-physics-mod-3.2.4-mc-26.2-forge.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/AddGuiOverlayLayersEvent",
+        "count": 6,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ClientPlayerNetworkEvent$LoggingOut",
+        "count": 6,
+        "jars": [
+          "005-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Forge.jar",
+          "016-supermartijn642configlib-1.1.8a-forge-mc26.2.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "039-Ping-Wheel-1.12.1-forge-26.2.jar",
+          "042-FallingTree-26.2-25.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/gui/overlay/ForgeLayer",
+        "count": 6,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/gui/overlay/ForgeLayeredDraw",
+        "count": 6,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/event/TickEvent$PlayerTickEvent",
+        "count": 6,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/fml/loading/LoadingModList",
+        "count": 6,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar"
+        ]
+      }
+    ],
+    "neoforge": [
+      {
+        "symbol": "Unsupported platform type: net/neoforged/fml/loading/FMLLoader",
+        "count": 22,
+        "jars": [
+          "002-iris-neoforge-1.11.4+mc26.2.jar",
+          "005-ferritecore-9.0.0-neoforge.jar",
+          "006-lithium-neoforge-0.25.3+mc26.2.jar",
+          "007-ImmediatelyFast-NeoForge-1.16.5+26.2.jar",
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "012-sodium-extra-neoforge-0.9.5+mc26.2.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "024-moreculling-neoforge-26.2-1.8.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "027-dynamic-fps-3.11.9+minecraft-26.2.0-neoforge.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "030-fancymenu_neoforge_3.11.0_MC_26.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "032-konkrete_neoforge_1.11.1_MC_26.2.jar",
+          "037-sound-physics-remastered-neoforge-1.5.2+26.2.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+          "040-melody_neoforge_1.0.17_MC_26.2.jar",
+          "041-chat_heads-1.3.3-neoforge-26.1.jar",
+          "044-BadOptimizations-2.4.1-26.2-forge.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/fml/loading/LoadingModList",
+        "count": 15,
+        "jars": [
+          "002-iris-neoforge-1.11.4+mc26.2.jar",
+          "005-ferritecore-9.0.0-neoforge.jar",
+          "006-lithium-neoforge-0.25.3+mc26.2.jar",
+          "007-ImmediatelyFast-NeoForge-1.16.5+26.2.jar",
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "010-entity_texture_features-7.2.7-26.2-neoforge.jar",
+          "012-sodium-extra-neoforge-0.9.5+mc26.2.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "027-dynamic-fps-3.11.9+minecraft-26.2.0-neoforge.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "041-chat_heads-1.3.3-neoforge-26.1.jar",
+          "044-BadOptimizations-2.4.1-26.2-forge.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ClientTickEvent",
+        "count": 15,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "016-appleskin-neoforge-mc26.2-3.0.10.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "021-veinminer-client-neoforge-2.12.1.jar",
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "026-zoomify-2.17.0+mc26.2-universal.jar",
+          "027-dynamic-fps-3.11.9+minecraft-26.2.0-neoforge.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+          "045-fzzy_config-0.7.7+26.2+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/fml/loading/moddiscovery/ModFileInfo",
+        "count": 14,
+        "jars": [
+          "002-iris-neoforge-1.11.4+mc26.2.jar",
+          "006-lithium-neoforge-0.25.3+mc26.2.jar",
+          "007-ImmediatelyFast-NeoForge-1.16.5+26.2.jar",
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "010-entity_texture_features-7.2.7-26.2-neoforge.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "027-dynamic-fps-3.11.9+minecraft-26.2.0-neoforge.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "041-chat_heads-1.3.3-neoforge-26.1.jar",
+          "044-BadOptimizations-2.4.1-26.2-forge.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/AddClientReloadListenersEvent",
+        "count": 12,
+        "jars": [
+          "007-ImmediatelyFast-NeoForge-1.16.5+26.2.jar",
+          "008-yet_another_config_lib_v3-3.9.7+26.2-neoforge.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "022-geckolib-neoforge-26.2-5.5.8.jar",
+          "024-moreculling-neoforge-26.2-1.8.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "030-fancymenu_neoforge_3.11.0_MC_26.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "035-lambdynamiclights-4.12.4+26.2.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent",
+        "count": 11,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "033-MouseTweaks-neoforge-mc26.2-2.31.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+          "045-fzzy_config-0.7.7+26.2+neoforge.jar",
+          "049-Controlling-neoforge-26.2-26.2.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ClientPlayerNetworkEvent$LoggingIn",
+        "count": 10,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "021-veinminer-client-neoforge-2.12.1.jar",
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "030-fancymenu_neoforge_3.11.0_MC_26.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "036-NoChatReports-NEOFORGE-MC26.2-v2.20.5.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ClientTickEvent$Post",
+        "count": 10,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "016-appleskin-neoforge-mc26.2-3.0.10.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "021-veinminer-client-neoforge-2.12.1.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "045-fzzy_config-0.7.7+26.2+neoforge.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ClientTickEvent$Pre",
+        "count": 10,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "026-zoomify-2.17.0+mc26.2-universal.jar",
+          "027-dynamic-fps-3.11.9+minecraft-26.2.0-neoforge.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ClientPlayerNetworkEvent",
+        "count": 9,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "021-veinminer-client-neoforge-2.12.1.jar",
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "030-fancymenu_neoforge_3.11.0_MC_26.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "036-NoChatReports-NEOFORGE-MC26.2-v2.20.5.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent$Opening",
+        "count": 8,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "049-Controlling-neoforge-26.2-26.2.4.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent$Render",
+        "count": 8,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforgespi/language/IModFileInfo",
+        "count": 8,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "030-fancymenu_neoforge_3.11.0_MC_26.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ClientPlayerNetworkEvent$LoggingOut",
+        "count": 7,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "021-veinminer-client-neoforge-2.12.1.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "030-fancymenu_neoforge_3.11.0_MC_26.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/InputEvent",
+        "count": 7,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "021-veinminer-client-neoforge-2.12.1.jar",
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterClientCommandsEvent",
+        "count": 7,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "026-zoomify-2.17.0+mc26.2-universal.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+          "045-fzzy_config-0.7.7+26.2+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent$Render$Post",
+        "count": 7,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/InputEvent$Key",
+        "count": 6,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderGuiEvent",
+        "count": 6,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "027-dynamic-fps-3.11.9+minecraft-26.2.0-neoforge.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent$Render$Background",
+        "count": 6,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      }
+    ],
+    "fabric": [
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/keymapping/v1/KeyMappingHelper",
+        "count": 14,
+        "jars": [
+          "003-iris-fabric-1.11.4+mc26.2.jar",
+          "007-modmenu-20.0.3.jar",
+          "012-xaerominimap-fabric-26.2-26.6.2.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "017-xaeroworldmap-fabric-26.2-1.47.2.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "025-veinminer-client-fabric-2.12.1.jar",
+          "027-voicechat-fabric-2.6.22+26.2.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "031-zoomify-2.17.0+mc26.2-universal.jar",
+          "034-collective-26.2.0-8.67.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "043-CreativeCore_FABRIC_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/networking/v1/ClientPlayConnectionEvents",
+        "count": 9,
+        "jars": [
+          "024-continuity-3.0.1+26.2.jar",
+          "025-veinminer-client-fabric-2.12.1.jar",
+          "027-voicechat-fabric-2.6.22+26.2.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "033-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Fabric.jar",
+          "035-fancymenu_fabric_3.11.0_MC_26.2.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "041-NoChatReports-FABRIC-MC26.2-v2.20.5.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/resource/v1/ResourceLoader",
+        "count": 9,
+        "jars": [
+          "010-yet_another_config_lib_v3-3.9.7+26.2-fabric.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "024-continuity-3.0.1+26.2.jar",
+          "026-geckolib-fabric-26.2-5.5.8.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "035-fancymenu_fabric_3.11.0_MC_26.2.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "040-lambdynamiclights-4.12.4+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/command/v2/ClientCommandRegistrationCallback",
+        "count": 8,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "031-zoomify-2.17.0+mc26.2-universal.jar",
+          "033-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "043-CreativeCore_FABRIC_v2.14.16_mc26.2.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/networking/v1/ClientPlayConnectionEvents$Join",
+        "count": 8,
+        "jars": [
+          "024-continuity-3.0.1+26.2.jar",
+          "025-veinminer-client-fabric-2.12.1.jar",
+          "027-voicechat-fabric-2.6.22+26.2.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "035-fancymenu_fabric_3.11.0_MC_26.2.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "041-NoChatReports-FABRIC-MC26.2-v2.20.5.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/rendering/v1/hud/HudElement",
+        "count": 8,
+        "jars": [
+          "012-xaerominimap-fabric-26.2-26.6.2.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "025-veinminer-client-fabric-2.12.1.jar",
+          "027-voicechat-fabric-2.6.22+26.2.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "043-CreativeCore_FABRIC_v2.14.16_mc26.2.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/rendering/v1/hud/HudElementRegistry",
+        "count": 8,
+        "jars": [
+          "012-xaerominimap-fabric-26.2-26.6.2.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "025-veinminer-client-fabric-2.12.1.jar",
+          "027-voicechat-fabric-2.6.22+26.2.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "043-CreativeCore_FABRIC_v2.14.16_mc26.2.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenEvents",
+        "count": 8,
+        "jars": [
+          "007-modmenu-20.0.3.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "038-MouseTweaks-fabric-mc26.2-2.31.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/networking/v1/ClientPlayConnectionEvents$Disconnect",
+        "count": 7,
+        "jars": [
+          "025-veinminer-client-fabric-2.12.1.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "033-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Fabric.jar",
+          "035-fancymenu_fabric_3.11.0_MC_26.2.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "041-NoChatReports-FABRIC-MC26.2-v2.20.5.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenEvents$AfterInit",
+        "count": 7,
+        "jars": [
+          "007-modmenu-20.0.3.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/fabricmc/loader/api/metadata/ModMetadata.getDescription()Ljava/lang/String;",
+        "count": 6,
+        "jars": [
+          "007-modmenu-20.0.3.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "028-placeholder-api-3.1.0-beta.1+26.2.jar",
+          "035-fancymenu_fabric_3.11.0_MC_26.2.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/command/v2/FabricClientCommandSource",
+        "count": 5,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "033-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Fabric.jar",
+          "043-CreativeCore_FABRIC_v2.14.16_mc26.2.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenEvents$BeforeExtract",
+        "count": 5,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenKeyboardEvents",
+        "count": 5,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenMouseEvents",
+        "count": 5,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "038-MouseTweaks-fabric-mc26.2-2.31.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenMouseEvents$AllowMouseClick",
+        "count": 5,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "038-MouseTweaks-fabric-mc26.2-2.31.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenMouseEvents$AllowMouseRelease",
+        "count": 5,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "038-MouseTweaks-fabric-mc26.2-2.31.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/entity/event/v1/ServerPlayerEvents",
+        "count": 5,
+        "jars": [
+          "012-xaerominimap-fabric-26.2-26.6.2.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "017-xaeroworldmap-fabric-26.2-1.47.2.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariant",
+        "count": 5,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/fabricmc/loader/api/ModContainer.getOrigin()Lnet/fabricmc/loader/api/metadata/ModOrigin;",
+        "count": 4,
+        "jars": [
+          "007-modmenu-20.0.3.jar",
+          "012-xaerominimap-fabric-26.2-26.6.2.jar",
+          "017-xaeroworldmap-fabric-26.2-1.47.2.jar",
+          "034-collective-26.2.0-8.67.jar"
+        ]
+      }
+    ]
+  },
+  "after": {
+    "forge": [
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/AddGuiOverlayLayersEvent",
+        "count": 6,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/gui/overlay/ForgeLayer",
+        "count": 6,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/gui/overlay/ForgeLayeredDraw",
+        "count": 6,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/event/TickEvent$PlayerTickEvent",
+        "count": 6,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/event/network/CustomPayloadEvent$Context.isServerSide()Z",
+        "count": 5,
+        "jars": [
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "019-carryon-forge-26.2-2.11.2.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/fml/javafmlmod/FMLJavaModLoadingContext.getContainer()Lnet/minecraftforge/fml/javafmlmod/FMLModContainer;",
+        "count": 5,
+        "jars": [
+          "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar",
+          "025-spark-1.10.187-forge.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/network/ChannelBuilder.optional()Lnet/minecraftforge/network/ChannelBuilder;",
+        "count": 5,
+        "jars": [
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "039-Ping-Wheel-1.12.1-forge-26.2.jar",
+          "042-FallingTree-26.2-25.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/RegisterClientReloadListenersEvent",
+        "count": 5,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "003-geckolib-forge-26.2-5.5.8.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar",
+          "025-spark-1.10.187-forge.jar",
+          "039-Ping-Wheel-1.12.1-forge-26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/event/TickEvent$PlayerTickEvent$Pre",
+        "count": 5,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "006-collective-26.2.0-8.67.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/fml/javafmlmod/FMLModContainer",
+        "count": 5,
+        "jars": [
+          "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar",
+          "025-spark-1.10.187-forge.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar",
+          "048-inventoryhud.forge.26.2-3.4.34.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/event/network/CustomPayloadEvent$Context.isClientSide()Z",
+        "count": 4,
+        "jars": [
+          "019-carryon-forge-26.2-2.11.2.jar",
+          "022-GlitchCore-forge-26.2-26.2.0.0.0.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/eventbus/api/bus/EventBus.create(Ljava/lang/Class;)Lnet/minecraftforge/eventbus/api/bus/EventBus;",
+        "count": 4,
+        "jars": [
+          "003-geckolib-forge-26.2-5.5.8.jar",
+          "020-BetterAdvancements-Forge-26.2-0.6.0.72.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ScreenEvent$Opening",
+        "count": 4,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+          "020-BetterAdvancements-Forge-26.2-0.6.0.72.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/event/entity/player/PlayerEvent$Clone",
+        "count": 4,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "019-carryon-forge-26.2-2.11.2.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/fluids/FluidType",
+        "count": 4,
+        "jars": [
+          "003-geckolib-forge-26.2-5.5.8.jar",
+          "013-BiomesOPlenty-forge-26.2-26.1.2.0.40.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/fml/event/lifecycle/FMLDedicatedServerSetupEvent",
+        "count": 4,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/registries/RegisterEvent",
+        "count": 4,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "022-GlitchCore-forge-26.2-26.2.0.0.0.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/server/permission/PermissionAPI",
+        "count": 4,
+        "jars": [
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "025-spark-1.10.187-forge.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "029-Chunky-Forge-1.5.66.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/server/permission/events/PermissionGatherEvent",
+        "count": 4,
+        "jars": [
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "025-spark-1.10.187-forge.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "029-Chunky-Forge-1.5.66.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/server/permission/events/PermissionGatherEvent$Nodes",
+        "count": 4,
+        "jars": [
+          "004-voicechat-forge-2.6.22+26.2.jar",
+          "025-spark-1.10.187-forge.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "029-Chunky-Forge-1.5.66.jar"
+        ]
+      }
+    ],
+    "neoforge": [
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent",
+        "count": 11,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "033-MouseTweaks-neoforge-mc26.2-2.31.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+          "045-fzzy_config-0.7.7+26.2+neoforge.jar",
+          "049-Controlling-neoforge-26.2-26.2.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent$Opening",
+        "count": 8,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "049-Controlling-neoforge-26.2-26.2.4.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent$Render",
+        "count": 8,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/InputEvent",
+        "count": 7,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "021-veinminer-client-neoforge-2.12.1.jar",
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterClientCommandsEvent",
+        "count": 7,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "026-zoomify-2.17.0+mc26.2-universal.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+          "045-fzzy_config-0.7.7+26.2+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent$Render$Post",
+        "count": 7,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/InputEvent$Key",
+        "count": 6,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderGuiEvent",
+        "count": 6,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "027-dynamic-fps-3.11.9+minecraft-26.2.0-neoforge.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent$Render$Background",
+        "count": 6,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent$Render$Pre",
+        "count": 6,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/gui/VanillaGuiLayers",
+        "count": 6,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "016-appleskin-neoforge-mc26.2-3.0.10.jar",
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/event/OnDatapackSyncEvent",
+        "count": 6,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+          "045-fzzy_config-0.7.7+26.2+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ClientChatReceivedEvent",
+        "count": 5,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterClientTooltipComponentFactoriesEvent",
+        "count": 5,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "016-appleskin-neoforge-mc26.2-3.0.10.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterGuiLayersEvent",
+        "count": 5,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "016-appleskin-neoforge-mc26.2-3.0.10.jar",
+          "021-veinminer-client-neoforge-2.12.1.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderGuiEvent$Post",
+        "count": 5,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderTooltipEvent",
+        "count": 5,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "016-appleskin-neoforge-mc26.2-3.0.10.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent$Init",
+        "count": 5,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "045-fzzy_config-0.7.7+26.2+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent$Init$Pre",
+        "count": 5,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "045-fzzy_config-0.7.7+26.2+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ScreenEvent$KeyPressed$Pre",
+        "count": 5,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar"
+        ]
+      }
+    ],
+    "fabric": [
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/command/v2/ClientCommandRegistrationCallback",
+        "count": 8,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "031-zoomify-2.17.0+mc26.2-universal.jar",
+          "033-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "043-CreativeCore_FABRIC_v2.14.16_mc26.2.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/rendering/v1/hud/HudElement",
+        "count": 8,
+        "jars": [
+          "012-xaerominimap-fabric-26.2-26.6.2.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "025-veinminer-client-fabric-2.12.1.jar",
+          "027-voicechat-fabric-2.6.22+26.2.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "043-CreativeCore_FABRIC_v2.14.16_mc26.2.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/rendering/v1/hud/HudElementRegistry",
+        "count": 8,
+        "jars": [
+          "012-xaerominimap-fabric-26.2-26.6.2.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "025-veinminer-client-fabric-2.12.1.jar",
+          "027-voicechat-fabric-2.6.22+26.2.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "043-CreativeCore_FABRIC_v2.14.16_mc26.2.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenEvents",
+        "count": 8,
+        "jars": [
+          "007-modmenu-20.0.3.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "038-MouseTweaks-fabric-mc26.2-2.31.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenEvents$AfterInit",
+        "count": 7,
+        "jars": [
+          "007-modmenu-20.0.3.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/command/v2/FabricClientCommandSource",
+        "count": 5,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "033-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Fabric.jar",
+          "043-CreativeCore_FABRIC_v2.14.16_mc26.2.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenEvents$BeforeExtract",
+        "count": 5,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenKeyboardEvents",
+        "count": 5,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenMouseEvents",
+        "count": 5,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "038-MouseTweaks-fabric-mc26.2-2.31.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenMouseEvents$AllowMouseClick",
+        "count": 5,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "038-MouseTweaks-fabric-mc26.2-2.31.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenMouseEvents$AllowMouseRelease",
+        "count": 5,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "038-MouseTweaks-fabric-mc26.2-2.31.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/entity/event/v1/ServerPlayerEvents",
+        "count": 5,
+        "jars": [
+          "012-xaerominimap-fabric-26.2-26.6.2.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "017-xaeroworldmap-fabric-26.2-1.47.2.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariant",
+        "count": 5,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/fabricmc/loader/api/ModContainer.getOrigin()Lnet/fabricmc/loader/api/metadata/ModOrigin;",
+        "count": 4,
+        "jars": [
+          "007-modmenu-20.0.3.jar",
+          "012-xaerominimap-fabric-26.2-26.6.2.jar",
+          "017-xaeroworldmap-fabric-26.2-1.47.2.jar",
+          "034-collective-26.2.0-8.67.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/fabricmc/loader/api/metadata/ModMetadata.getAuthors()Ljava/util/Collection;",
+        "count": 4,
+        "jars": [
+          "007-modmenu-20.0.3.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "035-fancymenu_fabric_3.11.0_MC_26.2.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/fabricmc/loader/api/metadata/ModMetadata.getLicense()Ljava/util/Collection;",
+        "count": 4,
+        "jars": [
+          "007-modmenu-20.0.3.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "035-fancymenu_fabric_3.11.0_MC_26.2.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/command/v2/ClientCommands",
+        "count": 4,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "043-CreativeCore_FABRIC_v2.14.16_mc26.2.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/renderer/v1/mesh/Mesh",
+        "count": 4,
+        "jars": [
+          "002-sodium-fabric-0.9.2+mc26.2.jar",
+          "003-iris-fabric-1.11.4+mc26.2.jar",
+          "024-continuity-3.0.1+26.2.jar",
+          "029-moreculling-fabric-26.2-1.8.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/rendering/v1/BlockColorRegistry",
+        "count": 4,
+        "jars": [
+          "002-sodium-fabric-0.9.2+mc26.2.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/rendering/v1/ClientTooltipComponentCallback",
+        "count": 4,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      }
+    ]
+  }
+}

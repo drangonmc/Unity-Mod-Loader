@@ -15,10 +15,12 @@ public final class EntityPresentation {
     private static volatile boolean used;
     private static final VarHandle TRACKED;
     private static final MethodHandle UPDATE;
+    private static final VarHandle SEEN;
     static {
         try{
             var type=Class.forName("net.minecraft.server.level.ChunkMap$TrackedEntity");
             TRACKED=MethodHandles.privateLookupIn(ChunkMap.class,MethodHandles.lookup()).findVarHandle(ChunkMap.class,"entityMap",it.unimi.dsi.fastutil.ints.Int2ObjectMap.class);
+            SEEN=MethodHandles.privateLookupIn(type,MethodHandles.lookup()).findVarHandle(type,"seenBy",Set.class);
             UPDATE=MethodHandles.privateLookupIn(type,MethodHandles.lookup()).findVirtual(type,"updatePlayer",MethodType.methodType(void.class,ServerPlayer.class));
         }catch(ReflectiveOperationException e){throw new ExceptionInInitializerError(e);}
     }
@@ -71,6 +73,13 @@ public final class EntityPresentation {
                 if(viewer!=null && viewer.level()==level)refresh(level,entity,viewer);
             }
         }
+    }
+    public static List<ServerPlayer> tracking(Entity entity){
+        if(!(entity.level() instanceof ServerLevel level))throw new IllegalArgumentException("Tracking requires a server entity");
+        var entry=((it.unimi.dsi.fastutil.ints.Int2ObjectMap<?>)TRACKED.get(level.getChunkSource().chunkMap)).get(entity.getId());
+        if(entry==null)return List.of();
+        @SuppressWarnings("unchecked") var players=(Set<net.minecraft.server.network.ServerPlayerConnection>)SEEN.get(entry);
+        return players.stream().map(net.minecraft.server.network.ServerPlayerConnection::getPlayer).toList();
     }
     private static void refresh(ServerLevel level,Entity e,ServerPlayer p){
         var tracked=((it.unimi.dsi.fastutil.ints.Int2ObjectMap<?>)TRACKED.get(level.getChunkSource().chunkMap)).get(e.getId());

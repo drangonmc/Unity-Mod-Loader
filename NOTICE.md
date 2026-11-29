@@ -15,3 +15,5 @@ Unity 自有代码使用根目录 `LICENSE` 中的 MIT 许可证。下表列出�
 Bukkit 插件宿主按原包加载 `META-INF/unity/bukkit/` 中的库。构件清单与 SHA-256 位于主 JAR 的 `META-INF/unity/bukkit/index`。源码与重建入口见 [Unity 源码仓库](https://github.com/drangonmc/Unity-Mod-Loader)。验收使用的机器模组、事件模组和第三方插件的下载标识、版本与散列记录在对应的测试清单中。
 
 随 Bukkit 插件域分发的 Apache Commons Lang 2.6 采用 Apache License 2.0。原版 JAR 保留随附许可证及 NOTICE，其散列与本版 Paper 对照服随包清单一致。
+
+Fabric Loader 0.19.3 的版本比较与解析类使用原版字节码，Apache-2.0 许可随主 JAR 的 `META-INF/licenses/unity-fabric-version-0.19.3.jar/` 提供。

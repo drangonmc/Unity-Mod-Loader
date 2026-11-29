@@ -30,6 +30,7 @@ final class BukkitViews {
         }
     }
     final BlockViews blocks = new BlockViews(this);
+    private static final Object LEGACY_VISIBILITY=new Object();
     private final Host host;
     private static final class EntityMetadata extends org.bukkit.metadata.MetadataStoreBase<UUID> {
         final boolean player;
@@ -167,6 +168,7 @@ final class BukkitViews {
             case "shutdown" -> {host.game.halt(false);yield null;}
             case "getConsoleSender" -> sender(host.game.createCommandSourceStack());
             case "getPluginCommand" -> host.commands.get(a[0].toString()) instanceof PluginCommand pc ? pc : null;
+            case "getDefaultGameMode" -> GameMode.valueOf(host.game.getDefaultGameType().name());
             case "getWorlds" -> levels().stream().map(this::world).toList();
             case "getWorld" ->
                 levels()
@@ -599,11 +601,12 @@ final class BukkitViews {
             case "setVisibleByDefault" -> {mc.unity.runtime.EntityPresentation.defaultVisible(Objects.requireNonNull(p),(boolean)a[0]);yield null;}
             case "canSee" -> {var other=nativeEntity((org.bukkit.entity.Entity)a[0]);yield other!=null && (other==p || mc.unity.runtime.EntityPresentation.visible(other,p));}
             case "hideEntity","showEntity","hidePlayer","showPlayer" -> {
-                if(a.length!=2)throw Views.unsupported("Player",m+" without plugin");
-                var target=nativeEntity((org.bukkit.entity.Entity)a[1]);
-                if(target!=null && target!=p)mc.unity.runtime.EntityPresentation.visible(target,Objects.requireNonNull(p),Objects.requireNonNull(a[0]),m.startsWith("show"));
+                var owner=a.length==1?LEGACY_VISIBILITY:Objects.requireNonNull(a[0]);
+                var target=nativeEntity((org.bukkit.entity.Entity)a[a.length-1]);
+                if(target!=null && target!=p)mc.unity.runtime.EntityPresentation.visible(target,Objects.requireNonNull(p),owner,m.startsWith("show"));
                 yield null;
             }
+            case "getStatistic" -> StatsView.read(Objects.requireNonNull(p),a);
             case "getEyeLocation" -> new Location(world(Objects.requireNonNull(p).level()),
                 p.getX(),p.getEyeY(),p.getZ(),p.getYRot(),p.getXRot());
             case "getEyeHeight" -> (double)(a.length>0 && Boolean.TRUE.equals(a[0])
@@ -653,6 +656,8 @@ final class BukkitViews {
             var uid=WorldIdentifiers.load(l,base);
             return WorldFacade.create(Views.of(NativeWorldView.class, name, (m, a) -> switch (m) {
                 case "unityLevel" -> l;
+                case "getPVP" -> l.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.PVP);
+                case "setPVP" -> {l.getGameRules().set(net.minecraft.world.level.gamerules.GameRules.PVP,(boolean)a[0],host.game);yield null;}
                 case "getPlayers" -> l.players().stream().map(this::player).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
                 case "createExplosion" -> host.gameplay.createExplosion(l,a);
                 case "spawnEntity","spawn" -> host.gameplay.spawn(l,a);

@@ -79,6 +79,12 @@ public final class PlayNetwork {
     public static void bindClient(Supplier<Connection> connection) {
         client = connection;
     }
+    public interface ThreadPolicy {boolean onMain();}
+    private static final List<Runnable> finalizers=new ArrayList<>();
+    public static synchronized void beforeFreeze(Runnable finalize){
+        if(frozen)throw new IllegalStateException("Play registry is frozen");
+        finalizers.add(finalize);
+    }
     public interface Peer {
         boolean hasChannel(CustomPacketPayload.Type<?> type);
     }
@@ -152,6 +158,7 @@ public final class PlayNetwork {
     }
     public static synchronized List<String> manifest() {
         if (!frozen) {
+            var tasks=List.copyOf(finalizers);finalizers.clear();tasks.forEach(Runnable::run);
             entries = Map.copyOf(registrations);
             var tokens = new TreeMap<String, Key>();
             for (var b : entries.values())
@@ -230,7 +237,7 @@ public final class PlayNetwork {
     }
     public static synchronized void clear() {
         entries = Map.of();
-        registrations.clear();
+        registrations.clear();finalizers.clear();
         agreed.clear();
         optionalTokens = Map.of();
         frozen = false;
@@ -291,7 +298,7 @@ public final class PlayNetwork {
         var payload = packet.payload();
         var binding = lookup(payload.type().id(), PacketFlow.SERVERBOUND);
         if (binding == null) return false;
-        if (binding.main)
+        if (binding.main || payload instanceof ThreadPolicy p && p.onMain())
             net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet,listener,server.packetProcessor());
         return deliver(payload, new Context(connection, listener::getPlayer, server), PacketFlow.SERVERBOUND, binding);
     }
@@ -316,7 +323,7 @@ public final class PlayNetwork {
                 System.out.println("[Unity] play " + flow + " " + b.type.id() + " " +
                                    Thread.currentThread().getName());
         };
-        if (b.main && !executor.isSameThread())
+        if ((b.main || payload instanceof ThreadPolicy p && p.onMain()) && !executor.isSameThread())
             executor.execute(run);
         else
             run.run();

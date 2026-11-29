@@ -51,6 +51,13 @@ final class WorldBlocks implements WorldNativeAccess<LevelChunk, BlockState, Blo
         onServer(() -> { WorldNativeAccess.super.applySideEffects(pos, previous, effects); return null; });
     }
 
+    static CompoundTag nativeTag(LinCompoundTag value) {
+        try{
+            var buffer=new ByteArrayOutputStream();
+            LinBinaryIO.write(new DataOutputStream(buffer),new LinRootEntry("",value));
+            return NbtIo.read(new DataInputStream(new ByteArrayInputStream(buffer.toByteArray())));
+        }catch(IOException failure){throw new UncheckedIOException(failure);}
+    }
     static LinCompoundTag snapshot(CompoundTag value) {
         try {
             var buffer = new ByteArrayOutputStream();

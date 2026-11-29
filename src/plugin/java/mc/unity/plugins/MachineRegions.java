@@ -12,7 +12,9 @@ import net.minecraft.server.players.NameAndId;
 
 /** A machine needs approval from each installed region manager. Query the live policy at the actual inventory or block. */
 final class MachineRegions {
-    private interface Rule {boolean allows(Location at,Player player,OfflinePlayer identity,boolean mining)throws ReflectiveOperationException;}
+    private interface Rule {
+        boolean edit(Player player,Location at,boolean placing)throws ReflectiveOperationException;
+        boolean allows(Location at,Player player,OfflinePlayer identity,boolean mining)throws ReflectiveOperationException;}
     private final Host host;
     private final Map<String,Rule> bindings=new HashMap<>();
     private final Set<String> warned=java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -20,7 +22,8 @@ final class MachineRegions {
     boolean allows(ServerLevel level,BlockPos pos,NameAndId owner,String operation){
         boolean mine=operation.equals("MINE");
         var wg=host.providers.get("WorldGuard");var residence=host.providers.get("Residence");
-        if(wg==null && residence==null)return true;
+        var gp=host.providers.get("GriefPrevention");var just=host.providers.get("JustClaim");
+        if(wg==null && residence==null && gp==null && just==null)return true;
         if(owner==null || !level.getServer().isSameThread())return false;
         var online=level.getServer().getPlayerList().getPlayer(owner.id());
         var identity=online==null?host.server.getOfflinePlayer(owner.id()):host.views.player(online);
@@ -34,8 +37,10 @@ final class MachineRegions {
         var at=new Location(host.views.world(level),pos.getX(),pos.getY(),pos.getZ());
         boolean worldGuard=evaluate(wg,at,subject,identity,mine);
         boolean res=evaluate(residence,at,subject,identity,mine);
-        if(Boolean.getBoolean("mc.unity.machineQA"))Host.LOG.info("U33 POLICY "+operation+" "+pos.toShortString()+" "+owner.id()+" WorldGuard="+worldGuard+" Residence="+res);
-        return worldGuard && res;
+        boolean grief=evaluate(gp,at,subject,identity,mine);
+        boolean claims=evaluate(just,at,subject,identity,mine);
+        if(Boolean.getBoolean("mc.unity.machineQA"))Host.LOG.info("U33 POLICY "+operation+" "+pos.toShortString()+" "+owner.id()+" WorldGuard="+worldGuard+" Residence="+res+" GriefPrevention="+grief+" JustClaim="+claims);
+        return worldGuard && res && grief && claims;
     }
     private boolean evaluate(PluginFile.Loader loader,Location at,Player player,OfflinePlayer owner,boolean mine){
         if(loader==null)return true;
@@ -57,7 +62,13 @@ final class MachineRegions {
         String name=plugin.getName();
         Rule rule=bindings.get(name);
         if(rule==null){
-            rule=name.equalsIgnoreCase("WorldGuard")?new Guard(plugin):new Residence(plugin);
+            rule=switch(name.toLowerCase(Locale.ROOT)){
+                case "worldguard" -> new Guard(plugin);
+                case "residence" -> new Residence(plugin);
+                case "griefprevention" -> new Grief(plugin);
+                case "justclaim" -> new Just(plugin);
+                default -> throw new IllegalArgumentException("Unknown region provider "+name);
+            };
             bindings.put(name,rule);
         }
         return rule;
@@ -66,11 +77,12 @@ final class MachineRegions {
     private static final boolean ALLOW_SYSTEM_EDITS=Boolean.getBoolean("mc.unity.allowSystemEdits");
     boolean allowsEdit(UUID actor,Location at,boolean placing) {
         var wg=active("WorldGuard");var res=active("Residence");
-        if(wg==null && res==null)return true;
+        var gp=active("GriefPrevention");var just=active("JustClaim");
+        if(wg==null && res==null && gp==null && just==null)return true;
         if(actor==null && ALLOW_SYSTEM_EDITS)return true;
         var player=actor==null?null:host.server.getPlayer(actor);
         if(actor!=null && player==null)return false;
-        return editCheck(wg,player,at,placing) && editCheck(res,player,at,placing);
+        return editCheck(wg,player,at,placing) && editCheck(res,player,at,placing) && editCheck(gp,player,at,placing) && editCheck(just,player,at,placing);
     }
     private Plugin active(String name){
         var loader=host.providers.get(name);
@@ -80,8 +92,7 @@ final class MachineRegions {
         if(plugin==null)return true;
         try{
             var rule=binding(plugin);
-            if(rule instanceof Guard guard)return guard.edit(player,at,placing);
-            return ((Residence)rule).edit(player,at,placing);
+            return rule.edit(player,at,placing);
         }catch(ReflectiveOperationException|RuntimeException|LinkageError failure){
             Throwable cause=failure instanceof InvocationTargetException ex?ex.getCause():failure;
             if(cause instanceof VirtualMachineError fatal)throw fatal;
@@ -91,6 +102,53 @@ final class MachineRegions {
         }
     }
     synchronized void disabled(Plugin plugin){bindings.remove(plugin.getName());warned.remove(plugin.getName());warned.remove("edit/"+plugin.getName());}
+    private static final class Grief implements Rule {
+        private final Plugin plugin;private final Field store;
+        private final Method enabled,lookup,online,offline;
+        private final Object build,inventory;
+        Grief(Plugin p)throws ReflectiveOperationException{
+            plugin=p;var type=p.getClass();var cl=type.getClassLoader();
+            var claim=cl.loadClass("me.ryanhamshire.GriefPrevention.Claim");
+            var permission=cl.loadClass("me.ryanhamshire.GriefPrevention.ClaimPermission");
+            enabled=type.getMethod("claimsEnabledForWorld",World.class);
+            store=type.getField("dataStore");lookup=store.getType().getMethod("getClaimAt",Location.class,boolean.class,claim);
+            online=claim.getMethod("checkPermission",Player.class,permission,org.bukkit.event.Event.class);
+            offline=claim.getMethod("checkPermission",UUID.class,permission,org.bukkit.event.Event.class);
+            build=permission.getField("Build").get(null);inventory=permission.getField("Inventory").get(null);
+        }
+        private boolean test(Location at,Player player,UUID id,Object permission)throws ReflectiveOperationException{
+            if(!(boolean)enabled.invoke(plugin,at.getWorld()))return true;
+            var claim=lookup.invoke(store.get(plugin),at,false,null);
+            if(claim==null)return true;
+            if(player!=null)return online.invoke(claim,player,permission,null)==null;
+            return id!=null && offline.invoke(claim,id,permission,null)==null;
+        }
+        public boolean edit(Player p,Location at,boolean placing)throws ReflectiveOperationException{return test(at,p,null,build);}
+        public boolean allows(Location at,Player p,OfflinePlayer owner,boolean mine)throws ReflectiveOperationException{return test(at,p,owner.getUniqueId(),mine?build:inventory);}
+    }
+    private static final class Just implements Rule {
+        private final Object manager,build,destroy,containers;
+        private final Method lookup,online,offline;
+        Just(Plugin p)throws ReflectiveOperationException{
+            var get=p.getClass().getMethod("getClaimManager");manager=get.invoke(p);
+            var cl=p.getClass().getClassLoader();var flag=cl.loadClass("com.simpleclaims.paper.claim.ClaimFlag");
+            lookup=get.getReturnType().getMethod("getClaimAt",Location.class);
+            online=get.getReturnType().getMethod("canPerform",Player.class,lookup.getReturnType(),flag);
+            offline=lookup.getReturnType().getMethod("canPerform",UUID.class,flag);
+            build=flag.getField("BUILD").get(null);destroy=flag.getField("BREAK").get(null);containers=flag.getField("CONTAINERS").get(null);
+        }
+        private boolean test(Object claim,Player p,UUID id,Object flag)throws ReflectiveOperationException{
+            if(claim==null)return true;
+            return p!=null?(boolean)online.invoke(manager,p,claim,flag):id!=null && (boolean)offline.invoke(claim,id,flag);
+        }
+        public boolean edit(Player p,Location at,boolean placing)throws ReflectiveOperationException{
+            var claim=lookup.invoke(manager,at);if(claim==null)return true;
+            return (at.getBlock().getType().isAir() || test(claim,p,null,destroy)) && (!placing || test(claim,p,null,build));
+        }
+        public boolean allows(Location at,Player p,OfflinePlayer owner,boolean mine)throws ReflectiveOperationException{
+            return test(lookup.invoke(manager,at),p,owner.getUniqueId(),mine?destroy:containers);
+        }
+    }
     private static final class Guard implements Rule {
         private final Plugin plugin;
         private final Object query,sessions,breakFlag,chestFlag,placeFlag,nonMember;
@@ -118,7 +176,7 @@ final class MachineRegions {
                 .invoke(null,association.getField("NON_MEMBER").get(null));
             test=cl.loadClass("com.sk89q.worldguard.protection.regions.RegionQuery").getMethod("testBuild",loc,cl.loadClass("com.sk89q.worldguard.protection.association.RegionAssociable"),flag.arrayType());
         }
-        boolean edit(Player player,Location at,boolean placing)throws ReflectiveOperationException {
+        public boolean edit(Player player,Location at,boolean placing)throws ReflectiveOperationException {
             var subject=player==null?nonMember:wrap.invoke(plugin,player);
             if(player!=null && (boolean)bypass.invoke(sessions,subject,adaptWorld.invoke(null,at.getWorld())))return true;
             var location=adaptLoc.invoke(null,at);
@@ -152,7 +210,7 @@ final class MachineRegions {
             admin=p.getClass().getMethod("isResAdminOn",Player.class);
             disabled=p.getClass().getMethod("isDisabledWorldListener",org.bukkit.block.Block.class);
         }
-        boolean edit(Player player,Location at,boolean placing)throws ReflectiveOperationException{
+        public boolean edit(Player player,Location at,boolean placing)throws ReflectiveOperationException{
             var block=at.getBlock();
             if((boolean)disabled.invoke(plugin,block))return true;
             if(player==null)return claim.invoke(manager.invoke(plugin),at)==null;
