@@ -135,7 +135,7 @@ final class BukkitViews {
             case "getUnsafe" -> legacy;
             case "isStopping" -> !host.game.isRunning();
             case "createBlockData" -> createBlockData(a);
-            case "getVersion" -> "Unity 0.3.3-Beta (MC: 26.2)";
+            case "getVersion" -> "Unity "+mc.unity.bootstrap.Main.VERSION+" (MC: 26.2)";
             case "getBukkitVersion" -> "26.2-R0.1-SNAPSHOT";
             case "getMinecraftVersion" -> "26.2";
             case "getLogger" -> Host.LOG;
@@ -595,10 +595,13 @@ final class BukkitViews {
             case "isFlying" -> Objects.requireNonNull(p).getAbilities().flying;
             case "getUniqueId" -> Objects.requireNonNull(p).getUUID();
             case "getWorld" -> world((ServerLevel)Objects.requireNonNull(p).level());
+            case "isVisibleByDefault","getVisibleByDefault" -> mc.unity.runtime.EntityPresentation.defaultVisible(Objects.requireNonNull(p));
+            case "setVisibleByDefault" -> {mc.unity.runtime.EntityPresentation.defaultVisible(Objects.requireNonNull(p),(boolean)a[0]);yield null;}
             case "canSee" -> {var other=nativeEntity((org.bukkit.entity.Entity)a[0]);yield other!=null && (other==p || mc.unity.runtime.EntityPresentation.visible(other,p));}
-            case "hideEntity","showEntity" -> {
+            case "hideEntity","showEntity","hidePlayer","showPlayer" -> {
+                if(a.length!=2)throw Views.unsupported("Player",m+" without plugin");
                 var target=nativeEntity((org.bukkit.entity.Entity)a[1]);
-                if(target!=null)mc.unity.runtime.EntityPresentation.visible(target,Objects.requireNonNull(p),a[0],m.equals("showEntity"));
+                if(target!=null && target!=p)mc.unity.runtime.EntityPresentation.visible(target,Objects.requireNonNull(p),Objects.requireNonNull(a[0]),m.startsWith("show"));
                 yield null;
             }
             case "getEyeLocation" -> new Location(world(Objects.requireNonNull(p).level()),

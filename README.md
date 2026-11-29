@@ -1,28 +1,37 @@
-# Unity 0.3.4 Beta
+# Unity 0.4.0 Beta
 
-Unity 是 Minecraft Java 26.2 的独立加载器，运行环境为 Java 25。本地发行包内只有一个 JAR，专服和客户端共用。
+Minecraft Java 26.2，Java 25，独立加载内核。解压 Standalone 后运行 `Start-Unity.cmd`。Bukkit、Spigot 和 Paper 插件原包及其作者前置放进启动脚本旁的 `plugins/`。服务端模组放入 `standalone-instance/mods/`。客户端先安装原版 26.2，再运行 `Install-Unity-Client.cmd` 创建 Unity 配置。主加载器自带 World Marker 与区域编辑桥接。
 
-## 安装插件和模组
+## 三平台新增兼容面
 
-1. 解压完整 ZIP，将 Bukkit、Spigot 或 Paper 插件的作者原始 JAR 放入 **与 `Start-Unity.cmd` 同级的 `plugins/`**，再启动或重启服务器。插件作者声明的其他前置插件也放在这里。
-2. 需要 WorldGuard 区域限制 WorldEdit 编辑时，将 WorldEdit 和 WorldGuard 的原包装入 `plugins/`。Unity 会自动接入每次编辑实际写入的坐标，覆盖填充、粘贴和历史操作。`/unitymark place`、`/unitymark count` 随加载器提供。
-3. 专服的 Forge、NeoForge、Fabric 模组放入 `standalone-instance/mods/`。客户端先安装原版 26.2，再运行 `Install-Unity-Client.cmd`，选择生成的 Unity 启动配置并在对应游戏目录的 `mods/` 安装所需模组。直接用 `java -jar unity-loader-0.3.4-Beta.jar` 启动专服时，使用当前实例的 `plugins/` 和 `mods/`。
-
-## 从 0.3.3 升级
-
-原有 `standalone-instance/plugins/` 继续参与插件发现。根目录和旧目录中的插件使用同一依赖顺序。两个目录有同名且字节相同的插件时只加载一份；同名但内容不同会在启动时报错。把 JAR 挪到新目录后，已有的旧配置和数据目录仍可使用。原版 UnityEditRegions 旧副本会被识别；World Marker 使用原来的计数存档键。客户端安装程序只安装主加载器，图形验收组件仅供开发测试。
-
-## 本版验证的兼容范围
-
-| 平台 | 本版新增或验证的行为 |
+| 平台 | 本版行为 |
 | --- | --- |
-| Forge | `LevelEvent.Load/Unload` 接入专服世界和客户端世界切换，`LevelEvent.Save` 在原版区块与实体保存路径完成后触发。使用 Forge SDK 编译的监听器及 More Berry Uses 原包验证。 |
-| NeoForge | NeoBus 派发上游 `LevelEvent.Load/Unload/Save` 类。使用 NeoForge SDK 编译的监听器及 Advanced Furnace 原包验证。 |
-| Fabric | 轻量模式支持 `ServerChunkEvents.CHUNK_LOAD`、`CHUNK_GENERATE` 和 `CHUNK_UNLOAD`，加载事件携带新区块标记。使用官方 SDK 编译的回调及 Bedrock Crafter 原包验证。完整 Fabric API 模式沿用上游模块。 |
-| Bukkit/Paper | WorldEdit 7.4.6 + WorldGuard 7.0.19。同一选区横跨边界时，保护侧三格保持原样，允许侧三格变更；撤销、重做和带内容的箱子复制已用两台实际客户端核对。 |
+| Forge 65.1.5 | 按模组派发公共初始化事件，随后在对应模组上下文执行延后任务。支持可取消的实体加入、实体离开、玩家开始和结束跟踪；常见物品容器 CapabilityToken 查询、LazyOptional 延迟映射、堆叠插入与模拟；客户端键盘事件和原版界面提取前后的渲染事件。 |
+| NeoForge 26.2.0.93 | 玩家开始和结束跟踪、实体离开世界接入 NeoBus。加入事件继承进入 NeoForge 前的取消状态。 |
+| Fabric | 轻量模式新增实体加载许可、加载与卸载、装备变化，以及开始和结束跟踪回调。完整 Fabric API 模式继续交由匹配版本的官方模块派发。 |
 
-另已验证客户端切换维度、拦截末地传送、禁止创建末地平台和末地目标重定向。兼容范围以所列 API 和用例为准。完整作者插件依赖仍应按作者说明安装。
+Forge 原始内容包 Macaw’s Windows 2.4.2、Macaw’s Fences 1.2.1 和 More Berry Uses，与 NeoForge Advanced Furnace、Fabric Bedrock Crafter 同服验收。两个隐藏窗口的真实 26.2 客户端验证了新方块放置与重启读回。Forge 测试通过原版按键处理入口提交输入；同一开箱界面的一帧在 Pre 被取消后仍送达 Post。容器测试先模拟插入 10 个铁锭，再实际提交。原来的 60 个变为两槽 64 和 6。
 
-上版混装世界的副本另用 88 个作者模组和 14 个作者插件验证离线归属。在仅 Residence 拒绝的取货点，无人机货舱为 0，源箱保留 6 个绿宝石，目的箱保留 12 个。
+## WorldEdit 写入与多插件
 
-开发测试使用本机回环离线账号和真实游戏客户端。该机第一次停服时，主世界保存耗时 53.7 秒。通过 JVM 参数 `-Dmc.unity.shutdownDiagnostics=true` 可记录每个世界和每个插件的耗时。
+WorldEdit 的每个目标坐标均需得到当前启用的 WorldGuard 和 Residence 许可。覆盖放置、移除、替换、粘贴和历史操作。插件查询出错会记录一次警告并拒绝该次写入，后续坐标仍可处理。热停用 WorldGuard 后，Residence 会继续保护自己的区域。启用保护时，已离线玩家的编辑拒绝。系统或控制台编辑默认以 WorldGuard 非成员身份查询并尊重 Residence 领地；运营者可通过 JVM 参数 `-Dmc.unity.allowSystemEdits=true` 显式允许无玩家身份的系统写入，此开关适用于受信的系统调用者。
+
+插件显隐覆盖按插件和玩家记录，恢复到默认状态会收回对应覆盖。玩家退出、插件卸载时清理记录。现代材质遍历与编译器用于 switch 的完整枚举表分别处理。验收使用 javac、Kotlin、Eclipse ECJ 三种编译产物，同时加载 KotlinPlugins、WorldEdit、WorldGuard、Residence、CMILib、LuckPerms、Vault 与 EssentialsX 原包。测试核对了双客户端可见性、Vault 经济服务的入账与原额退回、真实菜单开合以及跨维度传送。旧插件目录仍有 JAR 时，启动日志会给出迁移位置。
+
+末地传送保留原版平台创建参数；插件取消或禁止创建时保持目标方块，插件将返回路径改回末地时，在新目标生成平台。`PotionMeta.setBasePotionData(null)` 会给出参数异常。
+
+## 验收范围
+
+实机账号运行于回环离线环境。单独以保留的 88 模组、14 插件存档验证了离线无人机的 Residence 拒绝路径。随后重启该完整 Fabric API 实例，两名真实客户端各加载 86 个作者模组原包，同时打开同一只箱子并与服务端核对 12 个绿宝石。已验证的人员、菜单、实体与机器路径见独立 Evidence 包。一次独立复现中，首次停服主世界的区块阶段耗时 52.906 秒，region 文件头出现 924 个新增区块条目。主线程多次停在原版 ChunkMap 等待区块存储同步的路径，同时 IO 工作线程在写入。0.3.4 原次记录只有总耗时，无法对其单次现场作相同精度的归因。完整 FML 服务、任意第三方 Capability Provider、全部渲染扩展、GriefPrevention 和 Lands 的专门策略仍待扩展。参阅同目录的 NOTICE.md 获取随包第三方组件说明。
+
+## 静态样本对照
+
+每个平台 50 个原包，每个顶层 JAR 内对缺失符号去重后再求和；扫描全部类和描述符。表内清零数字仅表示此扫描没有报告缺口。
+
+| 平台 | 缺失符号合计，0.3.4 → 0.4.0 | 静态清零 JAR，0.3.4 → 0.4.0 |
+| --- | --- | --- |
+| forge | 914 → 870 | 7/50 → 9/50 |
+| neoforge | 1100 → 1092 | 8/50 → 8/50 |
+| fabric | 1047 → 1024 | 16/50 → 16/50 |
+
+本轮首次停服主世界分项为世界数据 794 ms、区块 51439 ms、实体 77 ms。停服前后，主世界 region 文件头新增 925 个区块条目，已有条目变化 0 个。进程退出耗时 55.485 秒和 38.656 秒。独立证据包收录线程采样、时间与清单。

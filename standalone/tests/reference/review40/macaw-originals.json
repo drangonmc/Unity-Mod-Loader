@@ -1,0 +1,20 @@
+[
+  {
+    "file": "046-mcw-windows-2.4.2-mc26.2forge.jar",
+    "sha512": "5f3cceb834de5dde4135c5008932f0fee49979e4a30bb257eaa7970451a8ff31c0e14fe8cc12728bb43b6b94f71379a736f7880886968040f0037ea5dc049e7d",
+    "size": 1325192,
+    "project": "C7I0BCni",
+    "version": "2.4.2",
+    "versionId": "fFm01AO8",
+    "url": "https://cdn.modrinth.com/data/C7I0BCni/versions/fFm01AO8/mcw-windows-2.4.2-mc26.2forge.jar"
+  },
+  {
+    "file": "047-mcw-fences-1.2.1-mc26.2forge.jar",
+    "sha512": "a404bad18ccf93b6f49554bddf01530aa42c561d6efc8e5eaf92563ecc08d098ed0d6bb21198773c1a3aee6f27a2ad2ac32478b5ba0b089c2a1a8cd5c7d21b6c",
+    "size": 697700,
+    "project": "GmwLse2I",
+    "version": "1.2.1",
+    "versionId": "fgp6p9c8",
+    "url": "https://cdn.modrinth.com/data/GmwLse2I/versions/fgp6p9c8/mcw-fences-1.2.1-mc26.2forge.jar"
+  }
+]

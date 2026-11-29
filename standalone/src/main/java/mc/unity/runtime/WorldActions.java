@@ -14,7 +14,13 @@ public final class WorldActions {
         var state=exploding.remove(explosion.getDamageSource());return state==null?explosion.level().getBlockState(pos):state;
     }
     private static final Map<Explosion,Float> yields=Collections.synchronizedMap(new WeakHashMap<>());
+    public interface Creation {
+        EntitySpawnReason unity$spawnReason();
+        void unity$spawnReason(EntitySpawnReason reason);
+    }
+    public static EntitySpawnReason spawnReason(Entity entity){return ((Creation)entity).unity$spawnReason();}
     public static void remember(Entity e,EntitySpawnReason reason){
+        if(e!=null)((Creation)e).unity$spawnReason(reason);
         if(e instanceof Mob && !e.level().isClientSide() && ServerHooks.pluginHost()!=null)reasons.putIfAbsent(e,reason.name());
     }
     public static void mark(Entity e,String reason){reasons.put(e,reason);}

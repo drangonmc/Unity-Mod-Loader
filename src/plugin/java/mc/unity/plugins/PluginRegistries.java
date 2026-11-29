@@ -127,6 +127,10 @@ public final class PluginRegistries implements RegistryAccess {
                 case "getMaxStackSize" -> BuiltInRegistries.ITEM.getValue(Identifier.parse(name.toString())).components().getOrDefault(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE,1);
                 case "hasBlockType" -> BuiltInRegistries.ITEM.getValue(Identifier.parse(name.toString())) instanceof net.minecraft.world.item.BlockItem;
                 case "isEdible" -> BuiltInRegistries.ITEM.getValue(Identifier.parse(name.toString())).components().has(net.minecraft.core.component.DataComponents.FOOD);
+                case "isAir" -> {
+                    if(key!=RegistryKey.BLOCK)throw Views.unsupported(type.getSimpleName(),m);
+                    yield BuiltInRegistries.BLOCK.getOptional(Identifier.parse(name.toString())).orElseThrow().defaultBlockState().isAir();
+                }
                 case "asMaterial" -> BlockViews.material(Identifier.parse(name.toString()));
                 case "createBlockData" -> {
                     var state=BuiltInRegistries.BLOCK.getOptional(Identifier.parse(name.toString())).orElseThrow().defaultBlockState();

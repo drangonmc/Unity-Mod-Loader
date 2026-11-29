@@ -258,9 +258,22 @@ public final class NeoBus implements IEventBus {
         if(kind.isAssignableFrom(net.neoforged.neoforge.event.level.block.BreakBlockEvent.class)){
             bridges.computeIfAbsent(ClientBreakBinding.class,k->Events.CLIENT_BREAK.listen(new NeoActions(this,mc.unity.core.Actions.Kind.BREAK)::accept));bound=true;
         }
+        if(kind.isAssignableFrom(net.neoforged.neoforge.event.entity.player.PlayerEvent.StartTracking.class)){
+            bridges.computeIfAbsent(net.neoforged.neoforge.event.entity.player.PlayerEvent.StartTracking.class,k->Events.START_TRACKING.listen(e->
+                post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.StartTracking(e.viewer(),e.target()))));bound=true;
+        }
+        if(kind.isAssignableFrom(net.neoforged.neoforge.event.entity.player.PlayerEvent.StopTracking.class)){
+            bridges.computeIfAbsent(net.neoforged.neoforge.event.entity.player.PlayerEvent.StopTracking.class,k->Events.STOP_TRACKING.listen(e->
+                post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.StopTracking(e.viewer(),e.target()))));bound=true;
+        }
+        if(kind.isAssignableFrom(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent.class)){
+            bridges.computeIfAbsent(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent.class,k->Events.ENTITY_LEFT.listen(e->
+                post(new net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent(e,e.level()))));bound=true;
+        }
         if(kind.isAssignableFrom(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class)){
             bridges.computeIfAbsent(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class,k->Events.ENTITY_JOIN.listen(v->
-                v.cancelled=post(new net.neoforged.neoforge.event.entity.EntityJoinLevelEvent(v.entity,v.entity.level(),v.loaded)).isCanceled()));bound=true;
+                {var event=new net.neoforged.neoforge.event.entity.EntityJoinLevelEvent(v.entity,v.entity.level(),v.loaded);
+                    event.setCanceled(v.cancelled);v.cancelled=post(event).isCanceled();}));bound=true;
         }
         if(kind.isAssignableFrom(net.neoforged.neoforge.event.level.ChunkEvent.Load.class)){
             bridges.computeIfAbsent(net.neoforged.neoforge.event.level.ChunkEvent.Load.class,k->Events.CHUNK_LOAD.listen(v->

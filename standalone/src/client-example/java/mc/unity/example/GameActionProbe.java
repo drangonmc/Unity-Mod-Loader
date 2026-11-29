@@ -98,6 +98,19 @@ final class GameActionProbe {
                 if(!completions.isDone())return false;
                 var choices=new JsonArray();completions.join().getList().forEach(v->choices.add(v.getText()));out.add("choices",choices);
             }
+            case "qaSees" -> {
+                String name=req.get("name").getAsString();
+                out.addProperty("tracked",mc.level.players().stream().anyMatch(other->other.getGameProfile().name().equals(name)));
+            }
+            case "qaKeyPulse" -> {
+                try{
+                    var type=java.lang.invoke.MethodType.methodType(void.class,long.class,int.class,net.minecraft.client.input.KeyEvent.class);
+                    var method=java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.client.KeyboardHandler.class,java.lang.invoke.MethodHandles.lookup()).findVirtual(net.minecraft.client.KeyboardHandler.class,"keyPress",type);
+                    var key=new net.minecraft.client.input.KeyEvent(301,0,0);
+                    for(int keyAction:new int[]{1,2,0})method.invoke(mc.keyboardHandler,mc.getWindow().handle(),keyAction,key);
+                    out.addProperty("key",301);
+                }catch(Throwable e){throw new IllegalStateException("Calling the game key handler",e);}
+            }
             case "qaMenuClosed" -> out.addProperty("closed",me.containerMenu==me.inventoryMenu && mc.gui.screen()==null);
             case "qaChat" -> mc.getConnection().sendChat(req.get("text").getAsString());
             case "qaCommand" -> {

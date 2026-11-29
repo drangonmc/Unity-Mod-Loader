@@ -10,13 +10,13 @@ import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldedit.util.eventbus.Subscribe;
 import com.sk89q.worldedit.world.block.BlockStateHolder;
 import java.util.UUID;
-import java.util.function.BiPredicate;
+import mc.unity.plugins.RegionWritePolicy;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
 
 public final class RegionEdits implements AutoCloseable {
-    private final BiPredicate<UUID,org.bukkit.Location> allowed;
-    private RegionEdits(BiPredicate<UUID,org.bukkit.Location> allowed){this.allowed=allowed;}
-    public static AutoCloseable install(BiPredicate<UUID,org.bukkit.Location> allowed){
+    private final RegionWritePolicy allowed;
+    private RegionEdits(RegionWritePolicy allowed){this.allowed=allowed;}
+    public static AutoCloseable install(RegionWritePolicy allowed){
         var listener=new RegionEdits(allowed);
         WorldEdit.getInstance().getEventBus().register(listener);
         return listener;
@@ -31,7 +31,7 @@ public final class RegionEdits implements AutoCloseable {
         event.setExtent(new AbstractDelegateExtent(event.getExtent()) {
             @Override public <T extends BlockStateHolder<T>> boolean setBlock(BlockVector3 pos, T value)
                 throws WorldEditException {
-                if (!allowed.test(subject,new org.bukkit.Location(destination,pos.x(),pos.y(),pos.z())))return false;
+                if (!allowed.allows(subject,new org.bukkit.Location(destination,pos.x(),pos.y(),pos.z()),!value.getBlockType().getMaterial().isAir()))return false;
                 return super.setBlock(pos, value);
             }
         });

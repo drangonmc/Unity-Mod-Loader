@@ -5,7 +5,12 @@ import net.minecraftforge.fml.config.*;
 public class ModLoadingContext {
     private static final ThreadLocal<ModLoadingContext> active = new ThreadLocal<>();
     private final BusGroup group;
-    protected ModLoadingContext(BusGroup group) { this.group = Objects.requireNonNull(group); }
+    private final ModContainer container;
+    protected ModLoadingContext(BusGroup group) {
+        this.group=Objects.requireNonNull(group);
+        this.container=new ModContainer(group){};
+    }
+    public ModContainer getActiveContainer(){return container;}
     public static ModLoadingContext get() {
         return Objects.requireNonNull(active.get(), "No active Forge mod constructor");
     }

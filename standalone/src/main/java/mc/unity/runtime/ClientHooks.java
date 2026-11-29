@@ -39,6 +39,8 @@ public final class ClientHooks {
         System.out.println(
             "[Unity] Client native mods " + mods.mods().stream().map(NativeLoader.Loaded::id).toList());
         cleanup = () -> {
+            ((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.client.event.InputEvent.Key.BUS).clear();
+            net.minecraftforge.client.event.ScreenEvent.Render.clear();
             ServerHooks.detachClient();
             mc.unity.client.Renderers.close();
             try {

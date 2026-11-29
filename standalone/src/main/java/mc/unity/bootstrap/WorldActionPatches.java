@@ -7,6 +7,16 @@ final class WorldActionPatches {
     private static final ClassDesc H=ClassDesc.of("mc.unity.runtime.WorldActions");
     private static MethodTypeDesc sig(String value){return MethodTypeDesc.ofDescriptor(value);}
     static void add(TransformPlan plan){
+        plan.add("net/minecraft/world/entity/Entity",260,"Unity entity creation","spawn reason",(cf,model)->{
+            var entity=model.thisClass().asSymbol();var reason=ClassDesc.of("net.minecraft.world.entity.EntitySpawnReason");
+            var faces=new java.util.ArrayList<>(model.interfaces().stream().map(c->c.asSymbol()).toList());
+            faces.add(ClassDesc.of("mc.unity.runtime.WorldActions$Creation"));
+            return cf.transformClass(model,ClassTransform.endHandler(b->{
+                b.withInterfaceSymbols(faces).withField("unity$spawnReason",reason,ClassFile.ACC_PRIVATE)
+                 .withMethodBody("unity$spawnReason",MethodTypeDesc.of(reason),ClassFile.ACC_PUBLIC,c->c.aload(0).getfield(entity,"unity$spawnReason",reason).areturn())
+                 .withMethodBody("unity$spawnReason",MethodTypeDesc.of(ConstantDescs.CD_void,reason),ClassFile.ACC_PUBLIC,c->c.aload(0).aload(1).putfield(entity,"unity$spawnReason",reason).return_());
+            }));
+        });
         plan.add("net/minecraft/world/entity/player/Player",260,"Unity machine actors","isFakePlayer",(cf,m)->{
             if(m.methods().stream().anyMatch(x->x.methodName().equalsString("isFakePlayer")))throw new IOException("Existing isFakePlayer");
             return cf.transformClass(m,ClassTransform.endHandler(b->b.withMethodBody("isFakePlayer",sig("()Z"),ClassFile.ACC_PUBLIC,

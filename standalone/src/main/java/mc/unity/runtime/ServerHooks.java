@@ -20,6 +20,12 @@ public final class ServerHooks {
     private static final boolean PROFILE_EXIT=Boolean.getBoolean("mc.unity.shutdownDiagnostics");
     private static long stoppingSince;
     public static long saveStart(){return PROFILE_EXIT && stopping?System.nanoTime():0L;}
+    public static long savePhase(long previous,net.minecraft.server.level.ServerLevel level,String name){
+        if(previous==0)return 0;
+        long now=System.nanoTime();
+        System.out.println("[Unity timings] phase "+level.dimension().identifier()+" "+name+" "+((now-previous)/1_000_000)+" ms");
+        return now;
+    }
     public static void saveEnd(long start,net.minecraft.server.level.ServerLevel level){
         if(start!=0L)System.out.println("[Unity timings] save "+level.dimension().identifier()+" "+((System.nanoTime()-start)/1_000_000)+" ms");
     }
@@ -178,7 +184,7 @@ public final class ServerHooks {
         dispatcher.register(Commands.literal("unity").executes(c -> {
             c.getSource().sendSuccess(
                 ()
-                    -> Component.literal("Unity 0.3.4-Beta standalone | MC 26.2 | native " + names() +
+                    -> Component.literal("Unity 0.4.0-Beta standalone | MC 26.2 | native " + names() +
                                          " | platform mods " + forge.ids() + " | plugins " +
                                          (plugins == null ? List.of() : plugins.host().names())),
                 false);

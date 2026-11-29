@@ -1,0 +1,342 @@
+first.log
+U40 FORGE deferred common setup
+[02:13:12] [Server thread/INFO]: [STDOUT]: U34 FORGE load minecraft:overworld
+[02:13:12] [Server thread/INFO]: [STDOUT]: U34 NEO load minecraft:overworld
+[02:13:12] [Server thread/INFO]: [STDOUT]: U34 FORGE load minecraft:the_end
+[02:13:12] [Server thread/INFO]: [STDOUT]: U34 NEO load minecraft:the_end
+[02:13:12] [Server thread/INFO]: [STDOUT]: U34 FORGE load minecraft:the_nether
+[02:13:12] [Server thread/INFO]: [STDOUT]: U34 NEO load minecraft:the_nether
+[02:13:12] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:overworld
+[02:13:12] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:overworld
+[02:13:13] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:the_end
+[02:13:13] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:the_end
+[02:13:13] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:the_nether
+[02:13:13] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:the_nether
+[02:13:16] [Server thread/INFO]: [Not Secure] [Server] U34_MARKER
+[02:13:36] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeA VolumeB
+[02:13:36] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeA VolumeB
+[02:13:36] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeB VolumeA
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeB VolumeA
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeB VolumeA
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeA VolumeB
+[02:13:37] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeA VolumeB
+信息: U40 switches Kotlin ECJ javac + visibility passed
+[02:13:51] [Server thread/INFO]: [Not Secure] [Server] U40_MACAW_32
+[02:13:52] [Server thread/INFO]: [Not Secure] [Server] U40_MACAW_35
+信息: U40 ECONOMY EssentialsX Economy deposit and withdrawal
+信息: U40 POLICY economy passed
+[02:13:52] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeA VolumeB
+[02:13:52] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeA VolumeB
+[02:13:52] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeA VolumeB
+信息: U40 POLICY hide passed
+[02:13:52] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeA VolumeB
+[02:13:52] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeA VolumeB
+[02:13:52] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeA VolumeB
+信息: U40 POLICY show passed
+[02:13:53] [Server thread/INFO]: [STDOUT]: U40 CAP committed 64+6
+[02:13:53] [Server thread/INFO]: [STDOUT]: U40 FORGE veto snow golem
+[02:13:53] [Server thread/INFO]: [Not Secure] [Server] U40_VETO_OK
+[02:13:53] [Server thread/INFO]: [STDOUT]: U34 FABRIC cow load
+[02:13:54] [Server thread/INFO]: [STDOUT]: U34 FABRIC cow unload
+[02:13:54] [Server thread/INFO]: [STDOUT]: U40 FORGE cow left
+[02:13:54] [Server thread/INFO]: [STDOUT]: U40 NEO cow left
+[02:13:54] [Server thread/INFO]: [STDOUT]: U34 FABRIC veto COMMAND
+[02:13:54] [Server thread/INFO]: [Not Secure] [Server] U40_FABRIC_VETO
+[02:13:54] [Server thread/INFO]: [STDOUT]: U34 FABRIC helmet equipped
+信息: U40 REGION actor=d72a93df-334e-34e6-81f8-67ddcdeb22db x=18 before=AIR requested=GOLD_BLOCK stored=AIR
+信息: U40 REGION actor=d72a93df-334e-34e6-81f8-67ddcdeb22db x=18 before=DIAMOND_BLOCK requested=AIR stored=DIAMOND_BLOCK
+信息: U40 REGION actor=0b731fd8-6b40-3e28-b59c-a5d6dcaf3d3d x=18 before=AIR requested=GOLD_BLOCK stored=GOLD_BLOCK
+信息: U40 REGION actor=0b731fd8-6b40-3e28-b59c-a5d6dcaf3d3d x=14 before=STONE requested=GOLD_BLOCK stored=STONE
+警告: WorldEdit denied a write because WorldGuard could not evaluate its region rule
+java.lang.IllegalStateException: U40 injected region read failure
+信息: U40 REGION actor=d72a93df-334e-34e6-81f8-67ddcdeb22db x=22 before=STONE requested=GOLD_BLOCK stored=GOLD_BLOCK
+信息: U40 REGION actor=system x=18 before=STONE requested=GOLD_BLOCK stored=STONE
+信息: U40 REGION actor=system x=22 before=STONE requested=GOLD_BLOCK stored=GOLD_BLOCK
+信息: U40 POLICY policy passed
+[02:13:54] [Server thread/INFO]: §a- KotlinPlugins-1.0-SNAPSHOT-all.jar
+信息: U34 PORTAL MODE cancel
+信息: U34 PORTAL cancel
+信息: U34 PORTAL MODE redirect
+信息: U34 PORTAL redirect
+信息: U34 PORTAL MODE forbid
+信息: U34 PORTAL forbid
+[02:13:55] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeA VolumeB
+[02:13:55] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeA VolumeB
+[02:13:55] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeA VolumeB
+[02:13:55] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeB VolumeA
+[02:13:55] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeB VolumeA
+[02:13:55] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeB VolumeA
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeB VolumeA
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeB VolumeA
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeB VolumeA
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeA VolumeB
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeA VolumeB
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeA VolumeB
+信息: U34 PORTAL MODE allow
+信息: U34 PORTAL allow
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeA VolumeB
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeA VolumeB
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeA VolumeB
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeB VolumeA
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeB VolumeA
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeB VolumeA
+信息: U34 PORTAL MODE return
+信息: U34 PORTAL return
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 END returned to custom End position
+[02:13:56] [Server thread/INFO]: [Not Secure] [Server] U40_RETURN_PLATFORM
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeB VolumeA
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeB VolumeA
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeB VolumeA
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeA VolumeB
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeA VolumeB
+[02:13:56] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeA VolumeB
+[02:13:58] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeB VolumeA
+[02:13:58] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeB VolumeA
+[02:13:58] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeB VolumeA
+[02:13:58] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeA VolumeB
+[02:13:58] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeA VolumeB
+[02:13:58] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeA VolumeB
+[02:14:00] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:overworld
+[02:14:00] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:overworld
+[02:14:41] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:the_end
+[02:14:41] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:the_end
+[02:14:41] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:the_nether
+[02:14:41] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:the_nether
+信息: [Unity timings] disable Unity34Check 2 ms
+信息: WorldEdit region provider disabled: Residence. Remaining enabled providers continue to apply.
+信息: [Unity timings] disable Residence 23 ms
+信息: WorldEdit region provider disabled: WorldGuard. Remaining enabled providers continue to apply.
+信息: [Unity timings] disable WorldGuard 0 ms
+信息: [Unity timings] disable Essentials 5 ms
+信息: [Unity timings] disable KotlinPlugins 0 ms
+信息: [Unity timings] disable CMILib 0 ms
+信息: [Unity timings] disable Beta25Probe 0 ms
+信息: [Unity timings] disable WorldEdit 9 ms
+信息: [Unity timings] disable Vault 0 ms
+信息: [Unity timings] disable LuckPerms 164 ms
+[02:14:43] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:overworld level-data 794 ms
+[02:15:35] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:overworld chunks 51439 ms
+[02:15:35] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:overworld entities 77 ms
+[02:15:35] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:overworld
+[02:15:35] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:overworld
+[02:15:35] [Server thread/INFO]: [STDOUT]: [Unity timings] save minecraft:overworld 52310 ms
+[02:15:35] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:the_end level-data 122 ms
+[02:15:35] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:the_end chunks 74 ms
+[02:15:35] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:the_end entities 150 ms
+[02:15:35] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:the_end
+[02:15:35] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:the_end
+[02:15:35] [Server thread/INFO]: [STDOUT]: [Unity timings] save minecraft:the_end 348 ms
+[02:15:35] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:the_nether level-data 66 ms
+[02:15:35] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:the_nether chunks 0 ms
+[02:15:35] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:the_nether entities 0 ms
+[02:15:35] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:the_nether
+[02:15:35] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:the_nether
+[02:15:35] [Server thread/INFO]: [STDOUT]: [Unity timings] save minecraft:the_nether 66 ms
+[02:15:36] [Server thread/INFO]: [STDOUT]: U34 FORGE unload minecraft:overworld
+[02:15:36] [Server thread/INFO]: [STDOUT]: U34 NEO unload minecraft:overworld
+[02:15:36] [Server thread/INFO]: [STDOUT]: U34 FORGE unload minecraft:the_end
+[02:15:36] [Server thread/INFO]: [STDOUT]: U34 NEO unload minecraft:the_end
+[02:15:37] [Server thread/INFO]: [STDOUT]: U34 FORGE unload minecraft:the_nether
+[02:15:37] [Server thread/INFO]: [STDOUT]: U34 NEO unload minecraft:the_nether
+[02:15:37] [Server thread/INFO]: [STDOUT]: [Unity timings] shutdown callbacks and vanilla save 54878 ms
+firstVolumeA-client.log
+U40 FORGE deferred common setup
+[02:13:44] [Render thread/INFO]: [STDOUT]: U40 SCREEN cancelled
+[02:13:44] [Render thread/INFO]: [STDOUT]: U40 SCREEN post after cancellation
+[02:13:51] [Render thread/INFO]: [System] [CHAT] [Server] U40_MACAW_32
+[02:13:52] [Render thread/INFO]: [System] [CHAT] [Server] U40_MACAW_35
+[02:13:53] [Render thread/INFO]: [STDOUT]: U40 KEY 1 0
+[02:13:53] [Render thread/INFO]: [STDOUT]: U40 KEY 2 0
+[02:13:53] [Render thread/INFO]: [System] [CHAT] [Server] U40_VETO_OK
+[02:13:54] [Render thread/INFO]: [STDOUT]: U40 FORGE cow left
+[02:13:54] [Render thread/INFO]: [STDOUT]: U40 NEO cow left
+[02:13:54] [Render thread/INFO]: [System] [CHAT] [Server] U40_FABRIC_VETO
+[02:13:56] [Render thread/INFO]: [System] [CHAT] [Server] U40_RETURN_PLATFORM
+firstVolumeB-client.log
+U40 FORGE deferred common setup
+[02:13:44] [Render thread/INFO]: [STDOUT]: U40 SCREEN cancelled
+[02:13:44] [Render thread/INFO]: [STDOUT]: U40 SCREEN post after cancellation
+[02:13:51] [Render thread/INFO]: [System] [CHAT] [Server] U40_MACAW_32
+[02:13:52] [Render thread/INFO]: [System] [CHAT] [Server] U40_MACAW_35
+[02:13:53] [Render thread/INFO]: [System] [CHAT] [Server] U40_VETO_OK
+[02:13:54] [Render thread/INFO]: [STDOUT]: U40 FORGE cow left
+[02:13:54] [Render thread/INFO]: [STDOUT]: U40 NEO cow left
+[02:13:54] [Render thread/INFO]: [System] [CHAT] [Server] U40_FABRIC_VETO
+[02:13:56] [Render thread/INFO]: [System] [CHAT] [Server] U40_RETURN_PLATFORM
+upgrade.log
+信息: Unity 插件迁移：新插件放入 D:\测试\Unity-0.4.0\.work\beta40\distribution\plugins；旧插件及配置仍可从 D:\测试\Unity-0.4.0\.work\beta40\distribution\server\plugins 加载。需要统一目录时请停服并一起迁移 JAR 和数据文件夹。
+U40 FORGE deferred common setup
+[02:15:46] [Server thread/INFO]: [STDOUT]: U34 FORGE load minecraft:overworld
+[02:15:47] [Server thread/INFO]: [STDOUT]: U34 NEO load minecraft:overworld
+[02:15:47] [Server thread/INFO]: [STDOUT]: U34 FORGE load minecraft:the_end
+[02:15:47] [Server thread/INFO]: [STDOUT]: U34 NEO load minecraft:the_end
+[02:15:47] [Server thread/INFO]: [STDOUT]: U34 FORGE load minecraft:the_nether
+[02:15:47] [Server thread/INFO]: [STDOUT]: U34 NEO load minecraft:the_nether
+[02:15:47] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:overworld
+[02:15:47] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:overworld
+[02:15:48] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:the_end
+[02:15:48] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:the_end
+[02:15:48] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:the_nether
+[02:15:48] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:the_nether
+[02:15:49] [Server thread/INFO]: [Not Secure] [Server] U34_MARKER
+[02:16:09] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeA VolumeB
+[02:16:09] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeA VolumeB
+[02:16:09] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeB VolumeA
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeB VolumeA
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeB VolumeA
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeA VolumeB
+[02:16:10] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeA VolumeB
+信息: U40 switches Kotlin ECJ javac + visibility passed
+[02:16:16] [Server thread/INFO]: [Not Secure] [Server] U40_MACAW_32
+[02:16:17] [Server thread/INFO]: [Not Secure] [Server] U40_MACAW_35
+信息: U40 ECONOMY EssentialsX Economy deposit and withdrawal
+信息: U40 POLICY economy passed
+[02:16:17] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeA VolumeB
+[02:16:17] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeA VolumeB
+[02:16:17] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeA VolumeB
+信息: U40 POLICY hide passed
+[02:16:17] [Server thread/INFO]: [STDOUT]: U40 FABRIC start VolumeA VolumeB
+[02:16:17] [Server thread/INFO]: [STDOUT]: U40 FORGE start VolumeA VolumeB
+[02:16:17] [Server thread/INFO]: [STDOUT]: U40 NEO start VolumeA VolumeB
+信息: U40 POLICY show passed
+[02:16:18] [Server thread/INFO]: [STDOUT]: U40 CAP committed 64+6
+[02:16:18] [Server thread/INFO]: [STDOUT]: U40 FORGE veto snow golem
+[02:16:18] [Server thread/INFO]: [Not Secure] [Server] U40_VETO_OK
+[02:16:18] [Server thread/INFO]: [STDOUT]: U34 FABRIC cow load
+[02:16:19] [Server thread/INFO]: [STDOUT]: U34 FABRIC cow unload
+[02:16:19] [Server thread/INFO]: [STDOUT]: U40 FORGE cow left
+[02:16:19] [Server thread/INFO]: [STDOUT]: U40 NEO cow left
+[02:16:19] [Server thread/INFO]: [STDOUT]: U34 FABRIC veto COMMAND
+[02:16:19] [Server thread/INFO]: [Not Secure] [Server] U40_FABRIC_VETO
+[02:16:19] [Server thread/INFO]: [STDOUT]: U34 FABRIC helmet equipped
+信息: U40 REGION actor=d72a93df-334e-34e6-81f8-67ddcdeb22db x=18 before=AIR requested=GOLD_BLOCK stored=AIR
+信息: U40 REGION actor=d72a93df-334e-34e6-81f8-67ddcdeb22db x=18 before=DIAMOND_BLOCK requested=AIR stored=DIAMOND_BLOCK
+信息: U40 REGION actor=0b731fd8-6b40-3e28-b59c-a5d6dcaf3d3d x=18 before=AIR requested=GOLD_BLOCK stored=GOLD_BLOCK
+信息: U40 REGION actor=0b731fd8-6b40-3e28-b59c-a5d6dcaf3d3d x=14 before=STONE requested=GOLD_BLOCK stored=STONE
+警告: WorldEdit denied a write because WorldGuard could not evaluate its region rule
+java.lang.IllegalStateException: U40 injected region read failure
+信息: U40 REGION actor=d72a93df-334e-34e6-81f8-67ddcdeb22db x=22 before=STONE requested=GOLD_BLOCK stored=GOLD_BLOCK
+信息: U40 REGION actor=system x=18 before=STONE requested=GOLD_BLOCK stored=STONE
+信息: U40 REGION actor=system x=22 before=STONE requested=GOLD_BLOCK stored=GOLD_BLOCK
+信息: U40 POLICY policy passed
+[02:16:19] [Server thread/INFO]: §a- KotlinPlugins-1.0-SNAPSHOT-all.jar
+信息: U40 REGION actor=d72a93df-334e-34e6-81f8-67ddcdeb22db x=18 before=AIR requested=GOLD_BLOCK stored=AIR
+信息: U40 REGION actor=d72a93df-334e-34e6-81f8-67ddcdeb22db x=18 before=DIAMOND_BLOCK requested=AIR stored=DIAMOND_BLOCK
+信息: U40 REGION actor=0b731fd8-6b40-3e28-b59c-a5d6dcaf3d3d x=18 before=AIR requested=GOLD_BLOCK stored=GOLD_BLOCK
+信息: U40 REGION actor=0b731fd8-6b40-3e28-b59c-a5d6dcaf3d3d x=14 before=STONE requested=GOLD_BLOCK stored=STONE
+信息: U40 REGION actor=d72a93df-334e-34e6-81f8-67ddcdeb22db x=22 before=STONE requested=GOLD_BLOCK stored=GOLD_BLOCK
+信息: U40 REGION actor=system x=18 before=STONE requested=GOLD_BLOCK stored=STONE
+信息: U40 REGION actor=system x=22 before=STONE requested=GOLD_BLOCK stored=GOLD_BLOCK
+信息: WorldEdit region provider disabled: WorldGuard. Remaining enabled providers continue to apply.
+信息: [Unity timings] disable WorldGuard 2 ms
+信息: U40 REGION actor=d72a93df-334e-34e6-81f8-67ddcdeb22db x=10 before=STONE requested=GOLD_BLOCK stored=GOLD_BLOCK
+信息: U40 REGION actor=d72a93df-334e-34e6-81f8-67ddcdeb22db x=18 before=STONE requested=GOLD_BLOCK stored=STONE
+信息: U40 POLICY disable passed
+信息: U40 POLICY remember passed
+[02:16:19] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeA VolumeB
+[02:16:19] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeA VolumeB
+[02:16:19] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeA VolumeB
+[02:16:19] [Server thread/INFO]: [STDOUT]: U40 FABRIC stop VolumeB VolumeA
+[02:16:19] [Server thread/INFO]: [STDOUT]: U40 FORGE stop VolumeB VolumeA
+[02:16:19] [Server thread/INFO]: [STDOUT]: U40 NEO stop VolumeB VolumeA
+[02:16:19] [Server thread/INFO]: [Not Secure] [Server] U40_OFFLINE
+信息: U40 REGION actor=d72a93df-334e-34e6-81f8-67ddcdeb22db x=22 before=STONE requested=GOLD_BLOCK stored=STONE
+信息: U40 POLICY offline passed
+[02:16:21] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:overworld
+[02:16:21] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:overworld
+[02:16:21] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:the_end
+[02:16:21] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:the_end
+[02:16:21] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:the_nether
+[02:16:21] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:the_nether
+信息: [Unity timings] disable Unity34Check 0 ms
+信息: WorldEdit region provider disabled: Residence. Remaining enabled providers continue to apply.
+信息: [Unity timings] disable Residence 15 ms
+信息: [Unity timings] disable Essentials 5 ms
+信息: [Unity timings] disable KotlinPlugins 0 ms
+信息: [Unity timings] disable CMILib 0 ms
+信息: [Unity timings] disable Beta25Probe 0 ms
+信息: [Unity timings] disable WorldEdit 8 ms
+信息: [Unity timings] disable Vault 0 ms
+信息: [Unity timings] disable LuckPerms 360 ms
+[02:16:22] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:overworld level-data 172 ms
+[02:16:22] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:overworld chunks 66 ms
+[02:16:22] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:overworld entities 50 ms
+[02:16:22] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:overworld
+[02:16:22] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:overworld
+[02:16:22] [Server thread/INFO]: [STDOUT]: [Unity timings] save minecraft:overworld 289 ms
+[02:16:22] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:the_end level-data 66 ms
+[02:16:22] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:the_end chunks 49 ms
+[02:16:22] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:the_end entities 74 ms
+[02:16:22] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:the_end
+[02:16:22] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:the_end
+[02:16:22] [Server thread/INFO]: [STDOUT]: [Unity timings] save minecraft:the_end 190 ms
+[02:16:22] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:the_nether level-data 66 ms
+[02:16:22] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:the_nether chunks 0 ms
+[02:16:22] [Server thread/INFO]: [STDOUT]: [Unity timings] phase minecraft:the_nether entities 0 ms
+[02:16:22] [Server thread/INFO]: [STDOUT]: U34 FORGE save minecraft:the_nether
+[02:16:22] [Server thread/INFO]: [STDOUT]: U34 NEO save minecraft:the_nether
+[02:16:22] [Server thread/INFO]: [STDOUT]: [Unity timings] save minecraft:the_nether 67 ms
+[02:16:23] [Server thread/INFO]: [STDOUT]: U34 FORGE unload minecraft:overworld
+[02:16:23] [Server thread/INFO]: [STDOUT]: U34 NEO unload minecraft:overworld
+[02:16:23] [Server thread/INFO]: [STDOUT]: U34 FORGE unload minecraft:the_end
+[02:16:23] [Server thread/INFO]: [STDOUT]: U34 NEO unload minecraft:the_end
+[02:16:23] [Server thread/INFO]: [STDOUT]: U34 FORGE unload minecraft:the_nether
+[02:16:23] [Server thread/INFO]: [STDOUT]: U34 NEO unload minecraft:the_nether
+[02:16:23] [Server thread/INFO]: [STDOUT]: [Unity timings] shutdown callbacks and vanilla save 1752 ms
+upgradeVolumeA-client.log
+U40 FORGE deferred common setup
+[02:16:13] [Render thread/INFO]: [STDOUT]: U40 SCREEN cancelled
+[02:16:13] [Render thread/INFO]: [STDOUT]: U40 SCREEN post after cancellation
+[02:16:16] [Render thread/INFO]: [System] [CHAT] [Server] U40_MACAW_32
+[02:16:17] [Render thread/INFO]: [System] [CHAT] [Server] U40_MACAW_35
+[02:16:18] [Render thread/INFO]: [STDOUT]: U40 KEY 1 0
+[02:16:18] [Render thread/INFO]: [STDOUT]: U40 KEY 2 0
+[02:16:18] [Render thread/INFO]: [System] [CHAT] [Server] U40_VETO_OK
+[02:16:19] [Render thread/INFO]: [STDOUT]: U40 FORGE cow left
+[02:16:19] [Render thread/INFO]: [STDOUT]: U40 NEO cow left
+[02:16:19] [Render thread/INFO]: [System] [CHAT] [Server] U40_FABRIC_VETO
+upgradeVolumeB-client.log
+U40 FORGE deferred common setup
+[02:16:14] [Render thread/INFO]: [STDOUT]: U40 SCREEN cancelled
+[02:16:14] [Render thread/INFO]: [STDOUT]: U40 SCREEN post after cancellation
+[02:16:16] [Render thread/INFO]: [System] [CHAT] [Server] U40_MACAW_32
+[02:16:17] [Render thread/INFO]: [System] [CHAT] [Server] U40_MACAW_35
+[02:16:18] [Render thread/INFO]: [System] [CHAT] [Server] U40_VETO_OK
+[02:16:19] [Render thread/INFO]: [STDOUT]: U40 FORGE cow left
+[02:16:19] [Render thread/INFO]: [STDOUT]: U40 NEO cow left
+[02:16:19] [Render thread/INFO]: [System] [CHAT] [Server] U40_FABRIC_VETO
+[02:16:19] [Render thread/INFO]: [System] [CHAT] [Server] U40_OFFLINE

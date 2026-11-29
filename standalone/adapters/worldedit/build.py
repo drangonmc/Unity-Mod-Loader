@@ -8,7 +8,7 @@ def build(we,game,libs,out):
     cp=[we,game,*(ROOT/"standalone/vendor/bukkit").glob("*.jar"),*sorted(libs.rglob("*.jar"))]
     with tempfile.TemporaryDirectory(dir=ROOT/".work") as tmp:
         d=Path(tmp)
-        subprocess.run(["javac","-proc:none","-g:none","--release","25","-cp",os.pathsep.join(map(str,cp)),"-d",d,ROOT/"src/plugin/java/mc/unity/plugins/NativeWorldView.java",*Path(__file__).with_name("src").rglob("*.java")],check=True)
+        subprocess.run(["javac","-proc:none","-g:none","--release","25","-cp",os.pathsep.join(map(str,cp)),"-d",d,ROOT/"src/plugin/java/mc/unity/plugins/NativeWorldView.java",ROOT/"src/plugin/java/mc/unity/plugins/RegionWritePolicy.java",*Path(__file__).with_name("src").rglob("*.java")],check=True)
         out.parent.mkdir(parents=True,exist_ok=True)
         with zipfile.ZipFile(out,"w") as z:
             for f in sorted((d/"mc/unity/adapter/worldedit").rglob("*.class")):z.writestr(zipfile.ZipInfo(f.relative_to(d).as_posix()),f.read_bytes())

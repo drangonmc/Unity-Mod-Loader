@@ -107,13 +107,21 @@ final class BukkitPatches {
         plan.add("net/minecraft/server/level/ServerLevel",215,"Unity shutdown timings","save",(cf,model)->{
             int[] methods={0,0,0};
             byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("save"),new CodeTransform(){
-                int start;
-                public void atStart(CodeBuilder b){methods[0]++;start=b.allocateLocal(TypeKind.LONG);b.invokestatic(HOOK,"saveStart",MethodTypeDesc.ofDescriptor("()J")).lstore(start);}
+                int start,phase;
+                public void atStart(CodeBuilder b){methods[0]++;start=b.allocateLocal(TypeKind.LONG);phase=b.allocateLocal(TypeKind.LONG);b.invokestatic(HOOK,"saveStart",MethodTypeDesc.ofDescriptor("()J")).dup2().lstore(start).lstore(phase);}
+                private void timed(CodeBuilder b,String label){
+                    b.lload(phase).aload(0).ldc(label).invokestatic(HOOK,"savePhase",MethodTypeDesc.ofDescriptor("(JLnet/minecraft/server/level/ServerLevel;Ljava/lang/String;)J")).lstore(phase);
+                }
                 public void accept(CodeBuilder b,CodeElement e){
+                    if(e instanceof InvokeInstruction call &&
+                       ((call.owner().asInternalName().equals("net/minecraft/server/level/ServerLevel") && call.name().equalsString("saveLevelData")) ||
+                        (call.owner().asInternalName().equals("net/minecraft/server/level/ServerChunkCache") && call.name().equalsString("save")))){
+                        b.with(e);timed(b,call.name().equalsString("save")?"chunks":"level-data");return;
+                    }
                     if(e instanceof InvokeInstruction call && call.owner().asInternalName().equals("net/minecraft/world/level/entity/PersistentEntitySectionManager") && call.type().equalsString("()V") &&
                             (call.name().equalsString("saveAll") || call.name().equalsString("autoSave"))){
                         methods[call.name().equalsString("saveAll")?1:2]++;
-                        b.with(e).aload(0).invokestatic(ClassDesc.of("mc.unity.core.Events"),"savedLevel",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/server/level/ServerLevel;)V"));
+                        b.with(e);timed(b,"entities");b.aload(0).invokestatic(ClassDesc.of("mc.unity.core.Events"),"savedLevel",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/server/level/ServerLevel;)V"));
                         return;
                     }
                     if(e instanceof java.lang.classfile.instruction.ReturnInstruction)b.lload(start).aload(0).invokestatic(HOOK,"saveEnd",MethodTypeDesc.ofDescriptor("(JLnet/minecraft/server/level/ServerLevel;)V"));

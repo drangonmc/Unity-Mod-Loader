@@ -22,15 +22,29 @@ public final class ModernMaterials {
                 ref.name().equalsString("values")) { rewrite=true; break; }
         if(!rewrite)return bytes;
         var owner=ClassDesc.of("mc.unity.plugins.ModernMaterials");
-        boolean switchTable=model.fields().stream().anyMatch(f->f.fieldName().stringValue().startsWith("$SwitchMap$org$bukkit$Material") && f.flags().has(java.lang.reflect.AccessFlag.SYNTHETIC));
-        return cf.transformClass(model,ClassTransform.transformingMethodBodies(m->!switchTable || !m.methodName().equalsString("<clinit>"),(code,e)->{
-            if(e instanceof InvokeInstruction i && i.owner().asInternalName().equals("org/bukkit/Material")){
-                if(i.opcode()==Opcode.INVOKESTATIC && i.name().equalsString("values") && i.type().equalsString("()[Lorg/bukkit/Material;")) {
-                    code.invokestatic(owner,"values",i.typeSymbol());return;
-                }
-
+        return cf.transformClass(model,ClassTransform.transformingMethods(m->true,(method,element)->{
+            if(!(element instanceof CodeModel body)){method.with(element);return;}
+            // All three compilers allocate an int lookup table from the full enum universe.
+            var instructions=body.elementStream().filter(Instruction.class::isInstance).map(Instruction.class::cast).toList();
+            var tables=new java.util.BitSet();
+            for(int i=0;i+2<instructions.size();i++){
+                if(instructions.get(i+1).opcode()==Opcode.ARRAYLENGTH &&
+                   instructions.get(i+2) instanceof java.lang.classfile.instruction.NewPrimitiveArrayInstruction array &&
+                   array.typeKind()==TypeKind.INT)tables.set(i);
             }
-            code.with(e);
+            // ClassFile may traverse a code body with fresh instruction objects; match by instruction ordinal.
+            var index=new int[]{0};
+            method.transformCode(body,(code,e)->{
+                if(e instanceof Instruction){
+                    boolean lookup=tables.get(index[0]++);
+                    if(!lookup && e instanceof InvokeInstruction i && i.opcode()==Opcode.INVOKESTATIC &&
+                            i.owner().asInternalName().equals("org/bukkit/Material") && i.name().equalsString("values") &&
+                            i.type().equalsString("()[Lorg/bukkit/Material;")){
+                        code.invokestatic(owner,"values",i.typeSymbol());return;
+                    }
+                }
+                code.with(e);
+            });
         }));
     }
 }

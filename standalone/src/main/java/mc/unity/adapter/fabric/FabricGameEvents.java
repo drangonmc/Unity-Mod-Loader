@@ -10,6 +10,15 @@ public final class FabricGameEvents implements Actions.Adapter {
         Events.SERVER_STARTED.listen(s -> ServerLifecycleEvents.SERVER_STARTED.invoker().onServerStarted(s));
         Events.SERVER_STOPPING.listen(s -> ServerLifecycleEvents.SERVER_STOPPING.invoker().onServerStopping(s));
         Events.SERVER_STOPPED.listen(s -> ServerLifecycleEvents.SERVER_STOPPED.invoker().onServerStopped(s));
+        Events.ENTITY_JOIN.listen(v->{
+            if(v.entity.level() instanceof net.minecraft.server.level.ServerLevel world &&
+               !ServerEntityEvents.ALLOW_LOAD.invoker().onAllowLoad(v.entity,world,mc.unity.runtime.WorldActions.spawnReason(v.entity),v.loaded))v.cancelled=true;
+        });
+        Events.EQUIPMENT.listen(e->ServerEntityEvents.EQUIPMENT_CHANGE.invoker().onChange(e.entity(),e.slot(),e.previous(),e.current()));
+        Events.ENTITY_LOADED.listen(e->ServerEntityEvents.ENTITY_LOAD.invoker().onLoad(e,(net.minecraft.server.level.ServerLevel)e.level()));
+        Events.ENTITY_UNLOADING.listen(e->ServerEntityEvents.ENTITY_UNLOAD.invoker().onUnload(e,(net.minecraft.server.level.ServerLevel)e.level()));
+        Events.START_TRACKING.listen(e->net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents.START_TRACKING.invoker().onStartTracking(e.target(),e.viewer()));
+        Events.STOP_TRACKING.listen(e->net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents.STOP_TRACKING.invoker().onStopTracking(e.target(),e.viewer()));
         Events.CHUNK_LOAD.listen(e->{
             if(e.chunk().getLevel() instanceof net.minecraft.server.level.ServerLevel world){
                 ServerChunkEvents.CHUNK_LOAD.invoker().onChunkLoad(world,e.chunk(),e.fresh());

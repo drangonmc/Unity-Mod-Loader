@@ -36,14 +36,25 @@ public final class EntityPresentation {
         }
     }
     public static void defaultVisible(Entity e,boolean value){
-        var state=edit(e);if(state.visible==value)return;
-        state.visible=value;
+        var state=edit(e);
+        synchronized(state){if(state.visible==value)return;state.visible=value;}
         if(e.level() instanceof ServerLevel level)for(var player:level.players())refresh(level,e,player);
     }
     public static void visible(Entity e,ServerPlayer player,Object plugin,boolean value){
         var state=edit(e);
-        synchronized(state){state.overrides.computeIfAbsent(player.getUUID(),k->new IdentityHashMap<>()).put(plugin,value);}
+        synchronized(state){
+            UUID id=player.getUUID();
+            if(value==state.visible){
+                var requests=state.overrides.get(id);
+                if(requests!=null){requests.remove(plugin);if(requests.isEmpty())state.overrides.remove(id);}
+            }else state.overrides.computeIfAbsent(id,k->new IdentityHashMap<>()).put(plugin,value);
+        }
         if(e.level()==player.level())refresh(player.level(),e,player);
+    }
+    public static void forgetViewer(UUID viewer){
+        synchronized(states){
+            for(var state:states.values())synchronized(state){state.overrides.remove(viewer);}
+        }
     }
     public static void release(Object plugin){
         Map<Entity,State> snapshot;

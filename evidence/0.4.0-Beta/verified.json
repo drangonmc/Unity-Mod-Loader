@@ -1,0 +1,71 @@
+{
+  "version": "0.4.0-Beta",
+  "minecraft": "26.2",
+  "java": 25,
+  "loaderSHA256": "86feac3416c27f0c69fd526494d7b8b4e000ff80677137427cc804d0ed495a8b",
+  "byteIdenticalIndependentBuild": true,
+  "serverOnlySdkBuildSHA256": "86feac3416c27f0c69fd526494d7b8b4e000ff80677137427cc804d0ed495a8b",
+  "archiveSHA256": "5b3538e5ea4dcdc801fded7e6986a86316677d89a174391ef5e0ad2d463961b9",
+  "authorMods": {
+    "BedrockCrafter-1.3.5-MC26.2-Fabric.jar": "8d869430b290136e18bbe69eff2c247014d5a816bdddf5dd249a89e11b498dd7d07891fc9eeb7b6590e61118932f904186e441ccc150d488fdd1d03fb63049f0",
+    "moreberryuses-2.0.1-for-forge-26.2.jar": "17c29e27c0a1206ff38afd95f8285264c6bebf19c59c142070690ef41a0cac32db5e6eb324d111be026a56d18a6f3ef423d488807b9599ca9a982849f05c7f26",
+    "advanced-furnace-neoforge-26.2-1.0.2.jar": "8a3198a8b956b55e29042c99340e7a42fc0dda3ed49556a7e729c66cb27baaf4c3c047113176ec6ae32c7fbeceb1ba8dc158e98f1fe6147d2aba55994ce25a3b",
+    "mcw-windows-2.4.2-mc26.2forge.jar": "5f3cceb834de5dde4135c5008932f0fee49979e4a30bb257eaa7970451a8ff31c0e14fe8cc12728bb43b6b94f71379a736f7880886968040f0037ea5dc049e7d",
+    "mcw-fences-1.2.1-mc26.2forge.jar": "a404bad18ccf93b6f49554bddf01530aa42c561d6efc8e5eaf92563ecc08d098ed0d6bb21198773c1a3aee6f27a2ad2ac32478b5ba0b089c2a1a8cd5c7d21b6c"
+  },
+  "plugins": {
+    "EssentialsX-2.22.0.jar": "472ecf71924801723643ca6e1f9931297de5aa0874a544f8a719e2e2f7c81af81ef7bcbd38b6e43f0260a9dae6abe42c97907e70e2430e326ff8cff12ebd61cf",
+    "LuckPerms-Bukkit-5.5.71.jar": "188a91f0a543d23bfda32385fca6db63d61e49c8a422bd452a260bd9cbc6a7d7fe45071199e9fca8f3ce43c2b41ee84fd315bd15464577028ff3951a7d4fab27",
+    "Vault-1.7.3.jar": "aa02af3c9770249bda77b91058ce97240d4fd4cba3f07918534127acace297feb05445122b499c2623123dfde49670e9a763221e0f41ef03f51e6880ea8f6647",
+    "Residence6.0.4.2.jar": "9f720194b57d467fbcdd9266a62b30191eb340a3bfddb6d330fc156852a905e790ffa4dc8ca842cbc05eb2eeb4d57b9f249a4372b1fe128a4463400514677857",
+    "CMILib1.6.1.4.jar": "1f665b9b415ab78631fe5c88538a7276a572eb9b60b833ad7a0257d6b9e78935245e282904c79dce11b6b2b54d4760628304fce9e42d2c8fcb8b375ec700eb09",
+    "007-worldedit-bukkit-7.4.6.jar": "1fe3975132857093f971fed9efc601299bfa76fa7885f52a542fee41e7a0165ca9cb3cbcf5ae244474887d774d650b0db6f8f79aa80f98b245dea44f1c1b4152",
+    "022-worldguard-bukkit-7.0.19.jar": "e9ad7ad53c93a07a7d5c3af3d844a677abbe894de4d7ff69fc03397daae5e8532217d57de23a3cddbe0d94ae81ee7acde6c78384b9596aa1eb3001bb37087d41",
+    "KotlinPlugins-1.0-SNAPSHOT-all.jar": "5d1de2c120ffbc99fa3db00bfacb3e11baf6eca4d9296f32ed2e3bbad58cafd0527de00c3e29a0ee46a2a6130a76d1c80148490f5ad87331bc8417dc075b6d13"
+  },
+  "staticSummary": {
+    "forge": {
+      "files": 50,
+      "before": {
+        "clear": 7,
+        "missingReferences": 914
+      },
+      "after": {
+        "clear": 9,
+        "missingReferences": 870
+      }
+    },
+    "neoforge": {
+      "files": 50,
+      "before": {
+        "clear": 8,
+        "missingReferences": 1100
+      },
+      "after": {
+        "clear": 8,
+        "missingReferences": 1092
+      }
+    },
+    "fabric": {
+      "files": 50,
+      "before": {
+        "clear": 16,
+        "missingReferences": 1047
+      },
+      "after": {
+        "clear": 16,
+        "missingReferences": 1024
+      }
+    }
+  },
+  "files": {
+    "mixed/observations.txt": "c17186bd9caadb36e767b62c55e0fab5cf2cbbbb4acf938813aeb561b8d59d32",
+    "mixed/result.json": "475edae89ee154e38c0dce6362f3a72cae3734c356510834e2a48a83ee3ba27c",
+    "offline-residence/observations.txt": "21f5892445e076be7c38a92aa9a6e184accf37c53a7d89355ef2edde4d893ba4",
+    "offline-residence/result.json": "43558126316018612fe981db620df2728611225df82f74eb26be58bdb7d0d07f",
+    "shutdown.json": "55c763c4b0fd1b6204a5df4efbcff4f3d35c62bef30583010b6281e919e86b79",
+    "slow-stop-reproduction.json": "208205d9d754eeafa44994b8a070fdf0a205c917302dceed33ef657d5100099e",
+    "static-comparison.json": "326c81f7bbde39db6fdb2c0c673a74aefe64e8a1fe3397ab6ea5aeb6ded294b0",
+    "unpacked.json": "b41d63486fc7ea77e8472708baba0230ee363debcf026b7c9d3c05b001e22fc0"
+  }
+}

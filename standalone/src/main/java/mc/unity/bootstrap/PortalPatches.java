@@ -39,14 +39,14 @@ final class PortalPatches {
         plan.add("net/minecraft/world/level/block/EndPortalBlock",269,"Unity portal search","end destination",(cf,model)->{
             int[] hits={0,0};
             byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("getPortalDestination"),new CodeTransform(){
-                int pos;
-                public void atStart(CodeBuilder b){pos=b.allocateLocal(TypeKind.REFERENCE);b.aconst_null().astore(pos);}
+                int pos,drop;
+                public void atStart(CodeBuilder b){pos=b.allocateLocal(TypeKind.REFERENCE);drop=b.allocateLocal(TypeKind.INT);b.aconst_null().astore(pos).iconst_1().istore(drop);}
                 public void accept(CodeBuilder b,CodeElement e){
                     if(e instanceof InvokeInstruction call && call.owner().asInternalName().equals("net/minecraft/world/level/levelgen/feature/EndPlatformFeature") &&
                             call.name().equalsString("createEndPlatform") && call.type().equalsString("(Lnet/minecraft/world/level/ServerLevelAccessor;"+B+"Z)V")){
-                        hits[0]++;b.pop().astore(pos).pop();return;
+                        hits[0]++;b.istore(drop).astore(pos).pop();return;
                     }
-                    if(e instanceof ReturnInstruction){hits[1]++;b.aload(2).aload(pos).invokestatic(H,"end",sig("("+T+E+B+")"+T));}
+                    if(e instanceof ReturnInstruction){hits[1]++;b.aload(2).aload(pos).iload(drop).invokestatic(H,"end",sig("("+T+E+B+"Z)"+T));}
                     b.with(e);
                 }
             }));

@@ -15,7 +15,7 @@ final class MachineRegions {
     private interface Rule {boolean allows(Location at,Player player,OfflinePlayer identity,boolean mining)throws ReflectiveOperationException;}
     private final Host host;
     private final Map<String,Rule> bindings=new HashMap<>();
-    private final Set<String> warned=new HashSet<>();
+    private final Set<String> warned=java.util.concurrent.ConcurrentHashMap.newKeySet();
     MachineRegions(Host host){this.host=host;}
     boolean allows(ServerLevel level,BlockPos pos,NameAndId owner,String operation){
         boolean mine=operation.equals("MINE");
@@ -43,8 +43,7 @@ final class MachineRegions {
         if(plugin==null || !plugin.isEnabled())return false;
         String name=plugin.getName();
         try{
-            var r=bindings.get(name);
-            if(r==null){r=name.equalsIgnoreCase("WorldGuard")?new Guard(plugin):new Residence(plugin);bindings.put(name,r);}
+            var r=binding(plugin);
             return r.allows(at,player,owner,mine);
         }catch(ReflectiveOperationException|RuntimeException|LinkageError failure){
             Throwable cause=failure instanceof InvocationTargetException ex?ex.getCause():failure;
@@ -54,23 +53,47 @@ final class MachineRegions {
             return false;
         }
     }
-    void close(){bindings.clear();warned.clear();}
-    private Guard editGuard;
-    boolean allowsEdit(UUID actor,Location at) {
-        var loader=host.providers.get("WorldGuard");
-        if(loader==null || loader.plugin==null || !loader.plugin.isEnabled())return false;
-        try {
-            if(editGuard==null)editGuard=new Guard(loader.plugin);
-            var player=actor==null?null:host.server.getPlayer(actor);
-            var subject=player==null?null:editGuard.wrap.invoke(loader.plugin,player);
-            if(subject!=null && (boolean)editGuard.bypass.invoke(editGuard.sessions,subject,editGuard.adaptWorld.invoke(null,at.getWorld()))) return true;
-            return (boolean)editGuard.test.invoke(editGuard.query,editGuard.adaptLoc.invoke(null,at),subject,Array.newInstance(editGuard.flag,0));
-        } catch(ReflectiveOperationException failure){throw new IllegalStateException("WorldGuard edit authorization failed at "+at,failure);}
+    private synchronized Rule binding(Plugin plugin)throws ReflectiveOperationException {
+        String name=plugin.getName();
+        Rule rule=bindings.get(name);
+        if(rule==null){
+            rule=name.equalsIgnoreCase("WorldGuard")?new Guard(plugin):new Residence(plugin);
+            bindings.put(name,rule);
+        }
+        return rule;
     }
-    void disabled(Plugin plugin){bindings.remove(plugin.getName());warned.remove(plugin.getName());if(plugin.getName().equalsIgnoreCase("WorldGuard"))editGuard=null;}
+    synchronized void close(){bindings.clear();warned.clear();}
+    private static final boolean ALLOW_SYSTEM_EDITS=Boolean.getBoolean("mc.unity.allowSystemEdits");
+    boolean allowsEdit(UUID actor,Location at,boolean placing) {
+        var wg=active("WorldGuard");var res=active("Residence");
+        if(wg==null && res==null)return true;
+        if(actor==null && ALLOW_SYSTEM_EDITS)return true;
+        var player=actor==null?null:host.server.getPlayer(actor);
+        if(actor!=null && player==null)return false;
+        return editCheck(wg,player,at,placing) && editCheck(res,player,at,placing);
+    }
+    private Plugin active(String name){
+        var loader=host.providers.get(name);
+        return loader!=null && loader.plugin!=null && loader.plugin.isEnabled()?loader.plugin:null;
+    }
+    private boolean editCheck(Plugin plugin,Player player,Location at,boolean placing){
+        if(plugin==null)return true;
+        try{
+            var rule=binding(plugin);
+            if(rule instanceof Guard guard)return guard.edit(player,at,placing);
+            return ((Residence)rule).edit(player,at,placing);
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError failure){
+            Throwable cause=failure instanceof InvocationTargetException ex?ex.getCause():failure;
+            if(cause instanceof VirtualMachineError fatal)throw fatal;
+            if(cause instanceof ThreadDeath fatal)throw fatal;
+            if(warned.add("edit/"+plugin.getName()))Host.LOG.log(Level.WARNING,"WorldEdit denied a write because "+plugin.getName()+" could not evaluate its region rule",cause);
+            return false;
+        }
+    }
+    synchronized void disabled(Plugin plugin){bindings.remove(plugin.getName());warned.remove(plugin.getName());warned.remove("edit/"+plugin.getName());}
     private static final class Guard implements Rule {
         private final Plugin plugin;
-        private final Object query,sessions,breakFlag,chestFlag;
+        private final Object query,sessions,breakFlag,chestFlag,placeFlag,nonMember;
         private final Method adaptLoc,adaptWorld,wrap,wrapOffline,test,bypass;
         private final Class<?> flag;
         Guard(Plugin p)throws ReflectiveOperationException{
@@ -89,8 +112,23 @@ final class MachineRegions {
             query=cl.loadClass("com.sk89q.worldguard.protection.regions.RegionContainer").getMethod("createQuery").invoke(regions);
             flag=cl.loadClass("com.sk89q.worldguard.protection.flags.StateFlag");
             var flags=cl.loadClass("com.sk89q.worldguard.protection.flags.Flags");
-            breakFlag=flags.getField("BLOCK_BREAK").get(null);chestFlag=flags.getField("CHEST_ACCESS").get(null);
-            test=cl.loadClass("com.sk89q.worldguard.protection.regions.RegionQuery").getMethod("testBuild",loc,local,flag.arrayType());
+            breakFlag=flags.getField("BLOCK_BREAK").get(null);chestFlag=flags.getField("CHEST_ACCESS").get(null);placeFlag=flags.getField("BLOCK_PLACE").get(null);
+            var association=cl.loadClass("com.sk89q.worldguard.domains.Association");
+            nonMember=cl.loadClass("com.sk89q.worldguard.protection.association.Associables").getMethod("constant",association)
+                .invoke(null,association.getField("NON_MEMBER").get(null));
+            test=cl.loadClass("com.sk89q.worldguard.protection.regions.RegionQuery").getMethod("testBuild",loc,cl.loadClass("com.sk89q.worldguard.protection.association.RegionAssociable"),flag.arrayType());
+        }
+        boolean edit(Player player,Location at,boolean placing)throws ReflectiveOperationException {
+            var subject=player==null?nonMember:wrap.invoke(plugin,player);
+            if(player!=null && (boolean)bypass.invoke(sessions,subject,adaptWorld.invoke(null,at.getWorld())))return true;
+            var location=adaptLoc.invoke(null,at);
+            boolean removing=!at.getBlock().getType().isAir();
+            if(removing && !testFlag(location,subject,breakFlag))return false;
+            return !placing || testFlag(location,subject,placeFlag);
+        }
+        private boolean testFlag(Object location,Object player,Object selected)throws ReflectiveOperationException{
+            var flags=Array.newInstance(flag,1);Array.set(flags,0,selected);
+            return (boolean)test.invoke(query,location,player,flags);
         }
         public boolean allows(Location at,Player player,OfflinePlayer owner,boolean mine)throws ReflectiveOperationException{
             var subject=owner instanceof Player live?wrap.invoke(plugin,live):wrapOffline.invoke(plugin,owner);
@@ -100,16 +138,26 @@ final class MachineRegions {
         }
     }
     private static final class Residence implements Rule {
-        private final Plugin plugin;private final Method canBreak,permissions,has,admin,disabled,enabled;private final Object container,use;
+        private final Plugin plugin;private final Method canBreak,canPlace,manager,claim,permissions,has,admin,disabled,enabled;private final Object container,use;
         Residence(Plugin p)throws ReflectiveOperationException{
             plugin=p;var cl=p.getClass().getClassLoader();var flags=cl.loadClass("com.bekvon.bukkit.residence.containers.Flags");
             container=flags.getField("container").get(null);use=flags.getField("use").get(null);
             enabled=flags.getMethod("isGlobalyEnabled");
             canBreak=cl.loadClass("com.bekvon.bukkit.residence.listeners.ResidenceBlockListener").getMethod("canBreakBlock",Player.class,org.bukkit.block.Block.class,boolean.class);
+            canPlace=cl.loadClass("com.bekvon.bukkit.residence.listeners.ResidenceBlockListener").getMethod("canPlaceBlock",Player.class,org.bukkit.block.Block.class,boolean.class);
+            manager=p.getClass().getMethod("getResidenceManager");
+            claim=manager.getReturnType().getMethod("getByLoc",Location.class);
             permissions=p.getClass().getMethod("getPermsByLocForPlayer",Location.class,Player.class);
             has=cl.loadClass("com.bekvon.bukkit.residence.protection.FlagPermissions").getMethod("playerHas",Player.class,flags,boolean.class);
             admin=p.getClass().getMethod("isResAdminOn",Player.class);
             disabled=p.getClass().getMethod("isDisabledWorldListener",org.bukkit.block.Block.class);
+        }
+        boolean edit(Player player,Location at,boolean placing)throws ReflectiveOperationException{
+            var block=at.getBlock();
+            if((boolean)disabled.invoke(plugin,block))return true;
+            if(player==null)return claim.invoke(manager.invoke(plugin),at)==null;
+            if(!block.getType().isAir() && !(boolean)canBreak.invoke(null,player,block,false))return false;
+            return !placing || (boolean)canPlace.invoke(null,player,block,false);
         }
         public boolean allows(Location at,Player player,OfflinePlayer owner,boolean mine)throws ReflectiveOperationException{
             if(player==null)return false;

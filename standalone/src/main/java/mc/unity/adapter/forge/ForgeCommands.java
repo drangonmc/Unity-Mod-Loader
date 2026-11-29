@@ -59,6 +59,16 @@ public final class ForgeCommands {
         Events.SERVER_TICK_POST.listen(GameEvents::tickPost);
         Events.CLIENT_TICK_PRE.listen(v -> GameEvents.clientPre());
         Events.CLIENT_TICK_POST.listen(v -> GameEvents.clientPost());
+        Events.ENTITY_JOIN.listen(e->{
+            var bus=(CancelBus<net.minecraftforge.event.entity.EntityJoinLevelEvent>)net.minecraftforge.event.entity.EntityJoinLevelEvent.BUS;
+            if(bus.hasListeners()) e.cancelled=bus.post(new net.minecraftforge.event.entity.EntityJoinLevelEvent(e.entity,e.entity.level(),e.loaded),e.cancelled);
+        });
+        Events.ENTITY_LEFT.listen(e->{
+            var bus=(CommandBus<net.minecraftforge.event.entity.EntityLeaveLevelEvent>)net.minecraftforge.event.entity.EntityLeaveLevelEvent.BUS;
+            if(!bus.empty())bus.dispatch(new net.minecraftforge.event.entity.EntityLeaveLevelEvent(e,e.level()));
+        });
+        Events.START_TRACKING.listen(e->GameEvents.tracking(e,true));
+        Events.STOP_TRACKING.listen(e->GameEvents.tracking(e,false));
         Events.PLAYER_LOGIN.listen(GameEvents::joined);
         Events.PLAYER_LOGOUT.listen(GameEvents::left);
         Events.CREATIVE.listen(
@@ -136,6 +146,7 @@ public final class ForgeCommands {
     public static void clear() {
         subscribers.clear();
         net.minecraftforge.registries.DataPackRegistryEvent.NewRegistry.clear();
+        net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent.clear();
         GameEvents.clear();
         ActionAdapter.clear();
         CommandBus.INSTANCE.clear();

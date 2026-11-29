@@ -75,13 +75,19 @@ public final class GameEvents {
     public static void left(ServerPlayer p) {
         emit(PlayerLoggedOutEvent.BUS, () -> new PlayerLoggedOutEvent(p));
     }
+    static void tracking(mc.unity.core.Events.Tracking event,boolean start){
+        if(start)emit(StartTracking.BUS,()->new StartTracking(event.viewer(),event.target()));
+        else emit(StopTracking.BUS,()->new StopTracking(event.viewer(),event.target()));
+    }
     public static void clear() {
+        ((CommandBus<?>)net.minecraftforge.event.entity.EntityLeaveLevelEvent.BUS).clear();
+        ((CancelBus<?>)net.minecraftforge.event.entity.EntityJoinLevelEvent.BUS).clear();
         server = null;
         for (var bus :
             java.util.List.of(net.minecraftforge.event.level.LevelEvent.BUS,net.minecraftforge.event.level.LevelEvent.Load.BUS,net.minecraftforge.event.level.LevelEvent.Unload.BUS,net.minecraftforge.event.level.LevelEvent.Save.BUS,ServerTickEvent.Pre.BUS, ServerTickEvent.Post.BUS, ClientTickEvent.Pre.BUS,
                 ClientTickEvent.Post.BUS, ServerAboutToStartEvent.BUS, ServerStartingEvent.BUS,
                 ServerStartedEvent.BUS, ServerStoppingEvent.BUS, ServerStoppedEvent.BUS,
-                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.BUS, net.minecraftforge.event.AddReloadListenerEvent.BUS, net.minecraftforge.event.entity.EntityAttributeCreationEvent.BUS, ServerLifecycleEvent.BUS, PlayerLoggedInEvent.BUS, PlayerLoggedOutEvent.BUS))
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.BUS, net.minecraftforge.event.AddReloadListenerEvent.BUS, net.minecraftforge.event.entity.EntityAttributeCreationEvent.BUS, ServerLifecycleEvent.BUS, StartTracking.BUS, StopTracking.BUS, PlayerLoggedInEvent.BUS, PlayerLoggedOutEvent.BUS))
             ((CommandBus<?>) bus).clear();
     }
 }

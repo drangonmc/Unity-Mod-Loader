@@ -25,8 +25,9 @@ final class AttachmentWirePatches {
         });
         String entity="net/minecraft/server/level/ServerEntity";var type=ClassDesc.of("net.minecraft.world.entity.Entity");
         for(String method:new String[]{"addPairing","removePairing"})tail(plan,entity,method,"("+P+")V",
-            b->b.aload(0).getfield(ClassDesc.ofInternalName(entity),"entity",type).aload(1)
-                .invokestatic(W,method.equals("addPairing")?"pair":"unpair",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/world/entity/Entity;"+P+")V")));
+            b->b.aload(0).getfield(ClassDesc.ofInternalName(entity),"entity",type).aload(1).dup2()
+                .invokestatic(W,method.equals("addPairing")?"pair":"unpair",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/world/entity/Entity;"+P+")V"))
+                .loadConstant(method.equals("addPairing")?1:0).invokestatic(ClassDesc.of("mc.unity.core.Events"),"tracking",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/world/entity/Entity;"+P+"Z)V")));
         tail(plan,"net/minecraft/server/network/PlayerChunkSender","sendChunk","(Lnet/minecraft/server/network/ServerGamePacketListenerImpl;Lnet/minecraft/server/level/ServerLevel;"+C+")V",
             b->b.aload(2).aload(0).getfield(ClassDesc.of("net.minecraft.server.network.ServerGamePacketListenerImpl"),"player",ClassDesc.of("net.minecraft.server.level.ServerPlayer"))
                 .invokestatic(W,"chunkSent",MethodTypeDesc.ofDescriptor("("+C+P+")V")));

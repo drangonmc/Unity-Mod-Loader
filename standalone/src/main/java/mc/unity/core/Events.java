@@ -85,6 +85,23 @@ public final class Events {
         var a=Actions.player(Actions.Kind.BREAK,p);a.pos=pos;a.state=state;a.hardDenied=hard;a.initiallyDenied=tool || hard;
         CLIENT_BREAK.post(a);return hard || a.cancelled;
     }
+    public static final Signal<net.minecraft.world.entity.Entity> ENTITY_LOADED=new Signal<>(), ENTITY_UNLOADING=new Signal<>(), ENTITY_LEFT=new Signal<>();
+    public static void loadedEntity(net.minecraft.world.entity.Entity entity){if(!ENTITY_LOADED.empty())ENTITY_LOADED.post(entity);}
+    public static void unloadingEntity(net.minecraft.world.entity.Entity entity){if(!ENTITY_UNLOADING.empty())ENTITY_UNLOADING.post(entity);}
+    public static void leftEntity(net.minecraft.world.entity.Entity entity){if(!ENTITY_LEFT.empty())ENTITY_LEFT.post(entity);}
+    public record Equipment(net.minecraft.world.entity.LivingEntity entity,net.minecraft.world.entity.EquipmentSlot slot,
+                            net.minecraft.world.item.ItemStack previous,net.minecraft.world.item.ItemStack current){}
+    public static final Signal<Equipment> EQUIPMENT=new Signal<>();
+    public static void equipmentChange(net.minecraft.world.entity.EquipmentSlot slot,net.minecraft.world.item.ItemStack current,
+                                         net.minecraft.world.entity.LivingEntity entity,java.util.Map<net.minecraft.world.entity.EquipmentSlot,net.minecraft.world.item.ItemStack> previous){
+        if(!EQUIPMENT.empty())EQUIPMENT.post(new Equipment(entity,slot,previous.get(slot),current));
+    }
+    public record Tracking(net.minecraft.world.entity.Entity target,net.minecraft.server.level.ServerPlayer viewer){}
+    public static final Signal<Tracking> START_TRACKING=new Signal<>(), STOP_TRACKING=new Signal<>();
+    public static void tracking(net.minecraft.world.entity.Entity target,net.minecraft.server.level.ServerPlayer viewer,boolean start){
+        var signal=start?START_TRACKING:STOP_TRACKING;
+        if(!signal.empty())signal.post(new Tracking(target,viewer));
+    }
     public record ChunkTransition(net.minecraft.world.level.chunk.LevelChunk chunk,boolean fresh) {}
     public static final Signal<LevelTick> LEVEL_TIME_PRE=new Signal<>(),LEVEL_TIME_POST=new Signal<>();
     public static final Signal<ChunkTransition> CHUNK_LOAD=new Signal<>();
@@ -236,7 +253,7 @@ public final class Events {
         LEVEL_SAVE.clear();CLIENT_LEVEL_LOAD.clear();CLIENT_LEVEL_UNLOAD.clear();
         LEVEL_UNLOAD.clear();
         REGISTRY.clear();
-        CLIENT_BREAK.clear();LEVEL_TIME_PRE.clear();LEVEL_TIME_POST.clear();CHUNK_LOAD.clear();CHUNK_UNLOAD.clear();ENTITY_JOIN.clear();
+        CLIENT_BREAK.clear();LEVEL_TIME_PRE.clear();LEVEL_TIME_POST.clear();CHUNK_LOAD.clear();CHUNK_UNLOAD.clear();ENTITY_JOIN.clear();ENTITY_LOADED.clear();ENTITY_UNLOADING.clear();ENTITY_LEFT.clear();EQUIPMENT.clear();START_TRACKING.clear();STOP_TRACKING.clear();
         LEVEL_TICK_PRE.clear();
         LEVEL_TICK_POST.clear();
         SERVER_TICK_PRE.clear();

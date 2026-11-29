@@ -251,6 +251,7 @@ public final class Platforms implements AutoCloseable {
             for(var pre:LoaderView.INSTANCE.getEntrypointContainers("preLaunch",net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint.class))
                 pre.getEntrypoint().onPreLaunch();
             Events.PLAY_REGISTRATION.listen(v -> {
+                net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent.fire(session.forgeContexts);
                 session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent::new);
                 if (!session.client)
                     session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent::new);
@@ -369,6 +370,7 @@ public final class Platforms implements AutoCloseable {
         }
         return List.copyOf(order);
     }
+    private final List<net.minecraftforge.fml.ModLoadingContext> forgeContexts=new ArrayList<>();
     public void initialize() throws ReflectiveOperationException, IOException {
         for (var e : ordered) {
             if(e.kind()==Entry.Kind.FABRIC){
@@ -422,6 +424,7 @@ public final class Platforms implements AutoCloseable {
                 case FORGE -> {
                     var bus = BusGroup.create(e.id());
                     var context = new FMLJavaModLoadingContext(bus);
+                    forgeContexts.add(context);
                     var previous = net.minecraftforge.fml.ModLoadingContext.enter(context);
                     try {
                         Constructor<?> constructor;
@@ -527,6 +530,7 @@ public final class Platforms implements AutoCloseable {
         }
     }
     public void close() throws IOException {
+        forgeContexts.clear();
         if (closed)
             return;
         closed = true;

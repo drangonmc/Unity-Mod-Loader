@@ -29,6 +29,7 @@ final class PotionMetaView {
                 yield new PotionData(longer||strong?PotionType.valueOf(key.substring(key.indexOf('_')+1)):t,longer,strong);
             }
             case "setBasePotionType","setBasePotionData"->{
+                if(name.equals("setBasePotionData") && args[0]==null)throw new IllegalArgumentException("Base PotionData must be specified");
                 PotionType t;
                 if(args[0] instanceof PotionData legacy)t=PotionType.valueOf((legacy.isExtended()?"LONG_":legacy.isUpgraded()?"STRONG_":"")+legacy.getType().name());
                 else t=(PotionType)args[0];

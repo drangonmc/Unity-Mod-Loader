@@ -95,12 +95,12 @@ public final class Host implements PluginHost {
     private boolean closed;
     private AutoCloseable editRegions;
     private void enableRegionEdits(PluginFile.Loader loader){
-        if(editRegions!=null || !loader.file.description().getMain().equals("com.sk89q.worldedit.bukkit.WorldEditPlugin") || !providers.containsKey("WorldGuard"))return;
+        if(editRegions!=null || !loader.file.description().getMain().equals("com.sk89q.worldedit.bukkit.WorldEditPlugin") || !(providers.containsKey("WorldGuard") || providers.containsKey("Residence")))return;
         try{
             var bridge=loader.loadClass("mc.unity.adapter.worldedit.RegionEdits");
-            java.util.function.BiPredicate<UUID,org.bukkit.Location> policy=machineRegions::allowsEdit;
-            editRegions=(AutoCloseable)bridge.getMethod("install",java.util.function.BiPredicate.class).invoke(null,policy);
-            LOG.info("Enabled built-in WorldEdit / WorldGuard region protection");
+            RegionWritePolicy policy=machineRegions::allowsEdit;
+            editRegions=(AutoCloseable)bridge.getMethod("install",RegionWritePolicy.class).invoke(null,policy);
+            LOG.info("Enabled built-in WorldEdit region protection (WorldGuard / Residence)");
         }catch(ReflectiveOperationException e){throw new IllegalStateException("Installing WorldEdit region protection",e);}
     }
     private record PaperHandler(Plugin plugin, LifecycleEventHandler handler) {}
@@ -119,6 +119,12 @@ public final class Host implements PluginHost {
     @Override public void initializePlugins(Path primary,Path previous) throws Exception {
         current=this;directory=primary;previousDirectory=previous;
         files=PluginFile.ordered(primary,previous);
+        if(!java.nio.file.Files.isSameFile(primary,previous)){
+            try(var jars=java.nio.file.Files.list(previous)){
+                if(jars.anyMatch(p->java.nio.file.Files.isRegularFile(p) && p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar")))
+                    LOG.info("Unity 插件迁移：新插件放入 "+primary+"；旧插件及配置仍可从 "+previous+" 加载。需要统一目录时请停服并一起迁移 JAR 和数据文件夹。");
+            }
+        }
     }
     @Override
     public void registerCommands(CommandDispatcher<CommandSourceStack> next) {
@@ -361,7 +367,8 @@ public final class Host implements PluginHost {
                                                       : net.minecraft.network.chat.ComponentSerialization.CODEC
                                                             .parse(ops, serializer.serializeToTree(changed))
                                                             .getOrThrow();
-        } finally { if (!join && views != null) {life.forget(player);playerEvents.forget(player.getUUID());views.forget(player.getUUID());} }
+        } finally {
+            if(!join)mc.unity.runtime.EntityPresentation.forgetViewer(player.getUUID()); if (!join && views != null) {life.forget(player);playerEvents.forget(player.getUUID());views.forget(player.getUUID());} }
     }
     @Override
     public boolean changeSlot(ServerPlayer player, int slot) {
@@ -558,6 +565,8 @@ public final class Host implements PluginHost {
     }
     void disable(JavaPlugin plugin){
         if(!enabled.remove(plugin))return;
+        if(editRegions!=null && (plugin.getName().equalsIgnoreCase("WorldGuard") || plugin.getName().equalsIgnoreCase("Residence")))
+            LOG.info("WorldEdit region provider disabled: "+plugin.getName()+". Remaining enabled providers continue to apply.");
         long start=Boolean.getBoolean("mc.unity.shutdownDiagnostics")?System.nanoTime():0;
         if(editRegions!=null && plugin.getDescription().getMain().equals("com.sk89q.worldedit.bukkit.WorldEditPlugin")){
             try{editRegions.close();}catch(Exception failure){LOG.log(java.util.logging.Level.WARNING,"Closing region protection",failure);}finally{editRegions=null;}

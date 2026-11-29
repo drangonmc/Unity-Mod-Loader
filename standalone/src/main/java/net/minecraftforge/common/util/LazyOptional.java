@@ -37,6 +37,10 @@ public class LazyOptional<T> {
         return resolve().orElseThrow(error::get);
     }
     public void ifPresent(NonNullConsumer<? super T> consumer) { resolve().ifPresent(consumer::accept); }
+    public <U> LazyOptional<U> lazyMap(NonNullFunction<? super T,U> mapper){
+        Objects.requireNonNull(mapper);
+        return isPresent()?of(()->mapper.apply(resolve().orElseThrow(IllegalStateException::new))):empty();
+    }
     public <U> Optional<U> map(NonNullFunction<? super T, ? extends U> function) {
         return resolve().map(function::apply);
     }

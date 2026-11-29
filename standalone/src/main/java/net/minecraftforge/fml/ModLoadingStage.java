@@ -1,0 +1,2 @@
+package net.minecraftforge.fml;
+public enum ModLoadingStage {ERROR,VALIDATE,CONSTRUCT,COMMON_SETUP,SIDED_SETUP,ENQUEUE_IMC,PROCESS_IMC,COMPLETE,DONE}

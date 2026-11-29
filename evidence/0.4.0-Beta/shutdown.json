@@ -1,0 +1,489 @@
+[
+  {
+    "phase": "first",
+    "processSeconds": 55.485,
+    "overworldMs": {
+      "level-data": 794,
+      "chunks": 51439,
+      "entities": 77
+    },
+    "pluginDisableMs": {
+      "Unity34Check": 2,
+      "Residence": 23,
+      "WorldGuard": 0,
+      "Essentials": 5,
+      "KotlinPlugins": 0,
+      "CMILib": 0,
+      "Beta25Probe": 0,
+      "WorldEdit": 9,
+      "Vault": 0,
+      "LuckPerms": 164
+    },
+    "regions": [
+      {
+        "operation": "save-all flush",
+        "before": 295,
+        "after": 295,
+        "added": 0,
+        "removed": 0,
+        "changedExisting": 8,
+        "errors": []
+      },
+      {
+        "operation": "stop",
+        "before": 295,
+        "after": 1220,
+        "added": 925,
+        "removed": 0,
+        "changedExisting": 0,
+        "errors": []
+      }
+    ],
+    "threadSamples": [
+      {
+        "operation": "save-all flush",
+        "seconds": 6.73,
+        "serverStack": [
+          "at jdk.internal.misc.Unsafe.park(java.base@25.0.4/Native Method)",
+          "at java.util.concurrent.locks.LockSupport.park(java.base@25.0.4/LockSupport.java:223)",
+          "at java.util.concurrent.CompletableFuture$Signaller.block(java.base@25.0.4/CompletableFuture.java:1885)",
+          "at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@25.0.4/ForkJoinPool.java:4364)",
+          "at java.util.concurrent.ForkJoinPool.managedBlock(java.base@25.0.4/ForkJoinPool.java:4310)",
+          "at java.util.concurrent.CompletableFuture.waitingGet(java.base@25.0.4/CompletableFuture.java:1919)",
+          "at java.util.concurrent.CompletableFuture.join(java.base@25.0.4/CompletableFuture.java:2138)",
+          "at net.minecraft.server.level.ChunkMap.saveAllChunks(ChunkMap.java:453)",
+          "at net.minecraft.server.level.ServerChunkCache.save(ServerChunkCache.java:298)",
+          "at net.minecraft.server.level.ServerLevel.save(ServerLevel.java:916)",
+          "at net.minecraft.server.MinecraftServer.saveAllChunks(MinecraftServer.java:625)",
+          "at net.minecraft.server.dedicated.DedicatedServer.saveAllChunks(DedicatedServer.java:287)",
+          "at net.minecraft.server.MinecraftServer.saveEverything(MinecraftServer.java:652)",
+          "at net.minecraft.server.commands.SaveAllCommand.saveAll(SaveAllCommand.java:32)",
+          "at net.minecraft.server.commands.SaveAllCommand.lambda$register$1(SaveAllCommand.java:23)",
+          "at net.minecraft.server.commands.SaveAllCommand$$Lambda/0x000000003efe5868.run(Unknown Source)",
+          "at com.mojang.brigadier.context.ContextChain.runExecutable(ContextChain.java:73)",
+          "at net.minecraft.commands.execution.tasks.ExecuteCommand.execute(ExecuteCommand.java:29)"
+        ],
+        "activeIO": {
+          "IO-Worker-1": [
+            "at sun.nio.ch.FileDispatcherImpl.pwrite0(java.base@25.0.4/Native Method)",
+            "at sun.nio.ch.FileDispatcherImpl.pwrite(java.base@25.0.4/FileDispatcherImpl.java:80)",
+            "at sun.nio.ch.IOUtil.writeFromNativeBuffer(java.base@25.0.4/IOUtil.java:135)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:102)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:72)",
+            "at sun.nio.ch.FileChannelImpl.writeInternal(java.base@25.0.4/FileChannelImpl.java:1261)",
+            "at sun.nio.ch.FileChannelImpl.implWrite(java.base@25.0.4/FileChannelImpl.java:1231)",
+            "at sun.nio.ch.FileChannelImpl.write(java.base@25.0.4/FileChannelImpl.java:1216)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile.write(RegionFile.java:420)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile$ChunkBuffer.close(RegionFile.java:393)",
+            "at java.util.zip.DeflaterOutputStream.close(java.base@25.0.4/DeflaterOutputStream.java:320)",
+            "at java.io.FilterOutputStream.close(java.base@25.0.4/FilterOutputStream.java:190)"
+          ]
+        },
+        "nonDaemon": [
+          "main",
+          "Server thread",
+          "luckperms-scheduler",
+          "OkHttp metadata.luckperms.net Writer",
+          "IO-Worker-1",
+          "IO-Worker-2",
+          "IO-Worker-3",
+          "IO-Worker-4",
+          "IO-Worker-5",
+          "IO-Worker-6",
+          "pool-10-thread-1",
+          "pool-11-thread-1",
+          "pool-12-thread-1",
+          "pool-11-thread-2",
+          "WorldGuard Region I/O",
+          "WorldGuard Region Chunk Table - world",
+          "WorldGuard UUID Migration",
+          "WorldGuard Region Chunk Table - world",
+          "WorldGuard Task Executor - 0",
+          "Timer-0",
+          "WorldGuard Region Chunk Table - world_the_end",
+          "IO-Worker-7"
+        ]
+      },
+      {
+        "operation": "save-all flush",
+        "seconds": 21.73,
+        "serverStack": [
+          "at jdk.internal.misc.Unsafe.park(java.base@25.0.4/Native Method)",
+          "at java.util.concurrent.locks.LockSupport.park(java.base@25.0.4/LockSupport.java:223)",
+          "at java.util.concurrent.CompletableFuture$Signaller.block(java.base@25.0.4/CompletableFuture.java:1885)",
+          "at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@25.0.4/ForkJoinPool.java:4364)",
+          "at java.util.concurrent.ForkJoinPool.managedBlock(java.base@25.0.4/ForkJoinPool.java:4310)",
+          "at java.util.concurrent.CompletableFuture.waitingGet(java.base@25.0.4/CompletableFuture.java:1919)",
+          "at java.util.concurrent.CompletableFuture.join(java.base@25.0.4/CompletableFuture.java:2138)",
+          "at net.minecraft.server.level.ChunkMap.saveAllChunks(ChunkMap.java:453)",
+          "at net.minecraft.server.level.ServerChunkCache.save(ServerChunkCache.java:298)",
+          "at net.minecraft.server.level.ServerLevel.save(ServerLevel.java:916)",
+          "at net.minecraft.server.MinecraftServer.saveAllChunks(MinecraftServer.java:625)",
+          "at net.minecraft.server.dedicated.DedicatedServer.saveAllChunks(DedicatedServer.java:287)",
+          "at net.minecraft.server.MinecraftServer.saveEverything(MinecraftServer.java:652)",
+          "at net.minecraft.server.commands.SaveAllCommand.saveAll(SaveAllCommand.java:32)",
+          "at net.minecraft.server.commands.SaveAllCommand.lambda$register$1(SaveAllCommand.java:23)",
+          "at net.minecraft.server.commands.SaveAllCommand$$Lambda/0x000000003efe5868.run(Unknown Source)",
+          "at com.mojang.brigadier.context.ContextChain.runExecutable(ContextChain.java:73)",
+          "at net.minecraft.commands.execution.tasks.ExecuteCommand.execute(ExecuteCommand.java:29)"
+        ],
+        "activeIO": {
+          "IO-Worker-1": [
+            "at sun.nio.ch.FileDispatcherImpl.pwrite0(java.base@25.0.4/Native Method)",
+            "at sun.nio.ch.FileDispatcherImpl.pwrite(java.base@25.0.4/FileDispatcherImpl.java:80)",
+            "at sun.nio.ch.IOUtil.writeFromNativeBuffer(java.base@25.0.4/IOUtil.java:135)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:102)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:72)",
+            "at sun.nio.ch.FileChannelImpl.writeInternal(java.base@25.0.4/FileChannelImpl.java:1261)",
+            "at sun.nio.ch.FileChannelImpl.implWrite(java.base@25.0.4/FileChannelImpl.java:1231)",
+            "at sun.nio.ch.FileChannelImpl.write(java.base@25.0.4/FileChannelImpl.java:1216)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile.write(RegionFile.java:420)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile$ChunkBuffer.close(RegionFile.java:393)",
+            "at java.util.zip.DeflaterOutputStream.close(java.base@25.0.4/DeflaterOutputStream.java:320)",
+            "at java.io.FilterOutputStream.close(java.base@25.0.4/FilterOutputStream.java:190)"
+          ]
+        },
+        "nonDaemon": [
+          "main",
+          "Server thread",
+          "luckperms-scheduler",
+          "OkHttp metadata.luckperms.net Writer",
+          "IO-Worker-1",
+          "IO-Worker-2",
+          "IO-Worker-3",
+          "IO-Worker-4",
+          "IO-Worker-5",
+          "IO-Worker-6",
+          "pool-10-thread-1",
+          "pool-11-thread-1",
+          "pool-12-thread-1",
+          "pool-11-thread-2",
+          "WorldGuard Region I/O",
+          "WorldGuard UUID Migration",
+          "WorldGuard Region Chunk Table - world",
+          "WorldGuard Task Executor - 0",
+          "Timer-0",
+          "WorldGuard Region Chunk Table - world_the_end",
+          "IO-Worker-7"
+        ]
+      },
+      {
+        "operation": "save-all flush",
+        "seconds": 41.88,
+        "serverStack": [
+          "at jdk.internal.misc.Unsafe.park(java.base@25.0.4/Native Method)",
+          "at java.util.concurrent.locks.LockSupport.park(java.base@25.0.4/LockSupport.java:223)",
+          "at java.util.concurrent.CompletableFuture$Signaller.block(java.base@25.0.4/CompletableFuture.java:1885)",
+          "at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@25.0.4/ForkJoinPool.java:4364)",
+          "at java.util.concurrent.ForkJoinPool.managedBlock(java.base@25.0.4/ForkJoinPool.java:4310)",
+          "at java.util.concurrent.CompletableFuture.waitingGet(java.base@25.0.4/CompletableFuture.java:1919)",
+          "at java.util.concurrent.CompletableFuture.join(java.base@25.0.4/CompletableFuture.java:2138)",
+          "at net.minecraft.server.level.ChunkMap.saveAllChunks(ChunkMap.java:453)",
+          "at net.minecraft.server.level.ServerChunkCache.save(ServerChunkCache.java:298)",
+          "at net.minecraft.server.level.ServerLevel.save(ServerLevel.java:916)",
+          "at net.minecraft.server.MinecraftServer.saveAllChunks(MinecraftServer.java:625)",
+          "at net.minecraft.server.dedicated.DedicatedServer.saveAllChunks(DedicatedServer.java:287)",
+          "at net.minecraft.server.MinecraftServer.saveEverything(MinecraftServer.java:652)",
+          "at net.minecraft.server.commands.SaveAllCommand.saveAll(SaveAllCommand.java:32)",
+          "at net.minecraft.server.commands.SaveAllCommand.lambda$register$1(SaveAllCommand.java:23)",
+          "at net.minecraft.server.commands.SaveAllCommand$$Lambda/0x000000003efe5868.run(Unknown Source)",
+          "at com.mojang.brigadier.context.ContextChain.runExecutable(ContextChain.java:73)",
+          "at net.minecraft.commands.execution.tasks.ExecuteCommand.execute(ExecuteCommand.java:29)"
+        ],
+        "activeIO": {
+          "IO-Worker-1": [
+            "at sun.nio.ch.FileDispatcherImpl.pwrite0(java.base@25.0.4/Native Method)",
+            "at sun.nio.ch.FileDispatcherImpl.pwrite(java.base@25.0.4/FileDispatcherImpl.java:80)",
+            "at sun.nio.ch.IOUtil.writeFromNativeBuffer(java.base@25.0.4/IOUtil.java:135)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:102)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:72)",
+            "at sun.nio.ch.FileChannelImpl.writeInternal(java.base@25.0.4/FileChannelImpl.java:1261)",
+            "at sun.nio.ch.FileChannelImpl.implWrite(java.base@25.0.4/FileChannelImpl.java:1231)",
+            "at sun.nio.ch.FileChannelImpl.write(java.base@25.0.4/FileChannelImpl.java:1216)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile.write(RegionFile.java:420)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile$ChunkBuffer.close(RegionFile.java:393)",
+            "at java.util.zip.DeflaterOutputStream.close(java.base@25.0.4/DeflaterOutputStream.java:320)",
+            "at java.io.FilterOutputStream.close(java.base@25.0.4/FilterOutputStream.java:190)"
+          ]
+        },
+        "nonDaemon": [
+          "main",
+          "Server thread",
+          "luckperms-scheduler",
+          "OkHttp metadata.luckperms.net Writer",
+          "IO-Worker-1",
+          "IO-Worker-2",
+          "IO-Worker-3",
+          "IO-Worker-4",
+          "IO-Worker-5",
+          "IO-Worker-6",
+          "pool-10-thread-1",
+          "pool-11-thread-1",
+          "pool-12-thread-1",
+          "pool-11-thread-2",
+          "WorldGuard Region I/O",
+          "WorldGuard UUID Migration",
+          "WorldGuard Region Chunk Table - world",
+          "Timer-0",
+          "WorldGuard Region Chunk Table - world_the_end",
+          "IO-Worker-7"
+        ]
+      },
+      {
+        "operation": "stop",
+        "seconds": 6.73,
+        "serverStack": [
+          "at jdk.internal.misc.Unsafe.park(java.base@25.0.4/Native Method)",
+          "at java.util.concurrent.locks.LockSupport.park(java.base@25.0.4/LockSupport.java:223)",
+          "at java.util.concurrent.CompletableFuture$Signaller.block(java.base@25.0.4/CompletableFuture.java:1885)",
+          "at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@25.0.4/ForkJoinPool.java:4364)",
+          "at java.util.concurrent.ForkJoinPool.managedBlock(java.base@25.0.4/ForkJoinPool.java:4310)",
+          "at java.util.concurrent.CompletableFuture.waitingGet(java.base@25.0.4/CompletableFuture.java:1919)",
+          "at java.util.concurrent.CompletableFuture.join(java.base@25.0.4/CompletableFuture.java:2138)",
+          "at net.minecraft.server.level.ChunkMap.saveAllChunks(ChunkMap.java:453)",
+          "at net.minecraft.server.level.ServerChunkCache.save(ServerChunkCache.java:298)",
+          "at net.minecraft.server.level.ServerLevel.save(ServerLevel.java:916)",
+          "at net.minecraft.server.MinecraftServer.saveAllChunks(MinecraftServer.java:625)",
+          "at net.minecraft.server.dedicated.DedicatedServer.saveAllChunks(DedicatedServer.java:287)",
+          "at net.minecraft.server.MinecraftServer.stopServer(MinecraftServer.java:696)",
+          "at net.minecraft.server.dedicated.DedicatedServer.stopServer(DedicatedServer.java:705)",
+          "at net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:814)",
+          "at net.minecraft.server.MinecraftServer.lambda$spin$0(MinecraftServer.java:320)",
+          "at net.minecraft.server.MinecraftServer$$Lambda/0x000000003f030da0.run(Unknown Source)",
+          "at java.lang.Thread.runWith(java.base@25.0.4/Thread.java:1487)"
+        ],
+        "activeIO": {
+          "IO-Worker-3": [
+            "at sun.nio.ch.FileDispatcherImpl.pwrite0(java.base@25.0.4/Native Method)",
+            "at sun.nio.ch.FileDispatcherImpl.pwrite(java.base@25.0.4/FileDispatcherImpl.java:80)",
+            "at sun.nio.ch.IOUtil.writeFromNativeBuffer(java.base@25.0.4/IOUtil.java:135)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:102)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:72)",
+            "at sun.nio.ch.FileChannelImpl.writeInternal(java.base@25.0.4/FileChannelImpl.java:1261)",
+            "at sun.nio.ch.FileChannelImpl.implWrite(java.base@25.0.4/FileChannelImpl.java:1231)",
+            "at sun.nio.ch.FileChannelImpl.write(java.base@25.0.4/FileChannelImpl.java:1216)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile.write(RegionFile.java:420)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile$ChunkBuffer.close(RegionFile.java:393)",
+            "at java.util.zip.DeflaterOutputStream.close(java.base@25.0.4/DeflaterOutputStream.java:320)",
+            "at java.io.FilterOutputStream.close(java.base@25.0.4/FilterOutputStream.java:190)"
+          ],
+          "IO-Worker-5": [
+            "at sun.nio.ch.FileDispatcherImpl.pwrite0(java.base@25.0.4/Native Method)",
+            "at sun.nio.ch.FileDispatcherImpl.pwrite(java.base@25.0.4/FileDispatcherImpl.java:80)",
+            "at sun.nio.ch.IOUtil.writeFromNativeBuffer(java.base@25.0.4/IOUtil.java:135)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:81)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:72)",
+            "at sun.nio.ch.FileChannelImpl.writeInternal(java.base@25.0.4/FileChannelImpl.java:1261)",
+            "at sun.nio.ch.FileChannelImpl.implWrite(java.base@25.0.4/FileChannelImpl.java:1231)",
+            "at sun.nio.ch.FileChannelImpl.write(java.base@25.0.4/FileChannelImpl.java:1216)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile.writeHeader(RegionFile.java:453)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile.write(RegionFile.java:425)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile$ChunkBuffer.close(RegionFile.java:393)",
+            "at java.util.zip.DeflaterOutputStream.close(java.base@25.0.4/DeflaterOutputStream.java:320)"
+          ]
+        },
+        "nonDaemon": [
+          "main",
+          "Server thread",
+          "IO-Worker-1",
+          "IO-Worker-2",
+          "IO-Worker-3",
+          "IO-Worker-4",
+          "IO-Worker-5",
+          "IO-Worker-6",
+          "pool-11-thread-1",
+          "pool-11-thread-2",
+          "WorldGuard UUID Migration",
+          "WorldGuard Region Chunk Table - world",
+          "Timer-0",
+          "WorldGuard Region Chunk Table - world_the_end",
+          "IO-Worker-7"
+        ]
+      },
+      {
+        "operation": "stop",
+        "seconds": 21.75,
+        "serverStack": [
+          "at jdk.internal.misc.Unsafe.park(java.base@25.0.4/Native Method)",
+          "at java.util.concurrent.locks.LockSupport.park(java.base@25.0.4/LockSupport.java:223)",
+          "at java.util.concurrent.CompletableFuture$Signaller.block(java.base@25.0.4/CompletableFuture.java:1885)",
+          "at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@25.0.4/ForkJoinPool.java:4364)",
+          "at java.util.concurrent.ForkJoinPool.managedBlock(java.base@25.0.4/ForkJoinPool.java:4310)",
+          "at java.util.concurrent.CompletableFuture.waitingGet(java.base@25.0.4/CompletableFuture.java:1919)",
+          "at java.util.concurrent.CompletableFuture.join(java.base@25.0.4/CompletableFuture.java:2138)",
+          "at net.minecraft.server.level.ChunkMap.saveAllChunks(ChunkMap.java:453)",
+          "at net.minecraft.server.level.ServerChunkCache.save(ServerChunkCache.java:298)",
+          "at net.minecraft.server.level.ServerLevel.save(ServerLevel.java:916)",
+          "at net.minecraft.server.MinecraftServer.saveAllChunks(MinecraftServer.java:625)",
+          "at net.minecraft.server.dedicated.DedicatedServer.saveAllChunks(DedicatedServer.java:287)",
+          "at net.minecraft.server.MinecraftServer.stopServer(MinecraftServer.java:696)",
+          "at net.minecraft.server.dedicated.DedicatedServer.stopServer(DedicatedServer.java:705)",
+          "at net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:814)",
+          "at net.minecraft.server.MinecraftServer.lambda$spin$0(MinecraftServer.java:320)",
+          "at net.minecraft.server.MinecraftServer$$Lambda/0x000000003f030da0.run(Unknown Source)",
+          "at java.lang.Thread.runWith(java.base@25.0.4/Thread.java:1487)"
+        ],
+        "activeIO": {
+          "IO-Worker-3": [
+            "at sun.nio.ch.FileDispatcherImpl.pwrite0(java.base@25.0.4/Native Method)",
+            "at sun.nio.ch.FileDispatcherImpl.pwrite(java.base@25.0.4/FileDispatcherImpl.java:80)",
+            "at sun.nio.ch.IOUtil.writeFromNativeBuffer(java.base@25.0.4/IOUtil.java:135)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:102)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:72)",
+            "at sun.nio.ch.FileChannelImpl.writeInternal(java.base@25.0.4/FileChannelImpl.java:1261)",
+            "at sun.nio.ch.FileChannelImpl.implWrite(java.base@25.0.4/FileChannelImpl.java:1231)",
+            "at sun.nio.ch.FileChannelImpl.write(java.base@25.0.4/FileChannelImpl.java:1216)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile.write(RegionFile.java:420)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile$ChunkBuffer.close(RegionFile.java:393)",
+            "at java.util.zip.DeflaterOutputStream.close(java.base@25.0.4/DeflaterOutputStream.java:320)",
+            "at java.io.FilterOutputStream.close(java.base@25.0.4/FilterOutputStream.java:190)"
+          ],
+          "IO-Worker-5": [
+            "at sun.nio.ch.FileDispatcherImpl.pwrite0(java.base@25.0.4/Native Method)",
+            "at sun.nio.ch.FileDispatcherImpl.pwrite(java.base@25.0.4/FileDispatcherImpl.java:80)",
+            "at sun.nio.ch.IOUtil.writeFromNativeBuffer(java.base@25.0.4/IOUtil.java:135)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:102)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:72)",
+            "at sun.nio.ch.FileChannelImpl.writeInternal(java.base@25.0.4/FileChannelImpl.java:1261)",
+            "at sun.nio.ch.FileChannelImpl.implWrite(java.base@25.0.4/FileChannelImpl.java:1231)",
+            "at sun.nio.ch.FileChannelImpl.write(java.base@25.0.4/FileChannelImpl.java:1216)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile.write(RegionFile.java:420)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile$ChunkBuffer.close(RegionFile.java:393)",
+            "at java.util.zip.DeflaterOutputStream.close(java.base@25.0.4/DeflaterOutputStream.java:320)",
+            "at java.io.FilterOutputStream.close(java.base@25.0.4/FilterOutputStream.java:190)"
+          ]
+        },
+        "nonDaemon": [
+          "main",
+          "Server thread",
+          "IO-Worker-1",
+          "IO-Worker-2",
+          "IO-Worker-3",
+          "IO-Worker-5",
+          "pool-11-thread-1",
+          "pool-11-thread-2",
+          "WorldGuard UUID Migration",
+          "Timer-0"
+        ]
+      },
+      {
+        "operation": "stop",
+        "seconds": 41.78,
+        "serverStack": [
+          "at jdk.internal.misc.Unsafe.park(java.base@25.0.4/Native Method)",
+          "at java.util.concurrent.locks.LockSupport.park(java.base@25.0.4/LockSupport.java:223)",
+          "at java.util.concurrent.CompletableFuture$Signaller.block(java.base@25.0.4/CompletableFuture.java:1885)",
+          "at java.util.concurrent.ForkJoinPool.unmanagedBlock(java.base@25.0.4/ForkJoinPool.java:4364)",
+          "at java.util.concurrent.ForkJoinPool.managedBlock(java.base@25.0.4/ForkJoinPool.java:4310)",
+          "at java.util.concurrent.CompletableFuture.waitingGet(java.base@25.0.4/CompletableFuture.java:1919)",
+          "at java.util.concurrent.CompletableFuture.join(java.base@25.0.4/CompletableFuture.java:2138)",
+          "at net.minecraft.server.level.ChunkMap.saveAllChunks(ChunkMap.java:453)",
+          "at net.minecraft.server.level.ServerChunkCache.save(ServerChunkCache.java:298)",
+          "at net.minecraft.server.level.ServerLevel.save(ServerLevel.java:916)",
+          "at net.minecraft.server.MinecraftServer.saveAllChunks(MinecraftServer.java:625)",
+          "at net.minecraft.server.dedicated.DedicatedServer.saveAllChunks(DedicatedServer.java:287)",
+          "at net.minecraft.server.MinecraftServer.stopServer(MinecraftServer.java:696)",
+          "at net.minecraft.server.dedicated.DedicatedServer.stopServer(DedicatedServer.java:705)",
+          "at net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:814)",
+          "at net.minecraft.server.MinecraftServer.lambda$spin$0(MinecraftServer.java:320)",
+          "at net.minecraft.server.MinecraftServer$$Lambda/0x000000003f030da0.run(Unknown Source)",
+          "at java.lang.Thread.runWith(java.base@25.0.4/Thread.java:1487)"
+        ],
+        "activeIO": {
+          "IO-Worker-1": [
+            "at sun.nio.ch.FileDispatcherImpl.pwrite0(java.base@25.0.4/Native Method)",
+            "at sun.nio.ch.FileDispatcherImpl.pwrite(java.base@25.0.4/FileDispatcherImpl.java:80)",
+            "at sun.nio.ch.IOUtil.writeFromNativeBuffer(java.base@25.0.4/IOUtil.java:135)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:102)",
+            "at sun.nio.ch.IOUtil.write(java.base@25.0.4/IOUtil.java:72)",
+            "at sun.nio.ch.FileChannelImpl.writeInternal(java.base@25.0.4/FileChannelImpl.java:1261)",
+            "at sun.nio.ch.FileChannelImpl.implWrite(java.base@25.0.4/FileChannelImpl.java:1231)",
+            "at sun.nio.ch.FileChannelImpl.write(java.base@25.0.4/FileChannelImpl.java:1216)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile.write(RegionFile.java:420)",
+            "at net.minecraft.world.level.chunk.storage.RegionFile$ChunkBuffer.close(RegionFile.java:393)",
+            "at java.util.zip.DeflaterOutputStream.close(java.base@25.0.4/DeflaterOutputStream.java:320)",
+            "at java.io.FilterOutputStream.close(java.base@25.0.4/FilterOutputStream.java:190)"
+          ]
+        },
+        "nonDaemon": [
+          "main",
+          "Server thread",
+          "IO-Worker-1",
+          "IO-Worker-2",
+          "IO-Worker-3",
+          "IO-Worker-5",
+          "pool-11-thread-1",
+          "pool-11-thread-2",
+          "WorldGuard UUID Migration",
+          "Timer-0",
+          "IO-Worker-8"
+        ]
+      }
+    ]
+  },
+  {
+    "phase": "upgrade",
+    "processSeconds": 38.656,
+    "overworldMs": {
+      "level-data": 172,
+      "chunks": 66,
+      "entities": 50
+    },
+    "pluginDisableMs": {
+      "WorldGuard": 2,
+      "Unity34Check": 0,
+      "Residence": 15,
+      "Essentials": 5,
+      "KotlinPlugins": 0,
+      "CMILib": 0,
+      "Beta25Probe": 0,
+      "WorldEdit": 8,
+      "Vault": 0,
+      "LuckPerms": 360
+    },
+    "regions": [
+      {
+        "operation": "save-all flush",
+        "before": 1220,
+        "after": 1220,
+        "added": 0,
+        "removed": 0,
+        "changedExisting": 2,
+        "errors": []
+      },
+      {
+        "operation": "stop",
+        "before": 1220,
+        "after": 1220,
+        "added": 0,
+        "removed": 0,
+        "changedExisting": 16,
+        "errors": []
+      }
+    ],
+    "threadSamples": [
+      {
+        "operation": "stop",
+        "seconds": 6.7,
+        "serverStack": [],
+        "activeIO": {},
+        "nonDaemon": [
+          "WorldGuard Region Chunk Table - world",
+          "WorldGuard Region Chunk Table - world_the_end",
+          "DestroyJavaVM"
+        ]
+      },
+      {
+        "operation": "stop",
+        "seconds": 21.7,
+        "serverStack": [],
+        "activeIO": {},
+        "nonDaemon": [
+          "WorldGuard Region Chunk Table - world",
+          "WorldGuard Region Chunk Table - world_the_end",
+          "DestroyJavaVM"
+        ]
+      }
+    ]
+  }
+]

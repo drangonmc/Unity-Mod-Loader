@@ -13,8 +13,72 @@ final class LifecyclePatches {
         hook(plan,serverConfig,"startConfiguration","()V",b -> b.aload(0)
             .getfield(ClassDesc.ofInternalName(serverConfig),"connection",connection)
             .invokestatic(config,"initial",MethodTypeDesc.of(ConstantDescs.CD_void,connection)),null);
+        plan.add("net/minecraft/world/entity/LivingEntity",75,"Unity entity equipment","collectEquipmentChanges",(cf,model)->{
+            int[] hit={0};
+            byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("collectEquipmentChanges") &&
+                m.methodType().equalsString("(Ljava/util/Map;)Ljava/util/Map;"),(b,e)->{
+                if(e instanceof InvokeInstruction call && call.owner().asInternalName().equals("java/util/Map") && call.name().equalsString("put") &&
+                   call.type().equalsString("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;")){
+                    hit[0]++;b.dup2().aload(0).aload(1).invokestatic(EVENTS,"equipmentChange",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;Ljava/util/Map;)V"));
+                }
+                b.with(e);
+            }));
+            if(hit[0]!=1)throw new IOException("Unexpected 26.2 equipment change anchor count "+hit[0]);
+            return bytes;
+        });
+        String entityArg="(Lnet/minecraft/world/entity/Entity;)V";
+        String callbacks="net/minecraft/server/level/ServerLevel$EntityCallbacks";
+        hook(plan,callbacks,"onTrackingStart",entityArg,null,b->b.aload(1).invokestatic(EVENTS,"loadedEntity",MethodTypeDesc.ofDescriptor(entityArg)));
+        hook(plan,callbacks,"onTrackingEnd",entityArg,b->b.aload(1).invokestatic(EVENTS,"unloadingEntity",MethodTypeDesc.ofDescriptor(entityArg)),
+            b->b.aload(1).invokestatic(EVENTS,"leftEntity",MethodTypeDesc.ofDescriptor(entityArg)));
         if (client) {
+            hook(plan,"net/minecraft/client/multiplayer/ClientLevel$EntityCallbacks","onTrackingEnd",entityArg,null,b->b.aload(1).invokestatic(EVENTS,"leftEntity",MethodTypeDesc.ofDescriptor(entityArg)));
             clientLevels(plan);
+            plan.add("net/minecraft/client/gui/Gui",73,"Forge screen rendering","screen extraction",(cf,model)->{
+                int[] changes={0};
+                String args="Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF";
+                byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->true,(b,e)->{
+                    if(e instanceof InvokeInstruction i && i.owner().asInternalName().equals("net/minecraft/client/gui/screens/Screen") &&
+                            i.name().equalsString("extractRenderStateWithTooltipAndSubtitles") && i.type().equalsString("("+args+")V")){
+                        changes[0]++;
+                        var bridge=ClassDesc.of("net.minecraftforge.client.event.ScreenEvent$Render");
+                        String parameters="(Lnet/minecraft/client/gui/screens/Screen;"+args+")";
+                        int screen=b.allocateLocal(TypeKind.REFERENCE),graphics=b.allocateLocal(TypeKind.REFERENCE);
+                        int x=b.allocateLocal(TypeKind.INT),y=b.allocateLocal(TypeKind.INT),tick=b.allocateLocal(TypeKind.FLOAT),active=b.allocateLocal(TypeKind.INT);
+                        var draw=b.newLabel();var completed=b.newLabel();var failed=b.newLabel();var rethrow=b.newLabel();var finish=b.newLabel();var done=b.newLabel();
+                        b.fstore(tick).istore(y).istore(x).astore(graphics).astore(screen);
+                        b.invokestatic(bridge,"listening",MethodTypeDesc.ofDescriptor("()Z"),true).istore(active).iload(active).ifeq(draw);
+                        b.invokestatic(bridge,"partialTick",MethodTypeDesc.ofDescriptor("()F"),true).fstore(tick);
+                        b.aload(screen).aload(graphics).iload(x).iload(y).fload(tick).invokestatic(bridge,"before",MethodTypeDesc.ofDescriptor(parameters+"Z"),true).ifne(finish);
+                        // Preserve the actual vanilla invocation so Fabric Screen API and author Mixins can still target it.
+                        b.labelBinding(draw).aload(screen).aload(graphics).iload(x).iload(y).fload(tick).with(e).labelBinding(completed).goto_(finish);
+                        b.labelBinding(failed).iload(active).ifeq(rethrow).aload(graphics).invokestatic(bridge,"abort",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"),true);
+                        b.labelBinding(rethrow).athrow().exceptionCatchAll(draw,completed,failed);
+                        b.labelBinding(finish).iload(active).ifeq(done).aload(screen).aload(graphics).iload(x).iload(y).fload(tick)
+                         .invokestatic(bridge,"after",MethodTypeDesc.ofDescriptor(parameters+"V"),true).labelBinding(done);
+                    }else b.with(e);
+                }));
+                if(changes[0]!=1)throw new IOException("Unexpected screen render anchor count "+changes[0]);
+                return bytes;
+            });
+            plan.add("net/minecraft/client/KeyboardHandler",73,"Forge key input","keyPress",(cf,model)->{
+                int[] changed={0};
+                var output=cf.transformClass(model,ClassTransform.transformingMethods(m->m.methodName().equalsString("keyPress") &&
+                        m.methodType().equalsString("(JILnet/minecraft/client/input/KeyEvent;)V"),(builder,element)->{
+                    if(!(element instanceof CodeModel code)){builder.with(element);return;}
+                    long returns=code.elementStream().filter(e->e instanceof java.lang.classfile.instruction.ReturnInstruction).count();
+                    if(returns!=6)throw new IllegalStateException("Unexpected 26.2 keyboard return paths: "+returns);
+                    int[] index={0};
+                    builder.transformCode(code,(b,e)->{
+                        if(e instanceof java.lang.classfile.instruction.ReturnInstruction && ++index[0]==returns){
+                            changed[0]++;b.aload(4).iload(3).invokestatic(ClassDesc.of("net.minecraftforge.client.event.InputEvent$Key"),"dispatch",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/client/input/KeyEvent;I)V"));
+                        }
+                        b.with(e);
+                    });
+                }));
+                if(changed[0]!=1)throw new IOException("Missing client input dispatch point");
+                return output;
+            });
             String configuration="net/minecraft/client/multiplayer/ClientConfigurationPacketListenerImpl";
             var payload=ClassDesc.of("net.minecraft.network.protocol.common.custom.CustomPacketPayload");
             hook(plan,configuration,"handleCustomPayload","("+payload.descriptorString()+")V",b -> {
