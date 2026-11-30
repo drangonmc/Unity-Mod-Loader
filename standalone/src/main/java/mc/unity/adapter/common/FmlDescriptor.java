@@ -93,7 +93,7 @@ public final class FmlDescriptor {
         return scopedGame;
     }
     public static String issueTracker(JarFile jar,boolean neo) throws IOException {
-        return string(document(jar,neo),"issueTrackerURL",null);
+        String url=string(document(jar,neo),"issueTrackerURL",null);return url==null || url.isBlank()?null:url.strip();
     }
     public static String license(JarFile jar,boolean neo) throws IOException {
         return string(document(jar,neo),"license","");

@@ -22,13 +22,13 @@ final class MachineRegions {
     boolean allows(ServerLevel level,BlockPos pos,NameAndId owner,String operation){
         boolean mine=operation.equals("MINE");
         var wg=host.providers.get("WorldGuard");var residence=host.providers.get("Residence");
-        var gp=host.providers.get("GriefPrevention");var just=host.providers.get("JustClaim");var lands=host.providers.get("Lands");
-        if(wg==null && residence==null && gp==null && just==null && lands==null)return true;
+        var gp=host.providers.get("GriefPrevention");var just=host.providers.get("JustClaim");var lands=host.providers.get("Lands");var dominion=host.providers.get("Dominion");
+        if(wg==null && residence==null && gp==null && just==null && lands==null && dominion==null)return true;
         if(owner==null || !level.getServer().isSameThread())return false;
         var online=level.getServer().getPlayerList().getPlayer(owner.id());
         var identity=online==null?host.server.getOfflinePlayer(owner.id()):host.views.player(online);
         Player subject=online==null || online.level()!=level?null:host.views.player(online);
-        if(subject==null && residence!=null){
+        if(subject==null && (residence!=null || dominion!=null)){
             String name=owner.name()!=null?owner.name():identity.getName();
             if(name==null || name.isBlank())return false;
             var fake=net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,new com.mojang.authlib.GameProfile(owner.id(),name));
@@ -40,8 +40,9 @@ final class MachineRegions {
         boolean grief=evaluate(gp,at,subject,identity,mine);
         boolean claims=evaluate(just,at,subject,identity,mine);
         boolean land=evaluate(lands,at,subject,identity,mine);
-        if(Boolean.getBoolean("mc.unity.machineQA"))Host.LOG.info("U33 POLICY "+operation+" "+pos.toShortString()+" "+owner.id()+" WorldGuard="+worldGuard+" Residence="+res+" GriefPrevention="+grief+" JustClaim="+claims+" Lands="+land);
-        return worldGuard && res && grief && claims && land;
+        boolean dom=evaluate(dominion,at,subject,identity,mine);
+        if(Boolean.getBoolean("mc.unity.machineQA"))Host.LOG.info("U33 POLICY "+operation+" "+pos.toShortString()+" "+owner.id()+" WorldGuard="+worldGuard+" Residence="+res+" GriefPrevention="+grief+" JustClaim="+claims+" Lands="+land+" Dominion="+dom);
+        return worldGuard && res && grief && claims && land && dom;
     }
     private boolean evaluate(PluginFile.Loader loader,Location at,Player player,OfflinePlayer owner,boolean mine){
         if(loader==null)return true;
@@ -69,6 +70,7 @@ final class MachineRegions {
                 case "griefprevention" -> new Grief(plugin);
                 case "justclaim" -> new Just(plugin);
                 case "lands" -> new Lands(plugin);
+                case "dominion" -> new DominionRule(plugin);
                 default -> throw new IllegalArgumentException("Unknown region provider "+name);
             };
             bindings.put(name,rule);
@@ -79,12 +81,12 @@ final class MachineRegions {
     private static final boolean ALLOW_SYSTEM_EDITS=Boolean.getBoolean("mc.unity.allowSystemEdits");
     boolean allowsEdit(UUID actor,Location at,boolean placing) {
         var wg=active("WorldGuard");var res=active("Residence");
-        var gp=active("GriefPrevention");var just=active("JustClaim");var lands=active("Lands");
-        if(wg==null && res==null && gp==null && just==null && lands==null)return true;
+        var gp=active("GriefPrevention");var just=active("JustClaim");var lands=active("Lands");var dominion=active("Dominion");
+        if(wg==null && res==null && gp==null && just==null && lands==null && dominion==null)return true;
         if(actor==null && ALLOW_SYSTEM_EDITS)return true;
         var player=actor==null?null:host.server.getPlayer(actor);
         if(actor!=null && player==null)return false;
-        return editCheck(wg,player,at,placing) && editCheck(res,player,at,placing) && editCheck(gp,player,at,placing) && editCheck(just,player,at,placing) && editCheck(lands,player,at,placing);
+        return editCheck(wg,player,at,placing) && editCheck(res,player,at,placing) && editCheck(gp,player,at,placing) && editCheck(just,player,at,placing) && editCheck(lands,player,at,placing) && editCheck(dominion,player,at,placing);
     }
     private Plugin active(String name){
         var loader=host.providers.get(name);
@@ -105,6 +107,25 @@ final class MachineRegions {
     }
     synchronized void disabled(Plugin plugin){bindings.remove(plugin.getName());warned.remove(plugin.getName());warned.remove("edit/"+plugin.getName());}
     /** LandsAPI 7.25.4. Query LandWorld so sub-areas and wilderness use the provider's own policy. */
+    private static final class DominionRule implements Rule {
+        final Object api,place,remove,container;
+        final Method claim,check;
+        DominionRule(Plugin plugin)throws ReflectiveOperationException{
+            var cl=plugin.getClass().getClassLoader();
+            var cls=cl.loadClass("cn.lunadeer.dominion.api.DominionAPI");api=Objects.requireNonNull(cls.getMethod("getInstance").invoke(null));
+            var flags=cl.loadClass("cn.lunadeer.dominion.api.dtos.flag.Flags");var flag=cl.loadClass("cn.lunadeer.dominion.api.dtos.flag.PriFlag");
+            claim=cls.getMethod("getDominion",Location.class);check=cls.getMethod("checkPrivilegeFlagSilence",Location.class,flag,Player.class);
+            place=flags.getField("PLACE").get(null);remove=flags.getField("BREAK_BLOCK").get(null);container=flags.getField("CONTAINER").get(null);
+        }
+        public boolean edit(Player p,Location at,boolean placing)throws ReflectiveOperationException{
+            if(p==null)return claim.invoke(api,at)==null;
+            if(!at.getBlock().getType().isAir() && !(boolean)check.invoke(api,at,remove,p))return false;
+            return !placing || (boolean)check.invoke(api,at,place,p);
+        }
+        public boolean allows(Location at,Player p,OfflinePlayer owner,boolean mining)throws ReflectiveOperationException{
+            return p!=null && (boolean)check.invoke(api,at,mining?remove:container,p);
+        }
+    }
     private static final class Lands implements Rule {
         private final Object api, destroy, place, container;
         private final Method world, online, offline;

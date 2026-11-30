@@ -24,6 +24,7 @@ public final class Platforms implements AutoCloseable {
     private List<Entry> ordered = List.of();
     private Set<String> ids = Set.of();
     private boolean closed;
+    public static net.minecraftforge.fml.ModLoadingContext forgeContext(String id){return active==null?null:active.forgeById.get(id);}
     public static boolean present(String id) {
         return "minecraft".equals(id) || active != null && active.ids.contains(id);
     }
@@ -157,8 +158,7 @@ public final class Platforms implements AutoCloseable {
                         if (e != null)
                             entries.add(e);
                     } else {
-                        if (!n && jar.getJarEntry("META-INF/coremods.json") != null)
-                            throw new IOException("Unsupported Forge coremods");
+                        // GameLoader processed the selected Forge script declarations before defining target classes.
                         var metas = FmlDescriptor.mods(jar, side, n);
                         var kRange=FmlDescriptor.kotlinRange(jar,n);
                         if(kRange!=null){
@@ -222,6 +222,7 @@ public final class Platforms implements AutoCloseable {
             OptionalLinkage.finishPreflight();
             session.ids = Set.copyOf(seen);
             session.ordered = order(byId);
+            mc.unity.adapter.neoforge.ConditionalData.prepare(jars.values());
             for (var e : session.ordered) {
                 Content.version(e.id(), e.version());
                 var forgeContext=new FMLJavaModLoadingContext(BusGroup.create(e.id()));
@@ -282,16 +283,17 @@ public final class Platforms implements AutoCloseable {
             LoaderView.INSTANCE.bind(game, session.client, session.ordered);
             for(var pre:LoaderView.INSTANCE.getEntrypointContainers("preLaunch",net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint.class))
                 pre.getEntrypoint().onPreLaunch();
+            Events.REGISTRY.listen(registry->{for(var context:session.forgeContexts)net.minecraftforge.registries.RegisterEvent.fire(context,registry);});
             Events.PLAY_REGISTRATION.listen(v -> {
-                net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent.fire(session.forgeContexts);
+                net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.COMMON_SETUP.getDeferredWorkQueue().runTasks();
                 session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent::new);
                 if (!session.client){
-                    net.minecraftforge.fml.event.lifecycle.FMLDedicatedServerSetupEvent.fire(session.forgeContexts);
+                    net.minecraftforge.fml.event.lifecycle.FMLDedicatedServerSetupEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.SIDED_SETUP.getDeferredWorkQueue().runTasks();
                     net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(session.forgeContexts);
                     session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent::new);
                 }
             });
-            if(session.client)Events.CLIENT_SETUP.listen(Byte.MIN_VALUE,v->net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(session.forgeContexts));
+            if(session.client)Events.CLIENT_SETUP.listen(Byte.MIN_VALUE,v->{net.minecraftforge.fml.ModLoadingStage.SIDED_SETUP.getDeferredWorkQueue().runTasks();net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.COMPLETE.getDeferredWorkQueue().runTasks();});
             if (session.client)
                 Events.CLIENT_SETUP.listen(v -> {
                     session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent::new);
@@ -601,7 +603,8 @@ public final class Platforms implements AutoCloseable {
         }
     }
     public void close() throws IOException {
-        forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
+        mc.unity.adapter.neoforge.ConditionalData.clear();mc.unity.core.AuxiliaryLights.clear();
+        net.minecraftforge.fml.ModLoadingStage.clearQueues();net.minecraftforge.registries.RegisterEvent.clear();forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
         if (closed)
             return;
         closed = true;

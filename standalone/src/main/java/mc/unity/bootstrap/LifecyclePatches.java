@@ -52,6 +52,7 @@ final class LifecyclePatches {
             clientLevels(plan);
             ClientRegistryPatches.add(plan);
             ClientInputPatches.add(plan);
+            ForgeFramePatches.add(plan);
             String resourceManager="net/minecraft/server/packs/resources/ReloadableResourceManager";
             plan.add(resourceManager,73,"Unity client resources","reload callbacks",(cf,model)->{
                 int[] hits={0};

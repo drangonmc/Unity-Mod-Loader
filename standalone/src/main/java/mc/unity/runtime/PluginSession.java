@@ -137,11 +137,16 @@ final class PluginSession implements AutoCloseable {
     private PluginSession(Path temporary) {
         this.temporary = temporary;
     }
+    private net.minecraft.server.MinecraftServer postWorld;
+    void worldsReady(net.minecraft.server.MinecraftServer server){
+        if(postWorld==server)return;
+        start(()->host.serverStarted(server));postWorld=server;
+    }
     private void subscribe() {
         subscriptions.add(Events.COMMANDS.listen(e -> host.registerCommands(e.dispatcher())));
         subscriptions.add(
             Events.SERVER_ABOUT_TO_START.listen(server -> start(() -> host.aboutToStart(server))));
-        subscriptions.add(Events.SERVER_STARTED.listen(server -> start(() -> host.serverStarted(server))));
+        subscriptions.add(Events.SERVER_STARTED.listen(this::worldsReady));
         subscriptions.add(Events.SERVER_TICK_POST.listenScoped((server, time) -> host.tick(server)));
         subscriptions.add(Events.LEVEL_LOAD.listen(level -> host.worldEvent(level, true)));
         subscriptions.add(Events.LEVEL_UNLOAD.listen(level -> host.worldEvent(level, false)));

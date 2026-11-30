@@ -81,6 +81,11 @@ public final class UnityWorldEdit implements BukkitImplAdapter {
             if (BlockType.REGISTRY.get(id) == null)
                 BlockType.REGISTRY.register(id, new BlockType(id, seed -> convert(seed.getBlockType(), block.defaultBlockState())));
         }
+        var entities=com.sk89q.worldedit.world.entity.EntityType.REGISTRY;
+        for(var id:BuiltInRegistries.ENTITY_TYPE.keySet()){
+            var key=id.toString();
+            if(entities.get(key)==null)entities.register(key,new com.sk89q.worldedit.world.entity.EntityType(key));
+        }
         for (var item : BuiltInRegistries.ITEM) {
             String id = BuiltInRegistries.ITEM.getKey(item).toString();
             var registry = com.sk89q.worldedit.world.item.ItemType.REGISTRY;

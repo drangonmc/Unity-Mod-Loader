@@ -10,7 +10,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 
-final class BlockViews {
+public final class BlockViews {
     private final BukkitViews views;
     BlockViews(BukkitViews views) {
         this.views = views;
@@ -26,11 +26,11 @@ final class BlockViews {
         if (modded != null && modded.getKey().toString().equals(id.toString())) return modded;
         throw Views.unsupported("Material","mapping for " + id);
     }
-    static final class Stack extends org.bukkit.inventory.ItemStack {
+    public static class Stack extends org.bukkit.inventory.ItemStack {
         private final net.minecraft.world.item.ItemStack stack;
         private final Runnable changed;
 
-        private Stack(net.minecraft.world.item.ItemStack stack, Runnable changed) {
+        protected Stack(net.minecraft.world.item.ItemStack stack, Runnable changed) {
             super();
             this.stack = stack;
             this.changed = changed;
@@ -41,7 +41,7 @@ final class BlockViews {
         Stack(net.minecraft.world.item.ItemStack original) {
             this(original.copy(), () -> {});
         }
-        static net.minecraft.world.item.ItemStack nativeCopy(org.bukkit.inventory.ItemStack value) {
+        public static net.minecraft.world.item.ItemStack nativeCopy(org.bukkit.inventory.ItemStack value) {
             if (value == null || value.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
             if (value instanceof Stack own) return own.stack.copy();
             var key = net.minecraft.resources.Identifier.parse(value.getType().getKey().toString());
@@ -175,6 +175,9 @@ final class BlockViews {
             }
             case "getChunk" -> views.chunk(level, pos.getX() >> 4, pos.getZ() >> 4);
             case "getType" -> material(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+            case "getLightFromBlocks" -> (byte)level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos);
+            case "getLightFromSky" -> (byte)level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos);
+            case "getLightLevel" -> (byte)level.getMaxLocalRawBrightness(pos);
             case "getBlockData" -> data(state);
             case "isPassable" -> state.getCollisionShape(level,pos).isEmpty();
             case "isEmpty" -> state.isAir();

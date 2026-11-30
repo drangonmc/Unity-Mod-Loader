@@ -28,7 +28,10 @@ public final class NeoHud {
     public static void clear(){small.clear();current=null;}
     public static void register(ForgeLayeredDraw root,ForgeLayeredDraw pre,ForgeLayeredDraw bar,ForgeLayeredDraw post){
         clear();
-        if(!NeoBus.clientEvent(RegisterGuiLayersEvent.class))return;
+        boolean base=NeoBus.clientEvent(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.class);
+        boolean before=base||NeoBus.clientEvent(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre.class);
+        boolean after=base||NeoBus.clientEvent(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post.class);
+        if(!NeoBus.clientEvent(RegisterGuiLayersEvent.class)&&!before&&!after)return;
         var targets=new LinkedHashMap<Identifier,Target>();
         targets.put(CAMERA_OVERLAYS,new Target(pre,ForgeLayeredDraw.CAMERA_OVERLAY,null));
         targets.put(CROSSHAIR,new Target(pre,ForgeLayeredDraw.CROSSHAIR,null));
@@ -52,9 +55,16 @@ public final class NeoHud {
         Platforms.clientModEvent(new RegisterGuiLayersEvent(layers));
         var pending=new ArrayList<GuiLayer>();Slot last=null;
         for(var entry:layers){
+            GuiLayer render=entry.layer();
+            if(before||after)render=(g,t)->{
+                var bus=net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+                if(before && bus.post(new net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre(g,t,entry.name(),entry.layer())).isCanceled())return;
+                entry.layer().render(g,t);
+                if(after)bus.post(new net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post(g,t,entry.name(),entry.layer()));
+            };
             var slot=slots.get(entry.name());
-            if(slot==null){pending.add(entry.layer());continue;}
-            slot.before.addAll(pending);pending.clear();slot.layer=entry.layer();last=slot;
+            if(slot==null){pending.add(render);continue;}
+            slot.before.addAll(pending);pending.clear();slot.layer=render;last=slot;
         }
         if(last!=null)last.after.addAll(pending);
         for(var e:targets.entrySet()){

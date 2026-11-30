@@ -59,18 +59,18 @@ def check_content(s,windows,game,options,first,by_slug):
     return result
 def transactions(s,a,b):
     x=58;target="59 200 18";teleport(s,a,A,x+.5,201,15.8)
-    s.send(f"setblock {target} minecraft:barrel");s.send(f"item replace block {target} container.0 with minecraft:emerald 7")
     result={}
     for mode in ("pass","fail","commit"):
+        s.send(f"setblock {target} minecraft:barrel");s.send(f"item replace block {target} container.0 with minecraft:emerald 7")
         id="qa_neo_content:"+mode
         s.send(f"item replace entity {A} hotbar.8 with {id} 3");slot(a,8,id,3)
         a.act("qaRight",x=x,y=200,z=18,slot=8,top=True)
         s.expect("QA_WRITE "+mode+" "+target.replace(" ",", "),15)
-        if mode=="commit":
+        if mode!="fail":
             s.expect("QA_PLACEMENT_SINGLE",12);s.expect("QA_COUNTER_PLACE",12)
-        block="qa_neo_content:counter" if mode=="commit" else "minecraft:barrel";count=2 if mode=="commit" else 3
+        block="qa_neo_content:counter" if mode!="fail" else "minecraft:barrel";count=2 if mode!="fail" else 3
         observed(s,f"block {target} {block}","TX_"+mode)
-        if mode!="commit":observed(s,'data block '+target+' Items[{Slot:0b,id:"minecraft:emerald",count:7}]',"NBT_"+mode)
+        if mode=="fail":observed(s,'data block '+target+' Items[{Slot:0b,id:"minecraft:emerald",count:7}]',"NBT_"+mode)
         views=[eventually(lambda:w.act("qaBlock",x=59,y=200,z=18),lambda v:v["id"]==block)["state"] for w in (a,b)]
         observed(s,f'data entity {A} Inventory[{{Slot:8b,id:"{id}",count:{count}}}]',"HAND_"+mode);slot(a,8,id,count)
         result[mode]={"block":block,"hand":count,"views":views}

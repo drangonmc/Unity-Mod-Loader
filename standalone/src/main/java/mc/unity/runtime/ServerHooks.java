@@ -192,7 +192,7 @@ public final class ServerHooks {
             })).executes(c -> {
             c.getSource().sendSuccess(
                 ()
-                    -> Component.literal("Unity 0.4.3-Beta standalone | MC 26.2 | native " + names() +
+                    -> Component.literal("Unity 0.4.4-Beta standalone | MC 26.2 | native " + names() +
                                          " | platform mods " + forge.ids() + " | plugins " +
                                          (plugins == null ? List.of() : plugins.host().names())),
                 false);
@@ -202,6 +202,7 @@ public final class ServerHooks {
         mc.unity.core.Events.COMMANDS.post(
             new mc.unity.core.Events.CommandsReady(dispatcher, selection, context));
     }
+    public static void pluginWorldsReady(MinecraftServer server){if(plugins!=null)plugins.worldsReady(server);}
     public static void started(MinecraftServer server) {
         if (nativeMods == null)
             throw new IllegalStateException("Unity mod discovery did not run");

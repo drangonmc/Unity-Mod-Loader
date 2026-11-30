@@ -24,6 +24,10 @@ public final class ForgeRegistries {
     }
     public static final DeferredRegister.RegistryHolder<com.mojang.serialization.MapCodec<? extends net.minecraftforge.common.loot.IGlobalLootModifier>>
         GLOBAL_LOOT_MODIFIER_SERIALIZERS=new DeferredRegister.RegistryHolder<>(new View<>(mc.unity.adapter.common.LootModifiers.FORGE));
+    @SuppressWarnings("unchecked") static <T> IForgeRegistry<T> view(Registry<T> registry){
+        for(var candidate:java.util.List.of(BLOCKS,ITEMS,BLOCK_ENTITY_TYPES,MENU_TYPES,SOUND_EVENTS,ENTITY_TYPES,RECIPE_SERIALIZERS,PARTICLE_TYPES,MOB_EFFECTS))if(candidate.getRegistryKey().equals(registry.key()))return (IForgeRegistry<T>)candidate;
+        return new View<>(registry);
+    }
     static final class View<T> extends ForgeRegistry<T> {View(Registry<T> registry){ super(registry); }}
     public static final IForgeRegistry<net.minecraft.core.particles.ParticleType<?>> PARTICLE_TYPES=new View<>(BuiltInRegistries.PARTICLE_TYPE);
     public static final IForgeRegistry<net.minecraft.world.effect.MobEffect> MOB_EFFECTS=new View<>(BuiltInRegistries.MOB_EFFECT);

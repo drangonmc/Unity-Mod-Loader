@@ -198,7 +198,7 @@ public final class NeoBus implements IEventBus {
                     "net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent").contains(kind.getName())){
                 clientCallbacks.add(kind.getName());supported=true;
             }
-            if ((owner==null && Set.of("net.neoforged.neoforge.client.event.RegisterClientCommandsEvent","net.neoforged.neoforge.client.event.InputEvent","net.neoforged.neoforge.client.event.InputEvent$Key","net.neoforged.neoforge.client.event.RenderGuiEvent","net.neoforged.neoforge.client.event.RenderGuiEvent$Pre","net.neoforged.neoforge.client.event.RenderGuiEvent$Post").contains(kind.getName()))
+            if ((owner==null && Set.of("net.neoforged.neoforge.client.event.RegisterClientCommandsEvent","net.neoforged.neoforge.client.event.InputEvent$MouseScrollingEvent","net.neoforged.neoforge.client.event.InputEvent","net.neoforged.neoforge.client.event.InputEvent$Key","net.neoforged.neoforge.client.event.RenderGuiEvent","net.neoforged.neoforge.client.event.RenderGuiLayerEvent","net.neoforged.neoforge.client.event.RenderGuiLayerEvent$Pre","net.neoforged.neoforge.client.event.RenderGuiLayerEvent$Post","net.neoforged.neoforge.client.event.RenderGuiEvent$Pre","net.neoforged.neoforge.client.event.RenderGuiEvent$Post").contains(kind.getName()))
                 || (owner!=null && kind.getName().equals("net.neoforged.neoforge.client.event.RegisterGuiLayersEvent"))) {
                 clientCallbacks.add(kind.getName());supported=true;
             }
@@ -219,6 +219,7 @@ public final class NeoBus implements IEventBus {
                        "net.neoforged.neoforge.client.event.EntityRenderersEvent$RegisterLayerDefinitions") ||
                    kind.getName().equals(
                        "net.neoforged.neoforge.client.event.EntityRenderersEvent$RegisterRenderers") ||
+                   kind.getName().equals("net.neoforged.neoforge.client.event.RegisterColorHandlersEvent$BlockTintSources") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterColorHandlersEvent$ItemTintSources") ||
                    kind.getName().equals("net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent") ||
                    kind.getName().equals("net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent") ||
                    kind.getName().equals("net.neoforged.neoforge.client.event.RegisterItemModelsEvent") ||

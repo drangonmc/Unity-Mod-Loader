@@ -1,0 +1,1141 @@
+{
+  "before": {
+    "forge": [
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/registries/RegisterEvent",
+        "count": 4,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "022-GlitchCore-forge-26.2-26.2.0.0.0.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/fml/ModLoadingContext.getContainer()Lnet/minecraftforge/fml/ModContainer;",
+        "count": 3,
+        "jars": [
+          "006-collective-26.2.0-8.67.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ClientChatReceivedEvent",
+        "count": 3,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed",
+        "count": 3,
+        "jars": [
+          "007-MouseTweaks-forge-mc26.2-2.31.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed$Pre",
+        "count": 3,
+        "jars": [
+          "007-MouseTweaks-forge-mc26.2-2.31.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased",
+        "count": 3,
+        "jars": [
+          "007-MouseTweaks-forge-mc26.2-2.31.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased$Pre",
+        "count": 3,
+        "jars": [
+          "007-MouseTweaks-forge-mc26.2-2.31.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/common/ToolAction",
+        "count": 3,
+        "jars": [
+          "006-collective-26.2.0-8.67.jar",
+          "022-GlitchCore-forge-26.2-26.2.0.0.0.jar",
+          "042-FallingTree-26.2-25.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/common/ToolActions",
+        "count": 3,
+        "jars": [
+          "006-collective-26.2.0-8.67.jar",
+          "022-GlitchCore-forge-26.2-26.2.0.0.0.jar",
+          "042-FallingTree-26.2-25.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/event/TagsUpdatedEvent",
+        "count": 3,
+        "jars": [
+          "019-carryon-forge-26.2-2.11.2.jar",
+          "022-GlitchCore-forge-26.2-26.2.0.0.0.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent",
+        "count": 3,
+        "jars": [
+          "006-collective-26.2.0-8.67.jar",
+          "019-carryon-forge-26.2-2.11.2.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn",
+        "count": 3,
+        "jars": [
+          "006-collective-26.2.0-8.67.jar",
+          "019-carryon-forge-26.2-2.11.2.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/fabricmc/fabric/api/event/player/PlayerBlockBreakEvents.AFTERLnet/fabricmc/fabric/api/event/Event;",
+        "count": 2,
+        "jars": [
+          "006-collective-26.2.0-8.67.jar",
+          "042-FallingTree-26.2-25.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/fml/ModContainer.addConfig(Lnet/minecraftforge/fml/config/ModConfig;)V",
+        "count": 2,
+        "jars": [
+          "005-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Forge.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/fml/ModLoadingStage.getDeferredWorkQueue()Lnet/minecraftforge/fml/DeferredWorkQueue;",
+        "count": 2,
+        "jars": [
+          "001-xaerominimap-forge-26.2-26.6.2.jar",
+          "002-xaeroworldmap-forge-26.2-1.47.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/fml/config/ModConfig.<init>(Lnet/minecraftforge/fml/config/ModConfig$Type;Lnet/minecraftforge/fml/config/IConfigSpec;Lnet/minecraftforge/fml/ModContainer;Ljava/lang/String;)V",
+        "count": 2,
+        "jars": [
+          "005-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Forge.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/registries/IForgeRegistry.getEntries()Ljava/util/Set;",
+        "count": 2,
+        "jars": [
+          "013-BiomesOPlenty-forge-26.2-26.1.2.0.40.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/registries/IForgeRegistry.getKeys()Ljava/util/Set;",
+        "count": 2,
+        "jars": [
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/neoforged/neoforge/common/ModConfigSpec$Builder.configure(Ljava/util/function/Function;)Lorg/apache/commons/lang3/tuple/Pair;",
+        "count": 2,
+        "jars": [
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/neoforged/neoforge/common/ModConfigSpec$Builder.defineListAllowEmpty(Ljava/util/List;Ljava/util/function/Supplier;Ljava/util/function/Predicate;)Lnet/neoforged/neoforge/common/ModConfigSpec$ConfigValue;",
+        "count": 2,
+        "jars": [
+          "005-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Forge.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar"
+        ]
+      }
+    ],
+    "neoforge": [
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/event/OnDatapackSyncEvent",
+        "count": 6,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+          "045-fzzy_config-0.7.7+26.2+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ClientChatReceivedEvent",
+        "count": 5,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterClientTooltipComponentFactoriesEvent",
+        "count": 5,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "016-appleskin-neoforge-mc26.2-3.0.10.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderTooltipEvent",
+        "count": 5,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "016-appleskin-neoforge-mc26.2-3.0.10.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/event/tick/PlayerTickEvent",
+        "count": 5,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/event/tick/PlayerTickEvent$Pre",
+        "count": 5,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderFrameEvent",
+        "count": 4,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/common/ItemAbilities",
+        "count": 4,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/common/ItemAbility",
+        "count": 4,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/common/Tags",
+        "count": 4,
+        "jars": [
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/neoforged/fml/ModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/neoforgespi/language/IModFileInfo;",
+        "count": 3,
+        "jars": [
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/ClientHooks",
+        "count": 3,
+        "jars": [
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent",
+        "count": 3,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ModelEvent",
+        "count": 3,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterColorHandlersEvent",
+        "count": 3,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterColorHandlersEvent$BlockTintSources",
+        "count": 3,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent",
+        "count": 3,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderFrameEvent$Pre",
+        "count": 3,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderTooltipEvent$GatherComponents",
+        "count": 3,
+        "jars": [
+          "016-appleskin-neoforge-mc26.2-3.0.10.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderTooltipEvent$Pre",
+        "count": 3,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      }
+    ],
+    "fabric": [
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariant",
+        "count": 5,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/renderer/v1/mesh/Mesh",
+        "count": 4,
+        "jars": [
+          "002-sodium-fabric-0.9.2+mc26.2.jar",
+          "003-iris-fabric-1.11.4+mc26.2.jar",
+          "024-continuity-3.0.1+26.2.jar",
+          "029-moreculling-fabric-26.2-1.8.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/rendering/v1/BlockColorRegistry",
+        "count": 4,
+        "jars": [
+          "002-sodium-fabric-0.9.2+mc26.2.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/rendering/v1/ClientTooltipComponentCallback",
+        "count": 4,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/command/v2/ArgumentTypeRegistry",
+        "count": 4,
+        "jars": [
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/lookup/v1/block/BlockApiLookup",
+        "count": 4,
+        "jars": [
+          "008-lithium-fabric-0.25.3+mc26.2.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/loot/v3/LootTableEvents",
+        "count": 4,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/recipe/v1/sync/RecipeSynchronization",
+        "count": 4,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/transfer/v1/item/ItemStorage",
+        "count": 4,
+        "jars": [
+          "008-lithium-fabric-0.25.3+mc26.2.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/transfer/v1/item/ItemVariant",
+        "count": 4,
+        "jars": [
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/transfer/v1/storage/Storage",
+        "count": 4,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/transfer/v1/storage/StorageView",
+        "count": 4,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/BiomeModification",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/BiomeModificationContext",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$GenerationSettingsContext",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$MobSpawnSettingsContext",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/BiomeModifications",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/BiomeSelectionContext",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/ModificationPhase",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/event/lifecycle/v1/ClientEntityEvents",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar"
+        ]
+      }
+    ]
+  },
+  "after": {
+    "forge": [
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/fml/ModLoadingContext.getContainer()Lnet/minecraftforge/fml/ModContainer;",
+        "count": 3,
+        "jars": [
+          "006-collective-26.2.0-8.67.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed",
+        "count": 3,
+        "jars": [
+          "007-MouseTweaks-forge-mc26.2-2.31.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ScreenEvent$MouseButtonPressed$Pre",
+        "count": 3,
+        "jars": [
+          "007-MouseTweaks-forge-mc26.2-2.31.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased",
+        "count": 3,
+        "jars": [
+          "007-MouseTweaks-forge-mc26.2-2.31.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/client/event/ScreenEvent$MouseButtonReleased$Pre",
+        "count": 3,
+        "jars": [
+          "007-MouseTweaks-forge-mc26.2-2.31.jar",
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "037-journeymap-forge-26.2-6.0.11.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/common/ToolAction",
+        "count": 3,
+        "jars": [
+          "006-collective-26.2.0-8.67.jar",
+          "022-GlitchCore-forge-26.2-26.2.0.0.0.jar",
+          "042-FallingTree-26.2-25.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/common/ToolActions",
+        "count": 3,
+        "jars": [
+          "006-collective-26.2.0-8.67.jar",
+          "022-GlitchCore-forge-26.2-26.2.0.0.0.jar",
+          "042-FallingTree-26.2-25.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/event/TagsUpdatedEvent",
+        "count": 3,
+        "jars": [
+          "019-carryon-forge-26.2-2.11.2.jar",
+          "022-GlitchCore-forge-26.2-26.2.0.0.0.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent",
+        "count": 3,
+        "jars": [
+          "006-collective-26.2.0-8.67.jar",
+          "019-carryon-forge-26.2-2.11.2.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn",
+        "count": 3,
+        "jars": [
+          "006-collective-26.2.0-8.67.jar",
+          "019-carryon-forge-26.2-2.11.2.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/fabricmc/fabric/api/event/player/PlayerBlockBreakEvents.AFTERLnet/fabricmc/fabric/api/event/Event;",
+        "count": 2,
+        "jars": [
+          "006-collective-26.2.0-8.67.jar",
+          "042-FallingTree-26.2-25.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/fml/ModContainer.addConfig(Lnet/minecraftforge/fml/config/ModConfig;)V",
+        "count": 2,
+        "jars": [
+          "005-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Forge.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/fml/config/ModConfig.<init>(Lnet/minecraftforge/fml/config/ModConfig$Type;Lnet/minecraftforge/fml/config/IConfigSpec;Lnet/minecraftforge/fml/ModContainer;Ljava/lang/String;)V",
+        "count": 2,
+        "jars": [
+          "005-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Forge.jar",
+          "014-Iceberg-26.2-forge-1.4.2.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/registries/IForgeRegistry.getEntries()Ljava/util/Set;",
+        "count": 2,
+        "jars": [
+          "013-BiomesOPlenty-forge-26.2-26.1.2.0.40.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/minecraftforge/registries/IForgeRegistry.getKeys()Ljava/util/Set;",
+        "count": 2,
+        "jars": [
+          "015-libIPN-forge-26.3-6.9.0.jar",
+          "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/neoforged/neoforge/common/ModConfigSpec$Builder.configure(Ljava/util/function/Function;)Lorg/apache/commons/lang3/tuple/Pair;",
+        "count": 2,
+        "jars": [
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/neoforged/neoforge/common/ModConfigSpec$Builder.defineListAllowEmpty(Ljava/util/List;Ljava/util/function/Supplier;Ljava/util/function/Predicate;)Lnet/neoforged/neoforge/common/ModConfigSpec$ConfigValue;",
+        "count": 2,
+        "jars": [
+          "005-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Forge.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/neoforged/neoforge/common/ModConfigSpec$Builder.translation(Ljava/lang/String;)Lnet/neoforged/neoforge/common/ModConfigSpec$Builder;",
+        "count": 2,
+        "jars": [
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/neoforged/neoforge/common/ModConfigSpec$ConfigValue.set(Ljava/lang/Object;)V",
+        "count": 2,
+        "jars": [
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar",
+          "043-ShoulderSurfing-Forge-26.2-5.3.1.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/neoforged/neoforge/common/ModConfigSpec.correct(Lcom/electronwill/nightconfig/core/CommentedConfig;Lcom/electronwill/nightconfig/core/ConfigSpec$CorrectionListener;Lcom/electronwill/nightconfig/core/ConfigSpec$CorrectionListener;)I",
+        "count": 2,
+        "jars": [
+          "005-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Forge.jar",
+          "026-open-parties-and-claims-forge-26.2-0.33.0.jar"
+        ]
+      }
+    ],
+    "neoforge": [
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/event/OnDatapackSyncEvent",
+        "count": 6,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+          "045-fzzy_config-0.7.7+26.2+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ClientChatReceivedEvent",
+        "count": 5,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterClientTooltipComponentFactoriesEvent",
+        "count": 5,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "016-appleskin-neoforge-mc26.2-3.0.10.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderTooltipEvent",
+        "count": 5,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "016-appleskin-neoforge-mc26.2-3.0.10.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/event/tick/PlayerTickEvent",
+        "count": 5,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/event/tick/PlayerTickEvent$Pre",
+        "count": 5,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "011-architectury-neoforge-21.2.14.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderFrameEvent",
+        "count": 4,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "014-xaeroworldmap-neoforge-26.2-1.47.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/common/ItemAbilities",
+        "count": 4,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/common/ItemAbility",
+        "count": 4,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/common/Tags",
+        "count": 4,
+        "jars": [
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform member: net/neoforged/fml/ModList.getModFileById(Ljava/lang/String;)Lnet/neoforged/neoforgespi/language/IModFileInfo;",
+        "count": 3,
+        "jars": [
+          "023-voicechat-neoforge-2.6.22+26.2.jar",
+          "029-collective-26.2.0-8.67.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/ClientHooks",
+        "count": 3,
+        "jars": [
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent",
+        "count": 3,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/ModelEvent",
+        "count": 3,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent",
+        "count": 3,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "034-balm-neoforge-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderFrameEvent$Pre",
+        "count": 3,
+        "jars": [
+          "009-xaerominimap-neoforge-26.2-26.6.2.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar",
+          "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderTooltipEvent$GatherComponents",
+        "count": 3,
+        "jars": [
+          "016-appleskin-neoforge-mc26.2-3.0.10.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/RenderTooltipEvent$Pre",
+        "count": 3,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/event/lifecycle/ClientStoppingEvent",
+        "count": 3,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/neoforged/neoforge/client/fluid/FluidTintSource",
+        "count": 3,
+        "jars": [
+          "011-architectury-neoforge-21.2.14.jar",
+          "019-jei-26.2-neoforge-30.42.0.236.jar",
+          "025-Jade-mc26.2-NeoForge-26.2.10.jar"
+        ]
+      }
+    ],
+    "fabric": [
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/transfer/v1/fluid/FluidVariant",
+        "count": 5,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/renderer/v1/mesh/Mesh",
+        "count": 4,
+        "jars": [
+          "002-sodium-fabric-0.9.2+mc26.2.jar",
+          "003-iris-fabric-1.11.4+mc26.2.jar",
+          "024-continuity-3.0.1+26.2.jar",
+          "029-moreculling-fabric-26.2-1.8.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/rendering/v1/BlockColorRegistry",
+        "count": 4,
+        "jars": [
+          "002-sodium-fabric-0.9.2+mc26.2.jar",
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/rendering/v1/ClientTooltipComponentCallback",
+        "count": 4,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/command/v2/ArgumentTypeRegistry",
+        "count": 4,
+        "jars": [
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/lookup/v1/block/BlockApiLookup",
+        "count": 4,
+        "jars": [
+          "008-lithium-fabric-0.25.3+mc26.2.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/loot/v3/LootTableEvents",
+        "count": 4,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/recipe/v1/sync/RecipeSynchronization",
+        "count": 4,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/transfer/v1/item/ItemStorage",
+        "count": 4,
+        "jars": [
+          "008-lithium-fabric-0.25.3+mc26.2.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/transfer/v1/item/ItemVariant",
+        "count": 4,
+        "jars": [
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "046-owo-lib-0.13.1+26.2.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/transfer/v1/storage/Storage",
+        "count": 4,
+        "jars": [
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar",
+          "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/transfer/v1/storage/StorageView",
+        "count": 4,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "022-jei-26.2-fabric-30.42.0.236.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/BiomeModification",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/BiomeModificationContext",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$GenerationSettingsContext",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$MobSpawnSettingsContext",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/BiomeModifications",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/BiomeSelectionContext",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/biome/v1/ModificationPhase",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar",
+          "039-balm-fabric-26.2-26.2.0.9.jar"
+        ]
+      },
+      {
+        "symbol": "Unsupported platform type: net/fabricmc/fabric/api/client/event/lifecycle/v1/ClientEntityEvents",
+        "count": 3,
+        "jars": [
+          "014-architectury-fabric-21.2.14.jar",
+          "030-Jade-mc26.2-Fabric-26.2.11.jar",
+          "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar"
+        ]
+      }
+    ]
+  }
+}

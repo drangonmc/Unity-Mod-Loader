@@ -36,6 +36,73 @@ final class ClientSurfacePatches {
         String fluid="net/minecraftforge/fluids/FluidType",entity="net/minecraft/world/entity/Entity";
         p.add(entity,79,"Forge fluids","entity swim policy",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->
             c.withMethodBody("canSwimInFluidType",mt("(L"+fluid+";)Z"),ClassFile.ACC_PUBLIC,b->b.aload(1).aload(0).invokevirtual(ClassDesc.ofInternalName(fluid),"canSwim",mt("(L"+entity+";)Z")).ireturn()))));
+        p.add("net/minecraft/resources/FileToIdConverter",79,"Unity conditional data","resolve selected JSON",(cf,model)->{
+            int[] hits={0};var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("listMatchingResources"),(code,element)->{
+                if(element instanceof ReturnInstruction){hits[0]++;code.invokestatic(ClassDesc.of("mc.unity.adapter.neoforge.ConditionalData"),"select",mt("(Ljava/util/Map;)Ljava/util/Map;"));}
+                code.with(element);
+            }));if(hits[0]!=1)throw new IOException("Changed resource listing return");return result;
+        });
+        if (!client) p.add("net/minecraft/server/MinecraftServer", 78, "Bukkit POSTWORLD", "loadLevel()V", (cf, model) -> {
+            var server = model.thisClass().asSymbol();
+            if (model.fields().stream().noneMatch(f -> f.fieldName().equalsString("nextTickTimeNanos") && f.fieldType().equalsString("J")))
+                throw new IOException("Missing 26.2 server tick deadline");
+            int[] hits = {0};
+            var bytes = cf.transformClass(model, ClassTransform.transformingMethodBodies(
+                m -> m.methodName().equalsString("loadLevel") && m.methodType().equalsString("()V"), (code, element) -> {
+                    if (element instanceof ReturnInstruction) {
+                        hits[0]++;
+                        code.aload(0).invokestatic(ClassDesc.of("mc.unity.runtime.ServerHooks"), "pluginWorldsReady",
+                            mt("(Lnet/minecraft/server/MinecraftServer;)V"));
+                        // Disk migrations belong to startup. Arm the first tick deadline after plugin startup returns.
+                        code.aload(0).invokestatic(ClassDesc.of("net.minecraft.util.Util"), "getNanos", mt("()J"))
+                            .putfield(server, "nextTickTimeNanos", ConstantDescs.CD_long);
+                    }
+                    code.with(element);
+                }));
+            if (hits[0] != 1) throw new IOException("Expected one 26.2 loadLevel completion");
+            return bytes;
+        });
+        String level="net/minecraft/world/level/Level",pos="Lnet/minecraft/core/BlockPos;",chunk="net/minecraft/world/level/chunk/LightChunk";
+        var lights=ClassDesc.of("mc.unity.core.AuxiliaryLights");String manager="Lnet/neoforged/neoforge/common/world/AuxiliaryLightManager;",sourceType="L"+chunk+"Getter;";
+        p.add(level,79,"NeoForge auxiliary light","per-chunk light manager",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->
+            c.withMethodBody("getAuxLightManager",mt("("+pos+")"+manager),ClassFile.ACC_PUBLIC,code->code.aload(0).aload(1).invokestatic(lights,"get",mt("(L"+level+";"+pos+")"+manager)).areturn()))));
+        p.add("net/minecraft/world/level/lighting/BlockLightEngine",79,"NeoForge auxiliary light","emission and propagation",(cf,model)->{
+            int[] hits={0,0};
+            var data=cf.transformClass(model,ClassTransform.transformingMethods(method->true,(target,el)->{
+                if(!(el instanceof CodeModel body)){target.with(el);return;}String name=body.parent().orElseThrow().methodName().stringValue();
+                target.transformCode(body,(code,e)->{
+                    if(e instanceof InvokeInstruction call && call.name().equalsString("getLightEmission") && call.type().equalsString("()I")){
+                        hits[0]++;code.with(e).aload(0).getfield(ClassDesc.of("net.minecraft.world.level.lighting.LightEngine"),"chunkSource",ClassDesc.ofDescriptor(sourceType));
+                        if(name.equals("getEmission"))code.lload(1);else code.aload(1).invokevirtual(ClassDesc.of("net.minecraft.core.BlockPos"),"asLong",mt("()J"));
+                        code.invokestatic(lights,"emission",mt("(I"+sourceType+"J)I"));return;
+                    }
+                    if(e instanceof InvokeInstruction call && call.name().equalsString("findBlockLightSources")){
+                        hits[1]++;code.invokestatic(lights,"scan",mt("(L"+chunk+";Ljava/util/function/BiConsumer;)V"));return;
+                    }code.with(e);
+                });
+            }));if(hits[0]!=2 || hits[1]!=1)throw new IOException("Changed block light propagation");return data;
+        });
+        String playerList="net/minecraft/server/players/PlayerList",profile="Lnet/minecraft/server/players/NameAndId;";
+        p.add(playerList,86,"Forge player permissions","operator role changes",(cf,model)->{
+            int[] hits={0};var result=cf.transformClass(model,ClassTransform.transformingMethods(m->
+                m.methodName().equalsString("op") && m.methodType().equalsString("("+profile+"Ljava/util/Optional;Ljava/util/Optional;)V")
+                || m.methodName().equalsString("deop") && m.methodType().equalsString("("+profile+")V"),(out,el)->{
+                    if(!(el instanceof CodeModel code)){out.with(el);return;}
+                    hits[0]++;boolean op=code.parent().orElseThrow().methodName().equalsString("op");boolean[] first={true};
+                    out.transformCode(code,(b,e)->{
+                        if(first[0] && e instanceof Instruction){first[0]=false;var ok=b.newLabel();b.aload(0).aload(1);
+                            if(op)b.aload(2).iconst_1();else b.aconst_null().iconst_0();
+                            b.invokestatic(ClassDesc.of("net.minecraftforge.event.entity.player.PermissionsChangedEvent"),"changing",mt("(L"+playerList+";"+profile+"Ljava/util/Optional;Z)Z")).ifeq(ok).return_().labelBinding(ok);
+                        }b.with(e);
+                    });
+                }));if(hits[0]!=2)throw new IOException("Changed operator role methods");return result;
+        });
+        String bstate="net/minecraft/world/level/block/state/BlockState",block="net/minecraft/world/level/block/Block",getter="Lnet/minecraft/world/level/BlockGetter;";
+        p.add(block,79,"Forge block extensions","world light emission",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(c->
+            c.withMethodBody("getLightEmission",mt("(L"+bstate+";"+getter+pos+")I"),ClassFile.ACC_PUBLIC,b->b.aload(1).invokevirtual(ClassDesc.ofInternalName(bstate),"getLightEmission",mt("()I")).ireturn()))));
+        p.add(bstate,79,"Forge block state extensions","context light emission",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(c->
+            c.withMethodBody("getLightEmission",mt("("+getter+pos+")I"),ClassFile.ACC_PUBLIC,b->b.aload(0).invokevirtual(ClassDesc.ofInternalName(bstate),"getBlock",mt("()L"+block+";"))
+                .aload(0).aload(1).aload(2).invokevirtual(ClassDesc.ofInternalName(block),"getLightEmission",mt("(L"+bstate+";"+getter+pos+")I")).ireturn()))));
         if(!client)return;
         p.add("net/minecraft/world/item/Item",79,"Forge item extensions","client initialization",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->
             c.withMethodBody("initializeClient",mt("(Ljava/util/function/Consumer;)V"),ClassFile.ACC_PUBLIC,CodeBuilder::return_))));
@@ -45,6 +112,9 @@ final class ClientSurfacePatches {
         String where="L"+C+"renderer/block/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;";
         String parts="Lnet/minecraft/util/RandomSource;Ljava/util/List;",material="L"+C+"resources/model/sprite/Material$Baked;";
         p.add(modelOwner,79,"NeoForge block model","contextual fallback",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(c->{
+            String modelData="Lnet/minecraftforge/client/model/data/ModelData;";
+            c.withMethodBody("collectParts",mt("("+parts+modelData+")V"),ClassFile.ACC_PUBLIC,b->b.aload(0).aload(1).aload(2).invokeinterface(modelType,"collectParts",mt("("+parts+")V")).return_());
+            c.withMethodBody("particleMaterial",mt("("+modelData+")"+material),ClassFile.ACC_PUBLIC,b->b.aload(0).invokeinterface(modelType,"particleMaterial",mt("()"+material)).areturn());
             c.withMethodBody("collectParts",mt("("+where+parts+")V"),ClassFile.ACC_PUBLIC,b->b.aload(0).aload(4).aload(5).invokeinterface(modelType,"collectParts",mt("("+parts+")V")).return_());
             c.withMethodBody("particleMaterial",mt("("+where+")"+material),ClassFile.ACC_PUBLIC,b->b.aload(0).invokeinterface(modelType,"particleMaterial",mt("()"+material)).areturn());
             c.withMethodBody("materialFlags",mt("("+where+")I"),ClassFile.ACC_PUBLIC,b->b.aload(0).invokeinterface(modelType,"materialFlags",mt("()I")).ireturn());

@@ -1,0 +1,178 @@
+{
+  "previousTinyErrors": [
+    "tinypipes:blocks/debug_energy_cell",
+    "tinypipes:full/rs_cable",
+    "tinypipes:tiny/energy_pipe",
+    "tinypipes:tiny/fluid_filter_pipe",
+    "tinypipes:tiny/fluid_pipe",
+    "tinypipes:tiny/item_filter_pipe",
+    "tinypipes:tiny/item_pipe",
+    "tinypipes:tiny/redstone_pipe"
+  ],
+  "runs": {
+    "base": [
+      "CLAIM 328 VolumeA allowed=true",
+      "CLAIM 328 VolumeB allowed=false",
+      "CLAIM 376 VolumeA allowed=false",
+      "CLAIM 376 VolumeB allowed=true",
+      "CLAIM 412 VolumeA allowed=true",
+      "CLAIM 412 VolumeB allowed=true",
+      "RECIPES VERIFIED tiny=false rs=false debug=false",
+      "DROP tinypipes:full_item_pipe count=1 at 441, 82, 101",
+      "DROP tinypipes:full_item_pipe count=1 at 453, 82, 101",
+      "PIPE DATA {\"pipe\":{\"pipes\":{\"com.dannyandson.tinypipes.components.full.ItemPipe\":{\"neighborIsPipeCluster\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0},\"sideStatus\":{\"WEST\":\"ENABLED\"},\"speedUpgrades\":0,\"disabled\":0,\"neighborHasSamePipeType\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0}}}},\"owner\":{\"name\":\"VolumeA\",\"id\":\"d72a93df-334e-34e6-81f8-67ddcdeb22db\"}}",
+      "PIPE DATA {\"pipe\":{\"pipes\":{\"com.dannyandson.tinypipes.components.full.ItemPipe\":{\"neighborIsPipeCluster\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0},\"sideStatus\":{\"WEST\":\"ENABLED\"},\"speedUpgrades\":0,\"disabled\":0,\"neighborHasSamePipeType\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0}}}},\"owner\":{\"name\":\"VolumeB\",\"id\":\"0b731fd8-6b40-3e28-b59c-a5d6dcaf3d3d\"}}",
+      "CLAIM 328 VolumeA allowed=true",
+      "CLAIM 328 VolumeB allowed=false",
+      "CLAIM 376 VolumeA allowed=false",
+      "CLAIM 376 VolumeB allowed=true",
+      "CLAIM 412 VolumeA allowed=true",
+      "CLAIM 412 VolumeB allowed=true",
+      "RECIPES VERIFIED tiny=false rs=false debug=false",
+      "PIPE DATA {\"pipe\":{\"pipes\":{\"com.dannyandson.tinypipes.components.full.ItemPipe\":{\"neighborIsPipeCluster\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0},\"sideStatus\":{\"WEST\":\"ENABLED\"},\"speedUpgrades\":0,\"disabled\":0,\"neighborHasSamePipeType\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0}}}},\"owner\":{\"name\":\"VolumeA\",\"id\":\"d72a93df-334e-34e6-81f8-67ddcdeb22db\"}}",
+      "PIPE DATA {\"pipe\":{\"pipes\":{\"com.dannyandson.tinypipes.components.full.ItemPipe\":{\"neighborIsPipeCluster\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0},\"sideStatus\":{\"WEST\":\"ENABLED\"},\"speedUpgrades\":0,\"disabled\":0,\"neighborHasSamePipeType\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0}}}},\"owner\":{\"name\":\"VolumeB\",\"id\":\"0b731fd8-6b40-3e28-b59c-a5d6dcaf3d3d\"}}"
+    ],
+    "tiny-redstone": [
+      "CLAIM 328 VolumeA allowed=true",
+      "CLAIM 328 VolumeB allowed=false",
+      "CLAIM 376 VolumeA allowed=false",
+      "CLAIM 376 VolumeB allowed=true",
+      "CLAIM 412 VolumeA allowed=true",
+      "CLAIM 412 VolumeB allowed=true",
+      "RECIPES VERIFIED tiny=true rs=false debug=false",
+      "DROP tinypipes:full_item_pipe count=1 at 441, 82, 101",
+      "DROP tinypipes:full_item_pipe count=1 at 453, 82, 101",
+      "PIPE DATA {\"pipe\":{\"pipes\":{\"com.dannyandson.tinypipes.components.full.ItemPipe\":{\"neighborIsPipeCluster\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0},\"sideStatus\":{\"WEST\":\"ENABLED\"},\"speedUpgrades\":0,\"disabled\":0,\"neighborHasSamePipeType\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0}}}},\"owner\":{\"name\":\"VolumeA\",\"id\":\"d72a93df-334e-34e6-81f8-67ddcdeb22db\"}}",
+      "PIPE DATA {\"pipe\":{\"pipes\":{\"com.dannyandson.tinypipes.components.full.ItemPipe\":{\"neighborIsPipeCluster\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0},\"sideStatus\":{\"WEST\":\"ENABLED\"},\"speedUpgrades\":0,\"disabled\":0,\"neighborHasSamePipeType\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0}}}},\"owner\":{\"name\":\"VolumeB\",\"id\":\"0b731fd8-6b40-3e28-b59c-a5d6dcaf3d3d\"}}",
+      "CLAIM 328 VolumeA allowed=true",
+      "CLAIM 328 VolumeB allowed=false",
+      "CLAIM 376 VolumeA allowed=false",
+      "CLAIM 376 VolumeB allowed=true",
+      "CLAIM 412 VolumeA allowed=true",
+      "CLAIM 412 VolumeB allowed=true",
+      "RECIPES VERIFIED tiny=true rs=false debug=false",
+      "PIPE DATA {\"pipe\":{\"pipes\":{\"com.dannyandson.tinypipes.components.full.ItemPipe\":{\"neighborIsPipeCluster\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0},\"sideStatus\":{\"WEST\":\"ENABLED\"},\"speedUpgrades\":0,\"disabled\":0,\"neighborHasSamePipeType\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0}}}},\"owner\":{\"name\":\"VolumeA\",\"id\":\"d72a93df-334e-34e6-81f8-67ddcdeb22db\"}}",
+      "PIPE DATA {\"pipe\":{\"pipes\":{\"com.dannyandson.tinypipes.components.full.ItemPipe\":{\"neighborIsPipeCluster\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0},\"sideStatus\":{\"WEST\":\"ENABLED\"},\"speedUpgrades\":0,\"disabled\":0,\"neighborHasSamePipeType\":{\"DOWN\":0,\"NORTH\":0,\"WEST\":0,\"SOUTH\":0,\"UP\":0,\"EAST\":0}}}},\"owner\":{\"name\":\"VolumeB\",\"id\":\"0b731fd8-6b40-3e28-b59c-a5d6dcaf3d3d\"}}"
+    ]
+  },
+  "rendererPictures": {
+    "base": {
+      "fresh-VolumeA": {
+        "frame": [
+          960,
+          540
+        ],
+        "crop": [
+          0,
+          0,
+          246,
+          186
+        ],
+        "changedFraction": 0.3235
+      },
+      "fresh-VolumeB": {
+        "frame": [
+          960,
+          540
+        ],
+        "crop": [
+          0,
+          0,
+          246,
+          186
+        ],
+        "changedFraction": 0.38364
+      },
+      "restart-VolumeA": {
+        "frame": [
+          960,
+          540
+        ],
+        "crop": [
+          0,
+          0,
+          246,
+          186
+        ],
+        "changedFraction": 0.37691
+      },
+      "restart-VolumeB": {
+        "frame": [
+          960,
+          540
+        ],
+        "crop": [
+          0,
+          0,
+          246,
+          186
+        ],
+        "changedFraction": 0.38096
+      }
+    },
+    "tiny-redstone": {
+      "fresh-VolumeA": {
+        "frame": [
+          960,
+          540
+        ],
+        "crop": [
+          0,
+          0,
+          246,
+          186
+        ],
+        "changedFraction": 0.48776
+      },
+      "fresh-VolumeB": {
+        "frame": [
+          960,
+          540
+        ],
+        "crop": [
+          0,
+          0,
+          246,
+          186
+        ],
+        "changedFraction": 0.48534
+      },
+      "restart-VolumeA": {
+        "frame": [
+          960,
+          540
+        ],
+        "crop": [
+          0,
+          0,
+          246,
+          186
+        ],
+        "changedFraction": 0.38406
+      },
+      "restart-VolumeB": {
+        "frame": [
+          960,
+          540
+        ],
+        "crop": [
+          0,
+          0,
+          246,
+          186
+        ],
+        "changedFraction": 0.36192
+      }
+    }
+  },
+  "coldDominionDatabase": true,
+  "vanillaWatchdogMs": 60000,
+  "coldBootLogSHA256": "f47ed3e8e6049ea7dfa301aa2b2743e3ed6443e5f2bed3ad929606218104849c",
+  "coldBootMarkers": [
+    "[20:09:35] [Server thread/INFO]: [Dominion] Database connected successfully.",
+    "[20:09:36] [Server thread/INFO]: Current version of schema \"main\": << Empty Schema >>",
+    "[20:09:37] [Server thread/INFO]: Successfully applied 3 migrations to schema \"main\", now at version v3 (execution time 00:00.021s)",
+    "[20:13:45] [Server thread/INFO]: [STDOUT]: [Unity] Standalone ready; native [world-marker]",
+    "[20:13:49] [Server thread/INFO]: [STDOUT]: [Unity] Standalone stopped"
+  ]
+}

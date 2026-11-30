@@ -1,0 +1,18 @@
+{
+  "project": "tiny-pipes",
+  "projectId": "mUFODDIy",
+  "versionId": "AquDZiFc",
+  "version": "26.2-7.0.1",
+  "filename": "tinypipes-26.2-7.0.1.jar",
+  "url": "https://cdn.modrinth.com/data/mUFODDIy/versions/AquDZiFc/tinypipes-26.2-7.0.1.jar",
+  "size": 290716,
+  "sha512": "20e6ff23c98b4bcb0c0d5186650cecbdd9c46a2ed444e60a6b3dd339acf67ed46c6a0c7d1010986747975b97ac69a941b73b95888e774481b66617252cf995aa",
+  "dependencies": [
+    {
+      "version_id": null,
+      "project_id": "nvQzSEkH",
+      "file_name": null,
+      "dependency_type": "optional"
+    }
+  ]
+}

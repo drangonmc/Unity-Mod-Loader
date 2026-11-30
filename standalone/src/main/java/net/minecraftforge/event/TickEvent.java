@@ -5,6 +5,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.eventbus.api.bus.EventBus;
 import net.minecraftforge.eventbus.api.event.RecordEvent;
 public interface TickEvent {
+    interface RenderTickEvent extends TickEvent {
+        record Pre(net.minecraft.client.DeltaTracker timer) implements RecordEvent,RenderTickEvent { public static final EventBus<Pre> BUS=new CommandBus<>(); }
+        record Post(net.minecraft.client.DeltaTracker timer) implements RecordEvent,RenderTickEvent { public static final EventBus<Post> BUS=new CommandBus<>(); }
+    }
     interface ServerTickEvent extends TickEvent {
         BooleanSupplier haveTimeSupplier();
         MinecraftServer server();

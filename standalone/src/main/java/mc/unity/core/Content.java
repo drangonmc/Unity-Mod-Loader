@@ -167,6 +167,7 @@ public final class Content {
                         group.register.accept(registry);
             }
             Attachments.register(PluginData.KEY);
+            Attachments.register(AuxiliaryLights.VALUES);
             Attachments.register(mc.unity.api.MachineActors.OWNER);
             ExtraRegistries.freeze();
             frozen = true;

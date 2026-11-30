@@ -46,6 +46,7 @@ public final class ClientHooks {
             ((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.client.event.ScreenEvent.Init.Post.BUS).clear();
             ((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.client.event.RegisterClientCommandsEvent.BUS).clear();
             ((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.client.event.RegisterParticleProvidersEvent.BUS).clear();
+            mc.unity.client.ForgeClientEvents.clear();
             net.minecraftforge.client.gui.overlay.ForgeLayeredDraw.reset();
             ((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.client.event.RegisterClientReloadListenersEvent.BUS).clear();
             ((mc.unity.adapter.forge.CancelBus<?>)net.minecraftforge.client.event.RenderNameTagEvent.BUS).clear();

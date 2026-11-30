@@ -30,6 +30,7 @@ public final class SimpleChannel extends Channel<Object> {
     SimpleChannel(Identifier name,int version,VersionTest accepted){this.accepted=accepted;this.name=name;this.version=version;payload=new CustomPacketPayload.Type<>(name);PlayNetwork.beforeFreeze(this::publish);}
     public <M> MessageBuilder<M,FriendlyByteBuf> messageBuilder(Class<M> klass){return messageBuilder(klass,next);}
     public <M> MessageBuilder<M,FriendlyByteBuf> messageBuilder(Class<M> klass,int id){return new MessageBuilder<>(this,klass,id);}
+    public <M> MessageBuilder<M,FriendlyByteBuf> messageBuilder(Class<M> klass,int id,NetworkDirection<?> direction){return messageBuilder(klass,id).direction(direction.direction());}
     public synchronized SimpleChannel build(){built=true;return this;}
     private synchronized void add(Message entry){
         if(built || entry.id<0 || byId.containsKey(entry.id) || byClass.containsKey(entry.klass))throw new IllegalArgumentException("Invalid or duplicate message in "+name+": "+entry.id);

@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.4.3-Beta";
+    static final String VERSION = "0.4.4-Beta";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -56,7 +56,7 @@ class Build {
                     var n=e.getName();if(e.isDirectory()||n.endsWith("module-info.class")||n.startsWith("META-INF/versions/"))continue;
                     boolean license=n.toLowerCase(Locale.ROOT).contains("license")||n.toLowerCase(Locale.ROOT).contains("notice");
                     boolean neoSource=part[1].startsWith("unity-neo-transfer-") && n.startsWith("META-INF/unity-sources/") && n.endsWith(".java");
-                    if(!n.endsWith(".class")&&!n.equals("org/spongepowered/asm/mixin/refmap/mixin.refmap.json")&&!license&&!neoSource)continue;
+                    if(!n.endsWith(".class")&&!n.equals("org/spongepowered/asm/mixin/refmap/mixin.refmap.json")&&!license&&!neoSource&&!(part[1].startsWith("nashorn-core-")&&n.startsWith("org/openjdk/nashorn/")))continue;
                     var out=license?bundled.resolve("META-INF/licenses/"+part[1]+"/"+n):bundled.resolve(n);
                     Files.createDirectories(out.getParent());try(var in=jar.getInputStream(e)){Files.copy(in,out);}
                 }}
@@ -82,6 +82,9 @@ class Build {
                 // The dedicated-only SDK lacks the client class named by the Fabric tick callback.
                 // This signature lives in the temporary javac class path and never enters the loader JAR.
                 var type = java.lang.constant.ClassDesc.of("net.minecraft.client.Minecraft");
+                var delta=java.lang.constant.ClassDesc.of("net.minecraft.client.DeltaTracker");
+                var deltaFile=compileApi.resolve("net/minecraft/client/DeltaTracker.class");Files.createDirectories(deltaFile.getParent());
+                Files.write(deltaFile,java.lang.classfile.ClassFile.of().build(delta,b->b.withFlags(java.lang.reflect.AccessFlag.PUBLIC,java.lang.reflect.AccessFlag.ABSTRACT,java.lang.reflect.AccessFlag.INTERFACE)));
                 Path declaration = compileApi.resolve("net/minecraft/client/Minecraft.class");
                 Files.createDirectories(declaration.getParent());
                 Files.write(declaration, java.lang.classfile.ClassFile.of().build(type,

@@ -2,7 +2,7 @@
 import argparse,hashlib,json,os,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-VERSION="0.4.3-Beta"
+VERSION="0.4.4-Beta"
 def digest(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def build(engine,evidence,out):
@@ -10,22 +10,25 @@ def build(engine,evidence,out):
     runs=verified["runs"]
     if verified["engine"]!=digest(engine) or len(runs)!=2:
         raise ValueError("This build needs fresh and restart receipts from this exact loader")
-    if runs[0]["bags"]!=runs[1]["restoredBags"] or runs[0]["chest"]!=runs[1]["restoredChest"]:
-        raise ValueError("Authoritative inventories and chest failed to survive the restart")
-    for run in runs:
-        for player in ("VolumeA","VolumeB"):
-            seen=run[player]
-            key=seen["chord"]
-            if not (key["plainSecondary"] and key["chordMain"] and not key["plainMain"] and not key["chordSecondary"] and "+" in key["text"]):
-                raise ValueError(f"Incomplete key persistence and input evidence for {player}")
-            if "spectator" not in seen["spectator"] or "neo-hearts" not in seen["survival"] or seen["effects"][1]["effectDraws"]!=0:
-                raise ValueError(f"Incomplete 0.4.3 HUD or effects evidence for {player}")
-            all_keys,filtered=seen["bindings"]
-            if not (seen["hud"].get("minecraft:diamond",0)>0 and seen["changedHud"].get("minecraft:lapis_lazuli",0)>0):
-                raise ValueError(f"Missing original HUD render evidence for {player}")
-            if ("minecraft:diamond" in seen["changedHud"] or abs(seen["wheel"][1]-seen["wheel"][0])!=1
-                or seen["zoomify"]["title"]!="Zoomify" or not 0<filtered["entries"]<all_keys["entries"]):
-                raise ValueError(f"Incomplete author command, search or wheel verification for {player}")
+    if runs[0]["bags"] != runs[1]["restoredBags"]:
+        raise ValueError("Authoritative inventories failed to survive the restart")
+    for index, run in enumerate(runs):
+        for player in ("VolumeA", "VolumeB"):
+            seen = run["players"][player]
+            for mode in ("map", "shownAgain"):
+                if any(seen[mode][key] <= 0 for key in ("submitted", "rendered", "width", "height", "hooks")):
+                    raise ValueError(f"Missing rendered map or original coremod callback for {player}")
+            if seen["hidden"]["rendered"] or seen["hidden"]["submitted"]:
+                raise ValueError(f"Disabled minimap still rendered for {player}")
+            if index == 0:
+                expected = {"craft": "tinypipes:full_item_pipe"}
+                if verified["tiny"]:
+                    expected["microCraft"] = "tinypipes:item_pipe"
+                for action, item in expected.items():
+                    if seen[action]["result"] != item or seen[action]["count"] != 8:
+                        raise ValueError(f"Original recipe failed for {player}: {item}")
+    if len(verified.get("pictures", {})) != 8 or not verified.get("plugins"):
+        raise ValueError("Expected visible and hidden screenshots for both clients on both boots")
     with zipfile.ZipFile(engine) as z:
         assert "mc/unity/runtime/WorldMarker.class" in z.namelist()
         assert not any(p.startswith("mc/unity/qa/") for p in z.namelist())

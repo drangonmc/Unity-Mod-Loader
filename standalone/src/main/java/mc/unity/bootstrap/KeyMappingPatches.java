@@ -23,6 +23,9 @@ final class KeyMappingPatches {
             var faces=new ArrayList<>(model.interfaces().stream().map(v->v.asSymbol()).toList());faces.add(EXT);
             var bytes=cf.transformClass(model,ClassTransform.endHandler(c->{
                 c.withInterfaceSymbols(faces);c.withField("unityModifier",MOD,ClassFile.ACC_PRIVATE);c.withField("unityDefaultModifier",MOD,ClassFile.ACC_PRIVATE);c.withField("unityContext",CT,ClassFile.ACC_PRIVATE);
+                var forgeModifier=ClassDesc.of("net.minecraftforge.client.settings.KeyModifier");
+                c.withMethodBody("getKeyModifier",MethodTypeDesc.of(forgeModifier),ClassFile.ACC_PUBLIC,b->b.aload(0).invokevirtual(M,"getKeyModifier",MethodTypeDesc.of(MOD))
+                    .invokevirtual(ClassDesc.of("java.lang.Enum"),"name",mt("()Ljava/lang/String;")).invokestatic(forgeModifier,"valueFromString",MethodTypeDesc.of(forgeModifier,ClassDesc.of("java.lang.String"))).areturn());
                 getter(c,"unityModifier",MOD,"getKeyModifier",MOD,"NONE");getter(c,"unityDefaultModifier",MOD,"getDefaultKeyModifier",MOD,"NONE");getter(c,"unityContext",CT,"getKeyConflictContext",CONTEXT,"UNIVERSAL");
                 c.withMethodBody("getKey",mt("()"+k),ClassFile.ACC_PUBLIC,b->b.aload(0).getfield(M,"key",KEY).areturn());
                 c.withMethodBody("setKeyConflictContext",mt("("+ctx+")V"),ClassFile.ACC_PUBLIC,b->b.aload(0).aload(1).putfield(M,"unityContext",CT).return_());

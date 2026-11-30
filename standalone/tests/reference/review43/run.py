@@ -50,7 +50,7 @@ def install(o):
             cfg=dest/'config/voicechat';cfg.mkdir(exist_ok=True,parents=True)
             (cfg/'voicechat-client.properties').write_text('disabled=true\nonboarding=false\nmicrophone_muted=true\n','utf8')
         (dest/'unity-mods').mkdir();shutil.copy2(o.dist/'unity-client-witness.jar',dest/'unity-mods')
-    engine=o.dist/'unity-loader-0.4.3-Beta.jar';home=o.cache/'client-home'
+    engine,=o.dist.glob('unity-loader-*-Beta.jar');home=o.cache/'client-home'
     fixture=o.out/'unity42-observation.jar'
     loc=importlib.util.spec_from_file_location('build42',HERE.parent/'review30/run.py');builder=importlib.util.module_from_spec(loc);loc.loader.exec_module(builder);builder.HERE=HERE
     builder.fixture(['Observation.java','ItemSubmission.java','HudTrace.java','HudMixin.java','SpectatorMixin.java','AssignMixin.java','VoiceHudMixin.java','EffectsMixin.java'],[engine,home/'versions/26.2/26.2.jar',*sorted((home/'libraries').rglob('*.jar'))],'fabric.mod.json',json.dumps(dict(schemaVersion=1,id='unity42observer',version='1.0',environment='client',mixins=['unity42-observation.json'])),fixture)

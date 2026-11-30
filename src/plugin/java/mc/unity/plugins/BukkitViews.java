@@ -60,7 +60,7 @@ final class BukkitViews {
             default -> throw new AssertionError(method);
         };
     }
-    void close() { try { tasks.close(); } finally { worlds.clear();metadata.clear(); } }
+    void close() { try { async.close();tasks.close(); } finally { worlds.clear();metadata.clear(); } }
     void forget(net.minecraft.world.entity.Entity entity) {
         var store=metadata.get(entity.getUUID());
         if(store!=null && store.owner.get()==entity) metadata.remove(entity.getUUID(),store);
@@ -99,6 +99,8 @@ final class BukkitViews {
         facade.paperPluginManager = session;
         manager=facade;
     }
+    final AsyncTasks async=new AsyncTasks();
+    final RegionTasks globalRegion=new RegionTasks(), region=new RegionTasks();
     private final BukkitScheduler scheduler;
     BukkitViews(Host host) {
         this.host = host;
@@ -158,7 +160,10 @@ final class BukkitViews {
             }
             case "getServicesManager" -> services;
             case "getMessenger" -> messenger;
-            case "getScheduler" -> scheduler;
+            case "getAsyncScheduler" -> async;
+        case "getGlobalRegionScheduler" -> globalRegion;
+        case "getRegionScheduler" -> region;
+        case "getScheduler" -> scheduler;
             case "createPlayerProfile","createProfile","createProfileExact" -> {
                 UUID id=null;String name=null;for(var x:a){if(x instanceof UUID value)id=value;if(x instanceof String value)name=value;}
                 if(id==null && (name==null || name.isBlank()))throw new IllegalArgumentException("Missing profile identity");

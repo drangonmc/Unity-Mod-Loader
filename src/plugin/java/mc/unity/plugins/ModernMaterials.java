@@ -16,6 +16,29 @@ public final class ModernMaterials {
     static byte[] transform(byte[] bytes,ClassLoader loader) {
         var cf=ClassFile.of(ClassFile.ClassHierarchyResolverOption.of(ClassHierarchyResolver.ofResourceParsing(loader)));
         var model=cf.parse(bytes);
+        // Spigot deprecated its mount event in favour of the identically shaped Bukkit class.
+        // Remap the type in descriptors, handlers and stack maps before plugin listener reflection.
+        for(var entry:model.constantPool())if(entry instanceof java.lang.classfile.constantpool.Utf8Entry utf && utf.stringValue().contains("org/spigotmc/event/entity/EntityMountEvent")){
+            var reader=new org.objectweb.asm.ClassReader(bytes);var writer=new org.objectweb.asm.ClassWriter(0);
+            reader.accept(new org.objectweb.asm.commons.ClassRemapper(writer,new org.objectweb.asm.commons.Remapper(org.objectweb.asm.Opcodes.ASM9){
+                public String map(String name){return name.equals("org/spigotmc/event/entity/EntityMountEvent")?"org/bukkit/event/entity/EntityMountEvent":name;}
+            }),0);
+            bytes=writer.toByteArray();model=cf.parse(bytes);break;
+        }
+        // Older Bukkit compiled InventoryView as a class. The current API declares it as an interface.
+        boolean oldView = false;
+        for (var e : model.constantPool())
+            if (e instanceof MethodRefEntry ref && ref.owner().asInternalName().equals("org/bukkit/inventory/InventoryView")) { oldView = true; break; }
+        if (oldView) {
+            bytes = cf.transformClass(model, ClassTransform.transformingMethodBodies((code, element) -> {
+                if (element instanceof InvokeInstruction call && !call.isInterface() &&
+                        call.owner().asInternalName().equals("org/bukkit/inventory/InventoryView")) {
+                    var opcode = call.opcode() == Opcode.INVOKEVIRTUAL ? Opcode.INVOKEINTERFACE : call.opcode();
+                    code.invoke(opcode, call.owner().asSymbol(), call.name().stringValue(), call.typeSymbol(), true);
+                } else code.with(element);
+            }));
+            model = cf.parse(bytes);
+        }
         boolean rewrite=false;
         for(var entry:model.constantPool())
             if(entry instanceof MethodRefEntry ref && ref.owner().asInternalName().equals("org/bukkit/Material") &&

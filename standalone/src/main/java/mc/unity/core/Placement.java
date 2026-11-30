@@ -174,7 +174,9 @@ public final class Placement {
             }
             var after = player.getItemInHand(hand);
             player.setItemInHand(hand, before);
-            if (!result.consumesAction())
+            // PASS permits the next interaction handler. A mod can already have written a block.
+            // Validate those writes through the same protection event as a consuming interaction.
+            if (result == InteractionResult.FAIL)
                 return result;
             var net = netChanges(changes);
             commits = net.stream().filter(t -> t.end != t.start.old).toList();

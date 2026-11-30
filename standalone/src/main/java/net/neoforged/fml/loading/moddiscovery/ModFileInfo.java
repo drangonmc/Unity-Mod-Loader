@@ -4,7 +4,8 @@ public final class ModFileInfo implements net.neoforged.neoforgespi.language.IMo
     private final ModFile file;
     public ModFileInfo(net.minecraftforge.forgespi.language.IModFileInfo source){this.source=source;this.file=new ModFile(this);}
     public static java.net.URL url(String value) {
-        try { return java.net.URI.create(value).toURL(); }
+        if(value==null || value.isBlank())return null;
+        try { return java.net.URI.create(value.strip()).toURL(); }
         catch (java.net.MalformedURLException e) { throw new IllegalArgumentException("Invalid mod metadata URL", e); }
     }
     public java.net.URL getIssueURL() {

@@ -95,12 +95,12 @@ public final class Host implements PluginHost {
     private boolean closed;
     private AutoCloseable editRegions;
     private void enableRegionEdits(PluginFile.Loader loader){
-        if(editRegions!=null || !loader.file.description().getMain().equals("com.sk89q.worldedit.bukkit.WorldEditPlugin") || !(java.util.stream.Stream.of("WorldGuard","Residence","GriefPrevention","JustClaim","Lands").anyMatch(providers::containsKey)))return;
+        if(editRegions!=null || !loader.file.description().getMain().equals("com.sk89q.worldedit.bukkit.WorldEditPlugin") || !(java.util.stream.Stream.of("WorldGuard","Residence","GriefPrevention","JustClaim","Lands","Dominion").anyMatch(providers::containsKey)))return;
         try{
             var bridge=loader.loadClass("mc.unity.adapter.worldedit.RegionEdits");
             RegionWritePolicy policy=machineRegions::allowsEdit;
             editRegions=(AutoCloseable)bridge.getMethod("install",RegionWritePolicy.class).invoke(null,policy);
-            LOG.info("Enabled built-in WorldEdit region protection (WorldGuard / Residence / GriefPrevention / JustClaim / Lands)");
+            LOG.info("Enabled built-in WorldEdit region protection (WorldGuard / Residence / GriefPrevention / JustClaim / Lands / Dominion)");
         }catch(ReflectiveOperationException e){throw new IllegalStateException("Installing WorldEdit region protection",e);}
     }
     private record PaperHandler(Plugin plugin, LifecycleEventHandler handler) {}
@@ -578,7 +578,7 @@ public final class Host implements PluginHost {
             catch(Throwable problem){mc.unity.core.Events.shutdownFailure(plugin.getName(),problem);}
             finally{
                 HandlerList.unregisterAll(plugin);
-                views.tasks.call("cancelTasks",new Object[]{plugin});
+                views.async.cancelTasks(plugin);views.globalRegion.cancelTasks(plugin);views.region.cancelTasks(plugin);views.tasks.call("cancelTasks",new Object[]{plugin});
                 server.getServicesManager().unregisterAll(plugin);
                 server.getMessenger().unregisterIncomingPluginChannel(plugin);
                 server.getMessenger().unregisterOutgoingPluginChannel(plugin);

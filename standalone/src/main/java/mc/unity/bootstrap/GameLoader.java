@@ -228,6 +228,10 @@ public final class GameLoader extends URLClassLoader {
                 System.out.println("[Unity] Access transforms " + overlay.keySet());
             }
             var machinePlan=new HashMap<>(patches);MachineModPatches.prepare(mods.values(),(Collection<?>)resolver.getMethod("metadata").invoke(nested),machinePlan,this);patches=Map.copyOf(machinePlan);
+            var scripted = new HashMap<>(patches);
+            Class.forName("mc.unity.adapter.forge.CoreModScripts",true,this).getMethod("prepare",Collection.class,boolean.class,Map.class,ClassLoader.class)
+                .invoke(null,mods.values(),client,scripted,this);
+            patches=Map.copyOf(scripted);
             optionalGuard=(BiFunction<String,byte[],byte[]>)Class.forName("mc.unity.adapter.common.OptionalLinkage",true,this)
                 .getMethod("transformer").invoke(null);
             if (puzzles != null) {

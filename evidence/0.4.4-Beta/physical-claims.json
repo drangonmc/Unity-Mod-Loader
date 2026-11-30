@@ -1,0 +1,53 @@
+{
+  "engine": "ed8817f7543f7a62623d233d0aeb52b75b5cf27100ee4ad6ec1e769fceec37cd",
+  "cases": [
+    {
+      "x": 328,
+      "placedX": 332,
+      "player": "VolumeA",
+      "allowed": true,
+      "block": "tinypipes:pipe_block",
+      "hand": 2
+    },
+    {
+      "x": 328,
+      "placedX": 332,
+      "player": "VolumeB",
+      "allowed": false,
+      "block": "minecraft:air",
+      "hand": 3
+    },
+    {
+      "x": 376,
+      "placedX": 382,
+      "player": "VolumeA",
+      "allowed": false,
+      "block": "minecraft:air",
+      "hand": 3
+    },
+    {
+      "x": 376,
+      "placedX": 382,
+      "player": "VolumeB",
+      "allowed": true,
+      "block": "tinypipes:pipe_block",
+      "hand": 2
+    },
+    {
+      "x": 412,
+      "placedX": 412,
+      "player": "VolumeA",
+      "allowed": true,
+      "block": "tinypipes:pipe_block",
+      "hand": 2
+    },
+    {
+      "x": 412,
+      "placedX": 412,
+      "player": "VolumeB",
+      "allowed": true,
+      "block": "tinypipes:pipe_block",
+      "hand": 2
+    }
+  ]
+}
