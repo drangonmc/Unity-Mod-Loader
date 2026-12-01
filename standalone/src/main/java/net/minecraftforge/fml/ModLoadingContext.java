@@ -14,6 +14,7 @@ public class ModLoadingContext {
         container.registerExtensionPoint(type,extension);
     }
     public void registerDisplayTest(java.util.function.Supplier<IExtensionPoint.DisplayTest> test){registerExtensionPoint(IExtensionPoint.DisplayTest.class,test);}
+    public ModContainer getContainer(){return container;}
     public ModContainer getActiveContainer(){return container;}
     public static ModLoadingContext get() {
         return Objects.requireNonNull(active.get(), "No active Forge mod constructor");
@@ -31,6 +32,6 @@ public class ModLoadingContext {
         registerConfig(type, spec, group.name() + "-" + type.extension() + ".toml");
     }
     public void registerConfig(ModConfig.Type type, IConfigSpec<?> spec, String filename) {
-        new ModConfig(type, spec, group, filename);
+        container.addConfig(new ModConfig(type, spec, container, filename));
     }
 }

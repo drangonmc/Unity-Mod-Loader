@@ -64,13 +64,14 @@ public final class ScreenInputs {
     public static void foreground(Screen s,net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float t){
         if(listening(ScreenEvent.Render.Foreground.class))NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Foreground(s,g,x,y,t));
     }
-    public static boolean keyPre(Screen s,net.minecraft.client.input.KeyEvent key){return listening(ScreenEvent.KeyPressed.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.KeyPressed.Pre(s,key)).isCanceled();}
-    public static boolean keyPost(Screen s,net.minecraft.client.input.KeyEvent key,boolean handled){return handled || (listening(ScreenEvent.KeyPressed.Post.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.KeyPressed.Post(s,key)).isCanceled());}
+    public static boolean keyPre(Screen s,net.minecraft.client.input.KeyEvent key){var forge=net.minecraftforge.client.event.ScreenEvent.KeyPressed.Pre.BUS;
+        return (forge.hasListeners() && forge.post(new net.minecraftforge.client.event.ScreenEvent.KeyPressed.Pre(s,key))) || listening(ScreenEvent.KeyPressed.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.KeyPressed.Pre(s,key)).isCanceled();}
+    public static boolean keyPost(Screen s,net.minecraft.client.input.KeyEvent key,boolean handled){var forge=net.minecraftforge.client.event.ScreenEvent.KeyPressed.Post.BUS;return handled || (forge.hasListeners() && forge.post(new net.minecraftforge.client.event.ScreenEvent.KeyPressed.Post(s,key))) || (listening(ScreenEvent.KeyPressed.Post.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.KeyPressed.Post(s,key)).isCanceled());}
     public static boolean upPre(Screen s,net.minecraft.client.input.KeyEvent key){return listening(ScreenEvent.KeyReleased.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.KeyReleased.Pre(s,key)).isCanceled();}
     public static boolean upPost(Screen s,net.minecraft.client.input.KeyEvent key,boolean handled){return handled || (listening(ScreenEvent.KeyReleased.Post.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.KeyReleased.Post(s,key)).isCanceled());}
     public static boolean typedPre(Screen s,net.minecraft.client.input.CharacterEvent key){return listening(ScreenEvent.CharacterTyped.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.CharacterTyped.Pre(s,key)).isCanceled();}
     public static boolean typedPost(Screen s,net.minecraft.client.input.CharacterEvent key,boolean handled){if(!handled && listening(ScreenEvent.CharacterTyped.Post.class))NeoForge.EVENT_BUS.post(new ScreenEvent.CharacterTyped.Post(s,key));return handled;}
-    public static boolean openListening() { return net.minecraftforge.client.event.ScreenEvent.Opening.BUS.hasListeners() || listening(ScreenEvent.Opening.class) || listening(ScreenEvent.Closing.class); }
+    public static boolean openListening() { return net.minecraftforge.client.event.ScreenEvent.Closing.BUS.hasListeners() || net.minecraftforge.client.event.ScreenEvent.Opening.BUS.hasListeners() || listening(ScreenEvent.Opening.class) || listening(ScreenEvent.Closing.class); }
     public record Opening(boolean cancelled,Screen screen) {}
     public static Opening opening(Screen old, Screen next) {
         var forge=net.minecraftforge.client.event.ScreenEvent.Opening.BUS;
@@ -85,34 +86,58 @@ public final class ScreenInputs {
             next = event.getNewScreen();
         }
         if (old != null) {
+            var closing=net.minecraftforge.client.event.ScreenEvent.Closing.BUS;
+            if(old!=next && closing.hasListeners())closing.post(new net.minecraftforge.client.event.ScreenEvent.Closing(old));
             if (old != next && listening(ScreenEvent.Closing.class)) NeoForge.EVENT_BUS.post(new ScreenEvent.Closing(old));
             old.removed();
         }
         return new Opening(false,next);
     }
     public static boolean clickPre(Screen screen, MouseButtonEvent mouse, boolean twice) {
+        var forge=net.minecraftforge.client.event.ScreenEvent.MouseButtonPressed.Pre.BUS;
+        if(forge.hasListeners() && forge.post(new net.minecraftforge.client.event.ScreenEvent.MouseButtonPressed.Pre(screen,mouse.x(),mouse.y(),mouse)))return true;
         return listening(ScreenEvent.MouseButtonPressed.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.MouseButtonPressed.Pre(screen,mouse,twice)).isCanceled();
     }
     public static boolean clickPost(Screen screen, MouseButtonEvent mouse, boolean twice, boolean handled) {
+        var forge=net.minecraftforge.client.event.ScreenEvent.MouseButtonPressed.Post.BUS;
+        if(forge.hasListeners()){
+            var event=new net.minecraftforge.client.event.ScreenEvent.MouseButtonPressed.Post(screen,mouse.x(),mouse.y(),mouse,handled,new net.minecraftforge.common.util.Result.Holder());
+            forge.post(event);handled=switch(event.getResult()){case ALLOW->true;case DENY->false;default->handled;};
+        }
         return listening(ScreenEvent.MouseButtonPressed.Post.class) ? NeoForge.EVENT_BUS.post(new ScreenEvent.MouseButtonPressed.Post(screen,mouse,twice,handled)).getClickResult() : handled;
     }
     public static boolean releasePre(Screen screen, MouseButtonEvent mouse) {
+        var forge=net.minecraftforge.client.event.ScreenEvent.MouseButtonReleased.Pre.BUS;
+        if(forge.hasListeners() && forge.post(new net.minecraftforge.client.event.ScreenEvent.MouseButtonReleased.Pre(screen,mouse.x(),mouse.y(),mouse.button())))return true;
         return listening(ScreenEvent.MouseButtonReleased.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.MouseButtonReleased.Pre(screen,mouse)).isCanceled();
     }
     public static boolean releasePost(Screen screen, MouseButtonEvent mouse, boolean handled) {
+        var forge=net.minecraftforge.client.event.ScreenEvent.MouseButtonReleased.Post.BUS;
+        if(forge.hasListeners()){
+            var event=new net.minecraftforge.client.event.ScreenEvent.MouseButtonReleased.Post(screen,mouse.x(),mouse.y(),mouse.button(),handled,new net.minecraftforge.common.util.Result.Holder());
+            forge.post(event);handled=switch(event.getResult()){case ALLOW->true;case DENY->false;default->handled;};
+        }
         return listening(ScreenEvent.MouseButtonReleased.Post.class) ? NeoForge.EVENT_BUS.post(new ScreenEvent.MouseButtonReleased.Post(screen,mouse,handled)).getReleaseResult() : handled;
     }
     public static boolean dragPre(Screen screen, MouseButtonEvent mouse,double dx,double dy) {
+        var forge=net.minecraftforge.client.event.ScreenEvent.MouseDragged.Pre.BUS;
+        if(forge.hasListeners() && forge.post(new net.minecraftforge.client.event.ScreenEvent.MouseDragged.Pre(screen,mouse.x(),mouse.y(),mouse.button(),dx,dy)))return true;
         return listening(ScreenEvent.MouseDragged.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.MouseDragged.Pre(screen,mouse,dx,dy)).isCanceled();
     }
     public static boolean dragPost(Screen screen, MouseButtonEvent mouse,double dx,double dy,boolean handled) {
+        var forge=net.minecraftforge.client.event.ScreenEvent.MouseDragged.Post.BUS;
+        if(!handled && forge.hasListeners())forge.post(new net.minecraftforge.client.event.ScreenEvent.MouseDragged.Post(screen,mouse.x(),mouse.y(),mouse.button(),dx,dy));
         if (!handled && listening(ScreenEvent.MouseDragged.Post.class)) NeoForge.EVENT_BUS.post(new ScreenEvent.MouseDragged.Post(screen,mouse,dx,dy));
         return handled;
     }
     public static boolean scrollPre(Screen screen,double x,double y,double dx,double dy) {
+        var forge=net.minecraftforge.client.event.ScreenEvent.MouseScrolled.Pre.BUS;
+        if(forge.hasListeners() && forge.post(new net.minecraftforge.client.event.ScreenEvent.MouseScrolled.Pre(screen,x,y,dx,dy)))return true;
         return listening(ScreenEvent.MouseScrolled.Pre.class) && NeoForge.EVENT_BUS.post(new ScreenEvent.MouseScrolled.Pre(screen,x,y,dx,dy)).isCanceled();
     }
     public static boolean scrollPost(Screen screen,double x,double y,double dx,double dy,boolean handled) {
+        var forge=net.minecraftforge.client.event.ScreenEvent.MouseScrolled.Post.BUS;
+        if(!handled && forge.hasListeners())forge.post(new net.minecraftforge.client.event.ScreenEvent.MouseScrolled.Post(screen,x,y,dx,dy));
         if (!handled && listening(ScreenEvent.MouseScrolled.Post.class)) NeoForge.EVENT_BUS.post(new ScreenEvent.MouseScrolled.Post(screen,x,y,dx,dy));
         return handled;
     }

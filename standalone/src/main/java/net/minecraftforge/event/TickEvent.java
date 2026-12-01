@@ -1,4 +1,6 @@
 package net.minecraftforge.event;
+import net.minecraftforge.fml.LogicalSide;
+import net.minecraft.world.level.Level;
 import java.util.function.BooleanSupplier;
 import mc.unity.adapter.forge.CommandBus;
 import net.minecraft.server.MinecraftServer;
@@ -55,6 +57,26 @@ public interface TickEvent {
         record Post() implements RecordEvent, ClientTickEvent {
             public static final EventBus<Post> BUS = new CommandBus<>();
             public static final Post INSTANCE = new Post();
+        }
+    }
+interface LevelTickEvent extends TickEvent {
+        LogicalSide side();
+
+        Level level();
+
+        BooleanSupplier haveTimeSupplier();
+
+        
+        default boolean haveTime() {
+            return haveTimeSupplier().getAsBoolean();
+        }
+
+        record Pre(LogicalSide side, Level level, BooleanSupplier haveTimeSupplier) implements RecordEvent, LevelTickEvent {
+            public static final EventBus<Pre> BUS = EventBus.create(Pre.class);
+        }
+
+        record Post(LogicalSide side, Level level, BooleanSupplier haveTimeSupplier) implements RecordEvent, LevelTickEvent {
+            public static final EventBus<Post> BUS = EventBus.create(Post.class);
         }
     }
 }

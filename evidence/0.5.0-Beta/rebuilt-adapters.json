@@ -1,0 +1,11 @@
+{
+  "loaderSHA256": "3f1fa1f1ddd2873b3dd961c4064666adab2ceda9a78603f6e0a3dfc237086100",
+  "byteIdentical": {
+    "unity-fabric-client-command-26.2.jar": "20dfd5aba24da8b98b53163bf677d851db7f6202164dc4c8260d65a416d46608",
+    "unity-fabric-client-surface-26.2.jar": "f1e15d8ee37afc4c1fe5e54aefd28a20051f61105a504269d4a03db91e584096",
+    "unity-neo-transfer-26.2.0.93.jar": "e8e34100d9b07ba8f2c144e3a8ad6f3d333fdebc85cab0ec4714faffd121bbf2",
+    "unity-client-api-0.3.1.jar": "b57cddc6446e86b07f72f0bf768f049d16f32ced04f8751f2f40c232a54fd9c8",
+    "unity-biome-adapter-0.2.3.jar": "b58cfab9f9e2538a5668ba2bfc8de91afdf17bd237a1ddd0cbb7e297054f8665",
+    "unity-transfer-adapter-0.2.3.jar": "c8c8026fb951d3922fd7ccd247445c97558f3bb1e1eee0518b30b83aa4a5ca01"
+  }
+}

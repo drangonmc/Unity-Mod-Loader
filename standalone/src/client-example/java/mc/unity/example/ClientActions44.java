@@ -66,7 +66,7 @@ final class ClientActions44 {
             throw new IllegalArgumentException(action);
         }catch(ReflectiveOperationException e){throw new IllegalStateException(action,e);}
     }
-    private static void ingredient(net.minecraft.world.entity.player.Player player,AbstractContainerMenu m,java.util.function.BiConsumer<Integer,Integer> click,String id,int[] pattern){
+    static void ingredient(net.minecraft.world.entity.player.Player player,AbstractContainerMenu m,java.util.function.BiConsumer<Integer,Integer> click,String id,int[] pattern){
         var source=m.slots.stream().filter(s->s.container==player.getInventory() && !s.getItem().isEmpty() && s.getItem().getCount()>=pattern.length && BuiltInRegistries.ITEM.getKey(s.getItem().getItem()).toString().equals(id)).findFirst().orElseThrow(()->new IllegalStateException("Missing ingredient "+id));
         click.accept(source.index,0);for(int index:pattern)click.accept(index,1);
         if(!m.getCarried().isEmpty())click.accept(source.index,0);

@@ -47,7 +47,7 @@ public final class CoreModScripts {
                         String name=(String)target.getMember("class"),method=(String)target.getMember("methodName"),desc=(String)target.getMember("methodDesc");
                         String internal=name.replace('.','/');
                         if(!internal.startsWith("net/minecraft/") && !internal.startsWith("com/mojang/"))throw new IOException("Unsupported coremod owner "+name);
-                        if(!client && internal.startsWith("net/minecraft/client/"))continue;
+                        if(!client && (internal.startsWith("net/minecraft/client/") || internal.startsWith("com/mojang/blaze3d/")))continue;
                         byte[] input=patches.get(internal);
                         if(input==null)try(var in=domain.getResourceAsStream(internal+".class")){
                             if(in==null)throw new IOException("Missing coremod target "+name);

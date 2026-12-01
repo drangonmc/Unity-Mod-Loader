@@ -1,0 +1,27 @@
+{
+  "engine": "3f1fa1f1ddd2873b3dd961c4064666adab2ceda9a78603f6e0a3dfc237086100",
+  "clientSHA1": "2dc72797acbc1b63fc16a11c4ac393605f453754",
+  "verifiedOfficialClasspathEntries": 89,
+  "cases": {
+    "bare": {
+      "joined": true,
+      "receivedBeforeAndAfterReload": true,
+      "stockMain": "net.minecraft.client.main.Main"
+    },
+    "plugin": {
+      "joined": true,
+      "receivedBeforeAndAfterReload": true,
+      "stockMain": "net.minecraft.client.main.Main"
+    },
+    "servermod": {
+      "joined": true,
+      "receivedBeforeAndAfterReload": true,
+      "stockMain": "net.minecraft.client.main.Main"
+    },
+    "emptyRequest": {
+      "joined": true,
+      "receivedBeforeAndAfterReload": true,
+      "stockMain": "net.minecraft.client.main.Main"
+    }
+  }
+}

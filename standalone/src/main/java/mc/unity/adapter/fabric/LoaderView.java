@@ -198,7 +198,7 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
                      "fabric-api-base", "fabric-resource-loader-v1", "fabric-data-attachment-api-v1",
                      "fabric-resource-conditions-api-v1","fabric-screen-api-v1","fabric-object-builder-api-v1", "fabric-networking-api-v1", "fabric-command-api-v2",
                      "fabric-creative-tab-api-v1", "fabric-registry-sync-v0", "fabric-rendering-v1",
-                     "fabric-model-loading-api-v1", "fabric-events-interaction-v0")) {
+                     "fabric-model-loading-api-v1", "fabric-events-interaction-v0", "fabric-recipe-api-v1")) {
             if (upstream && !id.equals("fabricloader"))
                 continue;
             var e = new Entry(id, FabricAdapter.fixed(id), List.of(), Entry.Kind.FABRIC, own, List.of());

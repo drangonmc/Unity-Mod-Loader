@@ -108,6 +108,7 @@ public final class LivingFlow {
         return owned;
     }
     public static boolean spawn(Level level, Entity item, Entity owner) {
+        if(mc.unity.adapter.neoforge.Gameplay50.captureToss(item,owner))return true;
         var frame=capture.get();
         if (frame!=null && frame.entity==owner && item instanceof ItemEntity drop && level==frame.level) {
             frame.items.add(drop);

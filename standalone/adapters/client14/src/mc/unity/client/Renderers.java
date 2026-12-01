@@ -37,6 +37,8 @@ public final class Renderers {
         }
     }
     public static void setup() {
+        StorageClient.extensions();
+        TooltipBridge.initialize();
         net.neoforged.neoforge.client.event.RegisterMenuScreensEvent.fire();
         net.minecraftforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions.fire();
         net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers.fire();

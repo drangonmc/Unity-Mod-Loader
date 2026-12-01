@@ -1,0 +1,12 @@
+{
+  "platform": "forge",
+  "corpus": "007-MouseTweaks-forge-mc26.2-2.31.jar",
+  "file": "MouseTweaks-forge-mc26.2-2.31.jar",
+  "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/A88Ep3CF/MouseTweaks-forge-mc26.2-2.31.jar",
+  "sha512": "8943b772c8e954e15677b75655f7bff4d93cc96763e7db6bdfe86e7525c9a5dd29c07f4affdfa072e9dc14bc1d97412d6e2ead22f74f9e1f0629d9425db8ab3f",
+  "project": "mouse-tweaks",
+  "version": "26.2-2.31-forge",
+  "gameVersions": [
+    "26.2"
+  ]
+}

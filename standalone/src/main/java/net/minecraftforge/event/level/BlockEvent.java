@@ -1,4 +1,6 @@
 package net.minecraftforge.event.level;
+import net.minecraft.core.Direction;
+import net.minecraftforge.eventbus.api.event.RecordEvent;
 import java.util.*;
 import mc.unity.adapter.forge.CancelBus;
 import net.minecraft.core.BlockPos;
@@ -105,5 +107,14 @@ public interface BlockEvent {
         public List<BlockSnapshot> getReplacedBlockSnapshots() {
             return changes;
         }
+    }
+record NeighborNotifyEvent(
+            LevelAccessor getLevel,
+            BlockPos getPos,
+            BlockState getState,
+            EnumSet<Direction> getNotifiedSides,
+            boolean getForceRedstoneUpdate
+    ) implements Cancellable, BlockEvent, RecordEvent {
+        public static final CancellableEventBus<NeighborNotifyEvent> BUS = CancellableEventBus.create(NeighborNotifyEvent.class);
     }
 }

@@ -1,12 +1,16 @@
 """Extract the pinned upstream transfer API, with its license and corresponding Java sources."""
-import hashlib,sys,zipfile
+import hashlib,sys,zipfile,tempfile,subprocess
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[3]
 PREFIX="net/neoforged/neoforge/"
 # Only the transfer subsystem is part of this artifact. Unity bootstraps Minecraft and owns capabilities.
 PACKAGES=("transfer/resource/","transfer/transaction/","transfer/energy/","transfer/item/","transfer/access/")
-CLASSES=("client/event/RegisterColorHandlersEvent","client/model/DelegateBlockStateModel","event/TagsUpdatedEvent","client/ClientCommandHandler","client/ClientCommandSourceStack","server/command/CommandHelper","client/event/RegisterGuiLayersEvent","client/gui/GuiLayerManager","client/event/RenderGuiLayerEvent","client/extensions/IKeyMappingExtension","client/event/InputEvent","client/event/RegisterClientCommandsEvent","client/event/RenderGuiEvent","client/gui/VanillaGuiLayers","client/gui/GuiLayer","client/settings/KeyModifier","client/settings/IKeyConflictContext","client/settings/KeyConflictContext","client/event/ScreenEvent","common/util/VanillaClassToKey","event/entity/player/PlayerXpEvent","client/extensions/IBlockEntityRendererExtension","client/resources/VanillaClientListeners","client/event/RegisterDebugEntriesEvent","transfer/TransferPreconditions","transfer/ResourceHandler","transfer/ResourceHandlerUtil",
+CLASSES=("client/event/CustomizeGuiOverlayEvent","client/fluid/FluidTintSource","client/fluid/FluidTintSources","client/event/RegisterFluidModelsEvent","client/event/RegisterParticleProvidersEvent",
+         "entity/PartEntity","event/entity/item/ItemEvent","event/entity/item/ItemTossEvent","event/entity/living/MobEffectEvent",
+         "event/entity/player/ItemEntityPickupEvent","event/entity/player/PlayerContainerEvent","common/Tags","client/event/lifecycle/ClientLifecycleEvent","client/event/lifecycle/ClientStoppingEvent","capabilities/BlockCapabilityCache","capabilities/ICapabilityInvalidationListener",
+         "common/conditions/TagEmptyCondition","common/ItemAbilities","common/ItemAbility","network/connection/ConnectionType","model/data/ModelData","model/data/ModelProperty","client/model/DynamicBlockStateModel","client/event/RegisterRenderPipelinesEvent","event/entity/player/ItemTooltipEvent","event/tick/PlayerTickEvent","event/OnDatapackSyncEvent","network/payload/RecipeContentPayload","client/event/RecipesReceivedEvent","client/event/RenderTooltipEvent","client/event/RegisterClientTooltipComponentFactoriesEvent","client/event/ClientChatReceivedEvent","client/event/RenderFrameEvent",
+         "client/event/RegisterColorHandlersEvent","client/model/DelegateBlockStateModel","event/TagsUpdatedEvent","client/ClientCommandHandler","client/ClientCommandSourceStack","server/command/CommandHelper","client/event/RegisterGuiLayersEvent","client/gui/GuiLayerManager","client/event/RenderGuiLayerEvent","client/extensions/IKeyMappingExtension","client/event/InputEvent","client/event/RegisterClientCommandsEvent","client/event/RenderGuiEvent","client/gui/VanillaGuiLayers","client/gui/GuiLayer","client/settings/KeyModifier","client/settings/IKeyConflictContext","client/settings/KeyConflictContext","client/event/ScreenEvent","common/util/VanillaClassToKey","event/entity/player/PlayerXpEvent","client/extensions/IBlockEntityRendererExtension","client/resources/VanillaClientListeners","client/event/RegisterDebugEntriesEvent","transfer/TransferPreconditions","transfer/ResourceHandler","transfer/ResourceHandlerUtil",
          "transfer/StacksResourceHandler","transfer/CombinedResourceHandler","transfer/RangedResourceHandler",
          "transfer/fluid/FluidResource","transfer/fluid/FluidStacksResourceHandler",
          "fluids/FluidStack","fluids/FluidInstance","fluids/FluidStackTemplate","fluids/capability/IFluidHandler","registries/RegisterEvent",
@@ -32,7 +36,13 @@ def build(binary,source,out):
             if not n.startswith(PREFIX) or not n.endswith(".class"): continue
             base=n[len(PREFIX):-6].split("$")[0]
             if not (base.startswith(PACKAGES) or base in CLASSES):continue
-            put(n,upstream.read(n))
+            data=upstream.read(n)
+            if n==PREFIX+"client/ClientCommandHandler.class":
+                with tempfile.TemporaryDirectory() as tmp:
+                    copy=Path(tmp)/"ClientCommandHandler.class";copy.write_bytes(data)
+                    subprocess.run(["java",Path(__file__).with_name("CommandTreePatch.java"),copy],check=True)
+                    data=copy.read_bytes()
+            put(n,data)
             paths.add(PREFIX+base+".java")
         for n in sorted(paths):
             f,=(f for f in src.namelist() if f.endswith("/java/"+n))

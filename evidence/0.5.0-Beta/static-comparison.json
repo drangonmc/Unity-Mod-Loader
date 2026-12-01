@@ -1,0 +1,378 @@
+{
+  "before": "8ac38e6d01d5b6ec8e2e40ad035aceffe39ea90a026f3a0c20b852a20feab8bd",
+  "after": "3f1fa1f1ddd2873b3dd961c4064666adab2ceda9a78603f6e0a3dfc237086100",
+  "measure": "All class files in each top-level JAR, static Unity symbol and descriptor checks",
+  "groups": {
+    "forge": {
+      "files": 50,
+      "jars": {
+        "001-xaerominimap-forge-26.2-26.6.2.jar": "1dbb9b2c8066ad4252b33e88f044b937dc3e8fb1e7defd5dedd8f9a822772acc",
+        "002-xaeroworldmap-forge-26.2-1.47.2.jar": "ea19c82623a0cc097ccf2b8e4016b7492f84aa6abb9ff2b2dfad5b4de069b32a",
+        "003-geckolib-forge-26.2-5.5.8.jar": "d3c36484e61b99c691261fa28f796aa31f01548eb8f166a7466f3f8de82c5eef",
+        "004-voicechat-forge-2.6.22+26.2.jar": "31df698115dbfd86e761a8edf2b0b6107bd91c164f4479d47abe8a7a365a11c1",
+        "005-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Forge.jar": "1ba3aad26c4b9617c73d53dce33798982374d3ce626db6245f41266b9af56831",
+        "006-collective-26.2.0-8.67.jar": "c459f319cd67b1c512f1f2216190516dcf2da678f6df96f54ef58f230e937e18",
+        "007-MouseTweaks-forge-mc26.2-2.31.jar": "59a8def073b065a402c5c6724322788c5c552b38f41fa2108a2c91a43ee3196e",
+        "008-NoChatReports-FORGE-MC26.2-v2.20.5.jar": "4e2ed91252323f9c38c58c40a3e1838c5961d6f37653fed7829b68d123461bcb",
+        "009-sound-physics-remastered-forge-1.5.2+26.2.jar": "98ae058714a52f962a54228c890fb7598ec7f39e41afaf5d8df2febb157286fb",
+        "010-Essential_1-5-2_forge_26-2.jar": "fad4daa0e83f957efd2cb3948483463737263d8f4517cb0ce39c45bb858b1b14",
+        "011-TerraBlender-forge-26.2-26.2.0.0.2.jar": "e2efaa9c8f823bc65f7927447670e02453f76e04f7a9ca22dc245dd69cbad851",
+        "012-InventoryProfilesNext-forge-26.2-2.3.8.jar": "dfa596e5c077b33d04fe43c01698b9a9a48b917d28bb608209681042f3a0e29d",
+        "013-BiomesOPlenty-forge-26.2-26.1.2.0.40.jar": "7f13b0f13003e2200105e79c7b009f274e8a23480ff5ac5739c2d1db02da1c2d",
+        "014-Iceberg-26.2-forge-1.4.2.2.jar": "b14ef816a69caf8999b5f813aaa64b8e0f64ef01b4349abcb5754552d981ee3d",
+        "015-libIPN-forge-26.3-6.9.0.jar": "de670d1d949e98b621a496f0d2db47da74c6da6375244af838702b179e46ffae",
+        "016-supermartijn642configlib-1.1.8a-forge-mc26.2.jar": "7879711d6018c4c1ffa0cdfbf5f53b2104a6923737a54d4b666413d60c28a5bd",
+        "017-cwb-5.0.0+26.2.jar": "e366b9765c94c300a211468d0d0a11c89a53cd6adf6458ac77c6aeb4445a0054",
+        "018-EuphoriaPatcher-1.11.2-r5.10-forge.jar": "e93eb7a319fc79e4928f170fd408a61dd58bac515da58931989c04a7c1158c0f",
+        "019-carryon-forge-26.2-2.11.2.jar": "ba9756753cb30cf1815df8fe15b1129918c2f173f9f83bbb5a6666aab12449b8",
+        "020-BetterAdvancements-Forge-26.2-0.6.0.72.jar": "a1bac395c0e610899580077eef8d0bb2390f27f119fb277bc4bd08ed5f2b3a8e",
+        "021-fast-ip-ping-v1.0.12-mc26.2.jar": "922bb8c229add873c7ab1527b11b9da3f7f40ec28a16ea729fe1c3c3bf476555",
+        "022-GlitchCore-forge-26.2-26.2.0.0.0.jar": "338c1d67290d077d745b71d0bfc6a3cc1a2b825bc83243e4ad3f3d36123f5a51",
+        "023-CustomSkinLoader_Universal-15.1.jar": "c8769a38b3cc1da2a7b2f5827d1a53a24cd1ef6d0784b1eb545569f5882a2ffb",
+        "024-physics-mod-3.2.4-mc-26.2-forge.jar": "e58513365b14d233f573b4ebba1838add92108d6ea69bbee07bbf0280384ec2a",
+        "025-spark-1.10.187-forge.jar": "e6c18dc358263941b6f9da9d2060b1999624b5d9014088e61854a31908e85f5d",
+        "026-open-parties-and-claims-forge-26.2-0.33.0.jar": "43639fb36ed2c6a85fe6323468200254afeb59eddef03f946fe8a6fd740ca2e0",
+        "027-dungeons-and-taverns-5.3.2.jar": "40f9ecd8ceb7d9cf02d369672c9832abc5da3f8299190ef7a2aa02d11e8b22f7",
+        "028-CrashAssistant-forge-26.2-26.3-1.11.14.jar": "06eda73f9446a41ca8b0ee2343e4f39a7b3592d4cc332053790309180990dc54",
+        "029-Chunky-Forge-1.5.66.jar": "4e937f3915837c3fb50d364ac292a6a1fa58bb0d0af28138a06ebb055857199e",
+        "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar": "24e76e0704ed90b37eaf553051d4d8d16054e569b925407a8d8fa332e13a7cf7",
+        "031-Prism-26.2-forge-1.1.2.jar": "bce0ca2da287927e9b308f2e5d3a4e8cc69e33da4c12c5acc56a326e4b509063",
+        "032-AdvancementPlaques-26.2-forge-1.7.2.jar": "596b9f66c1d146d39641f30fec71a8a20425b5790b9d0ebe0bb2e2daa523a9a5",
+        "033-I18nUpdateMod-3.8.0-all.jar": "340116c57f1aee1d8f69e8c120ae996c3057026b12e44ca960b1c2ee984a02ee",
+        "034-Highlighter-26.2-forge-1.2.2.jar": "5581c85dc340f0f6f8cbadc219fe01c85c31c3d04afcdeb9a42fda464802de93",
+        "035-fusion-1.3.16-forge-mc26.2.jar": "c4d30d542f2d4b3be5489983c3a0bae9ee248ae9635ab076d91c485c43d38d10",
+        "036-bhmenu-forge-26.2-3.0.0.jar": "6d125d05f124fd98c92a20331405fc355ebc4f768fcc609fb50059d8bdbaff65",
+        "037-journeymap-forge-26.2-6.0.11.jar": "b970be88275c6eae2552a459f2d4d51178198293cf4fd387c7d0dd74c3c91161",
+        "038-durabilitytooltip-1.2.0a-forge-mc26.2.jar": "7f0aac8abba83b3b0705a1e888f8b64d9a852ad37cf359ab055bb64f30a67301",
+        "039-Ping-Wheel-1.12.1-forge-26.2.jar": "6e359c798b62d59ee004ffc0ce3324598b950104ad592dba1af93b089b38e4c2",
+        "040-boatiview-forge-0.0.9-26.2.jar": "20131eddf994d11750447ff37d5a87fce8cb6266ee12d62a0cff3b28dd6f2cd3",
+        "041-CraftPresence-2.7.1+26.2-forge.jar": "ef5ce39da3b28a156da54e0b2ea512495551e79a8ad89de2f1a320ec49181bcd",
+        "042-FallingTree-26.2-25.jar": "0e7c8195b1f904ac3cbdd790dcaa34686c584e2e123452e0fbceeaba56385ac2",
+        "043-ShoulderSurfing-Forge-26.2-5.3.1.jar": "f2f776d5a6ce79234312b323edbf6d506f6ddf8c8fa39e556a5b54ec587739a1",
+        "044-trek-B0.6.2.jar": "5ea0837a4b1ef02cc702d7e7e49a245f4857591696183b9d2fe56c574cbfc022",
+        "045-villagernames-26.2.0-8.9.jar": "2bd649e3654f4273d7f745caf2ac10fcf8586b3e31fe651a66c5c5b910da8684",
+        "046-mcw-windows-2.4.2-mc26.2forge.jar": "aebb34db69281f4a098e90e3dcbc59566088e01e45c21d371ae8e02266c0f531",
+        "047-mcw-fences-1.2.1-mc26.2forge.jar": "4d7895eeef0e5d945e870352f0143056c00e25412c3da59f6656465e25ea24a5",
+        "048-inventoryhud.forge.26.2-3.4.34.jar": "a698f385e81e7b92447daf9b958dd237a8fa6d52ea66f4a46b4516ad0c6bd524",
+        "049-Geophilic v3.7.mod.jar": "9e6a98b438e078f2e4f5b79f71bfc715a730369f8cf42fd287c6e43c7441cfae",
+        "050-MoogsEndStructures-universal-1.21-2.1.1.jar": "00726445a0b2aaa9ab61ac5fa8a165280a45a0e22f1d67898d0b4934614729d5"
+      },
+      "before": {
+        "clear": 33,
+        "missingReferences": 325
+      },
+      "after": {
+        "clear": 33,
+        "missingReferences": 299
+      },
+      "improved": {
+        "005-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Forge.jar": [
+          "Unsupported platform member: net/minecraftforge/fml/ModContainer.addConfig(Lnet/minecraftforge/fml/config/ModConfig;)V",
+          "Unsupported platform member: net/minecraftforge/fml/config/ModConfig.<init>(Lnet/minecraftforge/fml/config/ModConfig$Type;Lnet/minecraftforge/fml/config/IConfigSpec;Lnet/minecraftforge/fml/ModContainer;)V",
+          "Unsupported platform member: net/minecraftforge/fml/config/ModConfig.<init>(Lnet/minecraftforge/fml/config/ModConfig$Type;Lnet/minecraftforge/fml/config/IConfigSpec;Lnet/minecraftforge/fml/ModContainer;Ljava/lang/String;)V"
+        ],
+        "006-collective-26.2.0-8.67.jar": [
+          "Unsupported platform type: net/minecraftforge/event/ForgeEventFactory",
+          "Unsupported platform type: net/minecraftforge/event/TickEvent$LevelTickEvent",
+          "Unsupported platform type: net/minecraftforge/event/TickEvent$LevelTickEvent$Pre",
+          "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent",
+          "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn"
+        ],
+        "013-BiomesOPlenty-forge-26.2-26.1.2.0.40.jar": [
+          "Unsupported platform member: net/minecraftforge/registries/IForgeRegistry.getEntries()Ljava/util/Set;"
+        ],
+        "014-Iceberg-26.2-forge-1.4.2.2.jar": [
+          "Unsupported platform member: net/minecraftforge/fml/ModContainer.addConfig(Lnet/minecraftforge/fml/config/ModConfig;)V",
+          "Unsupported platform member: net/minecraftforge/fml/config/ModConfig.<init>(Lnet/minecraftforge/fml/config/ModConfig$Type;Lnet/minecraftforge/fml/config/IConfigSpec;Lnet/minecraftforge/fml/ModContainer;Ljava/lang/String;)V"
+        ],
+        "015-libIPN-forge-26.3-6.9.0.jar": [
+          "Unsupported platform member: net/minecraftforge/registries/IForgeRegistry.getKeys()Ljava/util/Set;"
+        ],
+        "019-carryon-forge-26.2-2.11.2.jar": [
+          "Unsupported platform type: net/minecraftforge/event/entity/living/LivingDeathEvent",
+          "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent",
+          "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn",
+          "Unsupported platform type: net/minecraftforge/event/entity/player/PlayerEvent$BreakSpeed"
+        ],
+        "022-GlitchCore-forge-26.2-26.2.0.0.0.jar": [
+          "Unsupported platform type: net/minecraftforge/event/TickEvent$LevelTickEvent",
+          "Unsupported platform type: net/minecraftforge/event/TickEvent$LevelTickEvent$Post",
+          "Unsupported platform type: net/minecraftforge/event/TickEvent$LevelTickEvent$Pre"
+        ],
+        "026-open-parties-and-claims-forge-26.2-0.33.0.jar": [
+          "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent",
+          "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn"
+        ],
+        "030-supermartijn642corelib-1.1.26c-forge-mc26.2.jar": [
+          "Unsupported platform member: net/minecraftforge/registries/IForgeRegistry.getEntries()Ljava/util/Set;",
+          "Unsupported platform member: net/minecraftforge/registries/IForgeRegistry.getKeys()Ljava/util/Set;"
+        ],
+        "037-journeymap-forge-26.2-6.0.11.jar": [
+          "Unsupported platform type: net/minecraftforge/event/entity/living/LivingDeathEvent",
+          "Unsupported platform type: net/minecraftforge/event/level/BlockEvent$NeighborNotifyEvent"
+        ],
+        "042-FallingTree-26.2-25.jar": [
+          "Unsupported platform type: net/minecraftforge/event/entity/player/PlayerEvent$BreakSpeed",
+          "Unsupported platform type: net/minecraftforge/event/level/BlockEvent$NeighborNotifyEvent"
+        ]
+      },
+      "newlyVisibleMembersOfPreviouslyMissingTypes": {
+        "006-collective-26.2.0-8.67.jar": [
+          "Unsupported platform member: net/minecraftforge/event/ForgeEventFactory.onLivingConvert(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)V"
+        ]
+      },
+      "newUnexplainedGaps": {}
+    },
+    "neoforge": {
+      "files": 50,
+      "jars": {
+        "001-sodium-neoforge-0.9.2+mc26.2.jar": "8364f21b122ffe975392dea12eba0b3bc90609c982113e92dc2e30df2c335805",
+        "002-iris-neoforge-1.11.4+mc26.2.jar": "5faeb646ff117bfc29e636baa9085f6fff6d048a328618749a991fd01c70019d",
+        "003-entityculling-neoforge-1.12.2-mc26.2.jar": "95f00c40e8b9078c4a5089f17758ae2c845405ca92391f70f3a1bb4dcde0724b",
+        "004-cloth-config-26.2.155.jar": "650cdc79fcb3332dd08d75634443b93b012dba49b748359a4a97f0975bc55c31",
+        "005-ferritecore-9.0.0-neoforge.jar": "a3292dadb1caf7ad220d3a4b68abff2ad58592ddd372160f9cf66c57d159b539",
+        "006-lithium-neoforge-0.25.3+mc26.2.jar": "7a080146f5c428e3a4a34cc3526c57c71cace5e962019081cb1d45c9d55dec7a",
+        "007-ImmediatelyFast-NeoForge-1.16.5+26.2.jar": "3261318ad48e888fa4abcab2dcf332717a43886c26107e21bf2ce0f527d4fb2c",
+        "008-yet_another_config_lib_v3-3.9.7+26.2-neoforge.jar": "c814f630ca003b19efba2cc2d6f92277b6cce24d05cafb6d3421f20aa1aacfbb",
+        "009-xaerominimap-neoforge-26.2-26.6.2.jar": "a8667ec6c2f3df0dea82cce831f564f30373b83b6d78dc67d0ef0c262780d8c9",
+        "010-entity_texture_features-7.2.7-26.2-neoforge.jar": "f78d8bfd5891184b4e15d82955bbcc6f2f6b6fd9023a02f77733a51c7653f552",
+        "011-architectury-neoforge-21.2.14.jar": "dd8570dbb8164bd1173fc6f4060de617f3ce8912e6f6ceb09c30940987deaaee",
+        "012-sodium-extra-neoforge-0.9.5+mc26.2.jar": "9970dc29f4e70f2a8cc84e9dcfc2144d1503fa31bf03f5a72ffca872bbb1fe02",
+        "013-entity_model_features-3.3.12-26.2-neoforge.jar": "e692d0a955bf4f5496c3ffaf85e19ca553a32da367d9184b0690ef97b8f269a7",
+        "014-xaeroworldmap-neoforge-26.2-1.47.2.jar": "3680814f232ec7b09138d187ee3526781e7d0515268835b03d3b1c8d46316e60",
+        "015-veinminer-neoforge-2.12.1.jar": "9e8312583b69080c84bea964872ceee5d54d28f4a7c3875a052473e1bd30a4d2",
+        "016-appleskin-neoforge-mc26.2-3.0.10.jar": "03d07db47d21fc148d2c3348a9c2f2cf385d216ef34276f77abbfced3a18e35f",
+        "017-notenoughanimations-neoforge-1.12.7-mc26.2.jar": "f3732e891217f9e78351026214917d139059b4651f0c9d6af1c066d7876a5c37",
+        "018-reeses-sodium-options-neoforge-2.2.6+mc26.2.jar": "c9aaa17a02b5c32f26dfd7495105833140ed45db60cd08688e1c0da2a666d6b0",
+        "019-jei-26.2-neoforge-30.42.0.236.jar": "6b48ca37c1f61cdadde832b2bd5b0d1e85edf550daff866739ffa6cd1025977d",
+        "020-skinlayers3d-neoforge-1.11.4-mc26.2.jar": "be91abd08cc81fcd32140c28ed9868c8316e9450d788176430810809f6012e69",
+        "021-veinminer-client-neoforge-2.12.1.jar": "45ff062038ac81fb1675a4f0191920c184bbc455df03cd6819c83d82460c8993",
+        "022-geckolib-neoforge-26.2-5.5.8.jar": "7367c5b728cb68d1903f8011f9ba2ca0d30469a31a2f745d79cd81e6bb440dfc",
+        "023-voicechat-neoforge-2.6.22+26.2.jar": "96c5532288b960dcd5c806ed14ce31cb1f286389fcae4f8b8f24407ab221eb9b",
+        "024-moreculling-neoforge-26.2-1.8.2.jar": "84df123d1a57bf005f78c93bceadee6034f0d369fc42a980387ba0f9ee67eef5",
+        "025-Jade-mc26.2-NeoForge-26.2.10.jar": "4827911473610ff1529abb5cfe1a74ece2d838f297c57591a82d211222623417",
+        "026-zoomify-2.17.0+mc26.2-universal.jar": "485fb81d433002ec31eaa21720d6b7371fedbfb841e3f3bed3e8631dd80109d7",
+        "027-dynamic-fps-3.11.9+minecraft-26.2.0-neoforge.jar": "671ce4eac9c1c7411dae050773e8cca15b69a1cd9955bac9cb54f6093964f1ff",
+        "028-ForgeConfigAPIPort-v26.2.1-mc26.2.x-NeoForge.jar": "5cf9de648d6249f240f244b4ee78e1c2339a48c0031307e8c988a9622c892366",
+        "029-collective-26.2.0-8.67.jar": "c459f319cd67b1c512f1f2216190516dcf2da678f6df96f54ef58f230e937e18",
+        "030-fancymenu_neoforge_3.11.0_MC_26.2.jar": "5a4f0be101a20f2bda134ebb64de03999bcf7004fa86864fba7bf2af57b9098d",
+        "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar": "643643086780874780e7586e10b08c16cb14965c0fef18088bd1ee1b07e3cc95",
+        "032-konkrete_neoforge_1.11.1_MC_26.2.jar": "33176a716c866e9118739e8d335088cdfa5f6a85fba247a3d5d323742de16392",
+        "033-MouseTweaks-neoforge-mc26.2-2.31.jar": "923b3087f750df523dbbb8b6ffbbe5384f5f4e6725fb91c10ee4307b9f27f6d9",
+        "034-balm-neoforge-26.2-26.2.0.9.jar": "f31e17efd7696e6c0dd36a3eaf5109438d7f35ca848dfa90cb2b6216a8cd744b",
+        "035-lambdynamiclights-4.12.4+26.2.jar": "fdb3971cd628e7da0a9ca222c2ad501cf2f59df1b73e7f04cbc7e03194689a52",
+        "036-NoChatReports-NEOFORGE-MC26.2-v2.20.5.jar": "041348164b64235915805bb3484e261cf6cd38b8f7d0c5a39d28bb9b7705e8f6",
+        "037-sound-physics-remastered-neoforge-1.5.2+26.2.jar": "9d9e905231643a9ef4cc986c70beaf6e1700b4db31ccec89a117fe1bda3364f3",
+        "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar": "54c5fab1aacac365f94ec8c3a2f98e4c59c821fd7413990f759396b5b4295042",
+        "039-kotlinforforge-6.5.0-all.jar": "b2016147fcc3c7559fac86b517e30b832fb4dbb8349452ba60d0b95fedaf9150",
+        "040-melody_neoforge_1.0.17_MC_26.2.jar": "52cfbab7b1389c9fbb7ed19cfa3e73d28a7ea258c9316759f6298a7313aaf3e5",
+        "041-chat_heads-1.3.3-neoforge-26.1.jar": "ced709f78a2da1b08c5aedc5f8a0b390a2e39457363e41d02cc2f55a7a1fc9df",
+        "042-Bookshelf-neoforge-MC26.2-26.2.0.4.jar": "ce313ccce794a6fc3102ac6dbccdc466c278059f3b2ec3d6f48758bbaf6ad20e",
+        "043-Essential_1-5-2_neoforge_26-2.jar": "6f95280a589294ab31ca643327c0e0372df6b0235e24c77d0997f85326a388d2",
+        "044-BadOptimizations-2.4.1-26.2-forge.jar": "9dc40fe94d918b5ef353ea87a030b0859f251e029eb2a33d42d15d788c79cc31",
+        "045-fzzy_config-0.7.7+26.2+neoforge.jar": "30632e21f8032ad0047cdaa995c35453ee67f0f6d9887382ef15eb4c0c529396",
+        "046-TerraBlender-neoforge-26.2-26.2.0.0.2.jar": "bffac68485df253195b4f9a24241bfa07459962e2f2437de7b7b3fb37986d0b0",
+        "047-Clumps-neoforge-26.2-26.2.1.jar": "952500fe37359cc26a3fa988ee6172adbf233b1a3cc629f04a53ddd5cf4d05a9",
+        "048-Searchables-neoforge-26.2-1.0.1.jar": "1989bcb5e8e2f298bea5fc162bc2e6c1a5c0cacf0435860102e0dec553f73bae",
+        "049-Controlling-neoforge-26.2-26.2.4.jar": "263364b7e03e4ea4cdbf5dd2ddad09bb8813be9af056b6a0bb47614c2eff6697",
+        "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar": "0b8b39effabaddc221e93eb5581ba7a9ced07e2b7f215ab33e89d5bedbc68f3f"
+      },
+      "before": {
+        "clear": 31,
+        "missingReferences": 516
+      },
+      "after": {
+        "clear": 31,
+        "missingReferences": 459
+      },
+      "improved": {
+        "006-lithium-neoforge-0.25.3+mc26.2.jar": [
+          "Unsupported platform type: net/neoforged/neoforge/entity/PartEntity"
+        ],
+        "009-xaerominimap-neoforge-26.2-26.6.2.jar": [
+          "Unsupported platform type: net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent",
+          "Unsupported platform type: net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$BossEventProgress"
+        ],
+        "011-architectury-neoforge-21.2.14.jar": [
+          "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent",
+          "Unsupported platform type: net/neoforged/neoforge/client/fluid/FluidTintSource",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/item/ItemTossEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Added",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Applicable",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Applicable$Result",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Remove",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent$Post",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent$Pre",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/PlayerContainerEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/PlayerContainerEvent$Close",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/PlayerContainerEvent$Open"
+        ],
+        "019-jei-26.2-neoforge-30.42.0.236.jar": [
+          "Unsupported platform type: net/neoforged/neoforge/client/ClientHooks",
+          "Unsupported platform type: net/neoforged/neoforge/client/fluid/FluidTintSource"
+        ],
+        "025-Jade-mc26.2-NeoForge-26.2.10.jar": [
+          "Unsupported platform type: net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent",
+          "Unsupported platform type: net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$BossEventProgress",
+          "Unsupported platform type: net/neoforged/neoforge/client/fluid/FluidTintSource",
+          "Unsupported platform type: net/neoforged/neoforge/entity/PartEntity"
+        ],
+        "029-collective-26.2.0-8.67.jar": [
+          "Unsupported platform type: net/minecraftforge/event/ForgeEventFactory",
+          "Unsupported platform type: net/minecraftforge/event/TickEvent$LevelTickEvent",
+          "Unsupported platform type: net/minecraftforge/event/TickEvent$LevelTickEvent$Pre",
+          "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent",
+          "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn"
+        ],
+        "031-puzzleslib-v26.2.5-mc26.2.x+neoforge.jar": [
+          "Unsupported platform type: net/neoforged/neoforge/client/ClientHooks",
+          "Unsupported platform type: net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent",
+          "Unsupported platform type: net/neoforged/neoforge/client/event/CustomizeGuiOverlayEvent$Chat",
+          "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent",
+          "Unsupported platform type: net/neoforged/neoforge/entity/PartEntity",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/item/ItemTossEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Added",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Applicable",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Applicable$Result",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Expired",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Remove",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent$Post",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent$Pre",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/PlayerContainerEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/PlayerContainerEvent$Close",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/PlayerContainerEvent$Open"
+        ],
+        "034-balm-neoforge-26.2-26.2.0.9.jar": [
+          "Unsupported platform type: net/neoforged/neoforge/client/event/RegisterParticleProvidersEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/item/ItemTossEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Added",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Applicable",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Expired",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/living/MobEffectEvent$Remove",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/PlayerContainerEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/PlayerContainerEvent$Open"
+        ],
+        "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar": [
+          "Unsupported platform type: net/neoforged/neoforge/client/ClientHooks",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent",
+          "Unsupported platform type: net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent$Pre"
+        ]
+      },
+      "newlyVisibleMembersOfPreviouslyMissingTypes": {
+        "029-collective-26.2.0-8.67.jar": [
+          "Unsupported platform member: net/minecraftforge/event/ForgeEventFactory.onLivingConvert(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)V"
+        ]
+      },
+      "newUnexplainedGaps": {}
+    },
+    "fabric": {
+      "files": 50,
+      "jars": {
+        "001-fabric-api-0.161.0+26.2.jar": "e5b858ceb13290c274e31cb888ff5a1a40cb91067e7ffab0b5b775aec51e216a",
+        "002-sodium-fabric-0.9.2+mc26.2.jar": "16a5e91db49750f8c046ecca3b8f2af5a28ea6f9b6581b42f123ca8fda20864f",
+        "003-iris-fabric-1.11.4+mc26.2.jar": "f1f7ab57c974d193ba33aa285864a0ded949216f402116fceaf4dc7739b4dd7c",
+        "004-entityculling-fabric-1.12.2-mc26.2.jar": "875c587445568ee389c5db717ff145002a663f3661b6ee77e209e52e9d8d1819",
+        "005-cloth-config-26.2.155.jar": "def4be7639cd66704f7e304d658ea0f6bf490fb4a6eaa2dbf18ec2c3999d6349",
+        "006-ferritecore-9.0.0-fabric.jar": "213966c72ed967acc7392beb28a866fba301ff56b9976c2e7801c2db7de6bf22",
+        "007-modmenu-20.0.3.jar": "00865605007fbf26d4712b40ccdd55b1cdebad79a9ccfcc1ff635ed522f5bb27",
+        "008-lithium-fabric-0.25.3+mc26.2.jar": "fdde92e238e8075f89ad7f701f2a3d5854af88ba9a67657184a4407b104ac563",
+        "009-ImmediatelyFast-Fabric-1.16.5+26.2.jar": "85cd8d19bc97b9f2af339897f84ac26af16ab31baa0602689edcfa19dfc1b3e9",
+        "010-yet_another_config_lib_v3-3.9.7+26.2-fabric.jar": "69ab51b2475332d1d26ef4f3b3a2b7e5c47dfc904a76730462f83a9c38780e39",
+        "011-fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar": "fbdbf5286ab9d65fedb49e6e01c15e338ae303eb7b9d8c7423d0a9bcfe526ef9",
+        "012-xaerominimap-fabric-26.2-26.6.2.jar": "ca40787f59fd0a8f04c17d97b0c89b0b100642f9954b0876ad070ea9051fb05c",
+        "013-entity_texture_features-7.2.7-26.2-fabric.jar": "d1bcefe0f71325583b8dd522534d8c110b06fb75700670fa4ee7cd39f758b3f4",
+        "014-architectury-fabric-21.2.14.jar": "2ddce7fbe9fc3537a0e51344ef03aa70cab191389577ee9bff7c82e772a831a5",
+        "015-sodium-extra-fabric-0.9.5+mc26.2.jar": "f1967b4117afff8becc3abc613e9638adb5c376051e09d61e945efb594df810c",
+        "016-entity_model_features-3.3.12-26.2-fabric.jar": "3a45fb9b028f6e2303438c74e91410223e8af503637956d876a75dd4f9af4af5",
+        "017-xaeroworldmap-fabric-26.2-1.47.2.jar": "e2d352426f8cea6887205a68e4d23a27da55e4cfb0e98125c7d3c57dc66543fa",
+        "018-veinminer-fabric-2.12.1.jar": "15ddd6e9dbcd7e0a8035f1ed190f880980eed876a1779a28c711fafe691408b9",
+        "019-appleskin-fabric-mc26.2-3.0.10.jar": "e92f4d28973aec7ba9dbbfa74d163a1fadab0288fb3482247eb443cf03aa2178",
+        "020-notenoughanimations-fabric-1.12.7-mc26.2.jar": "993a98ab6a02f7545a7bc3f0f8b10bdddf60ce559d9d69f4867dcdc574a28856",
+        "021-reeses-sodium-options-fabric-2.2.6+mc26.2.jar": "194fd6fcec4d1b04fb9c1b9966c92ed14f1bd6aea9332a023cbcb307e0012fcb",
+        "022-jei-26.2-fabric-30.42.0.236.jar": "8510fdb58d2eeffb2ff61ba5659ed9d52139426dea9594822032cd4eb997c3d9",
+        "023-skinlayers3d-fabric-1.11.4-mc26.2.jar": "a78a3964e3f6baa87c52cc2dec5d10cca13f3fdca2fd677eb769fcf3eb3684d6",
+        "024-continuity-3.0.1+26.2.jar": "2094a52b98e247f664ef2ecdbb41d7dcad7779cc7a8fb87f0ed8a4f8196c0446",
+        "025-veinminer-client-fabric-2.12.1.jar": "ebb0af50af6cce11305ee5f578b0e7b033ec323f8486f11abd41fee3045a3287",
+        "026-geckolib-fabric-26.2-5.5.8.jar": "a0a12b3b9a6ed2ce50c8690b1acb9ce7ca3ea0be76f5b439c3a383ef0c34002e",
+        "027-voicechat-fabric-2.6.22+26.2.jar": "1b6a8c6c41d6d7edaa10543ac623a70b0c60f22f34567969b6999c345aa277b2",
+        "028-placeholder-api-3.1.0-beta.1+26.2.jar": "c2ca2b5c397a0c198a32e7af68d2d0a011bc2c7baeae5cffd3996efd65c5069e",
+        "029-moreculling-fabric-26.2-1.8.2.jar": "eb345dc2ac3785b146e98ac3ef7b3893561ba110c7d7888d52d1bf65d5109d8f",
+        "030-Jade-mc26.2-Fabric-26.2.11.jar": "ffe5d2e83a531c3fbe75ad54095e6a9eafc73a38d5827b4c90bedb4b03618b87",
+        "031-zoomify-2.17.0+mc26.2-universal.jar": "485fb81d433002ec31eaa21720d6b7371fedbfb841e3f3bed3e8631dd80109d7",
+        "032-dynamic-fps-3.11.9+minecraft-26.2.0-fabric.jar": "a2c4865320e41deb2e462c4999804106d620c15089d61cbcb0d6505959a4a47b",
+        "033-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Fabric.jar": "1b4b17fc4150481447201152604688c74726d6631c9a626dd21f2c5e2b3df1ac",
+        "034-collective-26.2.0-8.67.jar": "c459f319cd67b1c512f1f2216190516dcf2da678f6df96f54ef58f230e937e18",
+        "035-fancymenu_fabric_3.11.0_MC_26.2.jar": "3cdffdecec4a230f79b07bd2444ef7a6de3b4722c26478068ed98f98e2a1d44b",
+        "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar": "59f65ef188c263d7856b587bf3ad75c37bd52295ffadb1ab80ababc571469c03",
+        "037-konkrete_fabric_1.11.1_MC_26.2.jar": "b610cf9d1175fbbf0f1092a067f6d87e514f41fb0a3e5ae61fb53e3a8d1e4692",
+        "038-MouseTweaks-fabric-mc26.2-2.31.jar": "4592eff38a2e7af3487688e888a637a8cbd4767b46662df94d993a889102effe",
+        "039-balm-fabric-26.2-26.2.0.9.jar": "e7d9572d1edecce9e10073ac7d8daaaf61b847162587330eca6472b3177652cb",
+        "040-lambdynamiclights-4.12.4+26.2.jar": "fdb3971cd628e7da0a9ca222c2ad501cf2f59df1b73e7f04cbc7e03194689a52",
+        "041-NoChatReports-FABRIC-MC26.2-v2.20.5.jar": "6eaa1e41ccfbb5ef6acbb5baae40376be76c8c318fcdb574e1ef2077492a9b0a",
+        "042-sound-physics-remastered-fabric-1.5.2+26.2.jar": "2e9c7e83893431bc0abf7ceae43ddef3d3a3acf8c5d4aaecd953460f2e1c6165",
+        "043-CreativeCore_FABRIC_v2.14.16_mc26.2.jar": "8bf79bc2940c4272aa954a561831a36cfc70dfe7c26db16f8daf222e39b9ce77",
+        "044-melody_fabric_1.0.17_MC_26.2.jar": "7f0c85662630afbce940d1afae87414b3b355aaf6f2cee0602f1fc78323d0c60",
+        "045-chat_heads-1.3.3-fabric-26.1.jar": "7b4a0a46dd20aa4681dbd6affa35ad6ddd575386f4badecd487481b137437d8e",
+        "046-owo-lib-0.13.1+26.2.jar": "c774b8049b5477e6100514db64bd6de70201d1e3d05e7eb5fd9cfce723a1801d",
+        "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar": "22c767ca847e4cb5fe9c110b662beda726d466ea5079d6209ba23b752dc12f56",
+        "048-Essential_1-5-2_fabric_26-2.jar": "3be7ddc6f2fec8e3f7e6eafedd4f282a24f7a246100a414f31525047f37f76c9",
+        "049-BadOptimizations-2.4.1-26.2-fabric.jar": "06cee46d81d3a0afb8e993dfbe4b990a3be92f52abde3590cc396490cb6eb4d2",
+        "050-krypton-0.3.1.jar": "5ea8901561973d29e51e751469d52d92100f348ab461e1186f67012e93420c48"
+      },
+      "before": {
+        "clear": 30,
+        "missingReferences": 674
+      },
+      "after": {
+        "clear": 33,
+        "missingReferences": 654
+      },
+      "improved": {
+        "014-architectury-fabric-21.2.14.jar": [
+          "Unsupported platform member: net/fabricmc/fabric/api/client/screen/v1/ScreenKeyboardEvents.afterCharType(Lnet/minecraft/client/gui/screens/Screen;)Lnet/fabricmc/fabric/api/event/Event;",
+          "Unsupported platform member: net/fabricmc/fabric/api/client/screen/v1/ScreenKeyboardEvents.allowCharType(Lnet/minecraft/client/gui/screens/Screen;)Lnet/fabricmc/fabric/api/event/Event;",
+          "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenKeyboardEvents$AfterCharType",
+          "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenKeyboardEvents$AllowCharType"
+        ],
+        "022-jei-26.2-fabric-30.42.0.236.jar": [
+          "Unsupported platform type: net/fabricmc/fabric/api/client/recipe/v1/sync/ClientRecipeSynchronizedEvent",
+          "Unsupported platform type: net/fabricmc/fabric/api/recipe/v1/sync/RecipeSynchronization",
+          "Unsupported platform type: net/fabricmc/fabric/api/recipe/v1/sync/SynchronizedRecipes"
+        ],
+        "034-collective-26.2.0-8.67.jar": [
+          "Unsupported platform type: net/minecraftforge/event/ForgeEventFactory",
+          "Unsupported platform type: net/minecraftforge/event/TickEvent$LevelTickEvent",
+          "Unsupported platform type: net/minecraftforge/event/TickEvent$LevelTickEvent$Pre",
+          "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent",
+          "Unsupported platform type: net/minecraftforge/event/entity/living/MobSpawnEvent$FinalizeSpawn"
+        ],
+        "036-puzzleslib-v26.2.5-mc26.2.x+fabric.jar": [
+          "Unsupported platform member: net/fabricmc/fabric/api/client/screen/v1/ScreenKeyboardEvents.afterCharType(Lnet/minecraft/client/gui/screens/Screen;)Lnet/fabricmc/fabric/api/event/Event;",
+          "Unsupported platform member: net/fabricmc/fabric/api/client/screen/v1/ScreenKeyboardEvents.allowCharType(Lnet/minecraft/client/gui/screens/Screen;)Lnet/fabricmc/fabric/api/event/Event;",
+          "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenKeyboardEvents$AfterCharType",
+          "Unsupported platform type: net/fabricmc/fabric/api/client/screen/v1/ScreenKeyboardEvents$AllowCharType",
+          "Unsupported platform type: net/fabricmc/fabric/api/recipe/v1/sync/RecipeSynchronization"
+        ],
+        "039-balm-fabric-26.2-26.2.0.9.jar": [
+          "Unsupported platform type: net/fabricmc/fabric/api/client/recipe/v1/sync/ClientRecipeSynchronizedEvent",
+          "Unsupported platform type: net/fabricmc/fabric/api/recipe/v1/sync/RecipeSynchronization",
+          "Unsupported platform type: net/fabricmc/fabric/api/recipe/v1/sync/SynchronizedRecipes"
+        ],
+        "047-Bookshelf-fabric-MC26.2-26.2.0.4.jar": [
+          "Unsupported platform type: net/fabricmc/fabric/api/recipe/v1/sync/RecipeSynchronization"
+        ]
+      },
+      "newlyVisibleMembersOfPreviouslyMissingTypes": {
+        "034-collective-26.2.0-8.67.jar": [
+          "Unsupported platform member: net/minecraftforge/event/ForgeEventFactory.onLivingConvert(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/LivingEntity;)V"
+        ]
+      },
+      "newUnexplainedGaps": {}
+    }
+  }
+}

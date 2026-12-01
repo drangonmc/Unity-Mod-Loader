@@ -38,7 +38,7 @@ public final class ModConfig {
     private String previousText;
     CommentedConfig parse(String text) {
         var values = new TomlParser().parse(new StringReader(text));
-        if (!spec.isCorrect(values)) throw new IllegalArgumentException("Invalid values in " + name);
+        if (!spec.unityValuesCorrect(values)) throw new IllegalArgumentException("Invalid values in " + name);
         return values;
     }
     String snapshot() {
@@ -52,8 +52,10 @@ public final class ModConfig {
             public void save() {
                 synchronized (ModConfig.this) {
                     if (remote || loaded != this) throw new IllegalStateException("Config is not locally writable: " + name);
-                    write(values);
+                    ConfigSync.checkReload(ModConfig.this,values);
+                    previousText=write(values);
                 }
+                if(type==Type.SERVER)ModConfigs.serverConfigSaved();
             }
         };
         spec.acceptConfig(handle);
@@ -74,17 +76,19 @@ public final class ModConfig {
     }
     boolean reload() {
         CommentedConfig next;
-        try {
-            String text=read();
-            if (text.equals(previousText)) return false;
-            next=parse(text);
-            ConfigSync.checkReload(this,next);
-            previousText=text;
-        } catch (IOException | RuntimeException invalid) {
-            System.err.println("[Unity] 配置重载失败，继续使用上次有效值 " + name + " (" + invalid.getMessage() + ")");
-            return false;
+        synchronized(this) {
+            try {
+                String text=read();
+                if(text.equals(previousText))return false;
+                next=parse(text);
+                ConfigSync.checkReload(this,next);
+                accept(next,false);
+                previousText=text;
+            } catch(IOException | RuntimeException invalid) {
+                System.err.println("[Unity] 配置重载失败，继续使用上次有效值 "+name+" ("+invalid.getMessage()+")");
+                return false;
+            }
         }
-        accept(next,false);
         notifyLoaded(false);
         return true;
     }
@@ -101,8 +105,7 @@ public final class ModConfig {
             var values = exists ? new TomlParser().parse(new StringReader(previousText)) : TomlFormat.newConfig();
             if (!exists || !spec.isCorrect(values)) {
                 spec.correct(values);
-                write(values);
-                previousText=read();
+                previousText=write(values);
             }
             accept(values,false);
             notifyLoaded(true);
@@ -110,14 +113,16 @@ public final class ModConfig {
             throw new UncheckedIOException(e);
         }
     }
-    private synchronized void write(CommentedConfig values) {
+    private String write(CommentedConfig values) {
         try {
             Path stage = Files.createTempFile(path.getParent(), ".unity-config-", ".tmp");
             try {
-                try (var writer = Files.newBufferedWriter(stage)) {
-                    new TomlWriter().write(values, writer);
-                }
+                var output=new StringWriter();
+                new TomlWriter().write(values,output);
+                String text=output.toString();
+                Files.writeString(stage,text);
                 Files.move(stage, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                return text;
             } finally {
                 Files.deleteIfExists(stage);
             }

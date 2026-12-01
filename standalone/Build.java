@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.4.4-Beta";
+    static final String VERSION = "0.5.0-Beta";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -66,7 +66,7 @@ class Build {
                 try(var forgeSourcePaths=Files.walk(sourceRoot)) {
                     for(var source:forgeSourcePaths.filter(p->p.toString().endsWith(".java")).toList()){
                         String notice=Files.readString(source);
-                        if(!notice.contains("Forge Development LLC") || !(notice.contains("LGPL") || notice.contains("Lesser General Public")))continue;
+                        if(!(notice.contains("Forge Development LLC") || notice.contains("NeoForged and contributors")) || !(notice.contains("LGPL") || notice.contains("Lesser General Public")))continue;
                         var out=bundled.resolve("META-INF/unity-sources").resolve(sourceRoot.relativize(source));
                         Files.createDirectories(out.getParent());Files.copy(source,out);
                     }

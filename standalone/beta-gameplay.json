@@ -31,35 +31,35 @@
   "fabricModules": [
     {
       "id": "fabric-biome-api-v1",
-      "filename": "fabric-biome-api-v1-18.0.6+c7bd5b8e9c.jar",
-      "version": "18.0.6+c7bd5b8e9c",
-      "sha512": "9a634c60fb1e92b69eae909410e6836f2e085233fc5e2347c5f91c2d0a157d20ba9c9ca5481d27c38ea7ea78dfac05023b9ffe2ac853b6fe0b9e10f565343f31",
-      "source": "net.fabricmc.fabric-api:fabric-api:0.152.1+26.2",
-      "member": "META-INF/jars/fabric-biome-api-v1-18.0.6+c7bd5b8e9c.jar",
-      "size": 76343
+      "filename": "fabric-biome-api-v1-18.0.6+c7bd5b8e9e.jar",
+      "version": "18.0.6+c7bd5b8e9e",
+      "sha512": "c446315a1a01307d3432f58573d87681b038389348187ff91f6d1a26c794bd7fe9033cc210dc3a4c75d2729a643a4bf6fad5c2e7df3c741836fd0ade799e1b89",
+      "source": "net.fabricmc.fabric-api:fabric-api:0.161.0+26.2",
+      "member": "META-INF/jars/fabric-biome-api-v1-18.0.6+c7bd5b8e9e.jar",
+      "size": 76336
     },
     {
       "id": "fabric-block-api-v1",
-      "filename": "fabric-block-api-v1-3.0.3+ec56b6019c.jar",
-      "version": "3.0.3+ec56b6019c",
-      "sha512": "7fcf9ee31070f9077247a757f1ffc9a85b39f0236252eed15b67d7669903286e5479b3ccd5ed38ba328e930dbb1a18b8f8b2d7ac69be538f953d7a5befd8fa60",
-      "source": "net.fabricmc.fabric-api:fabric-api:0.152.1+26.2",
-      "member": "META-INF/jars/fabric-block-api-v1-3.0.3+ec56b6019c.jar",
-      "size": 16796
+      "filename": "fabric-block-api-v1-3.1.0+53515aab9e.jar",
+      "version": "3.1.0+53515aab9e",
+      "sha512": "c4c3b22caa80a7f7414e988f02e03eadf78f49dc5ec2f24973ef6bece9e3643fc72103b7e6db92553862dc148d6d5d21ee0528f94265c7cb58714a6b7820869e",
+      "source": "net.fabricmc.fabric-api:fabric-api:0.161.0+26.2",
+      "member": "META-INF/jars/fabric-block-api-v1-3.1.0+53515aab9e.jar",
+      "size": 23757
     },
     {
       "id": "fabric-key-mapping-api-v1",
-      "filename": "fabric-key-mapping-api-v1-2.0.5+e2bdee789c.jar",
-      "version": "2.0.5+e2bdee789c",
-      "sha512": "2dfe9962402f0950fce3725d9b4aa152873b0d2fea7a8c05e06d971f3f07f81ded6d90b2865890e73f370b13680d89fcac411dc105053082816b8516c6a45201",
-      "source": "net.fabricmc.fabric-api:fabric-api:0.152.1+26.2",
-      "member": "META-INF/jars/fabric-key-mapping-api-v1-2.0.5+e2bdee789c.jar",
-      "size": 16009
+      "filename": "fabric-key-mapping-api-v1-2.0.5+e2bdee789e.jar",
+      "version": "2.0.5+e2bdee789e",
+      "sha512": "b6fa6cc4110748259b6b19a8432fe7d0ad392a7349a609b4fd2c11cea405d25c1bc7394d6f8df181dbf8ca240f6b37cf38bc01877774722ade9817a24558b16f",
+      "source": "net.fabricmc.fabric-api:fabric-api:0.161.0+26.2",
+      "member": "META-INF/jars/fabric-key-mapping-api-v1-2.0.5+e2bdee789e.jar",
+      "size": 16007
     }
   ],
   "fabricApi": {
-    "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.152.1+26.2/fabric-api-0.152.1+26.2.jar",
-    "sha512": "8dcbcabcb71443e57bf5b7da4c2b4fb0e3b98cd576146db989cb6886484b2422c802624082215e23e10e8e67441cd894744aa68d4d9b68ea1bd182afb15dd22b",
-    "size": 2501570
+    "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.161.0+26.2/fabric-api-0.161.0+26.2.jar",
+    "sha512": "2502fa5ade78e9a120b3747bc1a9a2167d6671743bea45bf115d3174c94121aeda87c549446d1a604a9c11fb828de17a551e3514ce42f3e93069dd14bdaee55b",
+    "size": 2566123
   }
 }

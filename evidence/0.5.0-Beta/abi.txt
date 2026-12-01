@@ -1,0 +1,3 @@
+[01:09:53] [main/INFO]: [STDOUT]: PASS optional recipe offer, empty required manifest and 256 mod channels
+PASS native and padded HUD methods, 23 shifted draw sites
+PASS active rendering mixin retained and stray resource mixin absent

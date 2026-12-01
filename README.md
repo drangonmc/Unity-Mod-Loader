@@ -1,40 +1,39 @@
-# Unity 0.4.4 Beta
+# Unity 0.5.0 Beta
 
-Minecraft Java 26.2，Java 25。解压 Standalone 后运行 `Start-Unity.cmd`。作者模组放入 `standalone-instance/mods/`，Bukkit、Spigot 和 Paper 插件及其前置放入启动脚本旁的 `plugins/`。客户端先安装原版 26.2，再运行 `Install-Unity-Client.cmd`。服务端和客户端均使用包内同一份 Unity 独立加载器。故障报告可用游戏内的 `/unity doctor` 或停服后的 `Unity-Diagnostics.cmd` 生成。
+Unity 是 Minecraft Java 26.2 的独立模组加载器，运行需要 Java 25。解压 Standalone ZIP 后运行 `Start-Unity.cmd`。服务端模组放入 `standalone-instance/mods/`，Bukkit、Spigot 和 Paper 插件及其前置放入脚本旁的 `plugins/`。客户端先安装原版 26.2，再运行 `Install-Unity-Client.cmd`，在启动器中选择脚本提示的配置及游戏目录。
 
-## 作者原包兼容清单
+## Fabric
 
-| 作者原包 | 26.2 实际验收 |
+本版使用 Fabric API **0.161.0+26.2**。需要官方完整实现时，在服务端和客户端模组目录放入同一个作者原包。原包包含 44 个模块，SHA-256 为 `e5b858ceb13290c274e31cb888ff5a1a40cb91067e7ffab0b5b775aec51e216a`。升级整合包时，应同时核对单独安装的 Fabric 模块及重复的旧版本。[Fabric 官方 Maven](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.161.0%2B26.2/)
+
+轻量模式内置配方同步。双方按已注册的配方序列化器协商，在进服和数据包重载后更新客户端配方列表；客户端可通过事件和 `FabricRecipeAccess.getSynchronizedRecipes()` 查询。轻量模式中的方块查询、物品与流体传输、战利品回调使用对应版本的四个官方模块。源码中的 `standalone/ecology-modules.json` 列出四个 JAR 的名称和散列。实测覆盖侧面查询、流体变体、事务回滚及提交，以及重载时再次收到战利品回调。
+
+## 游戏事件与配置
+
+| 场景 | 本版行为与验收 |
 | --- | --- |
-| Forge · Xaero’s Minimap 26.6.2，内嵌 XaeroLib 1.8.5 | 保留原包 `META-INF/coremods.json` 声明，执行作者 JavaScript 的 METHOD 转换，并在真实客户端观察到 `ToggleKeyMapping.isDown()` 调用原包钩子。两人分别进同一世界，看见左上角地图。服务器施加 `xaerominimap:no_minimap` 后，地图提交与绘制次数均为零。清除效果后恢复，重启后重复验证。 |
-| NeoForge · Tiny Pipes 7.0.1 | 两人分别在工作台用六块铁锭和一个箱子合成八根物品管道，放置两根并挖掉一根。服务器逐人记录一件真实掉落实体，玩家拾取后各有七根。另一根保留在世界内，从存档核对原作者写入的管道组件和放置者 UUID。 |
-| NeoForge · Tiny Pipes + Tiny Redstone 8.0.1 | 六条微型管道配方进入服务器配方表。两人分别使用两根标准物品管道与一份硅，在工作台各合成八根微型物品管道；存档保留五根标准管道、八根微型管道。移除可选前置的独立实例验证六条微型配方退出配方表，标准合成、放置与掉落仍可用。 |
-| Residence 6.0.4.2、Dominion 4.9.10 Lite、标准 WorldEdit 7.4.6 | 两个在线角色分别拥有一处领地。两位主人在自家使用 WorldEdit 写入成功，访客在对方领地被拒，双方在公共区均可写入。两名玩家用作者管道实地复测三个区域，获准的放置消耗一根，拒绝后手中仍有三根，两个客户端均看到服务端的方块结果。另逐点核对机器采矿、容器存入和取出的归属查询。重启后复测所有权与规则。首次创建 Dominion 的数据库也在默认服务器看门狗设置下验收。 |
+| 邻居通知 | Forge 和 NeoForge 共享一次邻居通知的取消状态和方向集合。六个方向上的测试方块记录实际传播，覆盖两参、带 Orientation 及排除方向的入口。取消可阻止整次更新，单侧过滤保留其余方向的原版顺序。原版邻居更新入口没有强制红石参数，此路径的 forceRedstoneUpdate 取 false。 |
+| 配置 | 运行时 TOML 热重载按值及类型校验。修改注释空格、改写和删除注释均能加载；越界值保留上次有效配置。主动保存 COMMON 配置后没有额外 Reloading 回调，SERVER 自存后两个客户端都收到新值。 |
+| Forge | 接通 FinalizeSpawn、BreakSpeed、LivingDeathEvent、LevelTickEvent.Pre/Post；四参 ModConfig、ModContainer.addConfig 及注册表键和条目视图可用于作者模组。实测在真实服务端拦截生成、取消死亡、核对挖掘坐标并从注册表读取木棍。 |
+| NeoForge 实体与物品 | 支持多部件实体的跟踪、按 ID 和碰撞箱查找及移除；接通丢弃、拾取前后、效果应用、移除、到期和玩家容器开关。可取消、强制拾取及容器开关计数有专项记录。 |
+| NeoForge 客户端 | 接入聊天及 Boss 血条覆盖层、粒子提供者、流体模型注册及 FluidTintSource，以及固定语料使用的 ClientHooks 提示组件方法。双客户端验证了聊天绘制、Boss 条取消、真实粒子提供者调用，并从实际烘焙的水模型读回 `ff3f76e4`。ClientLifecycleEvent 父类监听器能收到停机事件。 |
+| 数据包 | 同一资源 ID 可关联多个已知原包内容散列。两份已知内容分别命中规则；高优先级包中的第三份内容保留。 |
 
-基础实例装有 93 个作者模组，两个客户端各 101 个。加入 Tiny Redstone 后，服务端 94 个、每客户端 102 个。两组各有 18 个第三方插件。以上模组数另计官方 Fabric API 整包，验收探针另列。使用两名本地离线玩家、隐藏的真实 GLFW 窗口和硬件渲染。Evidence 含两组实例共 16 张游戏截图，覆盖两名玩家在启用和禁用地图时的首轮及重启画面。
+## 两人联机与存档
 
-同服的 WorldGuard 报告其玩家资料 SQLite 缓存回退到了内存。本版领地放行及拒绝记录来自 Residence 和 Dominion。
+完整模式使用两名图形客户端和同一个回环专服。专服清单包含 96 个上游 JAR，客户端各 104 个，含依赖与 API；另有 18 个上游插件。测试探针单独安装。双方合成并放置 Tom’s Simple Storage 电缆，Tiny Pipes 从源桶转运绿宝石，双方终端与服务端箱子的库存依次为 11、14、13。重启恢复 13 和两人背包。随后切断电缆，两端终端均显示 0，箱内仍有 13；接回电缆恢复库存。轻量模式另用 Forge Mouse Tweaks 原包验证两人滚轮取物，箱子首轮从 14 变为 12，重启读回 12 后取至 10。
 
-在本机空库实测中，从 Dominion 连上 SQLite 到 Unity 就绪约 4 分 10 秒，包含后续插件启动时间；服务器保留原版 60 秒看门狗。
+独立 Evidence 归档包含两个模式的首轮与重启记录、原包散列、截图、原版客户端直连结果、固定语料扫描、独立构建散列、六个随包适配器的逐字节重编校验及发行 ZIP 解压复验。实机验收环境为 Windows 本机回环和离线测试账号。
 
-## 八条数据错误的处理
+## 固定语料对照
 
-- 六条微型配方随对应可选产物的实际注册状态生效。
-- RS 电缆遵循作者的 `neoforge:mod_loaded` 条件。两组实例均未安装 Refined Storage，其正向合成仍待该前置的集成测试。
-- 调试能量单元在作者发行配置下未注册。对应掉落表随调试物品的注册状态生效。标准管道掉落由作者方块的破坏逻辑产生，验收直接观察了服务端生成的物品实体。
+每个平台固定扫描 50 个原始 JAR。表中“清零”同时要求缺失符号与描述符错误为零。运行兼容范围以对应实机记录为准。
 
-加载器读取原始数据与资源优先级，给选中的作者资源求值。外部数据包覆盖相同资源时独立处理。条件处理目前覆盖常量、模组存在、物品存在和布尔组合等 NeoForge 条件，Forge coremods 的已验收范围为 Xaero 所用的方法变换。其他脚本目标和任意 ASM API 组合仍需逐项验证。
+| 平台 | 0.4.6 → 0.5.0 静态清零 | 缺失引用数 |
+| --- | ---: | ---: |
+| Forge | 33 → 33 / 50 | 325 → 299 |
+| NeoForge | 31 → 31 / 50 | 516 → 459 |
+| Fabric | 30 → 33 / 50 | 674 → 654 |
 
-## 本版回归
+Fabric 版 JEI 和 Puzzles Lib 的 Fabric API 最低版本约束已满足，固定语料仍列出 13 和 109 项缺失引用。完整模式按上游模块实际加载的 API 面可能与轻量静态结果不同。NeoForge 的 ClientHooks 覆盖本批语料所需的提示组件方法。WorldGuard 在本机回归中报告 SQLite 资料缓存使用内存回退；本版测试未覆盖 FAWE 原生写入和公网在线模式。
 
-轻量 Fabric 混装实例重新验证 Forge HUD 子栈及旁观者快捷栏顺序、NeoForge 屏幕打开与取消、组合键与鼠标冲突、持久化设置及 Fabric 客户端命令。两名玩家从同一箱子用滚轮取物，首次 14→12，重启先读回 12，再取至 10。资源重载验证覆盖原版排序键、未登记的阶段、循环拒绝，以及模组元数据中的空白网址。WorldEdit 能按名称解析 Logistics Drones 注册的实体类型。领地清单列出经过实机核对的 Residence 和 Dominion，FAWE 和 Lands 本体仍无本版运行记录。
-
-## 固定原包静态复扫
-
-每个平台沿用相同的 50 个作者 JAR。下表为没有发现缺失引用或描述符错误的 JAR 数；运行证据见上方清单。按受影响 JAR 数排序的缺失符号详见 Evidence 中的 `top20.json`。
-
-| 平台 | 0.4.3 → 0.4.4 | 缺失引用总数 |
-| --- | --- | --- |
-| forge | 30/50 → 32/50 | 433 → 402 |
-| neoforge | 31/50 → 31/50 | 623 → 616 |
-| fabric | 30/50 → 30/50 | 721 → 713 |

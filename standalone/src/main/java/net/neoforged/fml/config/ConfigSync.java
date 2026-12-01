@@ -48,7 +48,8 @@ public final class ConfigSync {
                 p.connection.send(new ClientboundCustomPayloadPacket(current));
         });
     }
-    static synchronized void checkReload(ModConfig config, CommentedConfig next) {
+    static boolean active(){return current!=null;}
+    static void checkReload(ModConfig config, CommentedConfig next) {
         var currentSnapshot = current;
         if (currentSnapshot == null || config.getType() != ModConfig.Type.SERVER)
             return;

@@ -8,6 +8,7 @@ import net.minecraft.resources.*;
 import net.neoforged.bus.api.IEventBus;
 public class DeferredRegister<R> {
     protected final ResourceKey<? extends Registry<R>> type;
+    public ResourceKey<? extends Registry<R>> getRegistryKey(){ return type; }
     protected final String ns;
     protected final List<DeferredHolder<R, ?>> entries = new ArrayList<>();
     protected DeferredRegister(ResourceKey<? extends Registry<R>> type, String ns) {

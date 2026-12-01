@@ -1,4 +1,10 @@
 package net.minecraftforge.event.entity.player;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import java.util.Optional;
+import net.minecraftforge.eventbus.api.bus.CancellableEventBus;
+import net.minecraftforge.eventbus.api.event.characteristic.Cancellable;
+import net.minecraftforge.eventbus.api.event.MutableEvent;
 import mc.unity.adapter.forge.CommandBus;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.eventbus.api.bus.EventBus;
@@ -22,5 +28,33 @@ public interface PlayerEvent extends net.minecraftforge.event.entity.living.Livi
     record StopTracking(Player getEntity,net.minecraft.world.entity.Entity getTarget)
         implements PlayerEvent,net.minecraftforge.eventbus.api.event.RecordEvent {
         public static final EventBus<StopTracking> BUS=new CommandBus<>();
+    }
+final class BreakSpeed extends MutableEvent implements Cancellable, PlayerEvent {
+        public static final CancellableEventBus<BreakSpeed> BUS = CancellableEventBus.create(BreakSpeed.class);
+
+        private final Player player;
+        private final BlockState state;
+        private final float originalSpeed;
+        private float newSpeed = 0.0f;
+        private final Optional<BlockPos> pos; // Y position of -1 notes unknown location
+
+        public BreakSpeed(Player player, BlockState state, float original,  BlockPos pos) {
+            this.player = player;
+            this.state = state;
+            this.originalSpeed = original;
+            this.setNewSpeed(original);
+            this.pos = Optional.ofNullable(pos);
+        }
+
+        
+        public Player getEntity() {
+            return this.player;
+        }
+
+        public BlockState getState() { return state; }
+        public float getOriginalSpeed() { return originalSpeed; }
+        public float getNewSpeed() { return newSpeed; }
+        public void setNewSpeed(float newSpeed) { this.newSpeed = newSpeed; }
+        public Optional<BlockPos> getPosition() { return this.pos; }
     }
 }

@@ -2,6 +2,10 @@
 package net.minecraftforge.client.event;
 import net.minecraftforge.eventbus.api.event.MutableEvent;
 import java.util.*;
+import net.minecraftforge.common.util.Result;
+import net.minecraftforge.common.util.HasResult;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import mc.unity.adapter.forge.CancelBus;
@@ -15,6 +19,187 @@ import net.minecraftforge.eventbus.api.event.characteristic.Cancellable;
 
 public interface ScreenEvent {
     Screen getScreen();
+    record Closing(Screen getScreen) implements ScreenEvent, RecordEvent {
+        public static final EventBus<Closing> BUS = EventBus.create(Closing.class);
+
+        public Closing {}
+    }
+    interface KeyInput extends ScreenEvent {
+        
+        KeyEvent getInfo();
+
+        
+        default int getKeyCode() {
+            return getInfo().key();
+        }
+
+        
+        default int getScanCode() {
+            return getInfo().scancode();
+        }
+
+        
+        default int getModifiers() {
+            return getInfo().modifiers();
+        }
+    }
+    sealed interface KeyPressed extends KeyInput {
+        
+        record Pre(Screen getScreen, KeyEvent getInfo) implements Cancellable, KeyPressed, RecordEvent {
+            public static final CancellableEventBus<Pre> BUS = CancellableEventBus.create(Pre.class);
+
+            public Pre {}
+        }
+
+        
+        record Post(Screen getScreen, KeyEvent getInfo) implements Cancellable, KeyPressed, RecordEvent {
+            public static final CancellableEventBus<Post> BUS = CancellableEventBus.create(Post.class);
+
+            public Post {}
+        }
+    }
+    sealed interface MouseDragged extends MouseInput {
+        
+        int getMouseButton();
+
+        
+        double getDragX();
+
+        
+        double getDragY();
+
+        
+        record Pre(
+                Screen getScreen,
+                double getMouseX,
+                double getMouseY,
+                int getMouseButton,
+                double getDragX,
+                double getDragY
+        ) implements Cancellable, MouseDragged, RecordEvent {
+            public static final CancellableEventBus<Pre> BUS = CancellableEventBus.create(Pre.class);
+
+            public Pre {}
+        }
+
+        
+        record Post(
+                Screen getScreen,
+                double getMouseX,
+                double getMouseY,
+                int getMouseButton,
+                double getDragX,
+                double getDragY
+        ) implements MouseDragged, RecordEvent {
+            public static final EventBus<Post> BUS = EventBus.create(Post.class);
+
+            public Post {}
+        }
+    }
+    sealed interface MouseScrolled extends MouseInput {
+        
+        double getDeltaX();
+
+        
+        double getDeltaY();
+
+        
+        record Pre(Screen getScreen, double getMouseX, double getMouseY, double getDeltaX, double getDeltaY)
+                implements Cancellable, MouseScrolled, RecordEvent {
+            public static final CancellableEventBus<Pre> BUS = CancellableEventBus.create(Pre.class);
+
+            public Pre {}
+        }
+
+        
+        record Post(Screen getScreen, double getMouseX, double getMouseY, double getDeltaX, double getDeltaY)
+                implements MouseScrolled, RecordEvent {
+            public static final EventBus<Post> BUS = EventBus.create(Post.class);
+
+            public Post {}
+        }
+    }
+    sealed interface MouseInput extends ScreenEvent {
+        
+        double getMouseX();
+
+        
+        double getMouseY();
+    }
+
+    
+    sealed interface MouseButtonPressed extends MouseInput {
+        
+        MouseButtonEvent getInfo();
+
+        
+        default int getButton() {
+            return getInfo().button();
+        }
+
+        
+        record Pre(Screen getScreen, double getMouseX, double getMouseY, MouseButtonEvent getInfo)
+                implements Cancellable, MouseButtonPressed, RecordEvent {
+            public static final CancellableEventBus<Pre> BUS = CancellableEventBus.create(Pre.class);
+
+            public Pre {}
+        }
+
+        
+        record Post(
+                Screen getScreen,
+                double getMouseX,
+                double getMouseY,
+                MouseButtonEvent getInfo,
+                boolean wasHandled,
+                Result.Holder resultHolder
+        ) implements HasResult.Record, MouseButtonPressed, RecordEvent {
+            public static final EventBus<Post> BUS = EventBus.create(Post.class);
+
+            public Post {
+            }
+
+            
+            public boolean wasHandled() {
+                return wasHandled;
+            }
+        }
+    }
+
+    
+    sealed interface MouseButtonReleased extends MouseInput {
+        
+        int getButton();
+
+        
+        record Pre(Screen getScreen, double getMouseX, double getMouseY, int getButton)
+                implements Cancellable, MouseButtonReleased, RecordEvent {
+            public static final CancellableEventBus<Pre> BUS = CancellableEventBus.create(Pre.class);
+
+            public Pre {}
+        }
+
+        
+        record Post(
+                Screen getScreen,
+                double getMouseX,
+                double getMouseY,
+                int getButton,
+                boolean wasHandled,
+                Result.Holder resultHolder
+        ) implements MouseButtonReleased, RecordEvent, HasResult.Record {
+            public static final EventBus<Post> BUS = EventBus.create(Post.class);
+
+            public Post(Screen screen, double mouseX, double mouseY, int button, boolean handled) {
+                this(screen, mouseX, mouseY, button, handled, new Result.Holder());
+            }
+
+            
+            public boolean wasHandled() {
+                return wasHandled;
+            }
+        }
+    }
     abstract sealed class Init extends MutableEvent implements ScreenEvent {
         private final Screen screen;
 

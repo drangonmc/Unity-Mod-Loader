@@ -7,6 +7,33 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent;
 
 public final class EventHooks {
+    public static net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent onNeighborNotify(
+            net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, java.util.EnumSet<net.minecraft.core.Direction> sides, boolean force) {
+        return NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent(level,pos,state,sides,force));
+    }
+    private static final net.minecraft.core.Direction[] NONE={};
+    /** Null keeps the native iteration, an empty array cancels the entire notification. */
+    public static net.minecraft.core.Direction[] neighborOrder(net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos,net.minecraft.core.Direction excluded) {
+        var forge=net.minecraftforge.event.level.BlockEvent.NeighborNotifyEvent.BUS;
+        boolean neo=mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent.class);
+        if(!forge.hasListeners() && !neo)return null;
+        var sides=java.util.EnumSet.allOf(net.minecraft.core.Direction.class);
+        if(excluded!=null)sides.remove(excluded);
+        var state=level.getBlockState(pos);
+        boolean cancelled=forge.hasListeners() && forge.post(new net.minecraftforge.event.level.BlockEvent.NeighborNotifyEvent(level,pos,state,sides,false));
+        if(neo){
+            var event=new net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent(level,pos,state,sides,false);
+            event.setCanceled(cancelled);cancelled=NeoForge.EVENT_BUS.post(event).isCanceled();
+        }
+        if(cancelled)return NONE;
+        var allowed=sides;
+        if(excluded!=null)allowed.remove(excluded);
+        if(allowed.size()==(excluded==null?6:5))return null;
+        return java.util.Arrays.stream(net.minecraft.world.level.redstone.NeighborUpdater.UPDATE_ORDER)
+            .filter(allowed::contains).toArray(net.minecraft.core.Direction[]::new);
+    }
     private EventHooks() {}
     public static int getItemBurnTime(ItemStack stack, int original, RecipeType<?> recipe, FuelValues fuels) {
         return NeoForge.EVENT_BUS.post(new FurnaceFuelBurnTimeEvent(stack, original, recipe, fuels)).getBurnTime();

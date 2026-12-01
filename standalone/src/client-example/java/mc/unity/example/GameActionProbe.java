@@ -19,6 +19,7 @@ final class GameActionProbe {
     boolean run(Minecraft mc, String action, JsonObject req, JsonObject out, boolean first, int elapsed) {
         var me = mc.player;
         int slot = req.has("slot") ? req.get("slot").getAsInt() : 0;
+        if (action.endsWith("45"))return ClientActions45.run(mc,action,req,out,first,elapsed);
         if (action.endsWith("44"))return ClientActions44.run(mc,action,req,out,first,elapsed);
         if (action.endsWith("43")) return ClientActions43.run(mc,action,req,out,first,elapsed);
         if (action.endsWith("42")) return ClientActions42.run(mc,action,req,out,first,elapsed);

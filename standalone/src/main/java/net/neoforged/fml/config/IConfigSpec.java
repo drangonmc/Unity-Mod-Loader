@@ -4,6 +4,7 @@ public interface IConfigSpec {
     boolean isEmpty();
     void validateSpec(ModConfig config);
     boolean isCorrect(UnmodifiableCommentedConfig config);
+    default boolean unityValuesCorrect(UnmodifiableCommentedConfig config) {return isCorrect(config);}
     void correct(CommentedConfig config);
     void acceptConfig(ILoadedConfig loaded);
     interface ILoadedConfig {

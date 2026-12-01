@@ -98,7 +98,18 @@ public final class NeoBus implements IEventBus {
         Objects.requireNonNull(cb);
         synchronized (sessions) {
             sessions.add(this);
-            boolean supported = owner == null && kind.isAssignableFrom(net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent.class);
+            boolean supported = owner == null && (kind==net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent.class || kind==net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class) || owner == null && kind.isAssignableFrom(net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent.class);
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent.class)){
+                clientCallbacks.add(net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent.class.getName());
+                supported=true;
+            }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent.class)){
+                clientCallbacks.add(net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent.class.getName());
+                supported=true;
+            }
+            if(owner==null && Gameplay50.listen(kind,clientCallbacks))supported=true;
+            if(owner==null && kind.getName().startsWith("net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent")){clientCallbacks.add(kind.getName());supported=true;}
+            if(owner!=null && (kind.getName().equals("net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterFluidModelsEvent")))supported=true;
             if (owner == null)
                 for (var phase : LIFECYCLE) {
                     if (kind.isAssignableFrom(phase.type)) {
@@ -202,6 +213,15 @@ public final class NeoBus implements IEventBus {
                 || (owner!=null && kind.getName().equals("net.neoforged.neoforge.client.event.RegisterGuiLayersEvent"))) {
                 clientCallbacks.add(kind.getName());supported=true;
             }
+            if(owner==null && (net.neoforged.neoforge.event.tick.PlayerTickEvent.class.isAssignableFrom(kind)
+                    || kind.getName().startsWith("net.neoforged.neoforge.client.event.ClientChatReceivedEvent")
+                    || kind.getName().startsWith("net.neoforged.neoforge.client.event.RenderFrameEvent")
+                    || kind.getName().startsWith("net.neoforged.neoforge.client.event.RenderTooltipEvent")
+                    || kind.getName().equals("net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent") || kind==net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent.class
+                    || kind.getName().equals("net.neoforged.neoforge.client.event.RecipesReceivedEvent")
+                    || kind==net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class || kind==net.neoforged.neoforge.event.OnDatapackSyncEvent.class)){
+                clientCallbacks.add(kind.getName());supported=true;
+            }
             if(owner==null && net.neoforged.neoforge.event.TagsUpdatedEvent.class.isAssignableFrom(kind)){clientCallbacks.add(kind.getName());supported=true;}
             if (owner == null && isScreenInput(kind.getName())) {
                 clientCallbacks.add(kind.getName());
@@ -219,14 +239,14 @@ public final class NeoBus implements IEventBus {
                        "net.neoforged.neoforge.client.event.EntityRenderersEvent$RegisterLayerDefinitions") ||
                    kind.getName().equals(
                        "net.neoforged.neoforge.client.event.EntityRenderersEvent$RegisterRenderers") ||
-                   kind.getName().equals("net.neoforged.neoforge.client.event.RegisterColorHandlersEvent$BlockTintSources") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterColorHandlersEvent$ItemTintSources") ||
+                   Set.of("net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent","net.neoforged.neoforge.client.event.ModelEvent$ModifyBakingResult","net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent","net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent").contains(kind.getName()) || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterColorHandlersEvent$BlockTintSources") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterColorHandlersEvent$ItemTintSources") ||
                    kind.getName().equals("net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent") ||
                    kind.getName().equals("net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent") ||
                    kind.getName().equals("net.neoforged.neoforge.client.event.RegisterItemModelsEvent") ||
                    kind.getName().equals("net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent") ||
                    kind.getName().equals("net.neoforged.neoforge.client.event.RegisterMenuScreensEvent") ||
                    kind == net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.class ||
-                   kind == net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent.class ||
+                   kind == net.neoforged.neoforge.event.AddPackFindersEvent.class || kind == net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent.class ||
                    kind == net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent.class ||
                    kind == net.neoforged.neoforge.registries.NewRegistryEvent.class || kind == net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry.class ||
                    kind == net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent.class)) &&
@@ -337,7 +357,7 @@ public final class NeoBus implements IEventBus {
         }
         if(kind.isAssignableFrom(net.neoforged.neoforge.event.entity.living.LivingDeathEvent.class)){
             bridges.computeIfAbsent(net.neoforged.neoforge.event.entity.living.LivingDeathEvent.class,k->
-                mc.unity.core.LivingFlow.DEATH.listen(v->v.cancelled=post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(v.entity,v.source)).isCanceled()));bound=true;
+                mc.unity.core.LivingFlow.DEATH.listen(v->{var event=new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(v.entity,v.source);event.setCanceled(v.cancelled);v.cancelled=post(event).isCanceled();}));bound=true;
         }
         if(kind.isAssignableFrom(net.neoforged.neoforge.event.entity.living.LivingDropsEvent.class)){
             bridges.computeIfAbsent(net.neoforged.neoforge.event.entity.living.LivingDropsEvent.class,k->

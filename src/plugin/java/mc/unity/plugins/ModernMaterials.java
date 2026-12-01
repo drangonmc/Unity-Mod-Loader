@@ -9,6 +9,7 @@ import org.bukkit.Material;
 
 /** Modern Bukkit plugins see the non-legacy Material universe and its matching ordinal space. */
 public final class ModernMaterials {
+    private static final java.util.Set<String> OLD_CLASSES=java.util.Set.of("org/bukkit/inventory/InventoryView","org/bukkit/block/Biome","org/bukkit/Fluid");
     private static final class Values {
         static final Material[] ALL = Arrays.stream(Material.values()).filter(m -> !m.isLegacy()).toArray(Material[]::new);
     }
@@ -28,11 +29,11 @@ public final class ModernMaterials {
         // Older Bukkit compiled InventoryView as a class. The current API declares it as an interface.
         boolean oldView = false;
         for (var e : model.constantPool())
-            if (e instanceof MethodRefEntry ref && ref.owner().asInternalName().equals("org/bukkit/inventory/InventoryView")) { oldView = true; break; }
+            if (e instanceof MethodRefEntry ref && OLD_CLASSES.contains(ref.owner().asInternalName())) { oldView = true; break; }
         if (oldView) {
             bytes = cf.transformClass(model, ClassTransform.transformingMethodBodies((code, element) -> {
                 if (element instanceof InvokeInstruction call && !call.isInterface() &&
-                        call.owner().asInternalName().equals("org/bukkit/inventory/InventoryView")) {
+                        OLD_CLASSES.contains(call.owner().asInternalName())) {
                     var opcode = call.opcode() == Opcode.INVOKEVIRTUAL ? Opcode.INVOKEINTERFACE : call.opcode();
                     code.invoke(opcode, call.owner().asSymbol(), call.name().stringValue(), call.typeSymbol(), true);
                 } else code.with(element);

@@ -1,0 +1,8 @@
+{
+  "engine": "3f1fa1f1ddd2873b3dd961c4064666adab2ceda9a78603f6e0a3dfc237086100",
+  "fabricApi": "fabric-api-0.161.0+26.2.jar",
+  "mode": "light plus four original ecology modules",
+  "initial": "[01:10:50] [Server thread/INFO]: [STDOUT]: U45 FABRIC OK stock=13 loot=1",
+  "reload": "[01:10:51] [Server thread/INFO]: [STDOUT]: U45 FABRIC OK stock=13 loot=2",
+  "logSHA256": "9f8ef688dbfe144ecb4b66153de0f2057436040aaa02073da3656662f34a1bcd"
+}

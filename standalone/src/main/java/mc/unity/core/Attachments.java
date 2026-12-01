@@ -16,12 +16,14 @@ public final class Attachments {
     public interface Key<T> {
         Identifier id();
         Codec<T> codec();
+        default Codec<T> codec(Owner owner) {return codec();}
         default boolean copyOnDeath() { return false; }
         default T copy(T value, Owner target, net.minecraft.core.HolderLookup.Provider lookup) {
-            if (codec() == null)
+            var codec = codec(target);
+            if (codec == null)
                 return value;
             var ops = lookup.createSerializationContext(NbtOps.INSTANCE);
-            return codec().parse(ops, codec().encodeStart(ops, value).getOrThrow()).getOrThrow();
+            return codec.parse(ops, codec.encodeStart(ops, value).getOrThrow()).getOrThrow();
         }
     }
     @SuppressWarnings("unchecked")
@@ -46,6 +48,7 @@ public final class Attachments {
     private static final String FIELD = "unity:attachments";
     private static final Map<Identifier, Key<?>> keys = new LinkedHashMap<>();
     private final Map<Key<?>, Object> values = new IdentityHashMap<>();
+    private Owner owner;
     private CompoundTag lastGood = new CompoundTag();
     private CompoundTag unknown = new CompoundTag();
     public static synchronized void register(Key<?> key) {
@@ -61,13 +64,29 @@ public final class Attachments {
     @SuppressWarnings("unchecked")
     public static <T> T find(Owner owner, Key<T> key) {
         var data = owner.unity$attachments(false);
-        return data == null ? null : (T)data.values.get(key);
+        if (data == null) return null;
+        data.owner = owner;
+        var name = key.id().toString();
+        if (!data.values.containsKey(key) && key.codec() == null && data.unknown.contains(name)) {
+            try {
+                var bound = key.codec(owner);
+                if (bound != null) {
+                    var raw = data.unknown.get(name);
+                    var decoded = bound.parse(NbtOps.INSTANCE,raw).getOrThrow();
+                    data.lastGood.put(name,raw.copy());
+                    data.values.put(key,decoded);
+                    data.unknown.remove(name);
+                }
+            } catch (RuntimeException failure) {LOGGER.warn("Preserving unreadable bound attachment {}",name,failure);}
+        }
+        return (T)data.values.get(key);
     }
     @SuppressWarnings("unchecked")
     public static <T> T set(Owner owner, Key<T> key, T value) {
         var data = owner.unity$attachments(value != null);
         if (data == null)
             return null;
+        data.owner = owner;
         String name = key.id().toString();
         if (value == null) data.lastGood.remove(name);
         else if (data.unknown.contains(name)) data.lastGood.put(name, data.unknown.get(name).copy());
@@ -92,7 +111,7 @@ public final class Attachments {
         String name = key.id().toString();
         if (unknown.contains(name)) return;
         try {
-            var codec = key.codec();
+            var codec = owner == null ? key.codec() : key.codec(owner);
             if (codec == null) return;
             @SuppressWarnings("unchecked") T value = (T)values.get(key);
             O encoded = codec.encodeStart(ops, value).getOrThrow();

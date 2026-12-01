@@ -15,16 +15,46 @@ final class HudOrderPatch {
     private static final ClassDesc LAYERS=ClassDesc.of("net.minecraftforge.client.gui.overlay.ForgeLayeredDraw");
     private static final ClassDesc FRAME=ClassDesc.of("net.minecraftforge.client.gui.overlay.ForgeLayeredDraw$Frame");
     private record Part(int start,int end,String call){}
-    private static final List<Part> ROOT=List.of(
-        new Part(44,50,"extractCameraOverlays"),new Part(50,56,"extractCrosshair"),new Part(56,60,"nextStratum"),
-        new Part(60,66,"extractHotbarAndDecorations"),new Part(66,72,"extractEffects"),new Part(72,78,"extractBossOverlay"),
-        new Part(78,84,"extractSleepOverlay"),new Part(91,97,"extractDemoOverlay"),new Part(97,103,"extractScoreboardSidebar"),
-        new Part(103,109,"extractOverlayMessage"),new Part(109,115,"extractTitle"),new Part(115,121,"extractChat"),
-        new Part(121,127,"extractTabList"),new Part(127,166,"extractSubtitleOverlay"),new Part(169,204,"extractSubtitleOverlay"));
-    private static final List<Part> HOTBAR=List.of(
-        new Part(0,24,"extractHotbar"),new Part(27,33,"extractItemHotbar"),new Part(33,51,"extractPlayerHealth"),
-        new Part(51,56,"extractVehicleHealth"),new Part(56,118,"extractBackground"),new Part(118,165,"extractExperienceLevel"),
-        new Part(165,182,"extractRenderState"),new Part(182,203,"extractSelectedItemName"),new Part(206,227,"extractAction"));
+    private static final List<String> ROOT=List.of("extractCameraOverlays","extractCrosshair","nextStratum","extractHotbarAndDecorations",
+        "extractEffects","extractBossOverlay","extractSleepOverlay","extractDemoOverlay","extractScoreboardSidebar",
+        "extractOverlayMessage","extractTitle","extractChat","extractTabList","extractSubtitleOverlay","extractSubtitleOverlay");
+    private static final List<String> HOTBAR=List.of("extractHotbar","extractItemHotbar","extractPlayerHealth","extractVehicleHealth",
+        "extractBackground","extractExperienceLevel","extractRenderState","extractSelectedItemName","extractAction");
+    private static int branchAfter(NavigableMap<Integer,Instruction> ops,int start,Opcode expected) {
+        for(var e:ops.tailMap(start,true).entrySet()) if(e.getValue() instanceof BranchInstruction) {
+            if(e.getValue().opcode()==expected)return e.getKey();
+            break;
+        }
+        throw new IllegalStateException("Missing HUD predicate "+expected+" after "+start);
+    }
+    private static int after(NavigableMap<Integer,Instruction> ops,int key) {
+        return Objects.requireNonNull(ops.higherKey(key),"Missing HUD continuation");
+    }
+    private static int hiddenGuard(NavigableMap<Integer,Instruction> ops,int start) {
+        for(var e:ops.tailMap(start,true).entrySet()) {
+            if(e.getValue() instanceof FieldInstruction f && f.name().equalsString("isHidden") && f.opcode()==Opcode.GETFIELD)
+                return after(ops,branchAfter(ops,e.getKey(),Opcode.IFNE));
+            if(e.getValue() instanceof BranchInstruction)break;
+        }
+        throw new IllegalStateException("Missing vanilla HUD visibility predicate");
+    }
+    private static List<Part> parts(NavigableMap<Integer,Instruction> ops,boolean bar,int prefixEnd) {
+        List<Part> result=new ArrayList<>();
+        int start=bar?ops.firstKey():hiddenGuard(ops,prefixEnd);
+        for(String anchor:bar?HOTBAR:ROOT){
+            if(!bar && anchor.equals("extractDemoOverlay"))start=hiddenGuard(ops,start);
+            if(ops.get(start).opcode()==Opcode.GOTO || ops.get(start).opcode()==Opcode.GOTO_W)start=after(ops,start);
+            int end=-1;
+            for(var e:ops.tailMap(start,true).entrySet()){
+                if(e.getValue() instanceof InvokeInstruction call && call.name().equalsString(anchor)) {end=after(ops,e.getKey());break;}
+            }
+            if(end<0)throw new IllegalStateException("Missing native HUD draw call "+anchor);
+            result.add(new Part(start,end,anchor));start=end;
+        }
+        if(ops.tailMap(start,true).values().stream().anyMatch(op->op.opcode()!=Opcode.RETURN && op.opcode()!=Opcode.NOP))
+            throw new IllegalStateException("Unexpected instructions following the last HUD layer");
+        return result;
+    }
     static void add(TransformPlan plan){
         plan.add(HUD,82,"Unity HUD","ordered native groups",(cf,model)->{
             int[] hits={0};
@@ -32,19 +62,19 @@ final class HudOrderPatch {
                 && (m.methodName().equalsString("extractRenderState") || m.methodName().equalsString("extractHotbarAndDecorations")),(method,element)->{
                     if(!(element instanceof CodeAttribute code)){method.with(element);return;}
                     boolean bar=code.parent().orElseThrow().methodName().equalsString("extractHotbarAndDecorations");
-                    if(code.codeLength()!=(bar?228:205))throw new IllegalStateException("Changed 26.2 HUD control flow");
                     var operations=new TreeMap<Integer,Instruction>();int pc=0;
                     for(var entry:code)if(entry instanceof Instruction op){operations.put(pc,op);pc+=op.sizeInBytes();}
-                    var parts=bar?HOTBAR:ROOT;
-                    for(var part:parts)if(operations.subMap(part.start,part.end).values().stream().noneMatch(op->op instanceof InvokeInstruction call && call.name().equalsString(part.call)))
-                        throw new IllegalStateException("Missing HUD draw anchor "+part.call);
+                    int prefixEnd=bar?0:after(operations,operations.entrySet().stream().filter(row->row.getValue().opcode()==Opcode.RETURN)
+                        .findFirst().orElseThrow().getKey());
+                    int spectatorTest=bar?branchAfter(operations,0,Opcode.IF_ACMPNE):0;
+                    var parts=parts(operations,bar,prefixEnd);
                     hits[0]++;
                     method.withCode(b->{
                         // The contextual bar stores its current selection in local 3.
-                        b.allocateLocal(TypeKind.REFERENCE);
+                        for(int slot=3;slot<code.maxLocals();slot++)b.allocateLocal(TypeKind.REFERENCE);
                         int frame=b.allocateLocal(TypeKind.REFERENCE);
                         Label next=b.newLabel(),dispatch=b.newLabel(),done=b.newLabel();
-                        if(!bar)section(b,code,operations,0,37,dispatch);
+                        if(!bar)section(b,code,operations,0,prefixEnd,dispatch);
                         b.labelBinding(dispatch);
                         if(!bar){
                             var allowed=b.newLabel();
@@ -58,7 +88,7 @@ final class HudOrderPatch {
                             int i=branch.caseValue();var part=parts.get(i);b.labelBinding(branch.target());
                             if(bar && (i==1 || i==8)){
                                 // The two vanilla spectator branches originally shared their predicates.
-                                var pred=operations.subMap(0,13);for(var op:pred.values())b.with(op);
+                                var pred=operations.subMap(0,spectatorTest);for(var op:pred.values())b.with(op);
                                 if(i==1)b.if_acmpeq(next);else b.if_acmpne(next);
                             }
                             section(b,code,operations,part.start,part.end,next);b.goto_(next);

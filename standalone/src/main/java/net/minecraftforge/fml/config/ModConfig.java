@@ -17,6 +17,12 @@ public final class ModConfig {
     private final Type type;
     private final String owner, name;
     private net.neoforged.fml.config.ModConfig backing;
+    public ModConfig(Type type,IConfigSpec<?> spec,net.minecraftforge.fml.ModContainer owner,String name) {
+        this(type,spec,owner.getModBusGroup(),name);
+    }
+    public ModConfig(Type type,IConfigSpec<?> spec,net.minecraftforge.fml.ModContainer owner) {
+        this(type,spec,owner,owner.getModId()+"-"+type.extension()+".toml");
+    }
     public ModConfig(Type type, IConfigSpec<?> spec, BusGroup group, String name) {
         this.type = type;
         this.spec = spec;

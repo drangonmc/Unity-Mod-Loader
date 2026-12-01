@@ -11,6 +11,7 @@ public final class ModConfigSpec implements IConfigSpec {
     public static class ConfigValue<T> implements Supplier<T> {
         private List<String> path;
         private String comment;
+        private String translation;
         private RestartType restart;
         private final T initial;
         private final Function<Object, T> decode;
@@ -23,6 +24,14 @@ public final class ModConfigSpec implements IConfigSpec {
             var config = spec.loaded;
             return config == null ? initial : decode.apply(config.config().get(path));
         }
+        public T getDefault(){return initial;}
+        public void set(T value){
+            var active=Objects.requireNonNull(spec,"Unbuilt config spec").activeConfig();
+            if(!accepts(value))throw new IllegalArgumentException("Invalid config value at "+path);
+            active.config().set(path,value instanceof Enum<?> e?e.name():value);
+        }
+        public void save(){Objects.requireNonNull(spec,"Unbuilt config spec").save();}
+        public String getTranslationKey(){return translation;}
         public List<String> getPath() { return path; }
         boolean accepts(Object value) {
             try {
@@ -33,6 +42,7 @@ public final class ModConfigSpec implements IConfigSpec {
         }
     }
     public static final class BooleanValue extends ConfigValue<Boolean> {
+        public boolean getAsBoolean() { return get(); }
         BooleanValue(boolean v) { super(v, Boolean.class ::cast); }
     }
     public static final class DoubleValue extends ConfigValue<Double> {
@@ -77,6 +87,7 @@ public final class ModConfigSpec implements IConfigSpec {
         private final Map<List<String>, ConfigValue<?>> values = new LinkedHashMap<>();
         private boolean built;
         private String comment;
+        private String translation;
         private RestartType restart = RestartType.NONE;
         public Builder push(String section) {
             path.addAll(parts(section));
@@ -109,20 +120,28 @@ public final class ModConfigSpec implements IConfigSpec {
                 throw new IllegalArgumentException(key);
             return parts;
         }
-        private <V extends ConfigValue<?>> V put(String key, V value) {
+        private <V extends ConfigValue<?>> V put(String key, V value) {return put(parts(key),value);}
+        private <V extends ConfigValue<?>> V put(List<String> key, V value) {
+            if(key.isEmpty() || key.stream().anyMatch(String::isBlank))throw new IllegalArgumentException("Empty config path");
             if (built)
                 throw new IllegalStateException("Config builder closed");
             ConfigValue<?> entry = value;
             var full = new ArrayList<>(path);
-            full.addAll(parts(key));
+            full.addAll(key);
             entry.path = List.copyOf(full);
             if (!entry.accepts(entry.initial) || values.putIfAbsent(entry.path, entry) != null)
                 throw new IllegalArgumentException("Invalid default or duplicate config path " + full);
             entry.comment = comment;
+            entry.translation = translation; translation = null;
             entry.restart = restart;
             comment = null;
             restart = RestartType.NONE;
             return value;
+        }
+        public Builder translation(String key) { translation=Objects.requireNonNull(key); return this; }
+        public <T> org.apache.commons.lang3.tuple.Pair<T,ModConfigSpec> configure(Function<Builder,T> factory) {
+            T settings = factory.apply(this);
+            return org.apache.commons.lang3.tuple.Pair.of(settings, build());
         }
         public BooleanValue define(String k, boolean v) { return put(k, new BooleanValue(v)); }
         @SuppressWarnings("unchecked")
@@ -158,13 +177,65 @@ public final class ModConfigSpec implements IConfigSpec {
         public DoubleValue defineInRange(String k, double v, double lo, double hi) {
             return put(k, new DoubleValue(v, lo, hi));
         }
+        public <E extends Enum<E>> EnumValue<E> defineEnum(String key,E value){return defineEnum(key,value,e->true);}
         public <E extends Enum<E>> EnumValue<E> defineEnum(String k, E v, Predicate<Object> valid) {
             return put(k, new EnumValue<>(v, valid));
         }
-        public <T> ConfigValue<List<? extends T>>
-        defineListAllowEmpty(String k, List<? extends T> v, Supplier<T> newElement, Predicate<Object> valid) {
-            return define(k, List.copyOf(v),
-                          raw -> raw instanceof List<?> list && list.stream().allMatch(valid));
+        private <T> ConfigValue<List<? extends T>> list(List<String> path,List<? extends T> initial,Predicate<Object> valid,boolean empty) {
+            var defaults=List.copyOf(initial);
+            return put(path,new ConfigValue<>(defaults,raw->{
+                if(!(raw instanceof List<?> list) || (!empty && !defaults.isEmpty() && list.isEmpty()) || !list.stream().allMatch(valid))return null;
+                @SuppressWarnings("unchecked") var result=(List<T>)List.copyOf(list);
+                return result;
+            }));
+        }
+        public <T> ConfigValue<List<? extends T>> defineList(String path, List<? extends T> defaults, Predicate<Object> valid) {
+            return list(parts(path),defaults,valid,false);
+        }
+        public <T> ConfigValue<List<? extends T>> defineList(String path, List<? extends T> defaults, Supplier<T> newElement, Predicate<Object> valid) {
+            return list(parts(path),defaults,valid,false);
+        }
+        public <T> ConfigValue<List<? extends T>> defineList(String path, Supplier<List<? extends T>> defaults, Predicate<Object> valid) {
+            return list(parts(path),defaults.get(),valid,false);
+        }
+        public <T> ConfigValue<List<? extends T>> defineList(String path, Supplier<List<? extends T>> defaults, Supplier<T> newElement, Predicate<Object> valid) {
+            return list(parts(path),defaults.get(),valid,false);
+        }
+        public <T> ConfigValue<List<? extends T>> defineList(List<String> path, List<? extends T> defaults, Predicate<Object> valid) {
+            return list(path,defaults,valid,false);
+        }
+        public <T> ConfigValue<List<? extends T>> defineList(List<String> path, List<? extends T> defaults, Supplier<T> newElement, Predicate<Object> valid) {
+            return list(path,defaults,valid,false);
+        }
+        public <T> ConfigValue<List<? extends T>> defineList(List<String> path, Supplier<List<? extends T>> defaults, Predicate<Object> valid) {
+            return list(path,defaults.get(),valid,false);
+        }
+        public <T> ConfigValue<List<? extends T>> defineList(List<String> path, Supplier<List<? extends T>> defaults, Supplier<T> newElement, Predicate<Object> valid) {
+            return list(path,defaults.get(),valid,false);
+        }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(String path, List<? extends T> defaults, Predicate<Object> valid) {
+            return list(parts(path),defaults,valid,true);
+        }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(String path, List<? extends T> defaults, Supplier<T> newElement, Predicate<Object> valid) {
+            return list(parts(path),defaults,valid,true);
+        }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(String path, Supplier<List<? extends T>> defaults, Predicate<Object> valid) {
+            return list(parts(path),defaults.get(),valid,true);
+        }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(String path, Supplier<List<? extends T>> defaults, Supplier<T> newElement, Predicate<Object> valid) {
+            return list(parts(path),defaults.get(),valid,true);
+        }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(List<String> path, List<? extends T> defaults, Predicate<Object> valid) {
+            return list(path,defaults,valid,true);
+        }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(List<String> path, List<? extends T> defaults, Supplier<T> newElement, Predicate<Object> valid) {
+            return list(path,defaults,valid,true);
+        }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(List<String> path, Supplier<List<? extends T>> defaults, Predicate<Object> valid) {
+            return list(path,defaults.get(),valid,true);
+        }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(List<String> path, Supplier<List<? extends T>> defaults, Supplier<T> newElement, Predicate<Object> valid) {
+            return list(path,defaults.get(),valid,true);
         }
         public ModConfigSpec build() {
             if (built)
@@ -174,27 +245,40 @@ public final class ModConfigSpec implements IConfigSpec {
         }
     }
     private final List<ConfigValue<?>> values;
+    private final ConfigSpec schema = new ConfigSpec();
     private volatile ILoadedConfig loaded;
     private ModConfigSpec(Map<List<String>, ConfigValue<?>> values) {
         this.values = List.copyOf(values.values());
-        this.values.forEach(v -> v.spec = this);
+        this.values.forEach(v -> {
+            v.spec=this;
+            schema.define(v.path, ()->v.initial instanceof Enum<?> e?e.name():v.initial,v::accepts);
+        });
     }
+    private ILoadedConfig activeConfig(){return Objects.requireNonNull(loaded,"Config is not loaded");}
+    public void save(){activeConfig().save();}
     public boolean isEmpty() { return values.isEmpty(); }
     public boolean isLoaded() { return loaded != null; }
     public void validateSpec(ModConfig config) {
         if (config.getSpec() != this)
             throw new IllegalArgumentException("Config spec owner");
     }
-    public boolean isCorrect(UnmodifiableCommentedConfig config) {
-        return values.stream().allMatch(v -> v.accepts(config.get(v.path)));
+    public boolean unityValuesCorrect(UnmodifiableCommentedConfig config) {return schema.isCorrect(config instanceof Config mutable?mutable:Config.copy(config));}
+    public boolean isCorrect(UnmodifiableCommentedConfig config) {return unityValuesCorrect(config)
+        && values.stream().allMatch(field->field.comment==null || Objects.equals(config.getComment(field.path),field.comment));}
+    public void correct(CommentedConfig config) {correct(config,(a,p,o,n)->{},(a,p,o,n)->{});}
+    public int correct(CommentedConfig config,ConfigSpec.CorrectionListener listener) {
+        return correct(config,listener,(a,p,o,n)->{});
     }
-    public void correct(CommentedConfig config) {
-        for (var v : values) {
-            if (!v.accepts(config.get(v.path)))
-                config.set(v.path, v.initial instanceof Enum<?> e ? e.name() : v.initial);
-            if (v.comment != null && config.getComment(v.path) == null)
-                config.setComment(v.path, v.comment);
+    public int correct(CommentedConfig config,ConfigSpec.CorrectionListener listener,ConfigSpec.CorrectionListener comments) {
+        int changes=schema.correct(config,listener);
+        for(var field:values) {
+            var old=config.getComment(field.path);
+            if(field.comment!=null && !Objects.equals(old,field.comment)){
+                config.setComment(field.path,field.comment);
+                comments.onCorrect(old==null?ConfigSpec.CorrectionAction.ADD:ConfigSpec.CorrectionAction.REPLACE,field.path,old,field.comment);
+            }
         }
+        return changes;
     }
     public void acceptConfig(ILoadedConfig loaded) { this.loaded = loaded; }
 }

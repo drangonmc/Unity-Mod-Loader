@@ -1,0 +1,29 @@
+name: Stock 26.2 client compatibility
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  vanilla:
+    runs-on: [self-hosted, Windows, X64, unity-mc26-2]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and join four loopback servers with the official client
+        shell: pwsh
+        env:
+          UNITY_CACHE: ${{ vars.UNITY_26_2_CACHE }}
+          UNITY_SDK: ${{ vars.UNITY_26_2_NEO_SDK }}
+          UNITY_LOCAL_EULA: ${{ vars.UNITY_TEST_EULA_FILE }}
+          UNITY_PLUGIN: ${{ vars.UNITY_TEST_PLUGIN_JAR }}
+        run: |
+          python -X utf8 standalone/tests/reference/review46/vanilla_ci.py --out ".work/stock-ci-${{ github.run_id }}-${{ github.run_attempt }}" --cache "$env:UNITY_CACHE" --sdk "$env:UNITY_SDK" --eula "$env:UNITY_LOCAL_EULA" --plugin "$env:UNITY_PLUGIN"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stock-client-receipt
+          path: .work/stock-ci-*/vanilla/result.json
+          if-no-files-found: error
+

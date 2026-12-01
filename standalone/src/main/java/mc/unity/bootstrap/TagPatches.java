@@ -20,6 +20,15 @@ final class TagPatches {
                 else if(e instanceof FieldModel f && name.endsWith("RegistryOps") && f.fieldName().equalsString("lookupProvider"))c.transformField(f,(b,item)->{if(item instanceof AccessFlags a)b.withFlags(expose(a.flagsMask()));else b.with(item);});
                 else c.with(e);
             }));
+        p.add(RES,76,"Unity conditions","registries for this resource reload",(cf,m)->{
+            int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(method->method.methodName().equalsString("loadResources")
+                && method.methodTypeSymbol().parameterType(0).equals(ClassDesc.of("net.minecraft.server.packs.resources.ResourceManager")),
+                CodeTransform.ofStateful(()->new CodeTransform(){
+                    public void atStart(CodeBuilder b){hits[0]++;b.aload(0).aload(1).invokestatic(ClassDesc.of("mc.unity.adapter.neoforge.ConditionalData"),"bind",
+                        MethodTypeDesc.of(ConstantDescs.CD_void,ClassDesc.of("net.minecraft.server.packs.resources.ResourceManager"),LAYERS));}
+                    public void accept(CodeBuilder b,CodeElement e){b.with(e);}
+                })));if(hits[0]!=1)throw new java.io.IOException("Changed reload registry inputs");return bytes;
+        });
         p.add(RES,77,"Unity tags","after binding static tags",(cf,m)->{
             var me=ClassDesc.ofInternalName(RES);int[] hits={0,0};
             var result=cf.transformClass(m,ClassTransform.transformingMethods(method->method.methodName().equalsString("<init>") || method.methodName().equalsString("updateComponentsAndStaticRegistryTags"),(out,el)->{

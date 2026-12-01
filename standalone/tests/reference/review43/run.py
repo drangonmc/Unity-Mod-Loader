@@ -14,13 +14,15 @@ def install(o):
     if o.jade:original.append(json.loads((HERE/'jade.json').read_bytes()))
     selected=json.loads((HERE/'candidates.json').read_bytes())
     if o.voice: original.extend(r for r in selected if r['project']=='simple-voice-chat' and r['platform']=='forge')
+    if getattr(o,'forgemouse',False):
+        original=[r for r in original if r['project']!='mouse-tweaks']+[json.loads((HERE.parent/'review46/mouse.json').read_bytes())]
     if o.fabricmouse:
         original=[r for r in original if r['project']!='mouse-tweaks']+[next(r for r in selected if r['project']=='mouse-tweaks' and r['platform']=='fabric')]
     if o.xaero: original.extend(r for r in selected if r['project']=='xaeros-minimap')
     files={}
     for side in ('server','VolumeA','VolumeB'):
         src=source/side;dest=root/side;dest.mkdir()
-        for name in ('mods','config','defaultconfigs','plugins','world') if side=='server' else ('mods','config'):
+        for name in ('mods','config','defaultconfigs','plugins','libraries','world') if side=='server' else ('mods','config'):
             if (src/name).is_dir():shutil.copytree(src/name,dest/name)
         for file in ('server.properties','ops.json','permissions.yml') if side=='server' else ('options.txt',):
             if (src/file).is_file():shutil.copy2(src/file,dest)
@@ -75,8 +77,9 @@ def install(o):
     for n in beta25.NAMES:shutil.copy2(fixture,root/n/'mods')
     return root,engine,original,old
 
-def test(o):
+def test(o,extension=None):
     o.out.mkdir();root,engine,original,old=install(o);server=root/'server'
+    if extension:extension.setup(o,root,engine)
     acceptance.EVIDENCE=content.EVIDENCE=o.out
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     prop=server/'server.properties';s=prop.read_text('utf8');assert 'server-ip=127.0.0.1' in s
@@ -96,6 +99,7 @@ def test(o):
                     close.callback(exited,w);status=w.act('status',timeout=210)
                     assert status['gpu'] and status['remote'] and not status['visible']
                     clients.append(w)
+                if extension:row["worldTints"]=extension.observe(o,root,sv,clients,phase)
                 sv.send("unity41claims verify","U41 CLAIMS PASS",30)
                 for n,w in zip(beta25.NAMES,clients):
                     w.act("qaCommand",cmd="unity41net")

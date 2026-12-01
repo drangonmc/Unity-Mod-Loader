@@ -10,6 +10,9 @@ final class ClientSurfacePatches {
     private static final ClassDesc HOOK=ClassDesc.of("mc.unity.client.ClientSurface");
     private static MethodTypeDesc mt(String s){return MethodTypeDesc.ofDescriptor(s);}
     static void add(TransformPlan p,boolean client){
+        PlatformLifecyclePatches.add(p,client);
+        StoragePatches.add(p,client);
+        if(client)TooltipPatches.add(p);
         String packs="net/minecraft/server/packs/repository/PackRepository",source="net/minecraft/server/packs/repository/RepositorySource";
         p.add(packs,79,"Forge packs","runtime source registration",(cf,model)->{
             int[] hits={0};var built=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("<init>"),(b,e)->{
@@ -38,7 +41,7 @@ final class ClientSurfacePatches {
             c.withMethodBody("canSwimInFluidType",mt("(L"+fluid+";)Z"),ClassFile.ACC_PUBLIC,b->b.aload(1).aload(0).invokevirtual(ClassDesc.ofInternalName(fluid),"canSwim",mt("(L"+entity+";)Z")).ireturn()))));
         p.add("net/minecraft/resources/FileToIdConverter",79,"Unity conditional data","resolve selected JSON",(cf,model)->{
             int[] hits={0};var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("listMatchingResources"),(code,element)->{
-                if(element instanceof ReturnInstruction){hits[0]++;code.invokestatic(ClassDesc.of("mc.unity.adapter.neoforge.ConditionalData"),"select",mt("(Ljava/util/Map;)Ljava/util/Map;"));}
+                if(element instanceof ReturnInstruction){hits[0]++;code.aload(1).invokestatic(ClassDesc.of("mc.unity.adapter.neoforge.ConditionalData"),"select",mt("(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;)Ljava/util/Map;"));}
                 code.with(element);
             }));if(hits[0]!=1)throw new IOException("Changed resource listing return");return result;
         });

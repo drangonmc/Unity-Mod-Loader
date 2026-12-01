@@ -32,6 +32,7 @@ public final class ClientSurface {
     };
     public static boolean contextual(net.minecraft.client.renderer.block.dispatch.BlockStateModel model){return contextual.get(model.getClass());}
     public static void particles(net.minecraft.client.particle.ParticleResources resources){
+        mc.unity.runtime.Platforms.clientModEvent(new net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent(resources));
         var bus=net.minecraftforge.client.event.RegisterParticleProvidersEvent.BUS;
         if(bus.hasListeners())bus.post(new net.minecraftforge.client.event.RegisterParticleProvidersEvent(resources));
     }

@@ -42,11 +42,11 @@ final class LifecyclePatches {
         hook(plan,callbacks,"onTrackingStart",entityArg,null,b->b.aload(1).invokestatic(EVENTS,"loadedEntity",MethodTypeDesc.ofDescriptor(entityArg)));
         hook(plan,callbacks,"onTrackingEnd",entityArg,b->b.aload(1).invokestatic(EVENTS,"unloadingEntity",MethodTypeDesc.ofDescriptor(entityArg)),
             b->b.aload(1).invokestatic(EVENTS,"leftEntity",MethodTypeDesc.ofDescriptor(entityArg)));
+        var playerTick=MethodTypeDesc.ofDescriptor("(Lnet/minecraft/world/entity/player/Player;)V");
+        var neoTick=ClassDesc.of("mc.unity.adapter.neoforge.StorageGameplay");
         hook(plan,"net/minecraft/world/entity/player/Player","tick","()V",
-             b->b.aload(0).invokestatic(ClassDesc.of("net.minecraftforge.event.TickEvent$PlayerTickEvent$Pre"),"fire",
-                    MethodTypeDesc.ofDescriptor("(Lnet/minecraft/world/entity/player/Player;)V")),
-             b->b.aload(0).invokestatic(ClassDesc.of("net.minecraftforge.event.TickEvent$PlayerTickEvent$Post"),"fire",
-                    MethodTypeDesc.ofDescriptor("(Lnet/minecraft/world/entity/player/Player;)V")));
+             b->b.aload(0).dup().invokestatic(ClassDesc.of("net.minecraftforge.event.TickEvent$PlayerTickEvent$Pre"),"fire",playerTick).invokestatic(neoTick,"pre",playerTick),
+             b->b.aload(0).dup().invokestatic(ClassDesc.of("net.minecraftforge.event.TickEvent$PlayerTickEvent$Post"),"fire",playerTick).invokestatic(neoTick,"post",playerTick));
         if (client) {
             hook(plan,"net/minecraft/client/multiplayer/ClientLevel$EntityCallbacks","onTrackingEnd",entityArg,null,b->b.aload(1).invokestatic(EVENTS,"leftEntity",MethodTypeDesc.ofDescriptor(entityArg)));
             clientLevels(plan);

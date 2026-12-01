@@ -25,6 +25,9 @@ public final class ForgeClientEvents {
     }
     public static void renderTick(boolean start){
         var timer=Minecraft.getInstance().getDeltaTracker();
+        var kind=start?net.neoforged.neoforge.client.event.RenderFrameEvent.Pre.class:net.neoforged.neoforge.client.event.RenderFrameEvent.Post.class;
+        if(mc.unity.adapter.neoforge.NeoBus.clientEvent(kind)||mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.RenderFrameEvent.class))
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(start?new net.neoforged.neoforge.client.event.RenderFrameEvent.Pre(timer):new net.neoforged.neoforge.client.event.RenderFrameEvent.Post(timer));
         if(start){var bus=TickEvent.RenderTickEvent.Pre.BUS;if(bus.hasListeners())bus.post(new TickEvent.RenderTickEvent.Pre(timer));}
         else {var bus=TickEvent.RenderTickEvent.Post.BUS;if(bus.hasListeners())bus.post(new TickEvent.RenderTickEvent.Post(timer));}
     }
@@ -44,23 +47,72 @@ public final class ForgeClientEvents {
     public static Component received(Component text,ChatType.Bound bound,PlayerChatMessage signed){
         var base=ClientChatReceivedEvent.BUS;
         var players=ClientChatReceivedEvent.Player.BUS;
-        if(!base.hasListeners() && (signed==null||!players.hasListeners()))return text;
-        ClientChatReceivedEvent event=signed==null?new ClientChatReceivedEvent(bound,text,net.minecraft.util.Util.NIL_UUID):
-            new ClientChatReceivedEvent.Player(bound,text,signed,signed.sender());
-        boolean cancelled=signed==null?base.post(event):players.post(event);
-        return cancelled?null:event.getMessage();
+        boolean cancelled=false;
+        if(base.hasListeners() || signed!=null && players.hasListeners()){
+            ClientChatReceivedEvent event=signed==null?new ClientChatReceivedEvent(bound,text,net.minecraft.util.Util.NIL_UUID):
+                new ClientChatReceivedEvent.Player(bound,text,signed,signed.sender());
+            cancelled=signed==null?base.post(event):players.post(event);text=event.getMessage();
+        }
+        var cls=signed==null?net.neoforged.neoforge.client.event.ClientChatReceivedEvent.class:net.neoforged.neoforge.client.event.ClientChatReceivedEvent.Player.class;
+        if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(cls) && !mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.ClientChatReceivedEvent.class))return cancelled?null:text;
+        net.neoforged.neoforge.client.event.ClientChatReceivedEvent event=signed==null?
+            new net.neoforged.neoforge.client.event.ClientChatReceivedEvent(bound,text,net.minecraft.util.Util.NIL_UUID):
+            new net.neoforged.neoforge.client.event.ClientChatReceivedEvent.Player(bound,text,signed,signed.sender());
+        event.setCanceled(cancelled);net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);return event.isCanceled()?null:event.getMessage();
     }
-    public static int boss(GuiGraphicsExtractor graphics,LerpingBossEvent boss,int x,int y,int increment){
-        var bus=CustomizeGuiOverlayEvent.BossEventProgress.BUS;if(!bus.hasListeners())return increment;
-        var mc=Minecraft.getInstance();
-        var event=new CustomizeGuiOverlayEvent.BossEventProgress(mc.getWindow(),graphics,mc.getDeltaTracker().getGameTimeDeltaTicks(),boss,x,y,increment);
-        return bus.post(event)?Integer.MIN_VALUE:event.getIncrement();
+    public static Component systemText(Component text,boolean overlay) {
+        var type=net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System.class;
+        if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(type) && !mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.ClientChatReceivedEvent.class))return text;
+        var event=new net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System(text,overlay);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);return event.isCanceled()?null:event.getMessage();
+    }
+    public static long boss(GuiGraphicsExtractor graphics,LerpingBossEvent boss,int x,int y,int increment){
+        var bus=CustomizeGuiOverlayEvent.BossEventProgress.BUS;
+        var type=net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress.class;
+        boolean neo=mc.unity.adapter.neoforge.NeoBus.clientEvent(type)||mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.class);
+        boolean cancelled=false;
+        if(bus.hasListeners()||neo){
+            var game=Minecraft.getInstance();
+            if(bus.hasListeners()){
+                var event=new CustomizeGuiOverlayEvent.BossEventProgress(game.getWindow(),graphics,game.getDeltaTracker().getGameTimeDeltaTicks(),boss,x,y,increment);
+                cancelled=bus.post(event);increment=cancelled?0:event.getIncrement();
+            }
+            if(neo){
+                var event=new net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress(game.getWindow(),graphics,game.getDeltaTracker(),boss,x,y,increment);
+                event.setCanceled(cancelled);cancelled=net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();increment=event.getIncrement();
+            }
+        }
+        return Integer.toUnsignedLong(increment)|(cancelled?Long.MIN_VALUE:0);
+    }
+    public static void chatOverlay(net.minecraft.client.gui.components.ChatComponent chat,GuiGraphicsExtractor gui,net.minecraft.client.gui.Font font,int ticks,int x,int y,
+            net.minecraft.client.gui.components.ChatComponent.DisplayMode mode,boolean focused,net.minecraft.client.DeltaTracker delta){
+        var cls=net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.Chat.class;
+        if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(cls)&&!mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.class)){
+            chat.extractRenderState(gui,font,ticks,x,y,mode,focused);return;
+        }
+        int bottom=gui.guiHeight()-40;
+        var event=net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.Chat(Minecraft.getInstance().getWindow(),gui,delta,0,bottom));
+        gui.pose().pushMatrix();
+        try{gui.pose().translate(event.getPosX(),(event.getPosY()-bottom)/Minecraft.getInstance().options.chatScale().get().floatValue());chat.extractRenderState(gui,font,ticks,x,y,mode,focused);}
+        finally{gui.pose().popMatrix();}
+    }
+    public static void stopping(Minecraft client) {
+        if(mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent.class))
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent(client));
     }
     public static void clear(){
         bakeries.clear();
         for(var bus:List.of(TickEvent.RenderTickEvent.Pre.BUS,TickEvent.RenderTickEvent.Post.BUS,TextureStitchEvent.Post.BUS,ModelEvent.BakingCompleted.BUS))
             ((mc.unity.adapter.forge.CommandBus<?>)bus).clear();
         for(var bus:List.of(ClientChatEvent.BUS,ClientChatReceivedEvent.BUS,CustomizeGuiOverlayEvent.BossEventProgress.BUS))
-            ((mc.unity.adapter.forge.CancelBus<?>)bus).clear();
+            ((mc.unity.adapter.forge.CancelBus<?>)bus).clearFamily();
+        for(var bus:List.of(net.minecraftforge.client.event.ScreenEvent.MouseButtonPressed.Pre.BUS,net.minecraftforge.client.event.ScreenEvent.MouseButtonReleased.Pre.BUS))((mc.unity.adapter.forge.CancelBus<?>)bus).clearFamily();
+        for(var bus:List.of(net.minecraftforge.client.event.ScreenEvent.MouseButtonPressed.Post.BUS,net.minecraftforge.client.event.ScreenEvent.MouseButtonReleased.Post.BUS))((mc.unity.adapter.forge.CommandBus<?>)bus).clear();
+        for(var bus:List.of(net.minecraftforge.client.event.ScreenEvent.KeyPressed.Pre.BUS,net.minecraftforge.client.event.ScreenEvent.KeyPressed.Post.BUS,net.minecraftforge.client.event.ScreenEvent.MouseDragged.Pre.BUS,net.minecraftforge.client.event.ScreenEvent.MouseScrolled.Pre.BUS))
+            ((mc.unity.adapter.forge.CancelBus<?>)bus).clearFamily();
+        for(var bus:List.of(net.minecraftforge.client.event.ScreenEvent.Closing.BUS,net.minecraftforge.client.event.ScreenEvent.MouseDragged.Post.BUS,net.minecraftforge.client.event.ScreenEvent.MouseScrolled.Post.BUS))
+            ((mc.unity.adapter.forge.CommandBus<?>)bus).clear();
+        TooltipBridge.clear();
+        net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent.clear();
     }
 }

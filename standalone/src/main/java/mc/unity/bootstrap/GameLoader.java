@@ -50,6 +50,7 @@ public final class GameLoader extends URLClassLoader {
     public boolean fullFabricApi() {
         return fullFabricApi;
     }
+    private final Set<Path> forgeMods = new HashSet<>();
     private final Set<Path> neoMods = new HashSet<>();
     private Path kffService;
     private Path puzzles;
@@ -162,6 +163,7 @@ public final class GameLoader extends URLClassLoader {
                     if (jar.getJarEntry("fabric.mod.json") == null &&
                         jar.getJarEntry("META-INF/neoforge.mods.toml") != null)
                         neoMods.add(file);
+                    if(jar.getEntry("META-INF/mods.toml")!=null && jar.getEntry("fabric.mod.json")==null && jar.getEntry("META-INF/neoforge.mods.toml")==null)forgeMods.add(file);
                     if (jar.getEntry("META-INF/services/fuzs.puzzleslib.common.impl.core.proxy.ProxyImpl") !=
                             null &&
                         (boolean)resolver.getMethod("puzzles",Path.class).invoke(nested,file) &&
@@ -242,7 +244,7 @@ public final class GameLoader extends URLClassLoader {
                                 .invoke(null);
                 puzzlesGuard = guard;
             }
-            if(!fullFabricApi && mods.values().stream().anyMatch(jar->jar.getEntry("fabric.mod.json")!=null)) configs.add("unity-resource-conditions.mixins.json");
+            if(!fullFabricApi && mods.values().stream().anyMatch(jar->jar.getEntry("fabric.mod.json")!=null)) {configs.add("unity-resource-conditions.mixins.json");configs.add("unity-argument-types.mixins.json");configs.add("unity-light-recipes.mixins.json");}
             if(client && !mods.isEmpty())configs.add("unity-gui-health.mixins.json");
             if (client && !fullFabricApi && mods.values().stream().anyMatch(jar -> jar.getJarEntry("fabric.mod.json") != null)) {
                 configs.add("unity-screens.client.mixins.json");
@@ -294,6 +296,7 @@ public final class GameLoader extends URLClassLoader {
         }
         mods.clear();
         neoMods.clear();
+        forgeMods.clear();
         resources = Map.of();
         mixinOwners.clear();
         mounted = null;
@@ -441,6 +444,7 @@ public final class GameLoader extends URLClassLoader {
             bytes = puzzlesGuard.apply(bytes);
         if (owners != null && neoMods.contains(file))
             bytes = TypedListeners.adapt(bytes, this);
+        if (owners != null && forgeMods.contains(file)) bytes = SpawnPatches.mod(bytes, this);
         return bytes;
     }
     @Override

@@ -7,7 +7,7 @@ import java.util.function.Consumer;
 import java.util.logging.Level;
 
 final class AsyncTasks implements AsyncScheduler,AutoCloseable {
-    private final ScheduledThreadPoolExecutor pool=new ScheduledThreadPoolExecutor(2,Thread.ofPlatform().daemon().name("Unity async timer-",0).factory());
+    private final ScheduledThreadPoolExecutor pool=new ScheduledThreadPoolExecutor(Math.max(4,Runtime.getRuntime().availableProcessors()),Thread.ofPlatform().daemon().name("Unity async timer-",0).factory());
     private final Set<Job> jobs=ConcurrentHashMap.newKeySet();
     AsyncTasks(){pool.setRemoveOnCancelPolicy(true);pool.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);}
     private final class Job implements ScheduledTask,Runnable {
@@ -25,7 +25,7 @@ final class AsyncTasks implements AsyncScheduler,AutoCloseable {
                     state=ExecutionState.CANCELLED_RUNNING;break;
                 default:state=ExecutionState.CANCELLED;
             }
-            future.cancel(false);jobs.remove(this);return state==ExecutionState.CANCELLED_RUNNING?CancelledState.NEXT_RUNS_CANCELLED:CancelledState.CANCELLED_BY_CALLER;
+            if(future!=null)future.cancel(false);jobs.remove(this);return state==ExecutionState.CANCELLED_RUNNING?CancelledState.NEXT_RUNS_CANCELLED:CancelledState.CANCELLED_BY_CALLER;
         }
         public void run(){
             synchronized(this){if(state!=ExecutionState.IDLE)return;state=ExecutionState.RUNNING;}

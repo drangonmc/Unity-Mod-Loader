@@ -11,6 +11,8 @@ public interface IForgeRegistry<T> {
     java.util.Optional<net.minecraft.core.Holder<T>> getHolder(T value);
     java.util.Optional<net.minecraft.core.Holder<T>> getHolder(ResourceKey<T> key);
     java.util.Optional<net.minecraft.core.Holder<T>> getHolder(Identifier id);
+    java.util.Set<Identifier> getKeys();
+    java.util.Set<java.util.Map.Entry<ResourceKey<T>,T>> getEntries();
     T getValue(Identifier id);
     Identifier getKey(T value);
 }

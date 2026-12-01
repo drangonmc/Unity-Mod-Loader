@@ -1,0 +1,10 @@
+{
+  "mixed": {
+    "fresh": 71,
+    "restart": 7
+  },
+  "light": {
+    "fresh": 48,
+    "restart": 2
+  }
+}

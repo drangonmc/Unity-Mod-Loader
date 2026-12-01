@@ -1,0 +1,37 @@
+[
+  {
+    "resource": "tinypipes:loot_table/blocks/debug_energy_cell.json",
+    "requiresItem": "tinypipes:debug_energy_cell",
+    "sha256": "4b994d456440902cda51fe9180bab1c25502364f1ca6e08fe03c2145d6b5cfa0"
+  },
+  {
+    "resource": "tinypipes:recipe/tiny/energy_pipe.json",
+    "requiresItem": "tinypipes:energy_pipe",
+    "sha256": "a1e615b7f71eacfb45fefbfd9ae45070593f91b9ff7ec7d382c0d85bf190bdce"
+  },
+  {
+    "resource": "tinypipes:recipe/tiny/fluid_filter_pipe.json",
+    "requiresItem": "tinypipes:fluid_filter_pipe",
+    "sha256": "aabb6e0070d7d9dadba75e13faeae989c5a94ec139f9424973a90032b1676d63"
+  },
+  {
+    "resource": "tinypipes:recipe/tiny/fluid_pipe.json",
+    "requiresItem": "tinypipes:fluid_pipe",
+    "sha256": "905e7c578b0383cc82f386c8c9a2a4f352762f7227073220a89d81dacffe670e"
+  },
+  {
+    "resource": "tinypipes:recipe/tiny/item_filter_pipe.json",
+    "requiresItem": "tinypipes:item_filter_pipe",
+    "sha256": "59b735e66f8105ca09b0ac4cc3d97f6c6011f543a05e35cb1403aed5d1d70720"
+  },
+  {
+    "resource": "tinypipes:recipe/tiny/item_pipe.json",
+    "requiresItem": "tinypipes:item_pipe",
+    "sha256": "8e9f773ae39fb80c69ca219f00ac3b357ed2dbabd07663b054766875da09b3db"
+  },
+  {
+    "resource": "tinypipes:recipe/tiny/redstone_pipe.json",
+    "requiresItem": "tinypipes:redstone_pipe",
+    "sha256": "c54caed13e77733407a217cbef3349323e5f4e0e89122efdddae3b4399baba4e"
+  }
+]

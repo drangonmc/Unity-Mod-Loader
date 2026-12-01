@@ -1,0 +1,8 @@
+[01:11:27] [Render thread/INFO]: [STDOUT]: U50 FABRIC SMELTING 81
+[01:11:27] [Render thread/INFO]: [STDOUT]: U50 WATER baked model ARGB ff3f76e4
+[01:11:27] [Render thread/INFO]: [STDOUT]: U50 CHAT overlay
+[01:12:07] [Render thread/INFO]: [STDOUT]: U50 SERVER VALUE 38
+[01:12:10] [Render thread/INFO]: [STDOUT]: U50 PARTICLE provider invoked
+[01:12:10] [Render thread/INFO]: [STDOUT]: U50 BOSS cancelled increment=23
+[01:13:08] [Render thread/INFO]: [STDOUT]: U50 FABRIC SMELTING 81
+[01:13:10] [Render thread/INFO]: [STDOUT]: U46 CLIENT STOPPING (parent listener)

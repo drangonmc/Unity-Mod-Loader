@@ -13,22 +13,23 @@ public final class FabricAdapter {
             case "minecraft" -> "26.2";
             case "java" -> "25";
             case "fabricloader" -> "0.19.3";
-            case "fabric-api" -> "0.152.1+26.2";
-            case "fabric-lifecycle-events-v1" -> "4.1.3+4575b05f9c";
-            case "fabric-entity-events-v1" -> "5.0.5+06488ac19c";
-            case "fabric-data-attachment-api-v1" -> "2.2.16+aa0fd6fe9c";
-            case "fabric-resource-loader-v1" -> "2.0.13+9edec1269c";
-            case "fabric-object-builder-api-v1" -> "24.0.6+46a6d00c9c";
-            case "fabric-api-base" -> "2.0.4+ece063239c";
-            case "fabric-creative-tab-api-v1" -> "5.0.14+d871b99e9c";
-            case "fabric-registry-sync-v0" -> "7.1.0+c7bd5b8e9c";
-            case "fabric-resource-conditions-api-v1" -> "6.1.0+10e9a28b9c";
-            case "fabric-screen-api-v1" -> "5.0.3+086d547a9c";
-            case "fabric-rendering-v1" -> "25.1.6+46a6d00c9c";
-            case "fabric-model-loading-api-v1" -> "8.0.11+c80601bb9c";
-            case "fabric-events-interaction-v0" -> "5.2.6+8f57f7ee9c";
-            case "fabric-networking-api-v1" -> "6.3.3+72073ef09c";
-            case "fabric-command-api-v2" -> "3.1.0+00cb03469c";
+            case "fabric-api" -> "0.161.0+26.2";
+            case "fabric-lifecycle-events-v1" -> "4.1.4+29b6eb019e";
+            case "fabric-entity-events-v1" -> "5.0.5+06488ac19e";
+            case "fabric-data-attachment-api-v1" -> "2.2.19+515ac5339e";
+            case "fabric-resource-loader-v1" -> "2.0.13+9edec1269e";
+            case "fabric-object-builder-api-v1" -> "24.1.1+6fcd5f039e";
+            case "fabric-recipe-api-v1" -> "9.0.22+11e1c9a39e";
+            case "fabric-api-base" -> "2.0.4+ece063239e";
+            case "fabric-creative-tab-api-v1" -> "5.0.15+6468574f9e";
+            case "fabric-registry-sync-v0" -> "7.1.1+c7bd5b8e9e";
+            case "fabric-resource-conditions-api-v1" -> "6.1.0+10e9a28b9e";
+            case "fabric-screen-api-v1" -> "5.2.1+5087f8249e";
+            case "fabric-rendering-v1" -> "25.3.3+515ac5339e";
+            case "fabric-model-loading-api-v1" -> "8.0.17+c80601bb9e";
+            case "fabric-events-interaction-v0" -> "5.2.8+515ac5339e";
+            case "fabric-networking-api-v1" -> "6.3.4+2989c6a09e";
+            case "fabric-command-api-v2" -> "3.1.0+00cb03469e";
             default -> null;
         };
     }
@@ -86,7 +87,7 @@ public final class FabricAdapter {
                     continue;
                 }
                 String fixed =
-                    dataPack && key.equals("fabric-resource-loader-v0") ? "3.3.20+4fc5413f9c" : fixed(key);
+                    dataPack && key.equals("fabric-resource-loader-v0") ? "3.3.20+4fc5413f9e" : fixed(key);
                 if (fixed != null)
                     FabricVersions.check(fixed, range);
                 else

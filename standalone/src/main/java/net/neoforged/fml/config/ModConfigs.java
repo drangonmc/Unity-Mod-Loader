@@ -47,6 +47,14 @@ public final class ModConfigs {
             });
     }
 
+    static void serverConfigSaved() {
+        var server=watchedServer;
+        var epoch=session;
+        if(server==null || epoch==null || !ConfigSync.active())return;
+        server.execute(()->{
+            if(watchedServer==server && epoch==session && ConfigSync.active())ConfigSync.snapshot(server);
+        });
+    }
     private static void startWorld(Object epoch, MinecraftServer server) {
         var registered = getConfigSet(ModConfig.Type.SERVER);
         var directory = server.getWorldPath(LevelResource.ROOT).resolve("serverconfig");

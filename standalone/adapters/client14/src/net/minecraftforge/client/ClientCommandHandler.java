@@ -138,19 +138,7 @@ public class ClientCommandHandler {
      */
     private static <S> void copy(CommandNode<S> sourceNode, CommandNode<S> resultNode)
     {
-        Map<CommandNode<S>, CommandNode<S>> newNodes = new IdentityHashMap<>();
-        newNodes.put(sourceNode, resultNode);
-        for (CommandNode<S> child : sourceNode.getChildren())
-        {
-            CommandNode<S> copy = newNodes.computeIfAbsent(child, innerChild ->
-            {
-                ArgumentBuilder<S, ?> builder = innerChild.createBuilder();
-                CommandNode<S> innerCopy = builder.build();
-                copy(innerChild, innerCopy);
-                return innerCopy;
-            });
-            resultNode.addChild(copy);
-        }
+        mc.unity.client.CommandNodes.copy(sourceNode,resultNode);
     }
 
     /**

@@ -1,0 +1,5 @@
+[01:12:03] [Server thread/INFO]: [STDOUT]: U50 FORGE death cancelled
+[01:12:03] [Server thread/INFO]: [STDOUT]: U50 WORLD six neighbor paths; part tracking, pickup, toss, effects, spawn, mining verified
+[01:12:03] [Server thread/INFO]: [STDOUT]: U50 FORGE config=7 registry=stick ticks=4383/4383
+[01:12:07] [Server thread/INFO]: [STDOUT]: U50 SAVED
+[01:13:05] [Server thread/INFO]: [STDOUT]: U50 MENUS 4 4

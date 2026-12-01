@@ -7,4 +7,8 @@ public interface IItemExtension extends mc.unity.core.Extensions.ItemBehavior {
     default int getBurnTime(ItemStack stack, RecipeType<?> recipe, FuelValues fuels) {
         return fuels.burnDuration(stack);
     }
+
+    default boolean canPerformAction(net.minecraft.world.item.ItemStack stack,net.neoforged.neoforge.common.ItemAbility action) {
+        return mc.unity.adapter.neoforge.ToolAbilities.test(stack,action);
+    }
 }

@@ -11,8 +11,13 @@ def check(o):
     src=o.source/'instance'; root=o.out/'instance'; root.mkdir(parents=True)
     for name in ('server',*beta25.NAMES):
         game=root/name; game.mkdir()
-        for part in ('mods','config','defaultconfigs','plugins','world','unity-mods'):
-            if (src/name/part).is_dir(): shutil.copytree(src/name/part,game/part)
+        for part in ('mods','config','defaultconfigs','plugins','libraries','world','unity-mods'):
+            if not (src/name/part).is_dir():continue
+            if name=='server' and part=='plugins' and o.fawe:
+                ignore=lambda directory,files: [f for f in files if Path(directory)==src/name/part and f.endswith('.jar') and 'worldedit-bukkit' in f]
+                shutil.copytree(src/name/part,game/part,ignore=ignore)
+                shutil.copy2(o.fawe,game/part)
+            else:shutil.copytree(src/name/part,game/part)
         for part in ('server.properties','eula.txt','options.txt','ops.json','permissions.yml'):
             if (src/name/part).is_file(): shutil.copy2(src/name/part,game/part)
     with socket.socket() as sock: sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
@@ -61,4 +66,5 @@ def check(o):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     for k in ('source','out','engine','cache'):p.add_argument('--'+k,required=True,type=lambda s:Path(s).resolve())
+    p.add_argument('--fawe',type=lambda s:Path(s).resolve())
     check(p.parse_args())

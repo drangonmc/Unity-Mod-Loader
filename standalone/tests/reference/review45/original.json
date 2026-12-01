@@ -1,0 +1,40 @@
+{
+  "slug": "toms-storage",
+  "version": "26.2-2.11.3",
+  "id": "3n9VMENQ",
+  "file": "toms_storage-26.2-2.11.3.jar",
+  "sha512": "4748713eacd282bcd79dcc9eb2333c481185d9b1daa6098f59f93756d93c6fd07fada5dfd84e574f1f829c22e230d0e2f117a70ad4e3052eda622b7ca22f9c65",
+  "url": "https://cdn.modrinth.com/data/XZNI4Cpy/versions/3n9VMENQ/toms_storage-26.2-2.11.3.jar",
+  "dependencies": [
+    {
+      "version_id": null,
+      "project_id": "nfn13YXA",
+      "file_name": null,
+      "dependency_type": "optional"
+    },
+    {
+      "version_id": null,
+      "project_id": "tagwiZkJ",
+      "file_name": null,
+      "dependency_type": "optional"
+    },
+    {
+      "version_id": null,
+      "project_id": "fRiHVvU7",
+      "file_name": null,
+      "dependency_type": "optional"
+    },
+    {
+      "version_id": null,
+      "project_id": "hMlaZH8f",
+      "file_name": null,
+      "dependency_type": "optional"
+    },
+    {
+      "version_id": null,
+      "project_id": "u6dRKJwZ",
+      "file_name": null,
+      "dependency_type": "optional"
+    }
+  ]
+}

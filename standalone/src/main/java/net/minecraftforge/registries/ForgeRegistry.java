@@ -7,6 +7,8 @@ public class ForgeRegistry<T> implements IForgeRegistry<T> {
     ForgeRegistry(Registry<T> registry){this.registry=registry;}
     public ResourceKey<? extends Registry<T>> getRegistryKey(){return registry.key();}
     public Identifier getKey(T value){return registry.getKey(value);}
+    public java.util.Set<Identifier> getKeys(){return java.util.Collections.unmodifiableSet(registry.keySet());}
+    public java.util.Set<java.util.Map.Entry<ResourceKey<T>,T>> getEntries(){return registry.entrySet();}
     public T getValue(Identifier id){return registry.getValue(id);}
     public void register(Identifier key,T value){Registry.register(registry,key,value);}
     public void register(String key,T value){register(Identifier.parse(key),value);}

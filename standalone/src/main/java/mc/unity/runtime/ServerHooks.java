@@ -184,15 +184,21 @@ public final class ServerHooks {
         dispatcher.register(Commands.literal("unity").then(Commands.literal("doctor")
             .requires(src->src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
             .executes(c->{
-                try{
-                    var ids=new java.util.ArrayList<>(names());ids.addAll(forge.ids());
-                    var path=mc.unity.bootstrap.Diagnostics.write(Path.of("."),ids,plugins==null?List.of():plugins.host().names());
-                    c.getSource().sendSuccess(()->Component.literal("Unity diagnostics: "+path.getFileName()),false);return 1;
-                }catch(java.io.IOException failure){c.getSource().sendFailure(Component.literal("Diagnostics failed: "+failure.getMessage()));return 0;}
+                var source=c.getSource();
+                var ids=new java.util.ArrayList<>(names());ids.addAll(forge.ids());
+                var mods=List.copyOf(ids);var enabled=plugins==null?List.<String>of():List.copyOf(plugins.host().names());
+                Thread.ofVirtual().name("Unity diagnostics").start(()->{
+                    try{
+                        var path=mc.unity.bootstrap.Diagnostics.write(Path.of("."),mods,enabled);
+                        source.getServer().execute(()->source.sendSuccess(()->Component.literal("Unity diagnostics: "+path.getFileName()),false));
+                    }catch(java.io.IOException failure){
+                        source.getServer().execute(()->source.sendFailure(Component.literal("Diagnostics failed: "+failure.getMessage())));
+                    }
+                });return 1;
             })).executes(c -> {
             c.getSource().sendSuccess(
                 ()
-                    -> Component.literal("Unity 0.4.4-Beta standalone | MC 26.2 | native " + names() +
+                    -> Component.literal("Unity 0.5.0-Beta standalone | MC 26.2 | native " + names() +
                                          " | platform mods " + forge.ids() + " | plugins " +
                                          (plugins == null ? List.of() : plugins.host().names())),
                 false);

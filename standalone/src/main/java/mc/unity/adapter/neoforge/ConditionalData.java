@@ -14,78 +14,132 @@ import mc.unity.runtime.Platforms;
 /** Check mod-owned conditional data before vanilla decodes registry references. Higher-priority
  * packs remain free to replace a definition, including one carrying the same resource id. */
 public final class ConditionalData {
-    private record Rule(String digest,JsonArray conditions,String requiredItem) {}
+    private record Rule(String digest,String requiredItem) {}
     private static volatile Map<Identifier,List<Rule>> rules=Map.of();
-    private static final Set<String> tiny=Set.of("energy_pipe","fluid_filter_pipe","fluid_pipe","item_filter_pipe","item_pipe","redstone_pipe");
-    public static void prepare(Collection<JarFile> archives)throws IOException{
+    public static void prepare(Collection<JarFile> archives)throws IOException {
         var indexed=new HashMap<Identifier,List<Rule>>();
-        for(var jar:archives){
-            if(jar.getEntry("META-INF/neoforge.mods.toml")==null)continue;
-            for(var it=jar.entries();it.hasMoreElements();){
-                var entry=it.nextElement();String[] parts=entry.getName().split("/",4);
-                if(entry.isDirectory()||parts.length!=4||!parts[0].equals("data")||
-                   !(parts[2].equals("recipe")||parts[2].equals("loot_table"))||!parts[3].endsWith(".json"))continue;
-                byte[] bytes;try(var in=jar.getInputStream(entry)){bytes=in.readAllBytes();}
-                String text=new String(bytes,StandardCharsets.UTF_8);
-                boolean pipe=parts[1].equals("tinypipes") && jar.getEntry("com/dannyandson/tinypipes/setup/ModRegistration.class")!=null;
-                if(!pipe && !text.contains("\"neoforge:conditions\""))continue;
-                JsonObject doc;
-                try{var json=JsonParser.parseString(text);if(!json.isJsonObject())continue;doc=json.getAsJsonObject();}
-                catch(JsonParseException invalid){continue;} // Vanilla reports the malformed source with its pack location.
-                String required=null;
-                if(pipe && parts[2].equals("recipe") && parts[3].startsWith("tiny/")){
-                    String key=parts[3].substring(5,parts[3].length()-5);
-                    if(tiny.contains(key) && doc.has("result") && doc.get("result").isJsonObject()){
-                        var id=doc.getAsJsonObject("result").get("id");
-                        if(id!=null && id.isJsonPrimitive() && id.getAsString().equals("tinypipes:"+key))required=id.getAsString();
+        try(var input=ConditionalData.class.getResourceAsStream("/mc/unity/optional-data.json")){
+            if(input==null)throw new IOException("Missing optional data rules");
+            var rows=JsonParser.parseReader(new InputStreamReader(input,StandardCharsets.UTF_8)).getAsJsonArray();
+            for(var row:rows){
+                var entry=row.getAsJsonObject();var id=Identifier.parse(entry.get("resource").getAsString());
+                var rule=new Rule(entry.get("sha256").getAsString(),entry.get("requiresItem").getAsString());
+                String path="data/"+id.getNamespace()+"/"+id.getPath();
+                for(var jar:archives){
+                    if(jar.getJarEntry("META-INF/neoforge.mods.toml")==null)continue;
+                    var stored=jar.getJarEntry(path);if(stored==null)continue;
+                    try(var file=jar.getInputStream(stored)){
+                        if(rule.digest.equals(hash(file))){indexed.computeIfAbsent(id,unused->new ArrayList<>()).add(rule);break;}
                     }
-                }else if(pipe && parts[2].equals("loot_table") && parts[3].equals("blocks/debug_energy_cell.json") && text.contains("\"tinypipes:debug_energy_cell\""))
-                    required="tinypipes:debug_energy_cell";
-                var conditions=doc.get("neoforge:conditions");
-                if(required==null && (conditions==null || !conditions.isJsonArray() || conditions.getAsJsonArray().isEmpty()))continue;
-                var id=Identifier.fromNamespaceAndPath(parts[1],parts[2]+"/"+parts[3]);
-                indexed.computeIfAbsent(id,k->new ArrayList<>()).add(new Rule(hash(bytes),conditions==null?null:conditions.getAsJsonArray(),required));
+                }
             }
         }
-        indexed.replaceAll((key,list)->List.copyOf(list));rules=Map.copyOf(indexed);
+        indexed.replaceAll((key,value)->List.copyOf(value));
+        rules=Map.copyOf(indexed);
+    }
+    private static String hash(InputStream input)throws IOException {
+        try {
+            var digest=MessageDigest.getInstance("SHA-256");
+            try(var reader=new java.security.DigestInputStream(input,digest)){reader.transferTo(OutputStream.nullOutputStream());}
+            return HexFormat.of().formatHex(digest.digest());
+        } catch(java.security.NoSuchAlgorithmException impossible){throw new AssertionError(impossible);}
     }
     private static String hash(byte[] data){
         try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));}
         catch(java.security.NoSuchAlgorithmException e){throw new AssertionError(e);}
     }
-    private static boolean enabled(JsonObject condition){
-        return switch(condition.get("type").getAsString()){
+    private static boolean enabled(JsonObject condition,Tags tags) {
+        String type=condition.get("type").getAsString();
+        String operation=type.startsWith("forge:") ? "neoforge:"+type.substring(6) : type;
+        return switch(operation){
             case "neoforge:true" -> true;
             case "neoforge:false" -> false;
             case "neoforge:mod_loaded" -> Platforms.present(condition.get("modid").getAsString());
             case "neoforge:item_exists" -> BuiltInRegistries.ITEM.containsKey(Identifier.parse(condition.get("item").getAsString()));
-            case "neoforge:not" -> !enabled(condition.getAsJsonObject("value"));
-            case "neoforge:and" -> condition.getAsJsonArray("values").asList().stream().allMatch(v->enabled(v.getAsJsonObject()));
-            case "neoforge:or" -> condition.getAsJsonArray("values").asList().stream().anyMatch(v->enabled(v.getAsJsonObject()));
-            default -> throw new IllegalArgumentException("Unsupported NeoForge data condition "+condition);
+            case "neoforge:not" -> !enabled(condition.getAsJsonObject("value"),tags);
+            case "neoforge:and" -> condition.getAsJsonArray("values").asList().stream().allMatch(v->enabled(v.getAsJsonObject(),tags));
+            case "neoforge:or" -> condition.getAsJsonArray("values").asList().stream().anyMatch(v->enabled(v.getAsJsonObject(),tags));
+            case "neoforge:tag_empty" -> tags.getTag(net.minecraft.tags.TagKey.create(
+                net.minecraft.resources.ResourceKey.createRegistryKey(Identifier.parse(condition.has("registry")?condition.get("registry").getAsString():"minecraft:item")),
+                Identifier.parse(condition.get("tag").getAsString()))).isEmpty();
+            default -> {
+                var id=Identifier.parse(type);
+                var codec=net.neoforged.neoforge.registries.NeoForgeRegistries.CONDITION_SERIALIZERS.getOptional(id)
+                    .orElseThrow(()->new IllegalArgumentException("Unknown data condition "+id));
+                yield codec.codec().parse(tags.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),condition).getOrThrow().test(tags);
+            }
         };
     }
-    public static Map<Identifier,Resource> select(Map<Identifier,Resource> input){
-        var known=rules;if(known.isEmpty())return input;
+    private static final Set<String> warned=java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Map<net.minecraft.server.packs.resources.ResourceManager,net.minecraft.core.RegistryAccess> contexts=
+        Collections.synchronizedMap(new WeakHashMap<>());
+    public static void bind(net.minecraft.server.packs.resources.ResourceManager resources,net.minecraft.core.LayeredRegistryAccess<?> layers){
+        contexts.put(resources,layers.compositeAccess());
+    }
+    private static final class Tags implements net.neoforged.neoforge.common.conditions.ICondition.IContext {
+        private final net.minecraft.server.packs.resources.ResourceManager resources;
+        private final Map<net.minecraft.resources.ResourceKey<?>,Map<Identifier,?>> loaded=new HashMap<>();
+        Tags(net.minecraft.server.packs.resources.ResourceManager resources) {this.resources=resources;}
+        public net.minecraft.core.RegistryAccess registryAccess() {
+            var current=contexts.get(resources);
+            return current!=null?current:net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        }
+        private <T> Map<Identifier,?> values(net.minecraft.tags.TagKey<T> key) {
+            return loaded.computeIfAbsent(key.registry(),unused->{
+                var registry=registryAccess().lookupOrThrow(key.registry());
+                var tagLoader=new net.minecraft.tags.TagLoader<>(net.minecraft.tags.TagLoader.ElementLookup.fromFrozenRegistry(registry),
+                    net.minecraft.core.registries.Registries.tagsDirPath(key.registry()));
+                return tagLoader.build(tagLoader.load(resources));
+            });
+        }
+        public <T> boolean isTagLoaded(net.minecraft.tags.TagKey<T> key){return values(key).containsKey(key.location());}
+        @SuppressWarnings("unchecked")
+        public <T> Collection<net.minecraft.core.Holder<T>> getTag(net.minecraft.tags.TagKey<T> key){
+            var found=values(key).get(key.location());return found==null?List.of():(Collection<net.minecraft.core.Holder<T>>)found;
+        }
+    }
+    public static Map<Identifier,Resource> select(Map<Identifier,Resource> input,net.minecraft.server.packs.resources.ResourceManager resources){
+        var known=rules;
         Map<Identifier,Resource> selected=null;
-        for(var candidate:known.entrySet()){
-            var resource=input.get(candidate.getKey());if(resource==null)continue;
-            String digest;
-            try(var stream=resource.open()){digest=hash(stream.readAllBytes());}catch(IOException e){throw new UncheckedIOException(e);}
-            for(var rule:candidate.getValue()){
-                if(!rule.digest.equals(digest))continue;
-                boolean passed=(rule.requiredItem==null || BuiltInRegistries.ITEM.containsKey(Identifier.parse(rule.requiredItem)))
-                    && (rule.conditions==null || rule.conditions.asList().stream().allMatch(c->enabled(c.getAsJsonObject())));
-                if(!passed){
-                    if(selected==null)selected=new LinkedHashMap<>(input);
-                    selected.remove(candidate.getKey());
-                    if(Boolean.getBoolean("mc.unity.contentQA"))System.out.println("[Unity data] Inactive "+candidate.getKey()+" in "+resource.sourcePackId()+
-                        (rule.requiredItem==null?" due to "+rule.conditions:" missing optional output "+rule.requiredItem));
+        var tags=new Tags(resources);
+        for(var candidate:input.entrySet()){
+            var id=candidate.getKey();var resource=candidate.getValue();String path=id.getPath();
+            if(!(path.startsWith("recipe/")||path.startsWith("loot_table/")||path.startsWith("advancement/")||path.startsWith("data_maps/")) || !path.endsWith(".json"))continue;
+            // Vanilla's own pack contains no mod conditions. A data pack can override the same ID.
+            var originals=known.getOrDefault(id,List.of());
+            if(originals.isEmpty() && resource.sourcePackId().equals("vanilla"))continue;
+            boolean passed=true;String reason="";
+            try {
+                byte[] bytes;try(var stream=resource.open()){bytes=stream.readAllBytes();}
+                Rule exact=null;
+                if(!originals.isEmpty()){
+                    var digest=hash(bytes);for(var rule:originals)if(rule.digest.equals(digest)){exact=rule;break;}
                 }
-                break;
+                JsonElement conditions=null;
+                if(exact!=null && exact.requiredItem!=null && !BuiltInRegistries.ITEM.containsKey(Identifier.parse(exact.requiredItem))){
+                    passed=false;reason="missing optional output "+exact.requiredItem;
+                }
+                if(passed && conditions==null){
+                    String json=new String(bytes,StandardCharsets.UTF_8);
+                    if(!json.contains("\"neoforge:conditions\"") && !json.contains("\"forge:conditions\""))continue;
+                    var doc=JsonParser.parseString(json).getAsJsonObject();
+                    conditions=doc.has("neoforge:conditions")?doc.get("neoforge:conditions"):doc.get("forge:conditions");
+                }
+                if(passed && conditions!=null){
+                    passed=conditions.getAsJsonArray().asList().stream().allMatch(c->enabled(c.getAsJsonObject(),tags));reason=conditions.toString();
+                }
+            } catch (RuntimeException | IOException failure) {
+                passed=false;reason=String.valueOf(failure.getMessage());
+                String problem=id+" in "+resource.sourcePackId()+": "+reason;
+                if(warned.add(problem))com.mojang.logging.LogUtils.getLogger().warn("Skipping conditional resource {}",problem);
+            }
+            if(!passed) {
+                if(selected==null)selected=new LinkedHashMap<>(input);
+                selected.remove(id);
+                if(Boolean.getBoolean("mc.unity.contentQA"))System.out.println("[Unity data] Inactive "+id+" in "+resource.sourcePackId()+" due to "+reason);
             }
         }
         return selected==null?input:selected;
     }
-    public static void clear(){rules=Map.of();}
+    public static void clear(){rules=Map.of();warned.clear();contexts.clear();}
 }

@@ -66,6 +66,7 @@ public final class PlayNetwork {
                                                           BiConsumer<T, Context> handler, boolean main,
                                                           boolean optional) {}
     private static final Map<Key, Binding<?>> registrations = new LinkedHashMap<>();
+    private static final Set<Key> optionalServices=new HashSet<>();
     private static volatile Map<Key, Binding<?>> entries = Map.of();
     private static boolean frozen;
     private static volatile Supplier<Connection> client;
@@ -120,6 +121,12 @@ public final class PlayNetwork {
         StreamCodec<RegistryFriendlyByteBuf, T> codec, BiConsumer<T, Context> handler, boolean main,
         boolean optional) {
         put(new Binding<>(channel, version, flow, type, codec, handler, main, optional));
+    }
+    /** Prefer mod offers when a legacy login has already filled all 256 optional slots. */
+    public static synchronized<T extends CustomPacketPayload> void registerOptionalService(Identifier channel,String version,PacketFlow flow,
+            CustomPacketPayload.Type<T> type,StreamCodec<RegistryFriendlyByteBuf,T> codec,BiConsumer<T,Context> handler,boolean main) {
+        register(channel,version,flow,type,codec,handler,main,true);
+        optionalServices.add(new Key(type.id(),flow));
     }
     private static synchronized void put(Binding<?> binding) {
         var id = binding.type.id();
@@ -178,6 +185,13 @@ public final class PlayNetwork {
             for (var b : entries.values())
                 if (b.optional)
                     tokens.put(token(b), new Key(b.type.id(), b.flow));
+            if(tokens.size()>256){
+                var it=tokens.entrySet().iterator();
+                while(tokens.size()>256 && it.hasNext()){
+                    var offer=it.next();
+                    if(optionalServices.contains(offer.getValue()))it.remove();
+                }
+            }
             if (tokens.size() > 256)
                 throw new IllegalStateException("Optional channel limit exceeded");
             optionalTokens = Map.copyOf(tokens);
@@ -252,7 +266,7 @@ public final class PlayNetwork {
     public static synchronized void clear() {
         needServer.clear();needClient.clear();
         entries = Map.of();
-        registrations.clear();finalizers.clear();
+        registrations.clear();finalizers.clear();optionalServices.clear();
         agreed.clear();
         optionalTokens = Map.of();
         frozen = false;

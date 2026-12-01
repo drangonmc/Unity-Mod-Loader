@@ -16,6 +16,9 @@ public final class ModList {
     public List<IModInfo> getMods() {
         return containers.values().stream().map(ModContainer::getModInfo).toList();
     }
+    public net.neoforged.neoforgespi.language.IModFileInfo getModFileById(String id) {
+        return net.neoforged.fml.loading.LoadingModList.get().getModFileById(id);
+    }
     public int size() { return containers.size(); }
     public boolean isLoaded(String id) { return mc.unity.runtime.Platforms.present(id); }
 }

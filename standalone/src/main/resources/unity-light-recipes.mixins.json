@@ -1,0 +1,1 @@
+{"required":true,"package":"mc.unity.adapter.recipe.mixin","compatibilityLevel":"JAVA_25","mixins":["Access"],"client":["ClientAccess"],"injectors":{"defaultRequire":1}}

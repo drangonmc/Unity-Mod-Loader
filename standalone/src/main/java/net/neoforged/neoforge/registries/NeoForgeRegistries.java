@@ -5,6 +5,7 @@ import net.minecraft.resources.*;
 import net.neoforged.neoforge.attachment.AttachmentType;
 public final class NeoForgeRegistries {
     public static final class Keys {
+        public static final ResourceKey<Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.conditions.ICondition>>> CONDITION_CODECS=ResourceKey.createRegistryKey(Identifier.parse("neoforge:condition_codecs"));
         public static final ResourceKey<? extends Registry<?>> BIOME_MODIFIERS =
             ResourceKey.createRegistryKey(Identifier.parse("neoforge:biome_modifier"));
         public static final ResourceKey<? extends Registry<?>> BIOME_MODIFIER_SERIALIZERS =
@@ -23,5 +24,6 @@ public final class NeoForgeRegistries {
     public static final Registry<
         com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>>
         GLOBAL_LOOT_MODIFIER_SERIALIZERS = mc.unity.adapter.common.LootModifiers.NEO;
+    public static final Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.conditions.ICondition>> CONDITION_SERIALIZERS=ExtraRegistries.create(Keys.CONDITION_CODECS);
     public static void initialize() {}
 }

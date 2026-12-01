@@ -1,0 +1,45 @@
+package net.neoforged.neoforge.client;
+
+import com.mojang.datafixers.util.Either;
+import java.util.*;
+import mc.unity.client.TooltipBridge;
+import net.minecraft.client.gui.*;
+import net.minecraft.client.gui.screens.inventory.tooltip.*;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.event.RenderTooltipEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+/** Tooltip entry points used by author screens outside the vanilla item-tooltip path. */
+public final class ClientHooks {
+    public static Map<net.minecraft.world.level.material.Fluid,net.minecraft.client.renderer.block.FluidModel> gatherFluidModels(Map<net.minecraft.world.level.material.Fluid,net.minecraft.client.renderer.block.FluidModel> originals,net.minecraft.client.resources.model.sprite.MaterialBaker materials){
+        var models=new HashMap<>(originals);
+        mc.unity.runtime.Platforms.clientModEvent(new net.neoforged.neoforge.client.event.RegisterFluidModelsEvent(models,materials));
+        return Map.copyOf(models);
+    }
+    public static int worldFluidColor(net.minecraft.client.color.block.BlockTintSource tint,net.minecraft.world.level.block.state.BlockState block,
+                                      net.minecraft.client.renderer.block.BlockAndTintGetter level,net.minecraft.core.BlockPos pos,net.minecraft.world.level.material.FluidState fluid){
+        return tint instanceof net.neoforged.neoforge.client.fluid.FluidTintSource source ? source.colorInWorld(fluid,block,level,pos) : tint.colorInWorld(block,level,pos);
+    }
+    public static List<ClientTooltipComponent> gatherTooltipComponents(ItemStack stack,List<? extends FormattedText> text,int x,int w,int h,Font font){
+        return gatherTooltipComponents(stack,text,Optional.empty(),x,w,h,font);
+    }
+    public static List<ClientTooltipComponent> gatherTooltipComponents(ItemStack stack,List<? extends FormattedText> text,Optional<TooltipComponent> image,int x,int w,int h,Font font){
+        var elements=new ArrayList<Either<FormattedText,TooltipComponent>>();
+        text.forEach(line->elements.add(Either.left(line)));
+        image.ifPresent(component->elements.add(elements.isEmpty()?0:1,Either.right(component)));
+        return gatherTooltipComponentsFromElements(stack,elements,x,w,h,font);
+    }
+    public static List<ClientTooltipComponent> gatherTooltipComponentsFromElements(ItemStack stack,List<Either<FormattedText,TooltipComponent>> elements,int x,int w,int h,Font font){
+        return TooltipBridge.gatherTooltipComponentsFromElements(stack,elements,x,w,h,font);
+    }
+    public static RenderTooltipEvent.Pre onRenderTooltipPre(ItemStack stack,GuiGraphicsExtractor gui,int x,int y,int w,int h,List<ClientTooltipComponent> lines,Font font,ClientTooltipPositioner positioner){
+        return NeoForge.EVENT_BUS.post(new RenderTooltipEvent.Pre(stack,gui,x,y,w,h,font,lines,positioner));
+    }
+    public static RenderTooltipEvent.Texture onRenderTooltipTexture(ItemStack stack,GuiGraphicsExtractor gui,int x,int y,Font font,List<ClientTooltipComponent> lines,Identifier style){
+        return NeoForge.EVENT_BUS.post(new RenderTooltipEvent.Texture(stack,gui,x,y,font,lines,style));
+    }
+}
+

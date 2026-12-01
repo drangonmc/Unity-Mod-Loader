@@ -56,6 +56,13 @@ final class ForgeFramePatches {
             }));if(count[0]!=1)throw new IOException("Changed chat entry");return out;
         });
         String chat=C+"multiplayer/chat/ChatListener";
+        p.add(chat,84,"NeoForge chat","incoming system message",(cf,m)->{
+            int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("handleSystemMessage") && md.methodType().equalsString("("+CHAT+"Z)V"),
+                CodeTransform.ofStateful(()->new CodeTransform(){
+                    public void atStart(CodeBuilder b){hits[0]++;var ok=b.newLabel();b.aload(1).iload(2).invokestatic(HOOK,"systemText",mt("("+CHAT+"Z)"+CHAT)).dup().ifnonnull(ok).pop().return_().labelBinding(ok).astore(1);}
+                    public void accept(CodeBuilder b,CodeElement e){b.with(e);}
+                })));if(hits[0]!=1)throw new IllegalStateException("Changed system chat method");return bytes;
+        });
         calls(p,chat,"showMessageToPlayer",2,"signed chat display",(b,e)->{
             if(!(e instanceof InvokeInstruction i)||!i.name().equalsString("addPlayerMessage"))return false;
             int tag=b.allocateLocal(TypeKind.REFERENCE),sig=b.allocateLocal(TypeKind.REFERENCE);var ok=b.newLabel();
@@ -74,17 +81,21 @@ final class ForgeFramePatches {
                 });
             }));if(hits[0]!=1)throw new IOException("Changed disguised chat anchor "+hits[0]);return out;
         });
+        calls(p,C+"gui/Hud","extractChat",1,"chat position",(b,e)->{
+            if(!(e instanceof InvokeInstruction call)||!call.name().equalsString("extractRenderState")||!call.owner().asInternalName().equals(C+"gui/components/ChatComponent"))return false;
+            b.aload(2).invokestatic(HOOK,"chatOverlay",mt("(L"+C+"gui/components/ChatComponent;"+call.type().stringValue().substring(1,call.type().stringValue().length()-2)+"L"+C+"DeltaTracker;)V"));return true;
+        });
         String bosses=C+"gui/components/BossHealthOverlay";p.add(bosses,85,"Forge HUD","boss bar increment",(cf,model)->{
             int[] hits={0,0};var out=cf.transformClass(model,ClassTransform.transformingMethods(m->m.methodName().equalsString("extractRenderState"),(method,el)->{
                 if(!(el instanceof CodeModel code)){method.with(el);return;}
                 int[] increment={-1};Label[] skip={null};method.transformCode(code,(b,e)->{
                     if(e instanceof StoreInstruction st && st.slot()==8 && st.typeKind()==TypeKind.INT){
-                        hits[0]++;b.with(e);increment[0]=b.allocateLocal(TypeKind.INT);skip[0]=b.newLabel();
-                        b.aload(1).aload(6).iload(7).iload(8).bipush(19).invokestatic(HOOK,"boss",mt("(L"+C+"gui/GuiGraphicsExtractor;L"+C+"gui/components/LerpingBossEvent;III)I")).istore(increment[0])
-                         .iload(increment[0]).loadConstant(Integer.MIN_VALUE).if_icmpeq(skip[0]);return;
+                        hits[0]++;b.with(e);increment[0]=b.allocateLocal(TypeKind.LONG);skip[0]=b.newLabel();
+                        b.aload(1).aload(6).iload(7).iload(8).bipush(19).invokestatic(HOOK,"boss",mt("(L"+C+"gui/GuiGraphicsExtractor;L"+C+"gui/components/LerpingBossEvent;III)J")).lstore(increment[0])
+                         .lload(increment[0]).lconst_0().lcmp().iflt(skip[0]);return;
                     }
                     if(e instanceof StoreInstruction st && st.slot()==4 && st.typeKind()==TypeKind.INT && increment[0]>=0){
-                        hits[1]++;b.pop().iload(8).iload(increment[0]).iadd().istore(4).labelBinding(skip[0]);return;
+                        hits[1]++;b.pop().labelBinding(skip[0]).iload(8).lload(increment[0]).l2i().iadd().istore(4);return;
                     }
                     b.with(e);
                 });

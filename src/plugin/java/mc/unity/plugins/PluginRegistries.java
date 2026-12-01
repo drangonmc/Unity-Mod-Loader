@@ -38,7 +38,9 @@ public final class PluginRegistries implements RegistryAccess {
     public <T extends Keyed> Registry<T> getRegistry(RegistryKey<T> key) { return registry(key); }
     @SuppressWarnings("unchecked")
     private <T extends Keyed> Registry<T> registry(Object kind) {
-        return (Registry<T>)registries.computeIfAbsent(kind, key -> Views.of(Registry.class,key.toString(),(m,a)->{
+        var cached=registries.get(kind);if(cached!=null)return (Registry<T>)cached;
+        var key=kind;
+        var view=Views.of(Registry.class,key.toString(),(m,a)->{
             net.minecraft.core.Registry<?> source;
             if(key==RegistryKey.ENCHANTMENT)source=Host.active().game.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
             else if(key==RegistryKey.GAME_RULE)source=BuiltInRegistries.GAME_RULE;
@@ -67,7 +69,8 @@ public final class PluginRegistries implements RegistryAccess {
                 }
                 default -> throw Views.unsupported("Registry",m);
             };
-        }));
+        });
+        var existing=registries.putIfAbsent(kind,view);return (Registry<T>)(existing==null?view:existing);
     }
     private static final class Entities {
         static final Map<String,org.bukkit.entity.EntityType> byName=new HashMap<>();
@@ -97,6 +100,10 @@ public final class PluginRegistries implements RegistryAccess {
             case "name" -> name.getKey().toUpperCase(Locale.ROOT);
             case "translationKey","getTranslationKey" -> "biome."+name.getNamespace()+"."+name.getKey().replace('/','.');
             case "ordinal" -> {var r=Host.active().game.registryAccess().lookupOrThrow(Registries.BIOME);yield r.getId(r.getValue(Identifier.parse(name.toString())));}
+            case "compareTo" -> {
+                var registry=Host.active().game.registryAccess().lookupOrThrow(Registries.BIOME);
+                yield Integer.compare(registry.getId(registry.getValue(Identifier.parse(name.toString()))),((org.bukkit.block.Biome)a[0]).ordinal());
+            }
             default -> throw Views.unsupported("Biome",m);
         });
         if(key==RegistryKey.ENTITY_TYPE)return entityType(name.toString());
@@ -115,6 +122,8 @@ public final class PluginRegistries implements RegistryAccess {
             var view=Views.of(org.bukkit.Fluid.class,name.toString(),name,(method,args)->switch(method){
                 case "key","getKey" -> name;
                 case "name" -> name.getKey().toUpperCase(Locale.ROOT);
+                case "ordinal" -> BuiltInRegistries.FLUID.getId(BuiltInRegistries.FLUID.getValue(Identifier.parse(name.toString())));
+                case "compareTo" -> Integer.compare(BuiltInRegistries.FLUID.getId(BuiltInRegistries.FLUID.getValue(Identifier.parse(name.toString()))),((org.bukkit.Fluid)args[0]).ordinal());
                 default -> throw Views.unsupported("Fluid",method);
             });
             var old=fluids.putIfAbsent(name,view);return old==null?view:old;

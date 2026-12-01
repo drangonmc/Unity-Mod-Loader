@@ -11,6 +11,7 @@ public final class FabricGameEvents implements Actions.Adapter {
         private static boolean register(){new net.fabricmc.fabric.impl.resource.conditions.ResourceConditionsImpl().onInitialize();return true;}
     }
     public static void wire() {
+        PlayNetwork.beforeFreeze(LightRecipes::freeze);
         Events.INIT.listen(ignored->{if(!Conditions.READY)throw new IllegalStateException("Condition registration failed");});
         Events.RESTORED.listen(r->ServerPlayerEvents.COPY_FROM.invoker().copyFromPlayer(r.old(),r.player(),r.alive()));
         Events.RESPAWNED.listen(r->ServerPlayerEvents.AFTER_RESPAWN.invoker().afterRespawn(r.old(),r.player(),r.alive()));
