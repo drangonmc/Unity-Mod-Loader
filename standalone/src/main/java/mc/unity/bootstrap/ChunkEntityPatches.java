@@ -13,13 +13,20 @@ final class ChunkEntityPatches {
         var owner=ClassDesc.ofInternalName(name);
         var reads=ClassDesc.of("mc.unity.runtime.ChunkEntityReads");var access=reads.nested("Access");
         var future=ClassDesc.of("java.util.concurrent.CompletableFuture");
-        plan.add(name,185,"Bukkit chunk entities","native load completion",(cf,model)->{
-            int[] hits=new int[5];
+        plan.add(name,TransformPlan.Stage.EXTENSIONS, 35,"Bukkit chunk entities","native load completion",(cf,model)->{
+            int[] hits=new int[6];
             var methods=ClassTransform.transformingMethods(m->true,(method,element)->{
                 if(!(element instanceof CodeModel code)){method.with(element);return;}
                 String methodName=code.parent().orElseThrow().methodName().stringValue();
                 if(!java.util.Set.of("<init>","requestChunkLoad","processPendingLoads").contains(methodName)){method.with(element);return;}
-                method.transformCode(code,(b,e)->{
+                method.transformCode(code,new CodeTransform(){
+                    public void atStart(CodeBuilder b){
+                        if(methodName.equals("processPendingLoads")){
+                            hits[5]++;
+                            b.aload(0).invokestatic(reads,"discardFailures",MethodTypeDesc.of(CD_void,access));
+                        }
+                    }
+                    public void accept(CodeBuilder b,CodeElement e){
                     if(methodName.equals("<init>") && e instanceof ReturnInstruction){
                         hits[0]++;b.aload(0).new_(reads).dup().invokespecial(reads,"<init>",MethodTypeDesc.of(CD_void)).putfield(owner,"unityEntityReads",reads);
                     }
@@ -41,6 +48,7 @@ final class ChunkEntityPatches {
                             hits[2]++;b.aload(0).invokestatic(reads,"finished",MethodTypeDesc.of(CD_long,CD_long,access));
                         }
                     }
+                    }
                 });
             });
             var result=cf.transformClass(model,methods.andThen(ClassTransform.endHandler(b->{
@@ -50,7 +58,7 @@ final class ChunkEntityPatches {
                 b.withField("unityEntityReads",reads,ClassFile.ACC_PRIVATE|ClassFile.ACC_FINAL);
                 b.withMethodBody("unityEntityReads",MethodTypeDesc.of(reads),ClassFile.ACC_PUBLIC,c->c.aload(0).getfield(owner,"unityEntityReads",reads).areturn());
             })));
-            if(!Arrays.equals(hits,new int[]{1,1,1,1,1}))throw new IOException("Changed chunk entity read anchors "+Arrays.toString(hits));
+            if(!Arrays.equals(hits,new int[]{1,1,1,1,1,1}))throw new IOException("Changed chunk entity read anchors "+Arrays.toString(hits));
             return result;
         });
     }

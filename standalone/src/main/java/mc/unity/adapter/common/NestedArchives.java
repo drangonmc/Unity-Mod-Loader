@@ -166,7 +166,10 @@ public final class NestedArchives implements AutoCloseable {
                     var bundle=result.tmp.resolve("fabric-api-0.161.0+26.2.jar");result.owned.add(bundle);
                     mc.unity.adapter.fabric.FabricApiBundle.materialize(bundle);
                     var node=result.scan(bundle,null,0);result.roots.add(node);result.indexCoordinates(node);
-                    result.topIds.put("fabric-api",node);
+                    for(var id:result.provided.get(node.file).keySet()){
+                        var conflict=result.topIds.putIfAbsent(id,node);
+                        if(conflict!=null && conflict!=node)throw new IOException("Duplicate bundled module alias "+id);
+                    }
                     for(var edge:node.deps){
                         var other=result.topIds.get(edge.offered.id);
                         if(other!=null && !hash(other.file).equals(hash(edge.offered.file)))
@@ -272,8 +275,13 @@ public final class NestedArchives implements AutoCloseable {
                 else if(FmlDescriptor.inRange(actual.version(),r.range)==r.exclude)throw new IOException("Incompatible shared library requirement "+r);
             }
             var alias=new Node(real.file,node.id,actual.version(),true,real.deps,node.requires);
-            provided.put(real.file,Map.of(node.id,actual.version()));kinds.put(real.file,mc.unity.adapter.Entry.Kind.FABRIC);
-            generatedLibraries.put(real.file,new String[]{node.id,actual.version()});
+            var aliases=new LinkedHashMap<>(provided.getOrDefault(real.file,Map.of()));
+            for(var id:provided.getOrDefault(node.file,Map.of(node.id,node.version)).keySet())
+                aliases.put(id,actual.version());
+            provided.put(real.file,Map.copyOf(aliases));kinds.put(real.file,mc.unity.adapter.Entry.Kind.FABRIC);
+            var names=new ArrayList<String>(aliases.keySet());
+            names.add(1,actual.version());
+            generatedLibraries.put(real.file,names.toArray(String[]::new));
             row.setValue(new Selection(alias,actual.version()));
         }
     }
@@ -478,9 +486,11 @@ public final class NestedArchives implements AutoCloseable {
             JsonObject fabric = json(jar, "fabric.mod.json");
             var languageService="net.neoforged.neoforgespi.language.IModLanguageLoader";
             boolean provider=jar.getJarEntry("META-INF/services/"+languageService)!=null;
+            String declaredModule=null;
             var moduleInfo=jar.getJarEntry("module-info.class");
             if (moduleInfo!=null)try(var bytes=jar.getInputStream(moduleInfo)){
                 var descriptor=java.lang.module.ModuleDescriptor.read(bytes);
+                declaredModule=descriptor.name();
                 if(descriptor.provides().stream().anyMatch(spec->spec.service().equals(languageService))){
                     languageModules.put(f,descriptor.name());provider=true;
                 }
@@ -496,7 +506,7 @@ public final class NestedArchives implements AutoCloseable {
                 boolean neo = jar.getEntry("META-INF/neoforge.mods.toml") != null;
                 var metas = FmlDescriptor.mods(jar, client ? "CLIENT" : "SERVER", neo);
                 id = metas.getFirst().id();
-                if (neo && !FmlDescriptor.language(jar).name().equals("javafml")) languageModules.put(f,id);
+                if (neo && !FmlDescriptor.language(jar).name().equals("javafml")) languageModules.put(f,declaredModule==null?id:declaredModule);
                 version = metas.getFirst().version();
                 var ids = new LinkedHashMap<String, String>();
                 metas.forEach(m -> ids.put(m.id(), m.version()));

@@ -17,6 +17,7 @@ public final class PluginRegistries implements RegistryAccess {
     private final Map<NamespacedKey,BukkitEnchant> enchantments=new ConcurrentHashMap<>();
     private final Map<NamespacedKey,org.bukkit.GameRule<?>> rules=new ConcurrentHashMap<>();
     private final Map<NamespacedKey,MenuType> menus = new ConcurrentHashMap<>();
+    private final Map<NamespacedKey,org.bukkit.block.Biome> biomes=new ConcurrentHashMap<>();
     private final Map<NamespacedKey,DamageType> damage = new ConcurrentHashMap<>();
     private final Map<NamespacedKey,Keyed> blocks=new ConcurrentHashMap<>(), items=new ConcurrentHashMap<>();
     private final Map<NamespacedKey,Keyed> fluids=new ConcurrentHashMap<>(), gameEvents=new ConcurrentHashMap<>();
@@ -158,7 +159,7 @@ public final class PluginRegistries implements RegistryAccess {
             var rule=BuiltInRegistries.GAME_RULE.getValue(Identifier.parse(name.toString()));
             var wrapped=new BukkitRule(rule);old=rules.putIfAbsent(name,wrapped);return old==null?wrapped:old;
         }
-        if(key==RegistryKey.BIOME)return Views.of(org.bukkit.block.Biome.class,name.toString(),name,(m,a)->switch(m){
+        if(key==RegistryKey.BIOME)return biomes.computeIfAbsent(name,unused->Views.of(org.bukkit.block.Biome.class,name.toString(),name,(m,a)->switch(m){
             case "getKey","key" -> name;
             case "name" -> name.getKey().toUpperCase(Locale.ROOT);
             case "translationKey","getTranslationKey" -> "biome."+name.getNamespace()+"."+name.getKey().replace('/','.');
@@ -168,7 +169,7 @@ public final class PluginRegistries implements RegistryAccess {
                 yield Integer.compare(registry.getId(registry.getValue(Identifier.parse(name.toString()))),((org.bukkit.block.Biome)a[0]).ordinal());
             }
             default -> throw Views.unsupported("Biome",m);
-        });
+        }));
         if(key==RegistryKey.ENTITY_TYPE)return entityType(name.toString());
         if(key==RegistryKey.GAME_EVENT){
             var cached=gameEvents.get(name);if(cached!=null)return cached;
@@ -257,9 +258,23 @@ public final class PluginRegistries implements RegistryAccess {
         }));
         return damage.computeIfAbsent(name,k->Views.of(DamageType.class,k.toString(),k,(m,a)->switch(m) {
             case "getKey","key" -> k;
-            case "getTranslationKey" -> "death.attack."+Host.active().game.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE)
-                .getOptional(Identifier.parse(k.toString())).orElseThrow().msgId();
+            case "getTranslationKey","translationKey" -> "death.attack."+damage(k).msgId();
+            case "getExhaustion" -> damage(k).exhaustion();
+            case "getDamageScaling" -> org.bukkit.damage.DamageScaling.valueOf(damage(k).scaling().name());
+            case "getDeathMessageType" -> org.bukkit.damage.DeathMessageType.valueOf(damage(k).deathMessageType().name());
+            case "getDamageEffect" -> switch(damage(k).effects()){
+                case HURT -> org.bukkit.damage.DamageEffect.HURT;
+                case THORNS -> org.bukkit.damage.DamageEffect.THORNS;
+                case DROWNING -> org.bukkit.damage.DamageEffect.DROWNING;
+                case BURNING -> org.bukkit.damage.DamageEffect.BURNING;
+                case POKING -> org.bukkit.damage.DamageEffect.POKING;
+                case FREEZING -> org.bukkit.damage.DamageEffect.FREEZING;
+            };
             default -> throw Views.unsupported("DamageType",m);
         }));
+    }
+    private static net.minecraft.world.damagesource.DamageType damage(NamespacedKey key) {
+        return Host.active().game.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE)
+            .getOptional(Identifier.parse(key.toString())).orElseThrow();
     }
 }

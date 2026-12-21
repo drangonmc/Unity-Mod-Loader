@@ -33,7 +33,7 @@ public final class FabricApiBundle {
         }
     }
     public static void materialize(Path target)throws IOException{
-        try(var in=FabricApiBundle.class.getResourceAsStream(ARCHIVE)){
+        try(var in=mc.unity.bootstrap.RuntimeLibraries.resource(ARCHIVE)){
             if(in==null)throw new IOException("Missing bundled Fabric API");
             Files.copy(in,target);
         }
@@ -78,7 +78,7 @@ public final class FabricApiBundle {
             var versions=new HashMap<String,String>();
             try(var input=DOMAIN.getResourceAsStream("META-INF/unity/fabric-api-modules.sha256");
                 var lines=new BufferedReader(new InputStreamReader(Objects.requireNonNull(input),StandardCharsets.UTF_8));
-                var archive=new ZipInputStream(Objects.requireNonNull(FabricApiBundle.class.getResourceAsStream(ARCHIVE)))){
+                var archive=new ZipInputStream(Objects.requireNonNull(mc.unity.bootstrap.RuntimeLibraries.resource(ARCHIVE)))){
                 lines.lines().forEach(line->{var columns=line.split(" ");versions.put(columns[1],columns[2]);});
                 for(var entry=archive.getNextEntry();entry!=null;entry=archive.getNextEntry())if(entry.getName().equals("fabric.mod.json")){
                     var doc=JsonParser.parseString(new String(archive.readAllBytes(),StandardCharsets.UTF_8)).getAsJsonObject();
@@ -189,7 +189,7 @@ public final class FabricApiBundle {
         }
         private static Map<String,byte[]> read(){
             var result=new HashMap<String,byte[]>();
-            try(var zip=new ZipInputStream(FabricApiBundle.class.getResourceAsStream(ARCHIVE))){
+            try(var zip=new ZipInputStream(mc.unity.bootstrap.RuntimeLibraries.resource(ARCHIVE))){
                 for(ZipEntry n;(n=zip.getNextEntry())!=null;)if(n.getName().startsWith("META-INF/jars/") && n.getName().endsWith(".jar")){
                     try(var nested=new ZipInputStream(new ByteArrayInputStream(zip.readAllBytes()))){
                         for(ZipEntry c;(c=nested.getNextEntry())!=null;)if(c.getName().startsWith("net/fabricmc/fabric/") && c.getName().endsWith(".class"))result.put(c.getName(),nested.readAllBytes());

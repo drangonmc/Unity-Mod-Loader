@@ -46,7 +46,12 @@ public final class InventoryRoutes {
             (chunk ? chunks : blocks).invalidate(pos);
         }
     }
-    private static final class Cell { boolean invalid; }
+    private static final class Cell {
+        boolean invalid;
+        // A router can discover more nodes after the first quote. Extend all live
+        // observers without invalidating the old footprint or discarding actual edits.
+        final Set<Watch> observers=Collections.newSetFromMap(new WeakHashMap<>());
+    }
     private static final class Entry extends WeakReference<Cell> {
         final long key;
         Entry(long key, Cell cell, ReferenceQueue<Cell> queue){super(cell,queue);this.key=key;}
@@ -65,6 +70,10 @@ public final class InventoryRoutes {
             if(cell==null){cell=new Cell();entries.put(key,new Entry(key,cell,expired));}
             return cell;
         }
+        Cell find(long key) {
+            var entry = entries.get(key);
+            return entry == null ? null : entry.get();
+        }
         void invalidate(long key){
             clean();
             Entry ref=entries.remove(key);
@@ -75,7 +84,7 @@ public final class InventoryRoutes {
 
     static final class Watch {
         final World world;
-        final List<Cell> cells;
+        final Set<Cell> cells=Collections.newSetFromMap(new IdentityHashMap<>());
         private long checked;
         Watch(World world, LongOpenHashSet positions, long start) {
             this.world=world;
@@ -84,17 +93,35 @@ public final class InventoryRoutes {
                 checked=start;
                 if(positions==null){
                     if(world.global.invalid)world.global=new Cell();
-                    cells=List.of(world.global);
+                    cells.add(world.global);
                 }else{
-                    var subscribed=new ArrayList<Cell>(positions.size());
+
                     var chunks=new LongOpenHashSet();
                     for(var it=positions.iterator();it.hasNext();){
                         long p=it.nextLong();
-                        subscribed.add(world.blocks.get(p));
-                        if(chunks.add(chunk(p)))subscribed.add(world.chunks.get(chunk(p)));
+                        subscribe(p);
+                        if(chunks.add(chunk(p)))cells.add(world.chunks.get(chunk(p)));
                     }
-                    cells=List.copyOf(subscribed);
+
                 }
+            }
+        }
+        private void subscribe(long pos) {
+            var cell=world.blocks.get(pos);
+            if (cells.add(cell)) cell.observers.add(this);
+        }
+
+        void expand(Reads trace) {
+            // Preserve all prior subscriptions; a previously invalidated cell may not be renewed.
+            if (trace.overflow || cells.size() > MAX_POSITIONS * 2) {
+                if (world.global.invalid) world.global = new Cell();
+                cells.add(world.global);
+                return;
+            }
+            for (var it=trace.positions.iterator(); it.hasNext();) {
+                long key=it.nextLong();
+                subscribe(key);
+                cells.add(world.chunks.get(chunk(key)));
             }
         }
         private boolean valid() {
@@ -149,7 +176,13 @@ public final class InventoryRoutes {
         var active=reading.get();
         if(active != previous && active.expanded){
             active.expanded=false;
-            world(active.world).change(active.origin,false);
+            var level = world(active.world);
+            synchronized (level) {
+                var node = level.blocks.find(active.origin);
+                if(node != null) {
+                    for (var observer : List.copyOf(node.observers)) observer.expand(active);
+                }
+            }
         }
         if(previous==null)reading.remove();else reading.set((Reads)previous);
     }
@@ -198,6 +231,9 @@ public final class InventoryRoutes {
     public static void changed(ServerLevel level,BlockPos pos) {
         World world = worlds.get(level);
         if (world != null) world.change(pos.asLong(), false);
+    }
+    public static void loadedChunk(LevelChunk chunk) {
+        if (chunk.getLevel() instanceof ServerLevel level) unloadedChunk(level,chunk.getPos());
     }
     public static void unloadedChunk(ServerLevel level, ChunkPos pos) {
         World world = worlds.get(level);

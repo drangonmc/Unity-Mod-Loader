@@ -28,7 +28,7 @@ final class GamePatches {
             ClassHierarchyResolver.ofResourceParsing(loader).cached()));
         var plan = new TransformPlan();
         if (!client) {
-            plan.add("net/minecraft/server/Main", 50, "Unity archive lifetime", "main -> spin", (file, model) -> {
+            plan.add("net/minecraft/server/Main", TransformPlan.Stage.LIFECYCLE, 0, "Unity archive lifetime", "main -> spin", (file, model) -> {
                 int[] hits = {0};
                 byte[] bytes = file.transformClass(model, ClassTransform.transformingMethodBodies(
                     m -> m.methodName().equalsString("main"), (b, e) -> {
@@ -44,24 +44,24 @@ final class GamePatches {
                 return bytes;
             });
         }
-        plan.add(CommonApiAccess.STACK_SET,194,"Platform item components","vanilla stack equality strategy",CommonApiAccess::exposeStrategy);
-        plan.add("net/minecraft/core/Holder", 40, "NeoForge holder ABI", "permitted subclasses",
+        plan.add(CommonApiAccess.STACK_SET,TransformPlan.Stage.EXTENSIONS,44,"Platform item components","vanilla stack equality strategy",CommonApiAccess::exposeStrategy);
+        plan.add("net/minecraft/core/Holder", TransformPlan.Stage.PLATFORM_ABI, 0, "NeoForge holder ABI", "permitted subclasses",
                  (file, model) -> file.transformClass(model, (b, e) -> {
                      if (!(e instanceof java.lang.classfile.attribute.PermittedSubclassesAttribute))
                          b.with(e);
                  }));
         if (client)
-            plan.add("net/minecraft/client/Minecraft", 50, "Unity lifecycle", "tick()V",
+            plan.add("net/minecraft/client/Minecraft", TransformPlan.Stage.LIFECYCLE, 0, "Unity lifecycle", "tick()V",
                      GamePatches::clientTick);
         {
-            plan.add(COMMANDS, 50, "Unity commands", "<init>" + COMMAND_ARGS, GamePatches::commands);
-            plan.add(SERVER, 50, "Unity lifecycle", "*", GamePatches::server);
+            plan.add(COMMANDS, TransformPlan.Stage.LIFECYCLE, 0, "Unity commands", "<init>" + COMMAND_ARGS, GamePatches::commands);
+            plan.add(SERVER, TransformPlan.Stage.LIFECYCLE, 0, "Unity lifecycle", "*", GamePatches::server);
         }
         if (client && Boolean.getBoolean("mc.unity.hiddenQA") &&
             Boolean.getBoolean("mc.unity.standaloneQA")) {
             // 26.2 creates the GLFW window hidden. Keep that native window and its real graphics context.
             plan.add(
-                "net/minecraft/client/Minecraft", 51, "Hidden QA window", "glfwShowWindow", (file, model) -> {
+                "net/minecraft/client/Minecraft", TransformPlan.Stage.LIFECYCLE, 1, "Hidden QA window", "glfwShowWindow", (file, model) -> {
                     int[] hits = {0};
                     var bytes = file.transformClass(model, ClassTransform.transformingMethodBodies((b, e) -> {
                         if (e instanceof java.lang.classfile.instruction.InvokeInstruction i &&
@@ -91,7 +91,9 @@ final class GamePatches {
         PortalPatches.add(plan);
         LifePatches.add(plan);
         WorldActionPatches.add(plan);
+        SignPowerPatches.add(plan);
         WorldProtectionPatches.add(plan);
+        BlockStagePatches.add(plan);
         AttachmentWirePatches.add(plan);
         if(client)ClientLevelPatches.add(plan);
         ActionPatches.add(plan, client);
@@ -116,7 +118,7 @@ final class GamePatches {
         ConfigurationPatches.add(plan, client);
         mc.unity.adapter.forge.transform.ForgeGamePatches.add(plan, client);
         try (var jar = new JarFile(original.toFile(), true)) {
-            loader.install(plan.build(jar, cf));
+            loader.install(plan.build(jar,cf,loader));
         }
     }
     private static byte[] clientTick(ClassFile cf, ClassModel model) {

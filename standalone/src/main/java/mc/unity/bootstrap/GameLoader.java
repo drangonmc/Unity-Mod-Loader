@@ -18,14 +18,15 @@ public final class GameLoader extends URLClassLoader {
     private final JarFile vanilla;
     private final URL origin;
     private volatile Map<String, byte[]> patches = Map.of();
+    private Map<String,byte[]> initialPatches=Map.of();
     private boolean mixinStarted;
     private volatile boolean fullFabricApi;
     private volatile boolean physicalClient;
     private volatile BiFunction<String,byte[],byte[]> optionalGuard;
     public boolean alreadyDefined(String name) {return findLoadedClass(name)!=null;}
-    private Map<Path,String> childLocations=Map.of();
+    private volatile Map<Path,String> childLocations=Map.of();
     public Map<Path,String> childLocations(){return childLocations;}
-    private Map<Path, Path> containers = Map.of();
+    private volatile Map<Path, Path> containers = Map.of();
     public Path vanillaPath() {
         return Path.of(vanilla.getName());
     }
@@ -71,16 +72,17 @@ public final class GameLoader extends URLClassLoader {
     GameLoader(URL[] urls, Path game, String[] arguments) throws IOException {
         super("Unity Minecraft 26.2", urls, ClassLoader.getPlatformClassLoader());
         gameArguments = arguments.clone();
-        vanilla = new JarFile(game.toFile(), true, JarFile.OPEN_READ, Runtime.version());
+        if(urls.length==0)throw new IllegalArgumentException("Missing Unity bootstrap URL");
         origin = game.toUri().toURL();
         gameLibraries.addAll(Arrays.asList(urls));
         gameLibraries.remove(urls[0]);
         gameLibraries.remove(origin);
+        vanilla = new JarFile(game.toFile(), true, JarFile.OPEN_READ, Runtime.version());
     }
     void install(Map<String, byte[]> classes) throws ClassNotFoundException {
         if (!patches.isEmpty())
             throw new IllegalStateException("Game hooks already installed");
-        patches = Map.copyOf(classes);
+        initialPatches = patches = Map.copyOf(classes);
     }
     private final Map<Path, JarFile> mods = new LinkedHashMap<>();
     private volatile Map<String, List<JarFile>> resources = Map.of();
@@ -90,10 +92,10 @@ public final class GameLoader extends URLClassLoader {
     private final Map<String, String> mixinOwners = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile Path mounted;
     private AutoCloseable nested;
-    private Map<Path,String[]> generatedLibraries=Map.of();
-    public String[] generatedLibrary(Path path){return generatedLibraries.get(path);}
-    private Set<Path> plainLibraries = Set.of();
-    private Map<Path, String> dependencyStamps = Map.of();
+    private volatile Map<Path,String[]> generatedLibraries=Map.of();
+    public String[] generatedLibrary(Path path){var ids=generatedLibraries.get(path);return ids==null?null:ids.clone();}
+    private volatile Set<Path> plainLibraries = Set.of();
+    private volatile Map<Path, String> dependencyStamps = Map.of();
     public boolean plainLibrary(Path path) {
         return plainLibraries.contains(path);
     }
@@ -121,19 +123,21 @@ public final class GameLoader extends URLClassLoader {
             .stream()
             .anyMatch(n::startsWith);
     }
-    private LanguageLayer languageLayer;
+    private volatile LanguageLayer languageLayer;
     public ModuleLayer modLanguageLayer(){return languageLayer.layer;}
     @Override protected Class<?> findClass(String moduleName,String name){
         if(moduleName==null)return super.findClass(moduleName,name);
-        if(languageLayer==null)return null;
-        var jar=languageLayer.modules.get(moduleName);
+        var view=languageLayer;
+        if(view==null)return null;
+        var jar=view.modules.get(moduleName);
         if(jar==null || jar.getJarEntry(name.replace('.','/')+".class")==null)return null;
         try{var type=loadClass(name);return moduleName.equals(type.getModule().getName())?type:null;}
         catch(ClassNotFoundException ex){return null;}
     }
     @Override protected URL findResource(String moduleName,String name)throws IOException{
         if(moduleName==null)return super.findResource(moduleName,name);
-        var jar=languageLayer==null?null:languageLayer.modules.get(moduleName);
+        var view=languageLayer;
+        var jar=view==null?null:view.modules.get(moduleName);
         return jar==null||jar.getJarEntry(name)==null?null:url(jar,name);
     }
     private volatile Path instanceDirectory;
@@ -179,6 +183,8 @@ public final class GameLoader extends URLClassLoader {
                     @SuppressWarnings("unchecked") var list = (List<String>)reader.invoke(null, jar, client);
                     if (list == null) {
                         mods.remove(file);
+                        neoMods.remove(file);
+                        forgeMods.remove(file);
                         jar.close();
                         continue;
                     }
@@ -224,7 +230,7 @@ public final class GameLoader extends URLClassLoader {
                             }
                             var library=super.findResource(n);
                             if(library!=null && !(fullFabricApi && trusted && findLoadedClass(n.substring(0,n.length()-6).replace('/','.'))==null)){
-                                try(var left=library.openStream();var right=jar.getInputStream(entry)){
+                                try(var left=uncached(library);var right=jar.getInputStream(entry)){
                                     if(java.util.Arrays.equals(left.readAllBytes(),right.readAllBytes()))continue;
                                 }
                                 throw new IOException("Conflicting class "+n+" in "+library+" and "+file);
@@ -316,6 +322,18 @@ public final class GameLoader extends URLClassLoader {
                 metadataFailure = new IOException("Closing early mod metadata", e);
             }
         }
+        if(mixinStarted){
+            mixinStarted=false;
+            try {
+                Class.forName("mc.unity.mixin.UnityMixinService",false,this).getMethod("finish").invoke(null);
+            } catch(ReflectiveOperationException | LinkageError e) {
+                var error=new IOException("Closing Mixin service",e);
+                if(metadataFailure==null)metadataFailure=error;else metadataFailure.addSuppressed(error);
+            }
+        }
+        mixin=null;
+        invalidMixinClasses.clear();
+        patches=initialPatches;
         languageLayer=null;
         mods.clear();
         neoMods.clear();
@@ -342,8 +360,9 @@ public final class GameLoader extends URLClassLoader {
         if (nested == null)
             return;
         try {
-            nested.close();
-            nested = null;
+            var archives=nested;
+            nested=null;
+            archives.close();
         } catch (Exception e) {
             throw new IOException("Closing nested archives", e);
         }
@@ -368,6 +387,11 @@ public final class GameLoader extends URLClassLoader {
             }
         if (failure != null)
             throw failure;
+    }
+    public static InputStream uncached(URL url) throws IOException {
+        var connection=url.openConnection();
+        connection.setUseCaches(false);
+        return connection.getInputStream();
     }
     private URL url(JarFile jar, String name) throws IOException {
         java.net.URI uri;
@@ -447,6 +471,8 @@ public final class GameLoader extends URLClassLoader {
             if (patch != null)
                 return new ByteArrayInputStream(patch);
         }
+        // Nested mod archives use a managed unityjar URL. The URLClassLoader tracks
+        // its own class path resources and releases their handles when close() runs.
         return super.getResourceAsStream(name);
     }
     private JarFile library(URL archive) throws Exception {
@@ -461,13 +487,47 @@ public final class GameLoader extends URLClassLoader {
     }
     private final Set<String> invalidMixinClasses=java.util.concurrent.ConcurrentHashMap.newKeySet();
     public void invalidMixin(String name){invalidMixinClasses.add(name.replace('/','.'));}
+    public byte[] sideView(String name,byte[] bytes){
+        String key=name.replace('.','/');
+        var owners=resources.get(key+".class");
+        if(owners!=null && owners.getFirst().getJarEntry("fabric.mod.json")!=null)
+            bytes=FabricSides.members(bytes,physicalClient,this);
+            if (!physicalClient && (key.equals("net/minecraftforge/common/extensions/IForgeBlock") || key.equals("net/minecraftforge/common/extensions/IForgeBlockState"))){
+                var cf=java.lang.classfile.ClassFile.of();
+                bytes=cf.transformClass(cf.parse(bytes),(builder,element)->{
+                    if (!(element instanceof java.lang.classfile.MethodModel method && method.methodName().equalsString("getAppearance") &&
+                        method.methodType().stringValue().contains("Lnet/minecraft/client/renderer/block/BlockAndTintGetter;"))) builder.with(element);
+                });
+            }
+        return bytes;
+    }
+    /** The Mixin metadata reader needs the untransformed bytes. Reuse only archives
+     * owned by this domain. URLConnection's JVM-global JAR cache outlives a session. */
+    public byte[] rawMixinInput(String name) throws IOException {
+        String path=name.replace('.','/')+".class";
+        var resource=getResource(path);
+        if(resource==null)return null;
+        var connection=resource.openConnection();
+        connection.setUseCaches(false);
+        if(connection instanceof JarURLConnection jar){
+            URL url=jar.getJarFileURL();
+            if(origin.equals(url) || gameLibraries.contains(url) || url.equals(getURLs()[0])){
+                try {
+                    var archive=origin.equals(url)?vanilla:library(url);
+                    var entry=archive.getJarEntry(jar.getEntryName());
+                    if(entry==null)return null;
+                    try(var input=archive.getInputStream(entry)){return input.readAllBytes();}
+                } catch(IOException e){throw e;}catch(Exception e){throw new IOException(path,e);}
+            }
+        }
+        try(var input=connection.getInputStream()){return input.readAllBytes();}
+    }
     public byte[] beforeMixins(String name,byte[] bytes) {
         if(bytes==null)return null;
         String key=name.replace('.','/');
         var owners=resources.get(key+".class");
         Path file=owners==null?null:Path.of(owners.getFirst().getName());
-        bytes = patches.getOrDefault(key, bytes);
-        if(owners!=null && owners.getFirst().getJarEntry("fabric.mod.json")!=null)bytes=FabricSides.members(bytes,physicalClient,this);
+        bytes = sideView(name,patches.getOrDefault(key, bytes));
         if (owners != null && optionalGuard != null) bytes=optionalGuard.apply(file.getFileName().toString(),bytes);
         if (owners != null && neoMods.contains(file))
             bytes = TypedListeners.adapt(bytes, this);
@@ -487,15 +547,16 @@ public final class GameLoader extends URLClassLoader {
             if (entry == null) {
                 // Transformable libraries use the same verified, derived signer domain from their first load,
                 // even before Mixin startup.
-                if (mixin != null && super.findResource(path) == null && name.indexOf('$') >= 0) {
-                    var outer = findLoadedClass(name.substring(0, name.indexOf('$')));
-                    if (outer != null || name.startsWith("org.spongepowered.asm.synthetic.")) {
-                        var generated = mixin.apply(name, null);
-                        if (generated != null) {
-                            var protection = outer == null ? getClass().getProtectionDomain()
-                                                           : outer.getProtectionDomain();
-                            return defineClass(name, generated, 0, generated.length, protection);
-                        }
+                var active=mixin;
+                if(active!=null && super.findResource(path)==null &&
+                        (name.lastIndexOf('$')>dot || name.startsWith("org.spongepowered.asm.synthetic."))){
+                    Class<?> outer=null;
+                    for(int i=name.lastIndexOf('$');i>dot && outer==null;i=name.lastIndexOf('$',i-1))
+                        outer=findLoadedClass(name.substring(0,i));
+                    byte[] generated=active.apply(name,null);
+                    if(generated!=null){
+                        var protection=outer==null?getClass().getProtectionDomain():outer.getProtectionDomain();
+                        return defineClass(name,generated,0,generated.length,protection);
                     }
                 }
                 // Bundled accessor mixins need the same Mixin post-processing as accessors from a mod JAR.
@@ -519,16 +580,10 @@ public final class GameLoader extends URLClassLoader {
                 bytes = in.readAllBytes();
             }
             bytes = beforeMixins(name,bytes);
-            if (!physicalClient && (key.equals("net/minecraftforge/common/extensions/IForgeBlock") || key.equals("net/minecraftforge/common/extensions/IForgeBlockState"))){
-                var cf=java.lang.classfile.ClassFile.of();
-                bytes=cf.transformClass(cf.parse(bytes),(builder,element)->{
-                    if (!(element instanceof java.lang.classfile.MethodModel method && method.methodName().equalsString("getAppearance") &&
-                        method.methodType().stringValue().contains("Lnet/minecraft/client/renderer/block/BlockAndTintGetter;"))) builder.with(element);
-                });
-            }
-            if (mixin != null) {
+            var transformer=mixin;
+            if (transformer != null) {
                 try {
-                    bytes = mixin.apply(name, bytes);
+                    bytes = transformer.apply(name, bytes);
                     if (fullFabricApi)
                         bytes = ContentPatches.routeLogin(this, key, bytes);
                 } catch (RuntimeException | Error e) {
@@ -539,7 +594,7 @@ public final class GameLoader extends URLClassLoader {
                 }
             }
             if(key.equals("net/minecraft/world/level/block/entity/HopperBlockEntity"))bytes=HopperPatches.apply(this,bytes);
-            if(fullFabricApi && key.equals("net/minecraft/world/inventory/EnchantmentMenu")) bytes=InteractionExtensions62.finishShelfCalculation(bytes);
+            if(fullFabricApi && key.equals("net/minecraft/world/inventory/EnchantmentMenu")) bytes=InteractionExtensions62.finishShelfCalculation(bytes,this);
             if (key.equals("net/minecraft/server/level/ServerPlayerGameMode") || key.equals("net/minecraft/client/multiplayer/MultiPlayerGameMode"))
                 bytes=HarvestPatches.afterMixins(bytes);
             if (dot > 0) {
@@ -582,17 +637,7 @@ public final class GameLoader extends URLClassLoader {
         gameArguments = new String[0];
         try (Closeable game = vanilla; Closeable urls = super::close; Closeable deps = this::closeLibraries;
              Closeable mods = this::releaseMods) {
-            if (mixinStarted) {
-                mixinStarted = false;
-                mixin = null;
-                try {
-                    Class.forName("mc.unity.mixin.UnityMixinService", false, this)
-                        .getMethod("finish")
-                        .invoke(null);
-                } catch (ReflectiveOperationException e) {
-                    throw new IOException("Closing Mixin service", e);
-                }
-            }
+            // releaseMods runs first and restores the immutable bootstrap overlay.
         }
     }
 }

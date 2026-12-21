@@ -1,5 +1,27 @@
 # Unity 维护索引
 
+## 0.7.1 Beta 开发候选
+
+工作区以 0.7.0 的源码归档为基础。运行目录在 E 盘 UnityQA 的 071 目录，本次最终构建编号为 beta4。归档只取 `runs/release-beta4`、`runs/light-live-beta4`、`evidence/beta4`。此前的失败实验、快照和预演目录不参与交付。主程序 SHA-256 为 `43a5f2fa36da58af40feb3f2c4489d15069aea5475776d97457a24484c9816d8`。编译对照 JAR 为 `2a66ab527878886a65c8be5696b0d028cc01264e73bb6f2c2af740725654bd77`。两个散列对应不同布局。
+
+| 维护入口 | 关键约束 |
+| --- | --- |
+| TransformPlan、GameLoader、UnityMixinService | 显式阶段与阶段内次序。JDK 25 生成通用树变换栈图。保留原始标记，移除硬填的交互分支帧。只在当前加载域复用 JAR。保留 ASM 树的部分形状改写、第三方 Mixin 和原帧模组注入。BootstrapGate 同时验证服务端与客户端 |
+| LoginSync、PluginLoginPatches、ServerHooks | 分连接认领查询，确认注册表后再启动插件异步预登录。回调恢复与主线程轮询共享一次性标志。主机名来自握手包，插件属性在调用原版之前合入，认证 UUID 与姓名不变。不能假设其他登录 Mixin 总会重复调用验证方法 |
+| Placement、LivingFlow、PlayerLife、PluginTasks | 实手与物品上下文分开。覆盖背包保留时同步决定实际掉落。启动期异步任务独立执行，取消和关闭时结算 Future |
+| ForgeWriteJournal、BackingWrites、InventoryRoutes、Transaction | 可逆写入记账，可观察的一次性路线核对底层变化，无法保证回滚的终端操作分离。区块或相关库存失效时再次核对。禁止将不透明提供者当成无条件可回滚的物理库存 |
+| ReloadTags、ConditionalData、DataMaps | 条件、数据映射与流体原料使用待绑定标签。更改配方或标签时运行 ReloadVerify。保留本来就无有效物品的原包解析错误，不维护模组列表 |
+| FacadeBuild、BlockFacade、BlockViews、BukkitBlockStages | 生成 CraftBlock 和缺失抽象方法的显式失败分支，读取原生状态。世界、服务器和玩家外观保留接口默认方法。事件接线表在 src/plugin/resources/mc/unity/plugins/game-events.tsv，未验证注册见 sdk/traffic/report.json |
+| distribution.py、package_single.py、review71/delivery.py | 从内部编译 JAR 生成独立运行目录。核对库清单、嵌套类哈希、归档源码和程序包。禁止将编译 JAR 单独交付，或用另一轮结果替换对应候选的收据 |
+
+### 验收与复现
+
+1. 使用 Java 25，自行提供版本锁定的 26.2 原版服务器与客户端。设置 `UNITY_BUILD_WORK`、`UNITY_BUILD_CACHE`、临时目录和 `-Dmc.unity.buildOutput` 至 E 盘。`java -Dmc.unity.buildClientWitness=true -Dmc.unity.buildOutput=<build> standalone/Build.java . <bundle> <client-home>`，再用 `python -B tools/distribution.py <build内的JAR> <build>-slim`。
+2. 进入 `standalone/tests/reference/review71`。运行 `Verification.py --help` 核对固定输入，依次执行 bootstrap、contracts、purity、bukkit、sdk、forge、neo、client、reload、fabric、launcher、machines、signals。测试输出在 `evidence/<build>`。扩展的 Bukkit 测试另跑在 `evidence/<build>/placement`，带 Placement71，Paper 与 Unity 用同一个插件。用 `session.py` 与 `light.py` 指定 `--build` 为独立运行目录，`--sdk-build` 为内部编译目录。原版缓存和已同意的 EULA 由测试环境提供。
+3. `delivery.py` 读取原包散列、批量事务、实时观察、离线区块和背包。运行 SchedulerCheck，重编探针，复扫 SDK，并从 Source ZIP 离线重建，再核对运行目录和 ZIP。静态热度统计只数顶层输入文件的直接引用，不展开反射和继承。见 [验收说明](standalone/tests/reference/review71/AUDIT.md) 与 [逐项表](standalone/tests/reference/review71/review-status.tsv)。
+4. 本轮执行环境为 Windows、Git Bash、回环离线身份。Linux CI 已定义，未在 GitHub 上运行。候选没有通过完整 SDK 行为门槛。不要打标签。
+
+
 ## 0.7.0 Beta 开发候选
 
 源码 `D:/测试/Unity-0.7.0`，构建与测试 `E:/UnityQA/070/`，主服 `runs/acceptance/`，轻量隔离服 `runs/light-live-beta1/`。候选 beta1 的 JAR SHA-256 为 `1b7de7b676c8218fff0ed858f485665b02dd1ae460446e571eaa2dd77f5f781a`。

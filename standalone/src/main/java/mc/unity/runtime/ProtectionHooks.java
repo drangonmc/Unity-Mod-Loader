@@ -1,6 +1,8 @@
 package mc.unity.runtime;
 
 import java.util.*;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.core.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.damagesource.DamageSource;
@@ -72,8 +74,15 @@ public final class ProtectionHooks {
         }
         var previous=origin.get();var source=new DropSource(player);origin.set(source);
         var offered=stack.copy();
+        // A close callback returns the menu cursor. Remove the offered stack first to avoid a second refund.
+        if(slot<0 && menu.getCarried()==stack)menu.setCarried(ItemStack.EMPTY);
         try {user.drop(stack,random);}finally{if(previous==null)origin.remove();else origin.set(previous);}
         if(!source.denied)return true;
+        if(player.containerMenu!=menu){
+            refund(player,offered);
+            player.containerMenu.sendAllDataToRemote();
+            return false;
+        }
         if(slot<0 && (input==net.minecraft.world.inventory.ContainerInput.PICKUP || input==net.minecraft.world.inventory.ContainerInput.QUICK_MOVE)){
             var cursor=menu.getCarried();
             if(cursor==stack)menu.setCarried(offered);
@@ -98,13 +107,39 @@ public final class ProtectionHooks {
         public com.mojang.serialization.Codec<List<net.minecraft.world.item.ItemStack>> codec(){return net.minecraft.world.item.ItemStack.CODEC.listOf();}
         public boolean copyOnDeath(){return true;}
     };
-    private static void refund(ServerPlayer player,net.minecraft.world.item.ItemStack stack){
-        player.getInventory().add(stack);
+    private static final int MAX_RETURNS=36;
+    public static boolean blockedDrop(net.minecraft.world.entity.player.Player who,int slot,ContainerInput action){
+        if(!(who instanceof ServerPlayer player) || ServerHooks.pluginHost()==null)return false;
+        if(action!=null && slot>=0 && action!=ContainerInput.THROW && action!=ContainerInput.SWAP)return false;
+        var pending=mc.unity.core.Attachments.find((mc.unity.core.Attachments.Owner)player,REFUNDS);
+        if(pending==null || pending.size()<MAX_RETURNS)return false;
+        if(player.connection!=null)player.containerMenu.sendAllDataToRemote();
+        return true;
+    }
+    static List<ItemStack> mergeRefund(List<ItemStack> pending,ItemStack offered){
+        var remaining=offered.copy();
+        var next=pending==null?new ArrayList<ItemStack>():new ArrayList<>(pending);
+        for(int index=0;index<next.size() && !remaining.isEmpty();index++){
+            var existing=next.get(index);
+            if(!ItemStack.isSameItemSameComponents(existing,remaining))continue;
+            int count=Math.min(existing.getMaxStackSize()-existing.getCount(),remaining.getCount());
+            if(count<=0)continue;
+            next.set(index,existing.copyWithCount(existing.getCount()+count));
+            remaining.shrink(count);
+        }
+        while(!remaining.isEmpty() && next.size()<MAX_RETURNS)next.add(remaining.split(Math.max(1,remaining.getMaxStackSize())));
+        if(!remaining.isEmpty())throw new IllegalStateException("Player return queue at capacity");
+        return List.copyOf(next);
+    }
+
+    private static void refund(ServerPlayer player,ItemStack stack){
+        var bag=player.getInventory();
+        bag.add(stack);
+        bag.setChanged();
         if(stack.isEmpty())return;
         var owner=(mc.unity.core.Attachments.Owner)player;
         var pending=mc.unity.core.Attachments.find(owner,REFUNDS);
-        var next=pending==null?new ArrayList<net.minecraft.world.item.ItemStack>():new ArrayList<>(pending);
-        next.add(stack.copy());mc.unity.core.Attachments.set(owner,REFUNDS,List.copyOf(next));
+        mc.unity.core.Attachments.set(owner,REFUNDS,mergeRefund(pending,stack));
     }
     public static void returnPending(ServerPlayer player){
         if(!player.isAlive() || player.isDeadOrDying())return;
@@ -117,7 +152,10 @@ public final class ProtectionHooks {
             if(remaining.getCount()!=item.getCount())changed=true;
             if(!remaining.isEmpty())next.add(remaining);
         }
-        if(changed)mc.unity.core.Attachments.set(owner,REFUNDS,next.isEmpty()?null:List.copyOf(next));
+        if(changed){
+            player.getInventory().setChanged();
+            mc.unity.core.Attachments.set(owner,REFUNDS,next.isEmpty()?null:List.copyOf(next));
+        }
     }
     public static void deathRefunds(ServerPlayer player,boolean keep){
         if(keep)return;
@@ -139,6 +177,7 @@ public final class ProtectionHooks {
         if(selected.isEmpty())bag.setItem(bag.getSelectedSlot(),original);
         else if(net.minecraft.world.item.ItemStack.isSameItemSameComponents(selected,original) && selected.getCount()+original.getCount()<=selected.getMaxStackSize())selected.grow(original.getCount());
         else refund(player,original);
+        bag.setChanged();
         if(player.connection!=null)player.containerMenu.sendAllDataToRemote();
         return false;
     }

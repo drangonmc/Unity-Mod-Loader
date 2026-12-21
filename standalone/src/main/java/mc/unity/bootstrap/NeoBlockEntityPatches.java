@@ -15,7 +15,7 @@ final class NeoBlockEntityPatches {
         var vanilla = MethodTypeDesc.of(CD_void, factory, set);
         var explicit = MethodTypeDesc.of(CD_void, factory, set, CD_boolean);
         var arguments = MethodTypeDesc.of(CD_void, factory, CD_boolean, blocks);
-        plan.add(name, 150, "NeoForge", "block entity constructors and NBT permissions", (cf, model) -> {
+        plan.add(name, TransformPlan.Stage.EXTENSIONS, 0, "NeoForge", "block entity constructors and NBT permissions", (cf, model) -> {
             boolean hasFlag = model.methods().stream().anyMatch(m -> m.methodName().equalsString("onlyOpCanSetNbt")
                     && m.methodType().equalsString("()Z"));
             if (!hasFlag || model.methods().stream().noneMatch(m -> m.methodName().equalsString("<init>")

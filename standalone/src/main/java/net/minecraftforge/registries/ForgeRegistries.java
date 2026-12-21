@@ -26,8 +26,11 @@ public final class ForgeRegistries {
         public static final ResourceKey<Registry<com.mojang.serialization.MapCodec<? extends net.minecraftforge.common.loot.IGlobalLootModifier>>> GLOBAL_LOOT_MODIFIER_SERIALIZERS=
             ResourceKey.createRegistryKey(Identifier.parse("forge:global_loot_modifier_serializers"));
     }
-    public static final DeferredRegister.RegistryHolder<com.mojang.serialization.MapCodec<? extends net.minecraftforge.common.loot.IGlobalLootModifier>>
+    public static volatile DeferredRegister.RegistryHolder<com.mojang.serialization.MapCodec<? extends net.minecraftforge.common.loot.IGlobalLootModifier>>
         GLOBAL_LOOT_MODIFIER_SERIALIZERS=new DeferredRegister.RegistryHolder<>(new View<>(mc.unity.adapter.common.LootModifiers.FORGE));
+    public static void rebindLootModifiers() {
+        GLOBAL_LOOT_MODIFIER_SERIALIZERS=new DeferredRegister.RegistryHolder<>(new View<>(mc.unity.adapter.common.LootModifiers.FORGE));
+    }
     @SuppressWarnings("unchecked") static <T> IForgeRegistry<T> view(Registry<T> registry){
         for(var candidate:java.util.List.of(BLOCKS,ITEMS,BLOCK_ENTITY_TYPES,MENU_TYPES,SOUND_EVENTS,ENTITY_TYPES,RECIPE_SERIALIZERS,PARTICLE_TYPES,MOB_EFFECTS,FLUIDS,ATTRIBUTES))if(candidate.getRegistryKey().equals(registry.key()))return (IForgeRegistry<T>)candidate;
         return new View<>(registry);

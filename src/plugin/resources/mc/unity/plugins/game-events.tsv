@@ -62,3 +62,14 @@ player.PlayerChangedWorldEvent	Completed dimension-changing teleport or respawn,
 com.destroystokyo.paper.event.server.AsyncTabCompleteEvent	Player command suggestion requests before Brigadier completion
 com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent	Per-player outgoing command tree; asynchronous then synchronous callback
 inventory.InventoryMoveItemEvent	Hopper push and pull, sided item capabilities; cancellable before transfer commit
+block.SignChangeEvent	Authorized sign edit after vanilla filtering, front and back, with cancellation and line edits
+block.BlockRedstoneEvent	Default wire, lever, button and pressure plate signal writes
+entity.EntityDeathEvent	Living entity death and drops
+entity.EntityTargetEvent	Mob target selection
+entity.EntityTargetLivingEntityEvent	Mob living target selection
+entity.EntityPickupItemEvent	Item entity pickup by player and mob
+entity.EntityDamageByBlockEvent	Damage sources with a known source block
+block.BlockPhysicsEvent	Neighbour shape and propagation updates
+block.BlockGrowEvent	Crop and plant growth
+block.BlockFormEvent	Environmental block formation
+world.PortalCreateEvent	Portal block formation

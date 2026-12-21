@@ -12,6 +12,8 @@ import net.minecraft.world.level.entity.*;
 
 public final class ChunkEntityReads {
     public interface Access { ChunkEntityReads unityEntityReads(); }
+    private record Failed(long key,CompletableFuture<?> future){}
+    private final java.util.concurrent.ConcurrentLinkedQueue<Failed> failures=new java.util.concurrent.ConcurrentLinkedQueue<>();
     private final Long2ObjectMap<CompletableFuture<?>> pending=new Long2ObjectOpenHashMap<>();
     private final it.unimi.dsi.fastutil.longs.LongOpenHashSet applying=new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
     public static <T extends EntityAccess> void apply(ChunkEntities<T> chunk,java.util.function.Consumer<T> accept,Access owner){
@@ -33,8 +35,20 @@ public final class ChunkEntityReads {
         } catch(ReflectiveOperationException failure){throw new ExceptionInInitializerError(failure);}
     }
     public static CompletableFuture<?> started(CompletableFuture<?> queued,Access owner,long key){
-        owner.unityEntityReads().pending.put(key,queued);
+        var reads=owner.unityEntityReads();
+        reads.pending.put(key,queued);
+        queued.whenComplete((ignored,failure)->{
+            if(failure!=null)reads.failures.add(new Failed(key,queued));
+        });
         return queued;
+    }
+    /** IO completion threads cannot mutate the manager's fastutil maps. */
+    public static void discardFailures(Access owner){
+        var reads=owner.unityEntityReads();
+        for(Failed failed;(failed=reads.failures.poll())!=null;){
+            if(reads.pending.remove(failed.key,failed.future))
+                ((Long2ObjectMap<?>)STATUS.get(owner)).remove(failed.key);
+        }
     }
     public static long finished(long key,Access owner){
         owner.unityEntityReads().pending.remove(key);

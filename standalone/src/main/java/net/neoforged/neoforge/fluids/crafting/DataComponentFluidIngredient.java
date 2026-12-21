@@ -50,38 +50,32 @@ public class DataComponentFluidIngredient extends FluidIngredient {
     private final HolderSet<Fluid> fluids;
     private final DataComponentExactPredicate components;
     private final boolean strict;
-    private final FluidStackTemplate[] templates;
 
     public DataComponentFluidIngredient(HolderSet<Fluid> fluids, DataComponentExactPredicate components, boolean strict) {
         this.fluids = fluids;
         this.components = components;
         this.strict = strict;
-        this.templates = fluids.stream()
-                .map(i -> new FluidStackTemplate(i, FluidType.BUCKET_VOLUME, components.asPatch()))
-                .toArray(FluidStackTemplate[]::new);
+    }
+
+    private FluidStackTemplate template(Holder<Fluid> fluid) {
+        return new FluidStackTemplate(fluid, FluidType.BUCKET_VOLUME, components.asPatch());
     }
 
     @Override
     public boolean test(FluidStack stack) {
-        if (strict) {
-            for (FluidStackTemplate template : this.templates) {
-                if (FluidStack.isSameFluidSameComponents(stack, template)) return true;
-            }
-            return false;
-        } else {
-            return this.fluids.contains(stack.typeHolder()) && this.components.test(stack);
-        }
+        if (stack.isEmpty() || !mc.unity.core.ReloadTags.contains(fluids, stack.typeHolder())) return false;
+        return strict ? stack.getComponentsPatch().equals(components.asPatch()) : components.test(stack);
     }
 
     @Override
     public Stream<Holder<Fluid>> generateFluids() {
-        return fluids.stream();
+        return mc.unity.core.ReloadTags.stream(fluids);
     }
 
     @Override
     public SlotDisplay display() {
-        return new SlotDisplay.Composite(Stream.of(templates)
-                .map(template -> (SlotDisplay) new FluidStackSlotDisplay(template))
+        return new SlotDisplay.Composite(generateFluids()
+                .map(fluid -> (SlotDisplay) new FluidStackSlotDisplay(template(fluid)))
                 .toList());
     }
 

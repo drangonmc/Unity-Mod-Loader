@@ -12,7 +12,7 @@ final class ModelRegistrationPatches {
         var map=ClassDesc.of("java.util.Map");var id=ClassDesc.of("net.minecraft.resources.Identifier");
         var minecraft=ClassDesc.of("net.minecraft.client.Minecraft");var local=ClassDesc.of("net.minecraft.client.player.LocalPlayer");
         var connectionHooks=ClassDesc.of("mc.unity.client.ConnectionEvents");
-        plan.add("net/minecraft/client/Minecraft",191,"NeoForge client started","run",(cf,m)->{
+        plan.add("net/minecraft/client/Minecraft",TransformPlan.Stage.EXTENSIONS, 41,"NeoForge client started","run",(cf,m)->{
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("run") && md.methodType().equalsString("()V"),(b,e)->{
                 b.with(e);
                 if(e instanceof InvokeInstruction call && call.name().equalsString("createDiscontinuousFrame")){
@@ -20,7 +20,7 @@ final class ModelRegistrationPatches {
                 }
             }));if(hits[0]!=1)throw new IOException("Changed client run loop");return bytes;
         });
-        plan.add("net/minecraft/client/player/LocalPlayer",191,"NeoForge movement input","after tick",(cf,m)->{
+        plan.add("net/minecraft/client/player/LocalPlayer",TransformPlan.Stage.EXTENSIONS, 41,"NeoForge movement input","after tick",(cf,m)->{
             int[] hits={0};var input=ClassDesc.of("net.minecraft.client.player.ClientInput");
             var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("aiStep"),(b,e)->{
                 b.with(e);if(e instanceof InvokeInstruction call && call.owner().asSymbol().equals(input) && call.name().equalsString("tick")){
@@ -28,7 +28,7 @@ final class ModelRegistrationPatches {
                 }
             }));if(hits[0]!=1)throw new IOException("Changed local player input tick");return bytes;
         });
-        plan.add("net/minecraft/client/multiplayer/ClientPacketListener",191,"NeoForge client clone","respawn insertion",(cf,m)->{
+        plan.add("net/minecraft/client/multiplayer/ClientPacketListener",TransformPlan.Stage.EXTENSIONS, 41,"NeoForge client clone","respawn insertion",(cf,m)->{
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("handleRespawn"),CodeTransform.ofStateful(()->new CodeTransform(){
                 int old;
                 public void atStart(CodeBuilder b){old=b.allocateLocal(TypeKind.REFERENCE);b.invokestatic(minecraft,"getInstance",MethodTypeDesc.of(minecraft)).getfield(minecraft,"player",local).astore(old);}
@@ -39,14 +39,14 @@ final class ModelRegistrationPatches {
                 }
             })));if(hits[0]!=1)throw new IOException("Changed client respawn insertion");return bytes;
         });
-        plan.add(models,191,"NeoForge block models","after defaults",(cf,m)->{
+        plan.add(models,TransformPlan.Stage.EXTENSIONS, 41,"NeoForge block models","after defaults",(cf,m)->{
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("createBlockModels"),(b,e)->{
                 if(e instanceof InvokeInstruction call && call.owner().asSymbol().equals(builder) && call.name().equalsString("build") && call.typeSymbol().equals(MethodTypeDesc.of(map))){
                     hits[0]++;b.dup().invokestatic(ClassDesc.of("mc.unity.client.MachineModels"),"blockModels",MethodTypeDesc.of(CD_void,builder));
                 }b.with(e);
             }));if(hits[0]!=1)throw new IOException("Changed built-in model registration");return bytes;
         });
-        plan.add("net/minecraft/client/renderer/blockentity/SkullBlockRenderer",191,"NeoForge skull renderers","custom skull type",(cf,m)->{
+        plan.add("net/minecraft/client/renderer/blockentity/SkullBlockRenderer",TransformPlan.Stage.EXTENSIONS, 41,"NeoForge skull renderers","custom skull type",(cf,m)->{
             int[] hits={0,0};var bytes=cf.transformClass(m,ClassTransform.transformingMethods(md->true,(method,element)->{
                 if(!(element instanceof CodeModel body)){method.with(element);return;}
                 var name=body.parent().orElseThrow().methodName().stringValue();
@@ -65,7 +65,7 @@ final class ModelRegistrationPatches {
                 });
             }));if(hits[0]!=1||hits[1]!=1)throw new IOException("Changed skull rendering anchors");return bytes;
         });
-        plan.add("net/minecraft/client/renderer/GameRenderer",191,"NeoForge spectator shaders","non-vanilla entity",(cf,m)->{
+        plan.add("net/minecraft/client/renderer/GameRenderer",TransformPlan.Stage.EXTENSIONS, 41,"NeoForge spectator shaders","non-vanilla entity",(cf,m)->{
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("checkEntityPostEffect"),(b,e)->{
                 if(e instanceof InvokeInstruction call && call.name().equalsString("clearPostEffect")){
                     hits[0]++;var vanilla=b.newLabel();var done=b.newLabel();

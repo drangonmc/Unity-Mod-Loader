@@ -304,7 +304,7 @@ public class FluidUtil {
      */
     public static boolean tryPlaceFluid(@Nullable Player player, Level level, InteractionHand hand, BlockPos pos, IFluidHandler fluidSource, FluidStack resource)
     {
-        if (level == null || pos == null || !level.isLoaded(pos))
+        if (level == null || pos == null || !level.isInWorldBounds(pos) || !level.isLoaded(pos))
         {
             return false;
         }
@@ -347,7 +347,7 @@ public class FluidUtil {
             IFluidHandler handler;
             if (canDestContainFluid)
             {
-                handler = new BlockWrapper.LiquidContainerBlockWrapper((LiquidBlockContainer) destBlockState.getBlock(), level, pos);
+                handler = new BlockWrapper.LiquidContainerBlockWrapper((LiquidBlockContainer) destBlockState.getBlock(), level, pos, player);
             }
             else
             {

@@ -8,7 +8,7 @@ public interface IGlobalLootModifier {
     Codec<LootItemCondition[]> LOOT_CONDITIONS_CODEC = LootItemCondition.DIRECT_CODEC.listOf().xmap(
         list -> list.toArray(LootItemCondition[] ::new), java.util.Arrays::asList);
     Codec<IGlobalLootModifier> DIRECT_CODEC =
-        Codec.lazyInitialized(()
+        mc.unity.adapter.common.LootModifiers.current(()
                                   -> mc.unity.adapter.common.LootModifiers.FORGE.byNameCodec().dispatch(
                                       IGlobalLootModifier::codec, c -> c));
     ObjectArrayList<ItemStack> apply(LootTable table, ObjectArrayList<ItemStack> loot, LootContext context);

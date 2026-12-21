@@ -64,7 +64,7 @@ final class VolumePatches {
         }
         for(String behavior:new String[]{"$3","$4"}) {
             String name=D+"DispenseItemBehavior"+behavior;
-            plan.add(name,210,"Bukkit dispenser bucket","execute",(cf,model)->{
+            plan.add(name,TransformPlan.Stage.PLUGIN_API, 10,"Bukkit dispenser bucket","execute",(cf,model)->{
                 int[] hits={0};
                 var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("execute") &&
                     m.methodType().equalsString("("+t(D+"BlockSource")+t(ST)+")"+t(ST)),new CodeTransform(){

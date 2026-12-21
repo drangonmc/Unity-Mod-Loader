@@ -8,7 +8,7 @@ final class LevelPatches {
         String level = "net/minecraft/server/level/ServerLevel";
         var events = ClassDesc.of("mc.unity.core.Events");
         plan.add(
-            "net/minecraft/server/MinecraftServer", 171, "Level lifecycle", "load/tick/unload", (cf, m) -> {
+            "net/minecraft/server/MinecraftServer", TransformPlan.Stage.EXTENSIONS, 21, "Level lifecycle", "load/tick/unload", (cf, m) -> {
                 int[] hits = {0, 0, 0};
                 var bytes = cf.transformClass(m, (b, element) -> {
                     if (!(element instanceof MethodModel method)) {

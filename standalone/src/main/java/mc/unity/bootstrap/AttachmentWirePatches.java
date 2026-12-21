@@ -8,14 +8,14 @@ final class AttachmentWirePatches {
     private static final String P="Lnet/minecraft/server/level/ServerPlayer;",C="Lnet/minecraft/world/level/chunk/LevelChunk;";
     interface Insert {void write(CodeBuilder b);}
     private static void tail(TransformPlan plan,String owner,String name,String desc,Insert code){
-        plan.add(owner,267,"Unity attachment tracking",name,(cf,model)->{
+        plan.add(owner,TransformPlan.Stage.WORLD, 27,"Unity attachment tracking",name,(cf,model)->{
             int[] hits={0};var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString(name) && m.methodType().equalsString(desc),(b,e)->{
                 if(e instanceof ReturnInstruction){hits[0]++;code.write(b);}b.with(e);
             }));if(hits[0]!=1)throw new IOException("Tracking anchor "+owner+"."+name+" = "+hits[0]);return bytes;
         });
     }
     static void add(TransformPlan plan){
-        plan.add("net/minecraft/server/level/ServerPlayer",267,"Unity attachment tracking","dimension change",(cf,m)->{
+        plan.add("net/minecraft/server/level/ServerPlayer",TransformPlan.Stage.WORLD, 27,"Unity attachment tracking","dimension change",(cf,m)->{
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(v->v.methodName().equalsString("teleport") &&
                 v.methodType().equalsString("(Lnet/minecraft/world/level/portal/TeleportTransition;)"+P),(b,e)->{
                 b.with(e);if(e instanceof InvokeInstruction i && i.owner().asInternalName().equals("net/minecraft/server/players/PlayerList") && i.name().equalsString("sendLevelInfo")){
@@ -31,7 +31,7 @@ final class AttachmentWirePatches {
         tail(plan,"net/minecraft/server/network/PlayerChunkSender","sendChunk","(Lnet/minecraft/server/network/ServerGamePacketListenerImpl;Lnet/minecraft/server/level/ServerLevel;"+C+")V",
             b->b.aload(2).aload(0).getfield(ClassDesc.of("net.minecraft.server.network.ServerGamePacketListenerImpl"),"player",ClassDesc.of("net.minecraft.server.level.ServerPlayer"))
                 .invokestatic(W,"chunkSent",MethodTypeDesc.ofDescriptor("("+C+P+")V")));
-        plan.add("net/minecraft/server/players/PlayerList",267,"Unity attachment tracking","self spawn",(cf,model)->{
+        plan.add("net/minecraft/server/players/PlayerList",TransformPlan.Stage.WORLD, 27,"Unity attachment tracking","self spawn",(cf,model)->{
             int[] hits={0,0};var data=cf.transformClass(model,ClassTransform.transformingMethods(m->m.methodName().equalsString("respawn")||m.methodName().equalsString("placeNewPlayer"),(builder,element)->{
                 if(!(element instanceof CodeModel code)){builder.with(element);return;}
                 boolean login=code.parent().orElseThrow().methodName().equalsString("placeNewPlayer");

@@ -14,16 +14,29 @@ public final class LoginSync {
     public static boolean ownsTransaction(int id) {
         return id == TX || id == TX_DIFF;
     }
-    private static final Map<Connection, Pending> waiting = new IdentityHashMap<>();
-    private static final Set<Connection> matched = Collections.newSetFromMap(new WeakHashMap<>());
-    private static final Set<Connection> verified = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Map<Connection, Pending> waiting = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Set<Connection> matched = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    private static final Set<Connection> verified = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    // Client diagnostics are single-use and must follow a rejected registry query on the same connection.
+    private static final Map<Connection,Long> clientDiagnostics=Collections.synchronizedMap(new WeakHashMap<>());
     private static final class Pending {
         final Runnable resume;
-        boolean consumed, diagnosing;
-        long diagnosticDeadline;
+        boolean consumed;
+        volatile boolean diagnosing;
+        volatile long diagnosticDeadline;
         Offer offer;
         Pending(Runnable resume) {
             this.resume = resume;
+        }
+        Pending(Connection connection,Resume listener,net.minecraft.server.MinecraftServer server){
+            resume=()->server.execute(()->{
+                synchronized(connection){
+                    if(!waiting.remove(connection,this) || !connection.isConnected())return;
+                    verified.add(connection);
+                }
+                if(Boolean.getBoolean("mc.unity.registryQA"))System.out.println("[Unity] Login resume on server thread");
+                listener.unity$resume();
+            });
         }
         synchronized boolean consume() {
             if (consumed)
@@ -35,14 +48,17 @@ public final class LoginSync {
     public interface Resume {
         void unity$resume();
     }
-    public static synchronized void clear() {
+    public static void clear() {
         waiting.clear();
         verified.clear();
         matched.clear();
+        clientDiagnostics.clear();
     }
-    public static synchronized void forget(Connection c) {
+    public static void forget(Connection c) {
         waiting.remove(c);
+        PlayNetwork.forget(c);
         matched.remove(c);
+        clientDiagnostics.remove(c);
         verified.remove(c);
     }
     private static final int MAX_PLAY = 256;
@@ -99,10 +115,18 @@ public final class LoginSync {
         values.remove(LEGACY_CONFIGURATION);
         return values;
     }
+    private record DiagnosticBytes(byte[] bytes) implements CustomQueryAnswerPayload {
+        public void write(FriendlyByteBuf buf){buf.writeUtf(LoginInventory.MAGIC,64);buf.writeBytes(bytes);}
+        LoginInventory decode(){
+            var input=new FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(bytes));
+            try{return LoginInventory.read(input);}finally{input.release();}
+        }
+    }
     public static CustomQueryAnswerPayload readReply(FriendlyByteBuf buf) {
         return readReply(TX, buf);
     }
     public static CustomQueryAnswerPayload readReply(int transaction, FriendlyByteBuf buf) {
+        if (!ownsTransaction(transaction))throw new IllegalArgumentException("Unknown Unity transaction");
         if (!buf.readBoolean()) {
             if (buf.isReadable())
                 throw new IllegalArgumentException("Unexpected registry reply data");
@@ -112,7 +136,11 @@ public final class LoginSync {
         if (transaction == TX_DIFF) {
             if (!registry.equals(LoginInventory.MAGIC))
                 throw new IllegalArgumentException("Invalid diagnostic reply");
-            return LoginInventory.read(buf);
+            if(buf.readableBytes()>262144)throw new IllegalArgumentException("Oversized login diagnostic");
+            // The decoder has no Connection yet. Defer map parsing to a claimed diagnostic request.
+            byte[] bytes=new byte[buf.readableBytes()];
+            buf.readBytes(bytes);
+            return new DiagnosticBytes(bytes);
         }
         if (!registry.matches("[0-9a-f]{64}"))
             throw new IllegalArgumentException("Invalid registry reply");
@@ -155,7 +183,7 @@ public final class LoginSync {
         fields.retainAll(local.play);
         return new Reply(digest, fields, config && local.configuration, extended);
     }
-    public static synchronized boolean ready(Connection connection, Resume listener,
+    public static boolean ready(Connection connection, Resume listener,
                                              net.minecraft.server.MinecraftServer server) {
         if (connection.isMemoryConnection() || verified.contains(connection))
             return true;
@@ -163,44 +191,45 @@ public final class LoginSync {
             return false;
         String digest = Content.digest();
         var offer = Offer.local(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        if (digest.isEmpty() && offer.play.isEmpty() && !offer.configuration)
+        if (digest.isEmpty() && offer.play.isEmpty() && !offer.configuration && acceptsAbsent())
             return true;
-        var entry = new Pending(() -> server.execute(() -> {
-            synchronized (LoginSync.class) {
-                if (waiting.remove(connection) == null || !connection.isConnected())
-                    return;
-                verified.add(connection);
-            }
-            listener.unity$resume();
-        }));
+        var entry = new Pending(connection,listener,server);
         entry.offer = offer;
-        waiting.put(connection, entry);
-        connection.send(new ClientboundCustomQueryPacket(
-            TX,
-            new DiscardedQueryPayload(Identifier.fromNamespaceAndPath("unity", offer.query(wireDigest())))));
+        synchronized(connection) {
+            if(verified.contains(connection))return true;
+            if(waiting.putIfAbsent(connection,entry)!=null)return false;
+        }
+        try {
+            connection.send(new ClientboundCustomQueryPacket(TX,
+                new DiscardedQueryPayload(Identifier.fromNamespaceAndPath("unity", offer.query(wireDigest())))));
+        } catch(RuntimeException | Error failure) {
+            waiting.remove(connection,entry);
+            throw failure;
+        }
         return false;
     }
-    public static synchronized boolean answer(ServerLoginPacketListenerImpl listener, Connection connection,
+    public static boolean answer(ServerLoginPacketListenerImpl listener, Connection connection,
                                               ServerboundCustomQueryAnswerPacket packet) {
         int transaction = packet.transactionId();
         if (!ownsTransaction(transaction))
             return false;
         var entry = waiting.get(connection);
-        if (entry == null)
-            return true;
-        if (transaction == TX_DIFF) {
-            if (!entry.diagnosing)
-                return true;
-            String message = packet.payload() instanceof LoginInventory peer
-                                 ? Content.inventory.difference(peer)
-                                 : "Unity: content registry mismatch";
-            forget(connection);
+        if(entry==null)return rejectUnexpected(listener,connection);
+        if(transaction==TX_DIFF){
+            if(!entry.diagnosing || !waiting.remove(connection,entry))return rejectUnexpected(listener,connection);
+            String message="Unity: content registry mismatch";
+            try{
+                var inventory=packet.payload() instanceof DiagnosticBytes data ? data.decode() :
+                    packet.payload() instanceof LoginInventory decoded ? decoded : null;
+                if(inventory!=null)message=Content.inventory.difference(inventory);
+            }catch(RuntimeException malformed){
+                message="Unity: invalid registry diagnostic";
+            }finally{forget(connection);}
             listener.disconnect(Component.literal(message));
             return true;
         }
-        if (!entry.consume())
-            return true;
-        if (packet.payload() == null && Content.digest().isEmpty()) {
+        if(!entry.consume())return rejectUnexpected(listener,connection);
+        if(packet.payload()==null && acceptsAbsent()){
             entry.resume.run();
             return true;
         }
@@ -216,8 +245,8 @@ public final class LoginSync {
                                " digestMatch=" + (reply != null && wireDigest().equals(reply.registry())) +
                                " config=" + (reply != null && reply.configuration()) +
                                " required=" + ConfigurationNetwork.required());
-            entry.diagnosing = true;
             entry.diagnosticDeadline = System.nanoTime() + DIAGNOSTIC_TIMEOUT;
+            entry.diagnosing = true;
             try {
                 connection.send(new ClientboundCustomQueryPacket(
                     TX_DIFF, new DiscardedQueryPayload(Identifier.parse("unity:registry_diff/v1"))));
@@ -236,20 +265,28 @@ public final class LoginSync {
         System.out.println("[Unity] Verified client content registry " + Content.digest());
         return true;
     }
+    static boolean acceptsAbsent(){
+        return Content.digest().isEmpty() && !ConfigurationNetwork.required() &&
+            PlayNetwork.requiredPresent(Set.of(),false);
+    }
+    private static boolean rejectUnexpected(ServerLoginPacketListenerImpl listener,Connection connection){
+        forget(connection);
+        listener.disconnect(Component.literal("Unity: unexpected login response"));
+        return true;
+    }
     public static boolean diagnosticTimeout(ServerLoginPacketListenerImpl listener, Connection connection) {
-        synchronized (LoginSync.class) {
-            var entry = waiting.get(connection);
-            if (entry == null || !entry.diagnosing || System.nanoTime() - entry.diagnosticDeadline < 0)
-                return false;
-            forget(connection);
-        }
+        var entry=waiting.get(connection);
+        if(entry==null || !entry.diagnosing || System.nanoTime()-entry.diagnosticDeadline<0 ||
+            !waiting.remove(connection,entry))return false;
+        forget(connection);
         listener.disconnect(
             Component.literal("Unity: content registry mismatch — 未收到客户端诊断清单（超时）"));
         return true;
     }
-    public static synchronized boolean rejectMissing(Connection connection,
+    public static boolean rejectMissing(Connection connection,
                                                      ClientboundLoginFinishedPacket packet) {
-        if (connection.isMemoryConnection() || matched.remove(connection) || Content.digest().isEmpty())
+        clientDiagnostics.remove(connection);
+        if (connection.isMemoryConnection() || matched.remove(connection) || (Content.digest().isEmpty() && !ConfigurationNetwork.required() && PlayNetwork.requiredPresent(Set.of(),true)))
             return false;
         connection.disconnect(Component.literal("Unity: server did not negotiate Unity content"));
         return true;
@@ -257,9 +294,11 @@ public final class LoginSync {
     private static String wireDigest() {
         return Content.digest().isEmpty() ? "0".repeat(64) : Content.digest();
     }
-    public static synchronized boolean query(Connection connection, ClientboundCustomQueryPacket packet) {
+    public static boolean query(Connection connection, ClientboundCustomQueryPacket packet) {
         var id = packet.payload().id();
         if (packet.transactionId() == TX_DIFF && id.toString().equals("unity:registry_diff/v1")) {
+            var deadline=clientDiagnostics.remove(connection);
+            if(deadline==null || System.nanoTime()-deadline>=0)return false;
             connection.send(new ServerboundCustomQueryAnswerPacket(TX_DIFF, Content.inventory));
             return true;
         }
@@ -272,11 +311,15 @@ public final class LoginSync {
         var reply = negotiate(id.getPath(), accepted,
                               Offer.local(net.minecraft.network.protocol.PacketFlow.CLIENTBOUND));
         if (reply != null) {
+            clientDiagnostics.remove(connection);
             PlayNetwork.agree(connection, reply.optional());
             ConfigurationNetwork.agree(connection, reply.configuration());
             matched.add(connection);
+        } else if(parts.length>=2 && parts[1].matches("[0-9a-f]{64}") && !matched.contains(connection)){
+            clientDiagnostics.put(connection,System.nanoTime()+DIAGNOSTIC_TIMEOUT);
         }
-        connection.send(new ServerboundCustomQueryAnswerPacket(TX, reply));
+        try {connection.send(new ServerboundCustomQueryAnswerPacket(TX,reply));}
+        catch(RuntimeException | Error failure){forget(connection);throw failure;}
         System.out.println("[Unity] Server registry match=" + (reply != null) + " local=" + Content.digest());
         return true;
     }

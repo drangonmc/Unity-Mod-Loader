@@ -39,14 +39,22 @@ public final class EntityPresentation {
     }
     public static void defaultVisible(Entity e,boolean value){
         var state=edit(e);
-        synchronized(state){if(state.visible==value)return;state.visible=value;}
+        synchronized(state){
+            if(state.visible==value)return;
+            state.visible=value;
+            if(value){
+                state.overrides.values().forEach(requests -> requests.values().removeIf(Boolean.TRUE::equals));
+                state.overrides.values().removeIf(Map::isEmpty);
+            }
+        }
         if(e.level() instanceof ServerLevel level)for(var player:level.players())refresh(level,e,player);
     }
     public static void visible(Entity e,ServerPlayer player,Object plugin,boolean value){
         var state=edit(e);
         synchronized(state){
             UUID id=player.getUUID();
-            if(value==state.visible){
+            // Explicit hides must still win over other plugins' positive grants on a hidden-by-default entity.
+            if(value && state.visible){
                 var requests=state.overrides.get(id);
                 if(requests!=null){requests.remove(plugin);if(requests.isEmpty())state.overrides.remove(id);}
             }else state.overrides.computeIfAbsent(id,k->new IdentityHashMap<>()).put(plugin,value);

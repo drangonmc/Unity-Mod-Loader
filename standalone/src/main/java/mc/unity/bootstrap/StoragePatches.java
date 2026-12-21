@@ -12,7 +12,7 @@ final class StoragePatches {
         var sync=ClassDesc.of("mc.unity.adapter.neoforge.RecipeSync");var event=ClassDesc.of("net.neoforged.neoforge.event.OnDatapackSyncEvent");
         for(String method:java.util.List.of("placeNewPlayer","reloadResources")){
             boolean login=method.equals("placeNewPlayer");
-            plan.add(players,177,"NeoForge data sync",method,(cf,m)->{
+            plan.add(players,TransformPlan.Stage.EXTENSIONS, 27,"NeoForge data sync",method,(cf,m)->{
                 int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString(method),
                     CodeTransform.ofStateful(()->new CodeTransform(){
                         int slot;
@@ -31,7 +31,7 @@ final class StoragePatches {
         InventoryRoutePatches.add(plan);
         var hooks=ClassDesc.of("mc.unity.adapter.neoforge.CapabilityChanges");
         String chunk="net/minecraft/world/level/chunk/LevelChunk",pos="Lnet/minecraft/core/BlockPos;";
-        plan.add(chunk,166,"NeoForge capabilities","replace or remove block entity",(cf,model)->{
+        plan.add(chunk,TransformPlan.Stage.EXTENSIONS, 16,"NeoForge capabilities","replace or remove block entity",(cf,model)->{
             int[] hits={0,0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethods(method->true,(builder,element)->{
                 if(!(element instanceof CodeModel body)){builder.with(element);return;}
@@ -51,7 +51,7 @@ final class StoragePatches {
                 });
             }));if(!java.util.Arrays.equals(hits,new int[]{1,1}))throw new IllegalStateException("Changed block entity map anchors "+java.util.Arrays.toString(hits));return bytes;
         });
-        plan.add(chunk,165,"NeoForge capabilities","changed block", (cf,model)->cf.transformClass(model,
+        plan.add(chunk,TransformPlan.Stage.EXTENSIONS, 15,"NeoForge capabilities","changed block", (cf,model)->cf.transformClass(model,
             ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("setBlockState"),(b,e)->{
                 if(e instanceof ReturnInstruction){var skip=b.newLabel();b.dup().ifnull(skip).aload(0).aload(1).invokestatic(hooks,"changed",mt("(L"+chunk+";"+pos+")V")).labelBinding(skip);}
                 b.with(e);
@@ -59,26 +59,21 @@ final class StoragePatches {
         String level="net/minecraft/world/level/Level",tileName="net/minecraft/world/level/block/entity/BlockEntity";
         var tiles=ClassDesc.of("mc.unity.adapter.neoforge.StorageTiles");
         var tileType=ClassDesc.ofInternalName(tileName);var levelType=ClassDesc.ofInternalName(level);var set=ClassDesc.of("java.util.Set");
-        plan.add(tileName,173,"NeoForge tiles","lifecycle methods",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(c->{
+        plan.add(tileName,TransformPlan.Stage.EXTENSIONS, 23,"NeoForge tiles","lifecycle methods",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(c->{
             var interfaces=new java.util.ArrayList<ClassDesc>();m.interfaces().forEach(it->interfaces.add(it.asSymbol()));
             interfaces.add(ClassDesc.of("mc.unity.adapter.neoforge.StorageTiles$Lifecycle"));c.withInterfaceSymbols(interfaces);
         })));
-        plan.add(level,173,"NeoForge tiles","per-world pending loads",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(c->{
+        plan.add(level,TransformPlan.Stage.EXTENSIONS, 23,"NeoForge tiles","per-world pending loads",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(c->{
             var interfaces=new java.util.ArrayList<ClassDesc>();m.interfaces().forEach(it->interfaces.add(it.asSymbol()));
             interfaces.add(ClassDesc.of("mc.unity.adapter.neoforge.StorageTiles$Pending"));c.withInterfaceSymbols(interfaces);
-            c.withField("unityPendingTiles",set,ACC_PRIVATE);
-            c.withMethodBody("unityPendingTiles",MethodTypeDesc.of(set),ACC_PUBLIC,b->{
-                var ready=b.newLabel();var impl=ClassDesc.of("java.util.LinkedHashSet");
-                b.aload(0).getfield(levelType,"unityPendingTiles",set).dup().ifnonnull(ready).pop().aload(0).new_(impl).dup()
-                    .invokespecial(impl,"<init>",mt("()V")).dup_x1().putfield(levelType,"unityPendingTiles",set).labelBinding(ready).areturn();
-            });
+            LazyHolder.add(c,levelType,"unityPendingTiles",set,ClassDesc.of("java.util.LinkedHashSet"),false);
         })));
-        plan.add(level,174,"NeoForge tiles","deliver loads before ticking",(cf,m)->cf.transformClass(m,
+        plan.add(level,TransformPlan.Stage.EXTENSIONS, 24,"NeoForge tiles","deliver loads before ticking",(cf,m)->cf.transformClass(m,
             ClassTransform.transformingMethodBodies(method->method.methodName().equalsString("tickBlockEntities"),CodeTransform.ofStateful(()->new CodeTransform(){
                 public void atStart(CodeBuilder b){b.aload(0).invokestatic(tiles,"tick",MethodTypeDesc.of(CD_void,levelType));}
                 public void accept(CodeBuilder b,CodeElement e){b.with(e);}
             }))));
-        plan.add(chunk,174,"NeoForge tiles","queue attached tiles",(cf,m)->{
+        plan.add(chunk,TransformPlan.Stage.EXTENSIONS, 24,"NeoForge tiles","queue attached tiles",(cf,m)->{
             int[] hits={0,0,0};var bytes=cf.transformClass(m,ClassTransform.transformingMethods(method->true,(builder,el)->{
                 if(!(el instanceof CodeModel body)){builder.with(el);return;}
                 String name=body.parent().orElseThrow().methodName().stringValue();
@@ -97,24 +92,29 @@ final class StoragePatches {
             })); if(!java.util.Arrays.equals(hits,new int[]{1,1,1}))throw new IllegalStateException("Changed block entity lifecycle anchors "+java.util.Arrays.toString(hits));return bytes;
         });
         var friendly=ClassDesc.of("net.minecraft.network.FriendlyByteBuf");
-        plan.add("net/minecraft/network/FriendlyByteBuf",165,"NeoForge networking","narrow byte write",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(c->
+        plan.add("net/minecraft/network/FriendlyByteBuf",TransformPlan.Stage.EXTENSIONS, 15,"NeoForge networking","narrow byte write",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(c->
             c.withMethodBody("writeByte",MethodTypeDesc.of(friendly,CD_byte),ACC_PUBLIC,b->b.aload(0).iload(1).invokevirtual(friendly,"writeByte",MethodTypeDesc.of(friendly,CD_int)).areturn()))));
         var buf=ClassDesc.of("net.minecraft.network.RegistryFriendlyByteBuf");
         String args="(Lio/netty/buffer/ByteBuf;Lnet/minecraft/core/RegistryAccess;";
-        plan.add("net/minecraft/network/RegistryFriendlyByteBuf",165,"NeoForge networking","connection-aware buffer",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->{
+        plan.add("net/minecraft/network/RegistryFriendlyByteBuf",TransformPlan.Stage.EXTENSIONS, 15,"NeoForge networking","connection-aware buffer",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->{
             var type=ClassDesc.of("net.neoforged.neoforge.network.connection.ConnectionType");
             c.withField("unityConnectionType",type,ACC_PRIVATE);
             c.withMethodBody("<init>",mt(args+type.descriptorString()+")V"),ACC_PUBLIC,b->b.aload(0).aload(1).aload(2).invokespecial(buf,"<init>",mt(args+")V")).aload(0).aload(3).putfield(buf,"unityConnectionType",type).return_());
             c.withMethodBody("getConnectionType",MethodTypeDesc.of(type),ACC_PUBLIC,b->{var populated=b.newLabel();b.aload(0).getfield(buf,"unityConnectionType",type).dup().ifnonnull(populated).pop().getstatic(type,"OTHER",type).labelBinding(populated).areturn();});
         })));
+        if(!client) {
+            // Common block entities can invalidate model data on both sides. Dedicated servers have no renderer.
+            plan.add(tileName,TransformPlan.Stage.EXTENSIONS, 20,"NeoForge models","dedicated model invalidation",(cf,model)->cf.transformClass(model,
+                ClassTransform.endHandler(c->c.withMethodBody("requestModelDataUpdate",mt("()V"),ACC_PUBLIC,b->b.return_()))));
+        }
         if(client) {
             String screen="net/minecraft/client/gui/screens/inventory/AbstractContainerScreen";
-            plan.add(screen,171,"NeoForge menus","layout accessors",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
+            plan.add(screen,TransformPlan.Stage.EXTENSIONS, 21,"NeoForge menus","layout accessors",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
                 for(var pair:java.util.Map.of("getGuiLeft","leftPos","getGuiTop","topPos","getXSize","imageWidth","getYSize","imageHeight").entrySet())
                     b.withMethodBody(pair.getKey(),mt("()I"),ACC_PUBLIC,code->code.aload(0).getfield(ClassDesc.ofInternalName(screen),pair.getValue(),CD_int).ireturn());
             })));
             String lighting="net/minecraft/client/renderer/block/ModelBlockRenderer";
-            plan.add(lighting,171,"NeoForge colors","block extension tints",(cf,m)->{
+            plan.add(lighting,TransformPlan.Stage.EXTENSIONS, 21,"NeoForge colors","block extension tints",(cf,m)->{
                 var owner=ClassDesc.ofInternalName(lighting); var list=ClassDesc.of("java.util.List");var colors=ClassDesc.of("it.unimi.dsi.fastutil.ints.IntList");
                 int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("computeTintColor"),(b,e)->{
                     b.with(e);
@@ -126,29 +126,30 @@ final class StoragePatches {
                 }));if(hits[0]!=1)throw new IllegalStateException("Changed dynamic tint initialization");return bytes;
             });
             String bakery="net/minecraft/client/resources/model/ModelBakery", future="Ljava/util/concurrent/CompletableFuture;";
-            plan.add(bakery,172,"NeoForge models","mutable bake results",(cf,model)->cf.transformClass(model,ClassTransform.transformingMethodBodies(
+            plan.add(bakery,TransformPlan.Stage.EXTENSIONS, 22,"NeoForge models","mutable bake results",(cf,model)->cf.transformClass(model,ClassTransform.transformingMethodBodies(
                 method->method.methodName().equalsString("bakeModels"),(b,e)->{
                     if(e instanceof ReturnInstruction)b.aload(0).aload(1).invokestatic(ClassDesc.of("mc.unity.client.StorageClient"),"baked",mt("("+future+"L"+bakery+";Lnet/minecraft/client/resources/model/sprite/MaterialBaker;)"+future));
                     b.with(e);
                 })));
             var modelData=ClassDesc.of("net.neoforged.neoforge.model.data.ModelData");var tile=ClassDesc.of("net.minecraft.world.level.block.entity.BlockEntity");
-            plan.add("net/minecraft/world/level/block/entity/BlockEntity",170,"NeoForge models","block entity rendering data",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->{
+            plan.add("net/minecraft/world/level/block/entity/BlockEntity",TransformPlan.Stage.EXTENSIONS, 20,"NeoForge models","block entity rendering data",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->{
                 c.withMethodBody("getModelData",MethodTypeDesc.of(modelData),ACC_PUBLIC,b->b.getstatic(modelData,"EMPTY",modelData).areturn());
-                c.withMethodBody("requestModelDataUpdate",mt("()V"),ACC_PUBLIC,b->b.aload(0).invokestatic(ClassDesc.of("net.minecraftforge.client.model.data.ModelDataManager"),"refresh",MethodTypeDesc.of(CD_void,tile)).aload(0).invokestatic(ClassDesc.of("mc.unity.client.StorageClient"),"redraw",MethodTypeDesc.of(CD_void,tile)).return_());
+                c.withMethodBody("requestModelDataUpdate",mt("()V"),ACC_PUBLIC,b->b.aload(0).invokestatic(ClassDesc.of("net.minecraftforge.client.model.data.ModelDataManager"),"refresh",MethodTypeDesc.of(CD_void,tile)).return_());
             })));
-            plan.add("net/minecraft/client/renderer/block/BlockAndTintGetter",170,"NeoForge models","position data",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->
+            plan.add("net/minecraft/client/renderer/block/BlockAndTintGetter",TransformPlan.Stage.EXTENSIONS, 20,"NeoForge models","position data",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->
                 c.withMethodBody("getModelData",mt("("+pos+")"+modelData.descriptorString()),ACC_PUBLIC,b->{
-                    var present=b.newLabel();b.aload(0).aload(1).invokeinterface(ClassDesc.of("net.minecraft.world.level.BlockGetter"),"getBlockEntity",mt("("+pos+")"+tile.descriptorString())).dup().ifnonnull(present).pop().getstatic(modelData,"EMPTY",modelData).areturn().labelBinding(present).invokevirtual(tile,"getModelData",MethodTypeDesc.of(modelData)).areturn();
+                    b.aload(0).aload(1).invokestatic(ClassDesc.of("net.minecraftforge.client.model.data.ModelDataManager"),
+                        "neoData",mt("(Lnet/minecraft/client/renderer/block/BlockAndTintGetter;"+pos+")"+modelData.descriptorString())).areturn();
                 }))));
         }
         var entity=ClassDesc.of("net.minecraft.world.entity.Entity");var cap=ClassDesc.of("net.neoforged.neoforge.capabilities.EntityCapability");
-        plan.add("net/minecraft/world/entity/Entity",166,"NeoForge capabilities","entity lookup",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->{
+        plan.add("net/minecraft/world/entity/Entity",TransformPlan.Stage.EXTENSIONS, 16,"NeoForge capabilities","entity lookup",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->{
             if(model.methods().stream().noneMatch(m->m.methodName().equalsString("getCapability") && m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_Object,cap))))
                 c.withMethodBody("getCapability",MethodTypeDesc.of(CD_Object,cap),ACC_PUBLIC,b->b.aload(1).aload(0).aconst_null().invokevirtual(cap,"getCapability",MethodTypeDesc.of(CD_Object,entity,CD_Object)).areturn());
             c.withMethodBody("getCapability",MethodTypeDesc.of(CD_Object,cap,CD_Object),ACC_PUBLIC,b->b.aload(1).aload(0).aload(2)
                 .invokevirtual(cap,"getCapability",MethodTypeDesc.of(CD_Object,entity,CD_Object)).areturn());
         })));
-        plan.add("net/minecraft/world/item/ItemStack",169,"NeoForge tooltips","after native tooltip details",(cf,m)->{
+        plan.add("net/minecraft/world/item/ItemStack",TransformPlan.Stage.EXTENSIONS, 19,"NeoForge tooltips","after native tooltip details",(cf,m)->{
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("getTooltipLines"),
                 CodeTransform.ofStateful(()->new CodeTransform(){
                     boolean details;
@@ -164,7 +165,7 @@ final class StoragePatches {
                 })));if(hits[0]!=1)throw new IllegalStateException("Changed item tooltip anchor");return bytes;
         });
         var stack=ClassDesc.of("net.minecraft.world.item.ItemStack");var ability=ClassDesc.of("net.neoforged.neoforge.common.ItemAbility");
-        plan.add("net/minecraft/world/item/ItemStack",166,"Unity tool actions","native item abilities",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->{
+        plan.add("net/minecraft/world/item/ItemStack",TransformPlan.Stage.EXTENSIONS, 16,"Unity tool actions","native item abilities",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->{
             for(var action: java.util.List.of(ability,ClassDesc.of("net.minecraftforge.common.ToolAction"))) {
                 var sig=MethodTypeDesc.of(CD_boolean,action);
                 var item=ClassDesc.of("net.minecraft.world.item.Item");

@@ -17,7 +17,7 @@ public final class ToolUse53 {
         var rule=(net.neoforged.neoforge.registries.datamaps.builtin.Strippable)mc.unity.adapter.neoforge.DataMaps.holder(
             s.getBlock().builtInRegistryHolder(),net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps.STRIPPABLES);
         if(rule!=null)return rule.strippedBlock().withPropertiesOf(s);
-        var block=(Block)((Tables)Items.IRON_AXE).unityToolTable().get(s.getBlock());return block==null?null:block.defaultBlockState().setValue(RotatedPillarBlock.AXIS,s.getValue(RotatedPillarBlock.AXIS));}
+        var block=(Block)((Tables)Items.IRON_AXE).unityToolTable().get(s.getBlock());return block==null?null:block.withPropertiesOf(s);}
     public static BlockState flatten(BlockState s){return (BlockState)((Tables)Items.IRON_SHOVEL).unityToolTable().get(s.getBlock());}
     public static BlockState state(BlockState s,UseOnContext ctx,ToolAction action,boolean simulate){
         var block=(IForgeBlock)s.getBlock();

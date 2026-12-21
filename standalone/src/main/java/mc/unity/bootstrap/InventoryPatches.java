@@ -9,7 +9,7 @@ final class InventoryPatches {
         var type = ClassDesc.ofInternalName(block);
         var caps = ClassDesc.of("mc.unity.adapter.forge.InventoryCaps");
         var noArgs = MethodTypeDesc.of(ConstantDescs.CD_void);
-        plan.add(block, 75, "Forge item capability", "block entity lifetime", (cf, model) -> {
+        plan.add(block, TransformPlan.Stage.CONTENT, 10, "Forge item capability", "block entity lifetime", (cf, model) -> {
             int[] hits = {0};
             var patch =
                 ClassTransform
@@ -20,14 +20,14 @@ final class InventoryPatches {
                             if (e instanceof Instruction i && i.opcode() == Opcode.RETURN) {
                                 var done = b.newLabel();
                                 b.aload(0)
-                                    .getfield(type, "unity$itemViews", caps)
+                                    .getfield(type, "unity$items", caps)
                                     .ifnull(done)
                                     .aload(0)
-                                    .getfield(type, "unity$itemViews", caps)
+                                    .getfield(type, "unity$items", caps)
                                     .invokevirtual(caps, "invalidate", noArgs)
                                     .aload(0)
                                     .aconst_null()
-                                    .putfield(type, "unity$itemViews", caps)
+                                    .putfield(type, "unity$items", caps)
                                     .labelBinding(done);
                                 hits[0]++;
                             }
@@ -37,24 +37,8 @@ final class InventoryPatches {
                         var faces = new ArrayList<ClassDesc>();
                         model.interfaces().forEach(f -> faces.add(f.asSymbol()));
                         faces.add(ClassDesc.of("mc.unity.adapter.forge.InventoryCaps$Owner"));
-                        b.withInterfaceSymbols(faces)
-                            .withField("unity$itemViews", caps, ClassFile.ACC_PRIVATE)
-                            .withMethodBody("unity$items", MethodTypeDesc.of(caps), ClassFile.ACC_PUBLIC,
-                                            code -> {
-                                                var present = code.newLabel();
-                                                code.aload(0)
-                                                    .getfield(type, "unity$itemViews", caps)
-                                                    .ifnonnull(present)
-                                                    .aload(0)
-                                                    .new_(caps)
-                                                    .dup()
-                                                    .invokespecial(caps, "<init>", noArgs)
-                                                    .putfield(type, "unity$itemViews", caps)
-                                                    .labelBinding(present)
-                                                    .aload(0)
-                                                    .getfield(type, "unity$itemViews", caps)
-                                                    .areturn();
-                                            });
+                        b.withInterfaceSymbols(faces);
+                        LazyHolder.add(b,type,"unity$items",caps,caps,false);
                     }));
             var bytes = cf.transformClass(model, patch);
             if (hits[0] != 1)

@@ -46,12 +46,14 @@ public final class BackingWrites implements AutoCloseable {
         final Object owner;
         final int index;
         final ItemStack before;
+        final ItemStack original;
         ItemStack after;
 
         Slot(Object owner, int index) {
             this.owner = owner;
             this.index = index;
-            before = read().copy();
+            original = read();
+            before = original.copy();
         }
 
         private ItemStack read() {
@@ -60,6 +62,7 @@ public final class BackingWrites implements AutoCloseable {
         }
 
         void restore() {
+            if (ItemStack.matches(before, read())) return;
             if (!ItemStack.matches(after, read()))
                 throw new ConcurrentModificationException("Backing inventory changed before rollback at " + index);
             if (owner instanceof ItemStackHandler handler) {
@@ -74,21 +77,30 @@ public final class BackingWrites implements AutoCloseable {
         }
     }
 
-    /** Retain only exact resource deltas made by this operation. Never rewind unrelated state. */
-    int record(ItemResource resource, int requested, boolean insert, ArrayList<Runnable> undo) {
-        int changed = 0;
-        for (var slot : slots) {
-            var before = slot.before;
-            var after = slot.read();
-            if (ItemStack.matches(before, after)) continue;
-            if ((!before.isEmpty() && !resource.matches(before)) ||
-                (!after.isEmpty() && !resource.matches(after))) continue;
-            int delta = insert ? after.getCount() - before.getCount() : before.getCount() - after.getCount();
-            if (delta <= 0 || delta > requested - changed) continue;
-            slot.after = after.copy();
-            changed += delta;
-            undo.add(slot::restore);
+    record Captured(long amount, boolean unexpected) {
+        boolean accountsFor(long visible, int reported) {
+            return Math.max(amount, visible) == reported || amount + visible == reported;
         }
-        return changed;
+    }
+
+    Captured record(ItemResource resource, boolean insert, ArrayList<Runnable> undo) {
+        long amount = 0;
+        boolean unexpected = false;
+        var seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<ItemStack,Boolean>());
+        for (var slot : slots) {
+            var before=slot.before;
+            var after=slot.read();
+            if (ItemStack.matches(before,after)) continue;
+            slot.after=after.copy();
+            undo.add(slot::restore);
+            // Two wrappers can access the same NonNullList. Empty stacks are shared
+            // singletons, so identify a physical change by its non-empty endpoint.
+            if (!seen.add(after.isEmpty() ? slot.original : after)) continue;
+            int delta = insert ? after.getCount()-before.getCount() : before.getCount()-after.getCount();
+            if (delta<=0 || !before.isEmpty() && !resource.matches(before) ||
+                    !after.isEmpty() && !resource.matches(after)) unexpected=true;
+            else amount+=delta;
+        }
+        return new Captured(amount,unexpected);
     }
 }

@@ -7,7 +7,9 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[4]
 DIRECTORIES=(".github","src","standalone","tests","tools")
 ROOT_FILES=(".clang-format",".gitattributes",".gitignore","Install-Unity-Client.cmd","Install-Unity-Fabric-API.cmd",
-            "Install-Unity-Samples.cmd","Start-Unity.cmd","Unity-Diagnostics.cmd","LICENSE","NOTICE.md","README.md","MAINTENANCE.md")
+            "Install-Unity-Samples.cmd","Start-Unity.cmd","Unity-Diagnostics.cmd",
+            "Install-Unity-Client.sh","Install-Unity-Fabric-API.sh","Install-Unity-Samples.sh",
+            "Start-Unity.sh","Unity-Diagnostics.sh","LICENSE","NOTICE.md","README.md","MAINTENANCE.md")
 
 
 def build(target):
@@ -19,7 +21,11 @@ def build(target):
     with zipfile.ZipFile(target,"w") as archive:
         for file in sorted(inputs):
             relative=file.relative_to(ROOT).as_posix()
-            archive.writestr(zipfile.ZipInfo(relative,(2026,1,1,0,0,0)),file.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
+            entry=zipfile.ZipInfo(relative,(2026,1,1,0,0,0))
+            if file.suffix==".sh":
+                entry.create_system=3
+                entry.external_attr=0o100755<<16
+            archive.writestr(entry,file.read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
     with zipfile.ZipFile(target) as archive:
         assert archive.testzip() is None and len(archive.namelist())==len(inputs)
         for source in inputs:

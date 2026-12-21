@@ -18,7 +18,7 @@ final class KeyMappingPatches {
         });
     }
     static void add(TransformPlan plan){
-        plan.add(KM,82,"NeoForge key bindings","contexts, matching and clicks",(cf,model)->{
+        plan.add(KM,TransformPlan.Stage.CONTENT, 17,"NeoForge key bindings","contexts, matching and clicks",(cf,model)->{
             String k=KEY.descriptorString(),m=M.descriptorString(),mod=MOD.descriptorString(),ctx=CT.descriptorString(),cat=CAT.descriptorString();
             var faces=new ArrayList<>(model.interfaces().stream().map(v->v.asSymbol()).toList());faces.add(EXT);
             var bytes=cf.transformClass(model,ClassTransform.endHandler(c->{
@@ -76,7 +76,7 @@ final class KeyMappingPatches {
                 });
             }));
         });
-        plan.add(MC+"Options",82,"NeoForge key bindings","options persistence",(cf,model)->{
+        plan.add(MC+"Options",TransformPlan.Stage.CONTENT, 17,"NeoForge key bindings","options persistence",(cf,model)->{
             int[] hits={0,0};boolean[] parsed={false};
             var out=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("processOptions"),(b,e)->{
                 if(e instanceof InvokeInstruction i){
@@ -90,7 +90,7 @@ final class KeyMappingPatches {
         });
         for(boolean mouse:List.of(false,true)){
             String input=MC+(mouse?"MouseHandler":"KeyboardHandler"), event=MC+"input/"+(mouse?"MouseButtonInfo":"KeyEvent");
-            plan.add(input,81,"NeoForge key bindings","physical input flags",(cf,model)->{
+            plan.add(input,TransformPlan.Stage.CONTENT, 16,"NeoForge key bindings","physical input flags",(cf,model)->{
                 int[] hits={0};
                 var data=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString(mouse?"onButton":"keyPress"),(b,e)->{
                     if(e instanceof InvokeInstruction i && i.owner().asInternalName().equals(KM) && (i.name().equalsString("set") || i.name().equalsString("click"))){

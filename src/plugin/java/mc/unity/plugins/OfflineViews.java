@@ -20,6 +20,13 @@ final class OfflineViews {
         }catch(java.io.IOException ex){throw new java.io.UncheckedIOException(ex);}
         return players.values().toArray(OfflinePlayer[]::new);
     }
+    private static long timestamp(Path save,boolean first) {
+        try {
+            var attributes=Files.readAttributes(save,java.nio.file.attribute.BasicFileAttributes.class);
+            return (first?attributes.creationTime():attributes.lastModifiedTime()).toMillis();
+        }catch(NoSuchFileException missing){return 0;}
+        catch(java.io.IOException failure){throw new java.io.UncheckedIOException(failure);}
+    }
     static OfflinePlayer find(Host host,Object lookup) {
         var players=host.game.getPlayerList();
         var online=lookup instanceof UUID id?players.getPlayer(id):players.getPlayerByName((String)lookup);
@@ -34,12 +41,12 @@ final class OfflineViews {
         var uuid=entry.id();var save=host.game.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(uuid+".dat");
         return Views.of(OfflinePlayer.class,"offline "+uuid,uuid,(m,a)->switch(m){
             case "getUniqueId"->uuid;
-            case "getName"->entry.name();
+            case "getName"->{var current=players.getPlayer(uuid);yield current==null?profiles.get(uuid).orElse(entry).name():current.getGameProfile().name();}
             case "isOnline","isConnected"->players.getPlayer(uuid)!=null;
             case "getPlayer"->{var current=players.getPlayer(uuid);yield current==null?null:host.views.player(current);}
             case "hasPlayedBefore"->Files.isRegularFile(save);
-            case "getLastPlayed","getLastSeen"->Files.exists(save)?Files.getLastModifiedTime(save).toMillis():0L;
-            case "getFirstPlayed"->Files.exists(save)?Files.readAttributes(save,java.nio.file.attribute.BasicFileAttributes.class).creationTime().toMillis():0L;
+            case "getLastPlayed","getLastSeen"->timestamp(save,false);
+            case "getFirstPlayed"->timestamp(save,true);
             case "isOp"->players.isOp(entry);case "isWhitelisted"->players.getWhiteList().isWhiteListed(entry);
             case "serialize"->Map.of("UUID",uuid.toString());
             default->throw Views.unsupported("OfflinePlayer",m);

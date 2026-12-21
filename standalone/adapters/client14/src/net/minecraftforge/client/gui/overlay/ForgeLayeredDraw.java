@@ -35,6 +35,8 @@ public final class ForgeLayeredDraw implements ForgeLayer {
         ForgeLayer layer;
         int nativeIndex=-1;
         BooleanSupplier visible=ALWAYS;
+        BooleanSupplier useDecorator;
+        ForgeLayer decorator;
         Entry(Identifier key,ForgeLayer layer){this.key=key;this.layer=layer;}
     }
     private final Identifier name;
@@ -110,6 +112,17 @@ public final class ForgeLayeredDraw implements ForgeLayer {
     public ForgeLayeredDraw replace(Identifier stack,Identifier id,ForgeLayer layer){
         var node=within(stack);int index=node.index(id);var old=node.order.get(index);node.remove(id);node.insert(id,layer,index).visible=old.visible;return this;
     }
+    /** Keep native dispatch on the fast path until an event or extension actually needs this anchor. */
+    public void unityDecorate(Identifier id,BooleanSupplier active,ForgeLayer decorator) {
+        editable();
+        Entry entry=entries.get(id);
+        if(entry==null) {
+            // A Forge listener removed this anchor. Preserve independently registered children.
+            entry=insert(id,(g,t)->{},order.size());
+        }
+        entry.useDecorator=active;
+        entry.decorator=decorator;
+    }
     public ForgeLayeredDraw addConditionTo(Identifier id,BooleanSupplier condition){
         editable();var e=order.get(index(id));var prior=e.visible;e.visible=()->prior.getAsBoolean() && condition.getAsBoolean();return this;
     }
@@ -153,6 +166,11 @@ public final class ForgeLayeredDraw implements ForgeLayer {
             while(position<steps.length){
                 var step=steps[position++];var e=step.entry;
                 if(!e.visible.getAsBoolean()){if(step.end>=0)position=step.end;continue;}
+                if(e.useDecorator!=null && e.useDecorator.getAsBoolean()){
+                    e.decorator.extract(g,t);
+                    if(step.end>=0)position=step.end;
+                    continue;
+                }
                 if(e.nativeIndex>=0)return e.nativeIndex;
                 if(step.end<0)e.layer.extract(g,t);
             }

@@ -20,7 +20,7 @@ final class MiningPatches {
     private static final ClassDesc NEO_STATE=ClassDesc.of("net.neoforged.neoforge.common.extensions.IBlockStateExtension");
     private static final ClassDesc FLUID=ClassDesc.of("net.minecraft.world.level.material.FluidState");
     static void add(TransformPlan plan, boolean client) {
-        plan.add("net/minecraft/world/entity/ExperienceOrb", 194, "Experience", "mending repair ratio", (cf, model) -> {
+        plan.add("net/minecraft/world/entity/ExperienceOrb", TransformPlan.Stage.EXTENSIONS, 44, "Experience", "mending repair ratio", (cf, model) -> {
             int[] hits = {0};
             byte[] bytes = cf.transformClass(model, ClassTransform.transformingMethodBodies(
                 m -> m.methodName().equalsString("repairPlayerItems"), (code, instruction) -> {
@@ -36,7 +36,7 @@ final class MiningPatches {
             if (hits[0] != 1) throw new IOException("Changed mending repair call count " + hits[0]);
             return bytes;
         });
-        plan.add("net/minecraft/world/item/ItemStack", 194, "Durability", "stack-sensitive item methods", (cf, model) -> {
+        plan.add("net/minecraft/world/item/ItemStack", TransformPlan.Stage.EXTENSIONS, 44, "Durability", "stack-sensitive item methods", (cf, model) -> {
             var item=ClassDesc.of("net.minecraft.world.item.Item");
             var ext=ClassDesc.of("net.neoforged.neoforge.common.extensions.IItemExtension");
             var hooks=ClassDesc.of("mc.unity.adapter.common.ItemDamageExtensions");
@@ -77,7 +77,7 @@ final class MiningPatches {
         InteractionExtensions62.add(plan);
         String mode = "net/minecraft/server/level/ServerPlayerGameMode";
         ClassDesc manager = ClassDesc.ofInternalName(mode);
-        plan.add(mode, 194, "Mining", "harvest before removing the block entity", (cf, model) -> {
+        plan.add(mode, TransformPlan.Stage.EXTENSIONS, 44, "Mining", "harvest before removing the block entity", (cf, model) -> {
             int[] hits = new int[7];
             byte[] result = cf.transformClass(model, ClassTransform.transformingMethodBodies(
                 m -> m.methodName().equalsString("destroyBlock") && m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_boolean,POS)),
@@ -138,7 +138,7 @@ final class MiningPatches {
                 }));
             check(hits);return result;
         });
-        plan.add("net/minecraft/world/entity/player/Player",194,"Mining","tool check event",(cf,model)->{
+        plan.add("net/minecraft/world/entity/player/Player",TransformPlan.Stage.EXTENSIONS, 44,"Mining","tool check event",(cf,model)->{
             int[] hits={0};
             byte[] result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("hasCorrectToolForDrops") &&
                 m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_boolean,STATE)),(b,e)->{
@@ -152,7 +152,7 @@ final class MiningPatches {
         });
         if (!client) return;
         String target="net/minecraft/client/multiplayer/MultiPlayerGameMode";
-        plan.add(target,194,"Mining","client tool veto and progress reset",(cf,model)->{
+        plan.add(target,TransformPlan.Stage.EXTENSIONS, 44,"Mining","client tool veto and progress reset",(cf,model)->{
             int[] hits={0,0,0};
             byte[] destroy=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("destroyBlock"),new CodeTransform(){
                 public void atStart(CodeBuilder b){
@@ -201,7 +201,7 @@ final class MiningPatches {
         });
     }
     private static void serverThread(TransformPlan plan){
-        plan.add("net/minecraft/server/MinecraftServer",194,"Logical server","server thread group",(cf,model)->{
+        plan.add("net/minecraft/server/MinecraftServer",TransformPlan.Stage.EXTENSIONS, 44,"Logical server","server thread group",(cf,model)->{
             int[] hits={0};
             byte[] result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("spin"),(b,e)->{
                 if(e instanceof InvokeInstruction call && call.owner().asSymbol().equals(ClassDesc.of("java.lang.Thread")) &&

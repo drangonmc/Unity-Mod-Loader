@@ -44,6 +44,19 @@ public final class ServerPlayNetworking {
     private static Connection connection(ServerGamePacketListenerImpl listener) {
         return ((ConfigurationNetwork.Link)listener).unity$connection();
     }
+    public static <T extends CustomPacketPayload> boolean registerReceiver(ServerGamePacketListenerImpl listener,
+            CustomPacketPayload.Type<T> type, PlayPayloadHandler<T> handler) {
+        return PlayNetwork.receiver(PacketFlow.SERVERBOUND,type).bind(connection(listener), handler,
+            (payload,ctx)->handler.receive(payload,new Message(ctx)));
+    }
+    public static PlayPayloadHandler<?> unregisterReceiver(ServerGamePacketListenerImpl listener, Identifier id) {
+        return (PlayPayloadHandler<?>)PlayNetwork.receiver(PacketFlow.SERVERBOUND,
+            new CustomPacketPayload.Type<>(id)).unbind(connection(listener));
+    }
+    public static Set<Identifier> getReceived(ServerGamePacketListenerImpl listener) {
+        return PlayNetwork.received(connection(listener),PacketFlow.SERVERBOUND);
+    }
+    public static Set<Identifier> getReceived(ServerPlayer player){return getReceived(player.connection);}
     public static boolean canSend(ServerPlayer player, Identifier id) {
         return canSend(player.connection, id);
     }

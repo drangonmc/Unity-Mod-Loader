@@ -19,40 +19,20 @@ final class AttachmentPatches {
         return descriptor.substring(1, descriptor.length() - 1);
     }
     static void add(TransformPlan plan) {
-        plan.add(name(LEVEL),86,"Unity level attachments","dimension saved data",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->
+        plan.add(name(LEVEL),TransformPlan.Stage.CONTENT, 21,"Unity level attachments","dimension saved data",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->
             b.withMethodBody("unity$attachments",MethodTypeDesc.of(DATA,ConstantDescs.CD_boolean),ClassFile.ACC_PUBLIC,c->c.aload(0).iload(1)
                 .invokestatic(DATA,"ofLevel",MethodTypeDesc.of(DATA,LEVEL,ConstantDescs.CD_boolean)).areturn()))));
 
         for (var type : List.of(CHUNK, ClassDesc.of("net.minecraft.world.level.Level"), ClassDesc.of("net.minecraft.world.entity.Entity"),
                                 ClassDesc.of("net.minecraft.world.level.block.entity.BlockEntity"))) {
-            plan.add(name(type), 85, "Unity attachments", "holder fields",
+            plan.add(name(type), TransformPlan.Stage.CONTENT, 20, "Unity attachments", "holder fields",
                      (cf, m) -> cf.transformClass(m, ClassTransform.endHandler(b -> {
                          var faces = new ArrayList<ClassDesc>();
                          m.interfaces().forEach(f -> faces.add(f.asSymbol()));
                          faces.add(ClassDesc.of("net.neoforged.neoforge.attachment.IAttachmentHolder"));
                          faces.add(ClassDesc.of("net.fabricmc.fabric.api.attachment.v1.AttachmentTarget"));
-                         b.withInterfaceSymbols(faces)
-                             .withField("unity$attachments", DATA, ClassFile.ACC_PRIVATE)
-                             .withMethodBody("unity$attachments",
-                                             MethodTypeDesc.of(DATA, ConstantDescs.CD_boolean),
-                                             ClassFile.ACC_PUBLIC, c -> {
-                                                 var done = c.newLabel();
-                                                 c.iload(1)
-                                                     .ifeq(done)
-                                                     .aload(0)
-                                                     .getfield(type, "unity$attachments", DATA)
-                                                     .ifnonnull(done)
-                                                     .aload(0)
-                                                     .new_(DATA)
-                                                     .dup()
-                                                     .invokespecial(DATA, "<init>",
-                                                                    MethodTypeDesc.of(ConstantDescs.CD_void))
-                                                     .putfield(type, "unity$attachments", DATA)
-                                                     .labelBinding(done)
-                                                     .aload(0)
-                                                     .getfield(type, "unity$attachments", DATA)
-                                                     .areturn();
-                                             });
+                         b.withInterfaceSymbols(faces);
+                         LazyHolder.add(b,type,"unity$attachments",DATA,DATA,true);
                      })));
             if (type.equals(CHUNK) || name(type).equals("net/minecraft/world/level/Level"))
                 continue;
@@ -60,7 +40,7 @@ final class AttachmentPatches {
             var methods = block ? Set.of("loadCustomOnly", "loadWithComponents", "saveCustomOnly",
                                          "saveWithoutMetadata")
                                 : Set.of("load", "saveWithoutId");
-            plan.add(name(type), 86, "Unity attachments", "value io", (cf, m) -> {
+            plan.add(name(type), TransformPlan.Stage.CONTENT, 21, "Unity attachments", "value io", (cf, m) -> {
                 var found = new HashSet<String>();
                 var result = cf.transformClass(m, (b, e) -> {
                     if (!(e instanceof MethodModel method) ||
@@ -90,7 +70,7 @@ final class AttachmentPatches {
             });
         }
         var player = ClassDesc.of("net.minecraft.server.level.ServerPlayer");
-        plan.add(name(player), 85, "Unity attachments", "restore player", (cf, m) -> {
+        plan.add(name(player), TransformPlan.Stage.CONTENT, 20, "Unity attachments", "restore player", (cf, m) -> {
             int[] hits = {0};
             var result =
                 cf.transformClass(m, ClassTransform.transformingMethodBodies(
@@ -115,7 +95,7 @@ final class AttachmentPatches {
         var imposter = ClassDesc.of("net.minecraft.world.level.chunk.ImposterProtoChunk");
         var levelChunk = ClassDesc.of("net.minecraft.world.level.chunk.LevelChunk");
         plan.add(
-            name(imposter), 85, "Unity attachments", "wrapped chunk",
+            name(imposter), TransformPlan.Stage.CONTENT, 20, "Unity attachments", "wrapped chunk",
             (cf, m)
                 -> cf.transformClass(
                     m, ClassTransform.endHandler(
@@ -130,7 +110,7 @@ final class AttachmentPatches {
                                       .invokeinterface(OWNER, "unity$attachments",
                                                        MethodTypeDesc.of(DATA, ConstantDescs.CD_boolean))
                                       .areturn()))));
-        plan.add(name(levelChunk), 85, "Unity attachments", "promote chunk", (cf, m) -> {
+        plan.add(name(levelChunk), TransformPlan.Stage.CONTENT, 20, "Unity attachments", "promote chunk", (cf, m) -> {
             int[] hits = {0};
             var bytes = cf.transformClass(
                 m, ClassTransform.transformingMethodBodies(
@@ -150,7 +130,7 @@ final class AttachmentPatches {
             return bytes;
         });
         var type = ClassDesc.of("net.minecraft.world.level.chunk.storage.SerializableChunkData");
-        plan.add(name(type), 85, "Unity attachments", "chunk recording", (cf, m) -> {
+        plan.add(name(type), TransformPlan.Stage.CONTENT, 20, "Unity attachments", "chunk recording", (cf, m) -> {
             var found = new HashSet<String>();
             var bytes = cf.transformClass(m, (b, e) -> {
                 if (!(e instanceof MethodModel method)) {
@@ -191,7 +171,13 @@ final class AttachmentPatches {
                 m.interfaces().forEach(f -> faces.add(f.asSymbol()));
                 faces.add(RECORD);
                 b.withInterfaceSymbols(faces)
-                    .withField("unity$tag", TAG, ClassFile.ACC_PRIVATE)
+                    .withField("unity$forgeTag",TAG,ClassFile.ACC_PRIVATE | ClassFile.ACC_VOLATILE)
+                    .withMethodBody("unity$rawCaps", MethodTypeDesc.of(TAG), ClassFile.ACC_PUBLIC,
+                                    c -> c.aload(0).getfield(type, "unity$forgeTag", TAG).areturn())
+                    .withMethodBody("unity$rawCaps", MethodTypeDesc.of(ConstantDescs.CD_void, TAG),
+                                    ClassFile.ACC_PUBLIC,
+                                    c -> c.aload(0).aload(1).putfield(type,"unity$forgeTag",TAG).return_())
+                    .withField("unity$tag", TAG, ClassFile.ACC_PRIVATE | ClassFile.ACC_VOLATILE)
                     .withMethodBody("unity$raw", MethodTypeDesc.of(TAG), ClassFile.ACC_PUBLIC,
                                     c -> c.aload(0).getfield(type, "unity$tag", TAG).areturn())
                     .withMethodBody("unity$raw", MethodTypeDesc.of(ConstantDescs.CD_void, TAG),

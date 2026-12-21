@@ -17,7 +17,44 @@ final class GameplayEventPatches {
         if(!Arrays.equals(actual,expected))throw new IOException("Changed 26.2 gameplay anchors "+Arrays.toString(actual)+" expected "+Arrays.toString(expected));
     }
     static void add(TransformPlan plan){
-        plan.add(L,162,"NeoForge effects","effect lifecycle",(cf,m)->{
+        var life=ClassDesc.of("mc.unity.runtime.LifeHooks");
+        String mob=W+"entity/Mob";
+        plan.add(mob,TransformPlan.Stage.EXTENSIONS, 17,"Living entities","mob targets",(cf,model)->{
+            int[] found={0};
+            var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(
+                method->method.methodName().equalsString("setTarget"),(code,e)->{
+                    if(e instanceof InvokeInstruction call && call.name().equalsString("asValidTarget") && call.type().equalsString("("+obj(L)+")"+obj(L))){
+                        found[0]++;
+                        code.with(e).aload(0).swap().invokestatic(life,"target",mt("("+obj(mob)+obj(L)+")"+obj(L)));
+                    }else code.with(e);
+                }));
+            hits(found,1);return result;
+        });
+        plan.add(mob,TransformPlan.Stage.EXTENSIONS, 18,"Living entities","mob item pickup",(cf,model)->{
+            int[] found={0};
+            var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(
+                method->method.methodName().equalsString("pickUpItem"),new CodeTransform(){
+                    public void atStart(CodeBuilder code){
+                        found[0]++;var allowed=code.newLabel();
+                        code.aload(0).aload(2).invokestatic(life,"denyPickup",mt("("+obj(L)+obj(DROP)+")Z")).ifeq(allowed).return_().labelBinding(allowed);
+                    }
+                    public void accept(CodeBuilder code,CodeElement e){code.with(e);}
+                }));
+            hits(found,1);return result;
+        });
+        plan.add(L,TransformPlan.Stage.EXTENSIONS, 17,"Living entities","capture death XP",(cf,model)->{
+            int[] found={0};
+            var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(
+                method->method.methodName().equalsString("dropExperience"),(code,e)->{
+                    String prefix="(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;I";
+                    if(e instanceof InvokeInstruction call && call.name().equalsString("award") &&
+                            call.owner().asInternalName().equals(W+"entity/ExperienceOrb") && call.type().equalsString(prefix+")V")){
+                        found[0]++;code.aload(0).invokestatic(ClassDesc.of("mc.unity.core.LivingFlow"),"deathExperience",mt(prefix+obj(L)+")V"));
+                    }else code.with(e);
+                }));
+            hits(found,1);return result;
+        });
+        plan.add(L,TransformPlan.Stage.EXTENSIONS, 12,"NeoForge effects","effect lifecycle",(cf,m)->{
             int[] counts=new int[6];
             var output=cf.transformClass(m,ClassTransform.transformingMethods(md->true,(method,el)->{
                 if(!(el instanceof CodeModel body)){method.with(el);return;}
@@ -64,7 +101,7 @@ final class GameplayEventPatches {
             }));hits(counts,1,1,1,1,1,1);return output;
         });
         for(String owner:List.of(P,SP)){
-            plan.add(owner,162,"NeoForge items","player toss",(cf,m)->{
+            plan.add(owner,TransformPlan.Stage.EXTENSIONS, 12,"NeoForge items","player toss",(cf,m)->{
                 int[] c={0};
                 var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("drop")
                     && md.methodType().equalsString(owner.equals(P)?"("+obj(ITEM)+"Z)"+obj(DROP):"(Z)V"),(b,e)->{
@@ -74,7 +111,7 @@ final class GameplayEventPatches {
                 }));hits(c,1);return bytes;
             });
         }
-        plan.add(SP,162,"NeoForge toss","approve before vanilla statistics",(cf,m)->{
+        plan.add(SP,TransformPlan.Stage.EXTENSIONS, 12,"NeoForge toss","approve before vanilla statistics",(cf,m)->{
             int[] count={0};
             var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("drop") && md.methodType().equalsString("("+obj(ITEM)+"ZZ)"+obj(DROP)),(b,e)->{
                 b.with(e);
@@ -83,7 +120,7 @@ final class GameplayEventPatches {
                 }
             }));hits(count,1);return bytes;
         });
-        plan.add(SP,162,"NeoForge menus","successful open and close",(cf,m)->{
+        plan.add(SP,TransformPlan.Stage.EXTENSIONS, 12,"NeoForge menus","successful open and close",(cf,m)->{
             int[] c={0,0};
             var bytes=cf.transformClass(m,ClassTransform.transformingMethods(md->true,(out,e)->{
                 if(!(e instanceof CodeModel body)){out.with(e);return;}
@@ -98,7 +135,7 @@ final class GameplayEventPatches {
                 });
             }));hits(c,3,1);return bytes;
         });
-        plan.add(MENU,164,"Forge inventory","stack interaction after vanilla overrides",(cf,m)->{
+        plan.add(MENU,TransformPlan.Stage.EXTENSIONS, 14,"Forge inventory","stack interaction after vanilla overrides",(cf,m)->{
             int[] hit={0};
             byte[] bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("tryItemClickBehaviourOverride"),(code,e)->{
                 if(e instanceof ReturnInstruction r && r.opcode()==Opcode.IRETURN){
@@ -116,7 +153,7 @@ final class GameplayEventPatches {
                 code.with(e);
             }));hits(hit,2);return bytes;
         });
-        plan.add(DROP,162,"NeoForge pickup","real inventory insertion",(cf,m)->{
+        plan.add(DROP,TransformPlan.Stage.EXTENSIONS, 12,"NeoForge pickup","real inventory insertion",(cf,m)->{
             int[] c={0,0,0};
             var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("playerTouch"),CodeTransform.ofStateful(()->new CodeTransform(){
                 Label allowed;int before,prior,stack,forge;boolean counted,item;
@@ -138,7 +175,12 @@ final class GameplayEventPatches {
                         var n=i.name().stringValue();
                         if(n.equals("getItem")&&i.type().equalsString("()"+obj(ITEM)))item=true;
                         if(n.equals("getCount")&&c[0]==0)counted=true;
-                        if(n.equals("getInventory")){c[1]++;b.labelBinding(allowed);}
+                        if(n.equals("getInventory")){
+                            c[1]++;var permitted=b.newLabel();
+                            b.labelBinding(allowed).iload(forge).ifne(permitted).aload(1).aload(0)
+                                .invokestatic(life,"denyPickup",mt("("+obj(L)+obj(DROP)+")Z")).ifeq(permitted).pop().return_()
+                                .labelBinding(permitted);
+                        }
                         if(n.equals("add")&&i.owner().asInternalName().equals(W+"entity/player/Inventory")){
                             c[2]++;var skip=b.newLabel();var done=b.newLabel();var add=b.newLabel();var added=b.newLabel();
                             b.dup().invokestatic(HOOK,"copyPickup",mt("("+obj(ITEM)+")"+obj(ITEM))).astore(before)

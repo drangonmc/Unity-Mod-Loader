@@ -11,11 +11,31 @@ final class LifecyclePatches {
         TagPatches.add(plan,client);
         var config = ClassDesc.of("net.neoforged.fml.config.ConfigSync");
         var connection = ClassDesc.of("net.minecraft.network.Connection");
+        plan.add("net/minecraft/network/Connection", TransformPlan.Stage.CONTENT, 12, "Play networking", "release connection receivers", (cf,model)->{
+            int[] hits={0};
+            var play=ClassDesc.of("mc.unity.core.PlayNetwork");
+            var forget=MethodTypeDesc.of(ConstantDescs.CD_void,connection);
+            var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(
+                m->m.methodName().equalsString("handleDisconnection") && m.methodType().equalsString("()V"),
+                (code,element)->{
+                    if(element instanceof InvokeInstruction call && call.owner().asInternalName().equals("net/minecraft/network/PacketListener")
+                            && call.name().equalsString("onDisconnect") && call.type().equalsString("(Lnet/minecraft/network/DisconnectionDetails;)V")){
+                        hits[0]++;
+                        var start=code.newLabel();var end=code.newLabel();var failed=code.newLabel();var done=code.newLabel();
+                        code.labelBinding(start).with(element).labelBinding(end)
+                            .aload(0).invokestatic(play,"forget",forget).goto_(done)
+                            .labelBinding(failed).aload(0).invokestatic(play,"forget",forget).athrow()
+                            .exceptionCatchAll(start,end,failed).labelBinding(done);
+                    }else code.with(element);
+                }));
+            if(hits[0]!=1)throw new IOException("Changed 26.2 disconnection callback");
+            return bytes;
+        });
         String serverConfig = "net/minecraft/server/network/ServerConfigurationPacketListenerImpl";
         hook(plan,serverConfig,"startConfiguration","()V",b -> b.aload(0)
             .getfield(ClassDesc.ofInternalName(serverConfig),"connection",connection)
             .invokestatic(config,"initial",MethodTypeDesc.of(ConstantDescs.CD_void,connection)),null);
-        plan.add("net/minecraft/world/entity/LivingEntity",75,"Unity entity equipment","collectEquipmentChanges",(cf,model)->{
+        plan.add("net/minecraft/world/entity/LivingEntity",TransformPlan.Stage.CONTENT, 10,"Unity entity equipment","collectEquipmentChanges",(cf,model)->{
             int[] hit={0};
             byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("collectEquipmentChanges") &&
                 m.methodType().equalsString("(Ljava/util/Map;)Ljava/util/Map;"),(b,e)->{
@@ -28,7 +48,7 @@ final class LifecyclePatches {
             if(hit[0]!=1)throw new IOException("Unexpected 26.2 equipment change anchor count "+hit[0]);
             return bytes;
         });
-        plan.add("net/minecraft/world/entity/ExperienceOrb",74,"Unity XP pickup","playerTouch",(cf,model)->{
+        plan.add("net/minecraft/world/entity/ExperienceOrb",TransformPlan.Stage.CONTENT, 9,"Unity XP pickup","playerTouch",(cf,model)->{
             int[] count={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("playerTouch"),(b,e)->{
                 if(e instanceof java.lang.classfile.instruction.FieldInstruction field && field.opcode()==Opcode.PUTFIELD && field.name().equalsString("takeXpDelay")){
@@ -54,7 +74,7 @@ final class LifecyclePatches {
             ClientInputPatches.add(plan);
             ForgeFramePatches.add(plan);
             String resourceManager="net/minecraft/server/packs/resources/ReloadableResourceManager";
-            plan.add(resourceManager,73,"Unity client resources","reload callbacks",(cf,model)->{
+            plan.add(resourceManager,TransformPlan.Stage.CONTENT, 8,"Unity client resources","reload callbacks",(cf,model)->{
                 int[] hits={0};
                 byte[] result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("createReload"),(b,e)->{
                     b.with(e);
@@ -67,7 +87,7 @@ final class LifecyclePatches {
             });
             var connectionEvents=ClassDesc.of("mc.unity.client.ConnectionEvents");
             String playHandler="net/minecraft/client/multiplayer/ClientPacketListener";
-            plan.add(playHandler,73,"Unity client play sessions","login",(cf,model)->{
+            plan.add(playHandler,TransformPlan.Stage.CONTENT, 8,"Unity client play sessions","login",(cf,model)->{
                 int[] hits={0,0,0};
                 var result=cf.transformClass(model,ClassTransform.transformingMethods(m->m.methodName().equalsString("handleLogin") || m.methodName().equalsString("<init>"),(mb,element)->{
                     if(!(element instanceof CodeModel code)){mb.with(element);return;}
@@ -85,7 +105,7 @@ final class LifecyclePatches {
                 if(!java.util.Arrays.equals(hits,new int[]{1,1,1}))throw new IOException("Client play connection anchors "+java.util.Arrays.toString(hits));
                 return result;
             });
-            plan.add("net/minecraft/client/Minecraft",73,"Unity client play sessions","logout",(cf,model)->{
+            plan.add("net/minecraft/client/Minecraft",TransformPlan.Stage.CONTENT, 8,"Unity client play sessions","logout",(cf,model)->{
                 int[] hits={0};
                 var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("disconnect") && m.methodType().equalsString("(Lnet/minecraft/client/gui/screens/Screen;ZZ)V"),(b,e)->{
                     if(e instanceof java.lang.classfile.instruction.FieldInstruction field && field.opcode()==Opcode.PUTFIELD && field.name().equalsString("gameMode")){
@@ -95,10 +115,20 @@ final class LifecyclePatches {
                 }));
                 if(hits[0]!=1)throw new IOException("Client logout anchor count "+hits[0]);return result;
             });
-            plan.add("net/minecraft/client/gui/Gui",73,"Forge screen rendering","screen extraction",(cf,model)->{
+            plan.add("net/minecraft/client/gui/Gui",TransformPlan.Stage.CONTENT, 8,"Forge screen rendering","screen extraction",(cf,model)->{
                 int[] changes={0};
                 String args="Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF";
-                byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->true,(b,e)->{
+                byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(
+                    m -> m.methodName().equalsString("extractRenderState") &&
+                         m.methodType().equalsString("(Lnet/minecraft/client/DeltaTracker;ZZ)V"),
+                    CodeTransform.ofStateful(()->new CodeTransform(){
+                    private Label draw, completed, failed;
+                    public void atStart(CodeBuilder b) {
+                        draw=b.newLabel();completed=b.newLabel();failed=b.newLabel();
+                        // Register before the original crash reporter catches Throwable.
+                        b.exceptionCatchAll(draw,completed,failed);
+                    }
+                    public void accept(CodeBuilder b,CodeElement e) {
                     if(e instanceof InvokeInstruction i && i.owner().asInternalName().equals("net/minecraft/client/gui/screens/Screen") &&
                             i.name().equalsString("extractRenderStateWithTooltipAndSubtitles") && i.type().equalsString("("+args+")V")){
                         changes[0]++;
@@ -106,7 +136,7 @@ final class LifecyclePatches {
                         String parameters="(Lnet/minecraft/client/gui/screens/Screen;"+args+"F)";
                         int screen=b.allocateLocal(TypeKind.REFERENCE),graphics=b.allocateLocal(TypeKind.REFERENCE);
                         int x=b.allocateLocal(TypeKind.INT),y=b.allocateLocal(TypeKind.INT),tick=b.allocateLocal(TypeKind.FLOAT),eventTick=b.allocateLocal(TypeKind.FLOAT),active=b.allocateLocal(TypeKind.INT);
-                        var cancelled=b.newLabel();var draw=b.newLabel();var completed=b.newLabel();var failed=b.newLabel();var rethrow=b.newLabel();var finish=b.newLabel();var done=b.newLabel();
+                        var cancelled=b.newLabel();var rethrow=b.newLabel();var finish=b.newLabel();var done=b.newLabel();
                         b.fstore(tick).istore(y).istore(x).astore(graphics).astore(screen);
                         b.invokestatic(bridge,"listening",MethodTypeDesc.ofDescriptor("()Z"),true).istore(active).fload(tick).fstore(eventTick).iload(active).ifeq(draw);
                         b.invokestatic(bridge,"partialTick",MethodTypeDesc.ofDescriptor("()F"),true).fstore(eventTick);
@@ -114,16 +144,17 @@ final class LifecyclePatches {
                         // Preserve the actual vanilla invocation so Fabric Screen API and author Mixins can still target it.
                         b.labelBinding(draw).aload(screen).aload(graphics).iload(x).iload(y).fload(tick).with(e).labelBinding(completed).goto_(finish);
                         b.labelBinding(failed).iload(active).ifeq(rethrow).aload(graphics).invokestatic(bridge,"abort",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"),true);
-                        b.labelBinding(rethrow).athrow().exceptionCatchAll(draw,completed,failed);
+                        b.labelBinding(rethrow).athrow();
                         b.labelBinding(cancelled).aload(graphics).invokestatic(bridge,"abort",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"),true).goto_(done);
                         b.labelBinding(finish).iload(active).ifeq(done).aload(screen).aload(graphics).iload(x).iload(y).fload(eventTick).fload(tick)
                          .invokestatic(bridge,"after",MethodTypeDesc.ofDescriptor(parameters+"V"),true).labelBinding(done);
                     }else b.with(e);
-                }));
+                    }
+                })));
                 if(changes[0]!=1)throw new IOException("Unexpected screen render anchor count "+changes[0]);
                 return bytes;
             });
-            plan.add("net/minecraft/client/KeyboardHandler",73,"Forge key input","keyPress",(cf,model)->{
+            plan.add("net/minecraft/client/KeyboardHandler",TransformPlan.Stage.CONTENT, 8,"Forge key input","keyPress",(cf,model)->{
                 int[] changed={0};
                 var output=cf.transformClass(model,ClassTransform.transformingMethods(m->m.methodName().equalsString("keyPress") &&
                         m.methodType().equalsString("(JILnet/minecraft/client/input/KeyEvent;)V"),(builder,element)->{
@@ -159,7 +190,7 @@ final class LifecyclePatches {
                     },null);
             }
             String target = "net/minecraft/client/Minecraft";
-            plan.add(target, 72, "Unity client setup", "<init> first resource reload", (cf, m) -> {
+            plan.add(target, TransformPlan.Stage.CONTENT, 7, "Unity client setup", "<init> first resource reload", (cf, m) -> {
                 int[] hits = {0, 0};
                 var bytes = cf.transformClass(m,
                     ClassTransform.transformingMethodBodies(
@@ -182,7 +213,7 @@ final class LifecyclePatches {
                     throw new IOException("Missing first client resource reload");
                 return bytes;
             });
-            plan.add("net/minecraft/server/packs/resources/ReloadableResourceManager",73,"Unity client setup","mounted client resource packs",(cf,m)->{
+            plan.add("net/minecraft/server/packs/resources/ReloadableResourceManager",TransformPlan.Stage.CONTENT, 8,"Unity client setup","mounted client resource packs",(cf,m)->{
                 int[] hits={0};
                 var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(method->method.methodName().equalsString("createReload"),(builder,el)->{
                     builder.with(el);
@@ -205,7 +236,7 @@ final class LifecyclePatches {
         }
         {
             String serverTarget=client?"net/minecraft/client/server/IntegratedServer":"net/minecraft/server/dedicated/DedicatedServer";
-            plan.add(serverTarget, 72, "Unity lifecycle", "initServer()Z",
+            plan.add(serverTarget, TransformPlan.Stage.CONTENT, 7, "Unity lifecycle", "initServer()Z",
                 (cf, m) -> {
                     int[] hits = {0, 0};
                     var bytes = cf.transformClass(m,
@@ -252,7 +283,7 @@ final class LifecyclePatches {
     }
     private static void hook(TransformPlan plan, String target, String method, String desc,
         Consumer<CodeBuilder> start, Consumer<CodeBuilder> end) {
-        plan.add(target, 75, "Unity events", method + desc, (cf, m) -> {
+        plan.add(target, TransformPlan.Stage.CONTENT, 10, "Unity events", method + desc, (cf, m) -> {
             boolean[] entered = {false}, returned = {false};
             var bytes = cf.transformClass(m,
                 ClassTransform.transformingMethodBodies(
@@ -282,7 +313,7 @@ final class LifecyclePatches {
         var level=ClassDesc.of("net.minecraft.world.level.Level");
         var signature=MethodTypeDesc.of(ConstantDescs.CD_void,level,level);
         for(String name:java.util.List.of("setLevel","disconnect","clearClientLevel")){
-            plan.add(mc,73,"Unity client world lifecycle",name,(cf,model)->{
+            plan.add(mc,TransformPlan.Stage.CONTENT, 8,"Unity client world lifecycle",name,(cf,model)->{
                 int[] hits={0};
                 byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString(name),(b,e)->{
                     if(e instanceof java.lang.classfile.instruction.FieldInstruction field && field.opcode()==Opcode.PUTFIELD &&

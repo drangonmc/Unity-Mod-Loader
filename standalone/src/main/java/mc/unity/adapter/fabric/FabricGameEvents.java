@@ -79,8 +79,6 @@ public final class FabricGameEvents implements Actions.Adapter {
     }
     public void accept(Actions.Action a) {
         if (a.cancelled) return;
-        if (a.level.isClientSide() && a.kind!=Actions.Kind.INTERACT_ENTITY && a.kind!=Actions.Kind.LEFT_BLOCK)
-            return;
         if (a.kind == Actions.Kind.ATTACK_ENTITY && !(a.player instanceof net.minecraft.server.level.ServerPlayer))
             return;
         var result = switch (a.kind) {

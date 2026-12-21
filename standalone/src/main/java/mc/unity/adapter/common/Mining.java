@@ -148,8 +148,6 @@ public final class Mining {
             var current=level.getBlockState(pos);
             harvest.removalState=current;
             boolean removed=((net.minecraftforge.common.extensions.IForgeBlockState)current).onDestroyedByPlayer(level,pos,player,harvest.drops(),level.getFluidState(pos));
-            if(!removed && harvest.drops() && decision!=null && decision.experience!=null && level instanceof net.minecraft.server.level.ServerLevel server)
-                net.minecraft.world.level.block.UnityBlockExperience.award(state.getBlock(),server,pos,decision.experience);
             return removed;
         }
         return ((net.neoforged.neoforge.common.extensions.IBlockStateExtension)state).onDestroyedByPlayer(

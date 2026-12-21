@@ -6,13 +6,11 @@
 package net.neoforged.neoforge.common.conditions;
 
 import java.util.Collection;
-import java.util.IdentityHashMap;
+import mc.unity.core.ReloadTags;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.RegistryOps;
@@ -21,7 +19,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.flag.FeatureFlagSet;
 
 public class ConditionContext implements ICondition.IContext {
-    private final Map<TagKey<?>, List<? extends Holder<?>>> pendingContents;
+    private final ReloadTags pendingContents;
     private final FeatureFlagSet enabledFeatures;
     private final RegistryAccess registryAccess;
     private final HolderGetter.Provider registries;
@@ -44,32 +42,10 @@ public class ConditionContext implements ICondition.IContext {
     }
 
     public ConditionContext(List<Registry.PendingTags<?>> pendingTags, RegistryAccess registryAccess, HolderGetter.Provider registries, FeatureFlagSet enabledFeatures) {
-        this.pendingContents = new IdentityHashMap<>();
+        this.pendingContents = new ReloadTags(pendingTags);
         this.registryAccess = registryAccess;
         this.registries = registries;
         this.enabledFeatures = enabledFeatures;
-
-        for (Registry.PendingTags<?> tags : pendingTags) {
-            this.pendingContents.putAll(contents(tags));
-        }
-    }
-
-    // Vanilla 26.2's registry reload captures the new values here before binding the tag holders.
-    private static final ClassValue<java.lang.invoke.VarHandle> PENDING = new ClassValue<>() {
-        @Override
-        protected java.lang.invoke.VarHandle computeValue(Class<?> type) {
-            try {
-                return java.lang.invoke.MethodHandles.privateLookupIn(type, java.lang.invoke.MethodHandles.lookup())
-                        .findVarHandle(type, "val$pendingContents", Map.class);
-            } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Cannot read pending tags for " + type.getName(), failure);
-            }
-        }
-    };
-
-    @SuppressWarnings("unchecked")
-    private static Map<TagKey<?>, List<? extends Holder<?>>> contents(Registry.PendingTags<?> pending) {
-        return (Map<TagKey<?>, List<? extends Holder<?>>>) PENDING.get(pending.getClass()).get(pending);
     }
 
     public void clear() {
@@ -78,19 +54,12 @@ public class ConditionContext implements ICondition.IContext {
 
     @Override
     public <T> boolean isTagLoaded(TagKey<T> key) {
-        return this.registries.get(key).isPresent();
+        return pendingContents.contains(key, registries);
     }
 
     @Override
-    @SuppressWarnings({ "unchecked", "rawtypes" })
     public <T> Collection<Holder<T>> getTag(TagKey<T> key) {
-        Optional<List<Holder<T>>> holders = this.registries.get(key).filter(HolderSet.Named::isBound).map(set -> set.stream().toList());
-        if (holders.isPresent()) {
-            return holders.get();
-        }
-
-        List<? extends Holder<?>> contents = this.pendingContents.get(key);
-        return contents != null ? (Collection) contents : List.of();
+        return pendingContents.values(key, registries);
     }
 
     @Override

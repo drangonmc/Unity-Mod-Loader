@@ -125,7 +125,7 @@ public final class OptionalLinkage {
         }
     }
     private static volatile Set<String> inactive=Set.of();
-    private static java.util.function.Function<String,InputStream> clientResources;
+    private static volatile java.util.function.Function<String,InputStream> clientResources;
     public static BiFunction<String,byte[],byte[]> transformer(Set<String> entries,java.util.function.Function<String,InputStream> resources){
         var reasons=new HashSet<String>();
         for(String path:entries)reasons.add(TYPE+path.substring(0,path.length()-6));
@@ -137,24 +137,62 @@ public final class OptionalLinkage {
         if(STRICT)return bytes;
         var reader=new ClassReader(bytes);
         var key=new Key(jar,reader.getClassName());
-        if(!scanned && !plans.containsKey(key) && earlyCandidates.add(key)) {
-            try {check(jar,ClassFile.of().parse(bytes),bytes,new PlatformAbi());}
+        if(!scanned && !plans.containsKey(key) && !earlyCandidates.contains(key)) {
+            try {
+                check(jar,ClassFile.of().parse(bytes),bytes,new PlatformAbi());
+                // Publish the negative/positive result only after analysis. Concurrent first
+                // loads may repeat the scan, but cannot observe an unfinished guard plan.
+                earlyCandidates.add(key);
+            }
             catch(IOException ignored){ /* Eager links are diagnosed by complete descriptor preflight. */ }
         }
         var missing=plans.get(key);
         if(missing==null)return bytes;
-        var node=new ClassNode();reader.accept(node,0);
-        for(var method:node.methods) for(var ins:method.instructions.toArray()) {
-            var uses=references(ins,missing);if(uses.isEmpty())continue;
-            var guard=new InsnList();
-            guard.add(new LdcInsnNode(jar+" "+node.name+"."+method.name+": "+String.join(", ",uses)));
-            guard.add(new MethodInsnNode(Opcodes.INVOKESTATIC,"mc/unity/adapter/common/OptionalLinkage","unavailable","(Ljava/lang/String;)V",false));
-            method.instructions.insertBefore(ins,guard);
+        var node=new ClassNode();
+        reader.accept(node,ClassReader.EXPAND_FRAMES);
+        for(var method:node.methods) {
+            boolean dead=false,edited=false;
+            for(var ins:method.instructions.toArray()) {
+                if(ins instanceof FrameNode)dead=false;
+                if(ins.getOpcode()<0)continue;
+                if(dead){
+                    method.instructions.remove(ins);
+                    continue;
+                }
+                var uses=references(ins,missing);
+                if(uses.isEmpty())continue;
+                var guard=new InsnList();
+                guard.add(new LdcInsnNode(jar+" "+node.name+"."+method.name+": "+String.join(", ",uses)));
+                guard.add(new MethodInsnNode(Opcodes.INVOKESTATIC,"mc/unity/adapter/common/OptionalLinkage",
+                    "unavailable","(Ljava/lang/String;)Ljava/lang/LinkageError;",false));
+                guard.add(new InsnNode(Opcodes.ATHROW));
+                method.instructions.insertBefore(ins,guard);
+                method.instructions.remove(ins);
+                // All incoming edges in modern class files start at a stack-map frame.
+                // Keep labels for live debug and exception ranges. Expanded frames stand
+                // alone even if a compressed predecessor belonged to the removed tail.
+                dead=(node.version & 0xffff)>=Opcodes.V1_7;
+                edited=true;
+            }
+            if(edited){
+                var offsets=new IdentityHashMap<LabelNode,Integer>();
+                int pc=0;
+                for(var ins:method.instructions) {
+                    if(ins instanceof LabelNode label)offsets.put(label,pc);
+                    if(ins.getOpcode()>=0)pc++;
+                }
+                final int size=pc;
+                method.tryCatchBlocks.removeIf(block->offsets.get(block.start).equals(offsets.get(block.end)));
+                if(method.localVariables!=null)
+                    method.localVariables.removeIf(v->offsets.get(v.start).equals(offsets.get(v.end)));
+                for(var ins:method.instructions.toArray())
+                    if(ins instanceof LineNumberNode line && offsets.get(line.start)==size)method.instructions.remove(ins);
+            }
         }
         var writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);node.accept(writer);var result=writer.toByteArray();transformed.add(key);return result;
     }
     public static boolean transformed(String jar,String name){return transformed.contains(new Key(jar,name));}
     public static void finishPreflight(){scanned=true;clientResources=null;earlyCandidates.clear();}
     public static void clear(){inactive=Set.of();clientResources=null;plans.clear();transformed.clear();earlyCandidates.clear();scanned=false;}
-    public static void unavailable(String where){throw new LinkageError("Unity 可选平台 API 未实现: "+where);}
+    public static LinkageError unavailable(String where){return new LinkageError("Unity 可选平台 API 未实现: "+where);}
 }

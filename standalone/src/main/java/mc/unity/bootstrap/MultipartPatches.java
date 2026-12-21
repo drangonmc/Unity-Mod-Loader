@@ -11,12 +11,12 @@ final class MultipartPatches {
     private static MethodTypeDesc mt(String s){return MethodTypeDesc.ofDescriptor(s);}
     private static void implement(ClassBuilder b,ClassModel m,String name){var types=new ArrayList<ClassDesc>();m.interfaces().forEach(f->types.add(f.asSymbol()));types.add(ClassDesc.of(name));b.withInterfaceSymbols(types);}
     static void add(TransformPlan plan,boolean client){
-        plan.add(ENTITY,180,"NeoForge multipart","parent interface",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->implement(b,m,"mc.unity.adapter.neoforge.Multipart$Parent"))));
-        plan.add(DRAGON,180,"NeoForge multipart","dragon parts",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
+        plan.add(ENTITY,TransformPlan.Stage.EXTENSIONS, 30,"NeoForge multipart","parent interface",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->implement(b,m,"mc.unity.adapter.neoforge.Multipart$Parent"))));
+        plan.add(DRAGON,TransformPlan.Stage.EXTENSIONS, 30,"NeoForge multipart","dragon parts",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
             b.withMethodBody("isMultipartEntity",mt("()Z"),ClassFile.ACC_PUBLIC,c->c.iconst_1().ireturn());
             b.withMethodBody("getParts",MethodTypeDesc.of(PART.arrayType()),ClassFile.ACC_PUBLIC,c->c.aload(0).invokevirtual(ClassDesc.ofInternalName(DRAGON),"getSubEntities",mt("()[L"+OLD+";")).areturn());
         })));
-        plan.add(OLD,180,"NeoForge multipart","parent and constructor",(cf,m)->{
+        plan.add(OLD,TransformPlan.Stage.EXTENSIONS, 30,"NeoForge multipart","parent and constructor",(cf,m)->{
             int[] hits={0};byte[] changed=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("<init>"),(b,e)->{
                 if(e instanceof InvokeInstruction call && call.opcode()==Opcode.INVOKESPECIAL && call.owner().asSymbol().equals(MOB) && call.name().equalsString("<init>")){
                     hits[0]++;b.pop2().aload(1).invokespecial(PART,"<init>",MethodTypeDesc.of(CD_void,MOB));
@@ -26,7 +26,7 @@ final class MultipartPatches {
         });
         for(String world:client?List.of("net/minecraft/server/level/ServerLevel","net/minecraft/client/multiplayer/ClientLevel"):List.of("net/minecraft/server/level/ServerLevel")){
             boolean local=world.contains("/client/");var me=ClassDesc.ofInternalName(world);var map=ClassDesc.of("java.util.Map");var impl=ClassDesc.of("java.util.concurrent.ConcurrentHashMap");
-            plan.add(world,180,"NeoForge multipart","separate part index",(cf,m)->{
+            plan.add(world,TransformPlan.Stage.EXTENSIONS, 30,"NeoForge multipart","separate part index",(cf,m)->{
                 int[] initialized={0},lookups={0};
                 var bytes=cf.transformClass(m,ClassTransform.transformingMethods(md->true,(out,e)->{
                     if(!(e instanceof CodeModel body)){out.with(e);return;}
@@ -45,7 +45,7 @@ final class MultipartPatches {
                 })));
                 if(initialized[0]!=1 || lookups[0]==0)throw new IOException("Changed multipart level "+world);return bytes;
             });
-            plan.add(world+"$EntityCallbacks",180,"NeoForge multipart","tracking lifetime",(cf,m)->{
+            plan.add(world+"$EntityCallbacks",TransformPlan.Stage.EXTENSIONS, 30,"NeoForge multipart","tracking lifetime",(cf,m)->{
                 int[] hits={0,0};var data=cf.transformClass(m,ClassTransform.transformingMethods(md->md.methodType().equalsString("(L"+ENTITY+";)V"),(b,e)->{
                     if(!(e instanceof CodeModel body)){b.with(e);return;}
                     var name=body.parent().orElseThrow().methodName();boolean start=name.equalsString("onTrackingStart");
@@ -55,7 +55,7 @@ final class MultipartPatches {
             });
         }
         for(var route:Map.of("net/minecraft/world/entity/player/Player","itemAttackInteraction","net/minecraft/world/item/component/KineticWeapon","damageEntities","net/minecraft/server/level/ChunkMap","addEntity").entrySet()){
-            plan.add(route.getKey(),180,"NeoForge multipart",route.getValue(),(cf,m)->{
+            plan.add(route.getKey(),TransformPlan.Stage.EXTENSIONS, 30,"NeoForge multipart",route.getValue(),(cf,m)->{
                 int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString(route.getValue()),(b,x)->{
                     if(x instanceof TypeCheckInstruction t && t.type().asInternalName().equals(OLD)){
                         hits[0]++;if(t.opcode()==Opcode.INSTANCEOF)b.instanceOf(PART);else b.checkcast(PART);
@@ -66,7 +66,7 @@ final class MultipartPatches {
                 if(hits[0]!=expected)throw new IOException("Changed multipart route "+route+" hits="+hits[0]);return bytes;
             });
         }
-        plan.add(LEVEL,180,"NeoForge multipart","spatial queries",(cf,m)->cf.transformClass(m,ClassTransform.transformingMethods(md->true,(out,e)->{
+        plan.add(LEVEL,TransformPlan.Stage.EXTENSIONS, 30,"NeoForge multipart","spatial queries",(cf,m)->cf.transformClass(m,ClassTransform.transformingMethods(md->true,(out,e)->{
             if(!(e instanceof CodeModel body)){out.with(e);return;}var md=body.parent().orElseThrow();var name=md.methodName();var sig=md.methodTypeSymbol();
             if(!name.equalsString("getEntities")&&!name.equalsString("hasEntities")){out.with(body);return;}
             out.transformCode(body,(b,x)->{

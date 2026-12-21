@@ -12,7 +12,7 @@ final class NeoFuelPatches {
         var stack=ClassDesc.of("net.minecraft.world.item.ItemStack");
         var recipe=ClassDesc.of("net.minecraft.world.item.crafting.RecipeType");
         var fuels=ClassDesc.of("net.minecraft.world.level.block.entity.FuelValues");
-        plan.add(target,152,"NeoForge","stack-aware fuel checks",(cf,model)->{
+        plan.add(target,TransformPlan.Stage.EXTENSIONS, 2,"NeoForge","stack-aware fuel checks",(cf,model)->{
             int[] hits={0,0,0};
             ClassTransform calls=(b,e)->{
                 if (e instanceof MethodModel ctor && ctor.methodName().equalsString("<init>")) {

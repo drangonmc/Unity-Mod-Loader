@@ -85,10 +85,10 @@ public final class ScreenInputs {
             if (NeoForge.EVENT_BUS.post(event).isCanceled()) return new Opening(true,old);
             next = event.getNewScreen();
         }
-        if (old != null) {
+        if (old != null && old != next) {
             var closing=net.minecraftforge.client.event.ScreenEvent.Closing.BUS;
-            if(old!=next && closing.hasListeners())closing.post(new net.minecraftforge.client.event.ScreenEvent.Closing(old));
-            if (old != next && listening(ScreenEvent.Closing.class)) NeoForge.EVENT_BUS.post(new ScreenEvent.Closing(old));
+            if(closing.hasListeners())closing.post(new net.minecraftforge.client.event.ScreenEvent.Closing(old));
+            if (listening(ScreenEvent.Closing.class)) NeoForge.EVENT_BUS.post(new ScreenEvent.Closing(old));
             old.removed();
         }
         return new Opening(false,next);

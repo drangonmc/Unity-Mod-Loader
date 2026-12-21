@@ -6,6 +6,7 @@ import net.minecraft.server.level.*;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.portal.TeleportTransition;
 
@@ -69,5 +70,13 @@ public final class LifeHooks {
         var previous=closeReason.get();closeReason.set(reason);
         try{if(notify)p.closeContainer();else p.doCloseContainer();}
         finally{if(previous==null)closeReason.remove();else closeReason.set(previous);}
+    }
+    public static boolean denyPickup(LivingEntity actor,ItemEntity item){
+        var host=ServerHooks.pluginHost();
+        return host!=null && host.denyPickup(actor,item);
+    }
+    public static LivingEntity target(Mob actor,LivingEntity target){
+        var host=ServerHooks.pluginHost();
+        return host==null || actor.level().isClientSide() ? target : host.mobTarget(actor,target);
     }
 }

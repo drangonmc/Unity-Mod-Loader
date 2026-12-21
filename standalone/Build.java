@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.7.0-Beta";
+    static final String VERSION = "0.7.1-Beta";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -72,8 +72,9 @@ class Build {
                         "io.github.llamalad7/mixinextras-forge="+version+"\n"+
                         "io.github.llamalad7/mixinextras-neoforge="+version+"\n");
                 }
-                try(var jar=new JarFile(file.toFile(),true)){for(var e:Collections.list(jar.entries())){
-                    var n=e.getName();if(e.isDirectory()||n.endsWith("module-info.class")||n.startsWith("META-INF/versions/"))continue;
+                try(var jar=new JarFile(file.toFile(),true,JarFile.OPEN_READ,Runtime.version())){
+                for(var e:jar.versionedStream().toList()){
+                    var n=e.getName();if(e.isDirectory()||n.endsWith("module-info.class")||n.startsWith("META-INF/versions/")||n.startsWith("org/spongepowered/tools/"))continue;
                     boolean license=n.toLowerCase(Locale.ROOT).contains("license")||n.toLowerCase(Locale.ROOT).contains("notice");
                     boolean correspondingSource= n.startsWith("META-INF/unity-sources/") && n.endsWith(".java");
                     if(!n.endsWith(".class")&&!n.equals("org/spongepowered/asm/mixin/refmap/mixin.refmap.json")&&!license&&!correspondingSource&&!(part[1].startsWith("nashorn-core-")&&n.startsWith("org/openjdk/nashorn/")))continue;
@@ -120,6 +121,7 @@ class Build {
             for(String row:Files.readAllLines(pluginDir.resolve("SHA256SUMS"))){
                 var fields=row.split("  ",2);var lib=pluginDir.resolve(fields[1]);
                 if(!checksum(lib).equals(fields[0]))throw new IOException("Changed Bukkit API dependency "+lib);
+                if(fields[1].startsWith("org.eclipse.sisu.inject-"))continue;
                 pluginClasspath.add(lib); Files.copy(lib,embedded.resolve(fields[1]));
                 try(var jar=new java.util.jar.JarFile(lib.toFile())){
                     boolean nativeCode=jar.stream().map(java.util.zip.ZipEntry::getName)
@@ -247,7 +249,7 @@ class Build {
     }
     private static void compile(List<Path> sources, List<Path> cp, Path output, Path empty) throws IOException {
         Files.createDirectories(output);
-        var args = new ArrayList<>(List.of("--release", "25", "-encoding", "UTF-8", "-proc:none", "-sourcepath",
+        var args = new ArrayList<>(List.of("--release", "25", "-encoding", "UTF-8", "-g:lines,source", "-proc:none", "-sourcepath",
             empty.toString(), "-d", output.toString(), "-classpath",
             String.join(File.pathSeparator, cp.stream().map(Path::toString).toList())));
         sources.forEach(p -> args.add(p.toString()));

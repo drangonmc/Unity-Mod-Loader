@@ -53,35 +53,38 @@ public class CapabilityListenerHolder {
      * Invalidates listeners at a specific block position.
      */
     public void invalidatePos(BlockPos pos) {
-        var chunkHolder = byChunkThenBlock.get(ChunkPos.pack(pos));
-        if (chunkHolder != null) {
-            var caches = chunkHolder.get(pos.asLong());
-            if (caches != null) {
-                invalidateList(caches);
-                if(caches.isEmpty())chunkHolder.remove(pos.asLong());
-                if(chunkHolder.isEmpty())byChunkThenBlock.remove(ChunkPos.pack(pos));
-            }
-        }
+        var chunk = byChunkThenBlock.get(ChunkPos.pack(pos));
+        if (chunk == null) return;
+        var detached = chunk.remove(pos.asLong());
+        if (chunk.isEmpty()) byChunkThenBlock.remove(ChunkPos.pack(pos));
+        if (detached != null) notifyDetached(detached);
     }
 
-    /**
-     * Invalidates listeners at a specific chunk position.
-     */
     public void invalidateChunk(ChunkPos chunkPos) {
-        var chunkHolder = byChunkThenBlock.get(chunkPos.pack());
-        if (chunkHolder != null) {
-            for (var it=chunkHolder.values().iterator();it.hasNext();) {
-                var caches=it.next();invalidateList(caches);if(caches.isEmpty())it.remove();
-            }
-            if(chunkHolder.isEmpty())byChunkThenBlock.remove(chunkPos.pack());
-        }
+        var detached = byChunkThenBlock.remove(chunkPos.pack());
+        if (detached == null) return;
+        var snapshot = new java.util.ArrayList<ListenerReference>();
+        for (var set : detached.values()) snapshot.addAll(set);
+        notifyDetached(snapshot);
     }
 
-    private void invalidateList(Set<ListenerReference> caches) {
-        caches.removeIf(ref -> {
-            var listener = ref.get();
-            return listener == null || !listener.onInvalidate();
-        });
+    // Detach the entire batch, including adjacent positions, before invoking user code.
+    // A recursive invalidation sees new subscriptions only. Reattach retained and
+    // unvisited listeners even if a callback throws.
+    private void notifyDetached(java.util.Collection<ListenerReference> snapshot) {
+        try {
+            snapshot.removeIf(ref -> {
+                var listener = ref.get();
+                return listener == null || !listener.onInvalidate();
+            });
+        } finally {
+            for (var ref : snapshot) {
+                if (ref.get() == null) continue;
+                var chunk = byChunkThenBlock.computeIfAbsent(ChunkPos.pack(ref.pos), k -> new Long2ReferenceOpenHashMap<>());
+                var listeners = chunk.computeIfAbsent(ref.pos.asLong(), k -> new ObjectOpenHashSet<>());
+                if (!listeners.add(ref)) ref.clear();
+            }
+        }
     }
 
     /**

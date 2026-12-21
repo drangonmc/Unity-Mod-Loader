@@ -56,7 +56,7 @@ final class HudOrderPatch {
         return result;
     }
     static void add(TransformPlan plan){
-        plan.add(HUD,82,"Unity HUD","ordered native groups",(cf,model)->{
+        plan.add(HUD,TransformPlan.Stage.CONTENT, 17,"Unity HUD","ordered native groups",(cf,model)->{
             int[] hits={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethods(m->m.methodType().equalsString(ARGS+"V")
                 && (m.methodName().equalsString("extractRenderState") || m.methodName().equalsString("extractHotbarAndDecorations")),(method,element)->{

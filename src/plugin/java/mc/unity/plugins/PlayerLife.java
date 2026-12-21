@@ -16,35 +16,54 @@ import org.bukkit.persistence.PersistentDataType;
 final class PlayerLife {
     private final Host host;
     private final Map<ServerPlayer,PlayerDeathEvent> plans=new WeakHashMap<>();
-    private static final NamespacedKey RESPAWN=new NamespacedKey("unity","death_state");
+    private static final NamespacedKey LEGACY_RESPAWN=new NamespacedKey("unity","death_state");
+
+    // Remember ownership by identity. Equal stacks deliberately added by a plugin are independent drops.
+    static void reconcile(PlayerDeathEvent event, boolean initiallyKept, List<org.bukkit.inventory.ItemStack> originals) {
+        if(event.getKeepInventory()){
+            var originalSet=Collections.newSetFromMap(new IdentityHashMap<org.bukkit.inventory.ItemStack,Boolean>());
+            originalSet.addAll(originals);
+            event.getDrops().removeIf(originalSet::contains);
+        }else if(initiallyKept){
+            event.getDrops().addAll(originals);
+        }
+    }
     PlayerLife(Host host){this.host=host;}
     boolean dying(ServerPlayer p,DamageSource source){
         if(PlayerDeathEvent.getHandlerList().getRegisteredListeners().length==0)return false;
         var world=p.level();boolean keep=world.getGameRules().get(GameRules.KEEP_INVENTORY)||p.isSpectator();
-        var drops=new ArrayList<org.bukkit.inventory.ItemStack>();var inv=p.getInventory();
-        if(!keep)for(int i=0;i<inv.getContainerSize();i++){
+        var originals=new ArrayList<org.bukkit.inventory.ItemStack>();
+        var inv=p.getInventory();
+        for(int i=0;i<inv.getContainerSize();i++){
             var stack=inv.getItem(i);
-            if(!stack.isEmpty() && !EnchantmentHelper.has(stack,EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP))drops.add(new BlockViews.Stack(stack));
+            if(!stack.isEmpty() && !EnchantmentHelper.has(stack,EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP))
+                originals.add(new BlockViews.Stack(stack));
         }
-        var pending=mc.unity.core.Attachments.find((mc.unity.core.Attachments.Owner)p,mc.unity.runtime.ProtectionHooks.REFUNDS);
-        var pendingDrops=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<org.bukkit.inventory.ItemStack,Boolean>());
-        if(!keep && pending!=null)for(var stack:pending){
-            var offered=new BlockViews.Stack(stack);
-            pendingDrops.add(offered);drops.add(offered);
-        }
+        var owner=(mc.unity.core.Attachments.Owner)p;
+        var pending=mc.unity.core.Attachments.find(owner,mc.unity.runtime.ProtectionHooks.REFUNDS);
+        if(pending!=null)for(var stack:pending)if(!stack.isEmpty())originals.add(new BlockViews.Stack(stack));
+        var drops=new ArrayList<org.bukkit.inventory.ItemStack>();
+        if(!keep)drops.addAll(originals);
         var msg=host.adventure(p.getCombatTracker().getDeathMessage());
         var event=new PlayerDeathEvent(host.views.player(p),DamageEvents.source(host,p,source),drops,
             keep?0:p.getExperienceReward(world,source.getEntity()),0,0,0,msg,world.getGameRules().get(GameRules.SHOW_DEATH_MESSAGES),!keep);
         event.setKeepInventory(keep);event.setKeepLevel(keep);
         host.fire(event);
         if(event.isCancelled()){float health=(float)event.getReviveHealth();p.setHealth(Float.isFinite(health) && health>0?Math.min(health,p.getMaxHealth()):p.getMaxHealth());return true;}
-        if(event.getKeepInventory())event.getDrops().removeIf(pendingDrops::contains);
-        else if(!pendingDrops.isEmpty())
-            mc.unity.core.Attachments.set((mc.unity.core.Attachments.Owner)p,mc.unity.runtime.ProtectionHooks.REFUNDS,null);
+        reconcile(event,keep,originals);
+        if(!event.getKeepInventory() && pending!=null)
+            mc.unity.core.Attachments.set(owner,mc.unity.runtime.ProtectionHooks.REFUNDS,null);
+        if(keep && !event.getKeepInventory() && !p.isSpectator() && !event.shouldDropExperience() && event.getDroppedExp()==0){
+            event.setKeepLevel(false);
+            event.setShouldDropExperience(true);
+            event.setDroppedExp((int)Math.min(100L,7L*Math.max(0,p.experienceLevel)));
+        }
         plans.put(p,event);
         int[] xp=event.getKeepLevel()?new int[]{1,p.experienceLevel,p.totalExperience,Float.floatToIntBits(p.experienceProgress)}:
             new int[]{0,event.getNewLevel(),event.getNewTotalExp(),event.getNewExp()};
-        PersistentTags.entity(p).set(RESPAWN,PersistentDataType.INTEGER_ARRAY,xp);
+        var state=new net.minecraft.nbt.CompoundTag();
+        state.putIntArray("xp",xp);
+        mc.unity.core.Attachments.set(owner,mc.unity.core.PluginData.DEATH_STATE,state);
         return false;
     }
     boolean equipment(ServerPlayer p){
@@ -78,12 +97,15 @@ final class PlayerLife {
     void restored(ServerPlayer p,ServerPlayer old,boolean alive){
         plans.remove(old);host.clearMove(p);
         if(alive)return;
-        var data=PersistentTags.entity(old);var xp=data.get(RESPAWN,PersistentDataType.INTEGER_ARRAY);
+        var state=mc.unity.core.Attachments.set((mc.unity.core.Attachments.Owner)old,mc.unity.core.PluginData.DEATH_STATE,null);
+        if(p!=old)mc.unity.core.Attachments.set((mc.unity.core.Attachments.Owner)p,mc.unity.core.PluginData.DEATH_STATE,null);
+        var data=PersistentTags.entity(old);
+        var xp=state==null?data.get(LEGACY_RESPAWN,PersistentDataType.INTEGER_ARRAY):state.getIntArray("xp").orElse(null);
         if(xp==null || xp.length!=4)return;
         if(p!=old)p.getInventory().replaceWith(old.getInventory());
         p.setExperienceLevels(xp[1]);p.totalExperience=xp[2];
         if(xp[0]==1)p.experienceProgress=Float.intBitsToFloat(xp[3]);else p.setExperiencePoints(xp[3]);
-        data.remove(RESPAWN);PersistentTags.entity(p).remove(RESPAWN);
+        if(state==null){data.remove(LEGACY_RESPAWN);PersistentTags.entity(p).remove(LEGACY_RESPAWN);}
     }
     TeleportTransition respawn(ServerPlayer p,TeleportTransition t,boolean alive){
         host.clearMove(p);

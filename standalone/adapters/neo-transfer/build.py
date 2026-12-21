@@ -12,7 +12,7 @@ CLASSES=("client/event/ExtractLevelRenderStateEvent","client/event/RegisterCondi
          "entity/PartEntity","event/entity/item/ItemEvent","event/entity/item/ItemTossEvent","event/entity/living/MobEffectEvent",
          "event/entity/player/ItemEntityPickupEvent","event/entity/player/PlayerContainerEvent","common/Tags","client/event/lifecycle/ClientLifecycleEvent","client/event/lifecycle/ClientStoppingEvent","capabilities/BlockCapabilityCache","capabilities/ICapabilityInvalidationListener",
          "common/conditions/TagEmptyCondition","common/ItemAbilities","common/ItemAbility","network/connection/ConnectionType","model/data/ModelData","model/data/ModelProperty","client/model/DynamicBlockStateModel","client/event/RegisterRenderPipelinesEvent","event/entity/player/ItemTooltipEvent","event/tick/PlayerTickEvent","event/OnDatapackSyncEvent","network/payload/RecipeContentPayload","client/event/RecipesReceivedEvent","client/event/RenderTooltipEvent","client/event/RegisterClientTooltipComponentFactoriesEvent","client/event/ClientChatReceivedEvent","client/event/RenderFrameEvent",
-         "client/event/RegisterColorHandlersEvent","client/model/DelegateBlockStateModel","event/TagsUpdatedEvent","client/ClientCommandHandler","client/ClientCommandSourceStack","server/command/CommandHelper","client/event/RegisterGuiLayersEvent","client/gui/GuiLayerManager","client/event/RenderGuiLayerEvent","client/extensions/IKeyMappingExtension","client/event/InputEvent","client/event/RegisterClientCommandsEvent","client/event/RenderGuiEvent","client/gui/VanillaGuiLayers","client/gui/GuiLayer","client/settings/KeyModifier","client/settings/IKeyConflictContext","client/settings/KeyConflictContext","client/event/ScreenEvent","common/util/VanillaClassToKey","event/entity/player/PlayerXpEvent","client/extensions/IBlockEntityRendererExtension","client/resources/VanillaClientListeners","client/event/RegisterDebugEntriesEvent","transfer/TransferPreconditions","transfer/ResourceHandler","transfer/ResourceHandlerUtil",
+         "client/event/RegisterColorHandlersEvent","client/model/DelegateBlockStateModel","event/TagsUpdatedEvent","client/ClientCommandSourceStack","server/command/CommandHelper","client/event/RegisterGuiLayersEvent","client/gui/GuiLayerManager","client/event/RenderGuiLayerEvent","client/extensions/IKeyMappingExtension","client/event/InputEvent","client/event/RegisterClientCommandsEvent","client/event/RenderGuiEvent","client/gui/VanillaGuiLayers","client/gui/GuiLayer","client/settings/KeyModifier","client/settings/IKeyConflictContext","client/settings/KeyConflictContext","client/event/ScreenEvent","common/util/VanillaClassToKey","event/entity/player/PlayerXpEvent","client/extensions/IBlockEntityRendererExtension","client/resources/VanillaClientListeners","client/event/RegisterDebugEntriesEvent","transfer/TransferPreconditions","transfer/ResourceHandler","transfer/ResourceHandlerUtil",
          "transfer/StacksResourceHandler","transfer/CombinedResourceHandler","transfer/RangedResourceHandler",
          "transfer/fluid/FluidResource","transfer/fluid/FluidStacksResourceHandler",
          "fluids/FluidStack","fluids/FluidInstance","fluids/FluidStackTemplate","fluids/capability/IFluidHandler","registries/RegisterEvent",
@@ -110,14 +110,9 @@ def build(binary,source,out):
             if not n.startswith(PREFIX) or not n.endswith(".class"): continue
             base=n[len(PREFIX):-6].split("$")[0]
             # Unity compiles its corresponding Transaction source with the native inventory preparation phase.
-            if base in ("transfer/transaction/Transaction","transfer/ResourceHandlerUtil"):continue
+            if base in ("transfer/transaction/Transaction","transfer/ResourceHandlerUtil","common/util/MutableHashedLinkedMap","common/util/ConcatenatedListView"):continue
             if not (base.startswith(PACKAGES) or base in CLASSES):continue
             data=upstream.read(n)
-            if n==PREFIX+"client/ClientCommandHandler.class":
-                with tempfile.TemporaryDirectory() as tmp:
-                    copy=Path(tmp)/"ClientCommandHandler.class";copy.write_bytes(data)
-                    subprocess.run(["java",Path(__file__).with_name("CommandTreePatch.java"),copy],check=True)
-                    data=copy.read_bytes()
             put(n,data)
             paths.add(PREFIX+base+".java")
         for n in sorted(paths):

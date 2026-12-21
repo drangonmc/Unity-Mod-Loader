@@ -8,6 +8,10 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraftforge.client.extensions.IForgeBlockStateModel;
+import net.minecraftforge.client.model.data.ModelData;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,7 +30,13 @@ public final class BlockRenderLayers {
         return (f & ~BakedQuad.FLAG_TRANSLUCENT) |
             (layer == ChunkSectionLayer.TRANSLUCENT ? BakedQuad.FLAG_TRANSLUCENT : 0);
     }
-    private static final class LayerModel implements BlockStateModel {
+    /** The vanilla interface acquires these signatures in ClientSurfacePatches. */
+    public interface ContextModel {
+        void collectParts(BlockAndTintGetter world, BlockPos pos, BlockState state, RandomSource random, List<BlockStateModelPart> out);
+        Material.Baked particleMaterial(BlockAndTintGetter world, BlockPos pos, BlockState state);
+        int materialFlags(BlockAndTintGetter world, BlockPos pos, BlockState state);
+    }
+    private static final class LayerModel implements BlockStateModel, ContextModel, IForgeBlockStateModel {
         final BlockStateModel source;
         final ChunkSectionLayer layer;
         final com.google.common.cache.LoadingCache<BlockStateModelPart, BlockStateModelPart> parts;
@@ -39,6 +49,32 @@ public final class BlockRenderLayers {
         public void collectParts(RandomSource random, List<BlockStateModelPart> out) {
             int start = out.size();
             source.collectParts(random, out);
+            wrap(out, start);
+        }
+        @Override public void collectParts(BlockAndTintGetter world, BlockPos pos, BlockState state,
+                                           RandomSource random, List<BlockStateModelPart> out) {
+            int start = out.size();
+            ((ContextModel)source).collectParts(world, pos, state, random, out);
+            wrap(out, start);
+        }
+        @Override public void collectParts(RandomSource random, List<BlockStateModelPart> out, ModelData data) {
+            int start = out.size();
+            ((IForgeBlockStateModel)source).collectParts(random, out, data);
+            wrap(out, start);
+        }
+        @Override public ModelData getModelData(BlockAndTintGetter world, BlockPos pos, BlockState state, ModelData data) {
+            return ((IForgeBlockStateModel)source).getModelData(world, pos, state, data);
+        }
+        @Override public Material.Baked particleMaterial(ModelData data) {
+            return ((IForgeBlockStateModel)source).particleMaterial(data);
+        }
+        @Override public Material.Baked particleMaterial(BlockAndTintGetter world, BlockPos pos, BlockState state) {
+            return ((ContextModel)source).particleMaterial(world, pos, state);
+        }
+        @Override public int materialFlags(BlockAndTintGetter world, BlockPos pos, BlockState state) {
+            return flags(((ContextModel)source).materialFlags(world, pos, state), layer);
+        }
+        private void wrap(List<BlockStateModelPart> out, int start) {
             for (int i = start; i < out.size(); i++)
                 out.set(i, parts.getUnchecked(out.get(i)));
         }

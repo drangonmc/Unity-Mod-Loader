@@ -142,6 +142,12 @@ final class SessionPluginManager implements PluginManager {
     public boolean isTransitiveDependency(io.papermc.paper.plugin.configuration.PluginMeta value1, io.papermc.paper.plugin.configuration.PluginMeta value2) {
         return delegate.isTransitiveDependency(value1, value2);
     }
+    synchronized void releasePermissionManager(org.bukkit.plugin.Plugin owner) {
+        if(permissionOwner==owner) {
+            permissionManager=local;
+            permissionOwner=null;
+        }
+    }
     @Override
     public synchronized void overridePermissionManager(org.bukkit.plugin.Plugin plugin, io.papermc.paper.plugin.PermissionManager value2) {
         java.util.Objects.requireNonNull(plugin);

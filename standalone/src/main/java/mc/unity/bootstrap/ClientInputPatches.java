@@ -29,7 +29,7 @@ final class ClientInputPatches {
         Map.entry("extractChat","CHAT_OVERLAY"),Map.entry("extractTabList","TAB_LIST"));
 
     static void add(TransformPlan plan) {
-        plan.add(CLIENT+"input/InputQuirks",82,"NeoForge key modifiers","operating system flag",(cf,model)->{
+        plan.add(CLIENT+"input/InputQuirks",TransformPlan.Stage.CONTENT, 17,"NeoForge key modifiers","operating system flag",(cf,model)->{
             int[] hits={0};
             var bytes=cf.transformClass(model,(c,e)->{
                 if(e instanceof FieldModel f && f.fieldName().equalsString("ON_OSX") && f.fieldType().equalsString("Z")){
@@ -47,7 +47,7 @@ final class ClientInputPatches {
         String md=modifier.descriptorString(), kd=key.descriptorString(), km=mapping.descriptorString();
         KeyMappingPatches.add(plan);
         String bindScreen=CLIENT+"gui/screens/options/controls/KeyBindsScreen";
-        plan.add(bindScreen,82,"Unity client screens","modifier capture state",(cf,model)->{
+        plan.add(bindScreen,TransformPlan.Stage.CONTENT, 17,"Unity client screens","modifier capture state",(cf,model)->{
             var owner=ClassDesc.ofInternalName(bindScreen);
             var withFields=cf.transformClass(model,ClassTransform.endHandler(c->{
                 c.withField("lastPressedModifier",key,ClassFile.ACC_PRIVATE);
@@ -66,7 +66,7 @@ final class ClientInputPatches {
                 b.with(e);
             }));if(hits[0]!=1)throw new IOException("Changed key binding screen constructor");return out;
         });
-        plan.add(CLIENT+"MouseHandler",82,"Unity client input","screen mouse events",(cf,model)->{
+        plan.add(CLIENT+"MouseHandler",TransformPlan.Stage.CONTENT, 17,"Unity client input","screen mouse events",(cf,model)->{
             var hits=new HashSet<String>();
             var bytes=cf.transformClass(model,ClassTransform.transformingMethods(m->INPUTS.values().stream().anyMatch(i->m.methodName().equalsString(i.method)),
                 (builder,element)->{
@@ -96,7 +96,7 @@ final class ClientInputPatches {
         HudOrderPatch.add(plan);
         screenLifecycle(plan);
         keyboard(plan);
-        plan.add(GUI,82,"Unity client screens","screen opening and closing",(cf,model)->{
+        plan.add(GUI,TransformPlan.Stage.CONTENT, 17,"Unity client screens","screen opening and closing",(cf,model)->{
             int[] hits={0,0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("setScreen") && m.methodType().equalsString("(L"+SCREEN+";)V"),(b,e)->{
                 if(e instanceof InvokeInstruction i && i.owner().asInternalName().equals(SCREEN) && i.name().equalsString("removed")){
@@ -118,7 +118,7 @@ final class ClientInputPatches {
         var spec=Map.of("keyPressed",new Input("keyPress","key","L"+CLIENT+"input/KeyEvent;"),
                         "keyReleased",new Input("keyPress","up","L"+CLIENT+"input/KeyEvent;"),
                         "charTyped",new Input("charTyped","typed","L"+CLIENT+"input/CharacterEvent;"));
-        plan.add(CLIENT+"KeyboardHandler",82,"Unity client screens","screen keys and text",(cf,model)->{
+        plan.add(CLIENT+"KeyboardHandler",TransformPlan.Stage.CONTENT, 17,"Unity client screens","screen keys and text",(cf,model)->{
             var found=new HashSet<String>();
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("keyPress") || m.methodName().equalsString("charTyped"),(b,e)->{
                 if(e instanceof InvokeInstruction call && call.owner().asInternalName().equals(SCREEN)){
@@ -133,7 +133,7 @@ final class ClientInputPatches {
         });
     }
     private static void screenLifecycle(TransformPlan plan){
-        plan.add(SCREEN,82,"Unity client screens","initialization brackets",(cf,model)->{
+        plan.add(SCREEN,TransformPlan.Stage.CONTENT, 17,"Unity client screens","initialization brackets",(cf,model)->{
             int[] hits={0,0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethods(m->m.methodName().equalsString("init") && m.methodType().equalsString("(II)V") || m.methodName().equalsString("rebuildWidgets"),(builder,element)->{
                 if(!(element instanceof CodeModel code)){builder.with(element);return;}
@@ -159,7 +159,7 @@ final class ClientInputPatches {
             String method = recipe ? "extractRenderState" : "extractRenderStateWithTooltipAndSubtitles";
             String receiver = recipe ? CLIENT+"gui/screens/recipebook/RecipeBookComponent" : SCREEN;
             String signature = "("+GFX+"IIF)V";
-            plan.add(owner,82,"Unity client screens","screen foreground",(cf,model)->{
+            plan.add(owner,TransformPlan.Stage.CONTENT, 17,"Unity client screens","screen foreground",(cf,model)->{
                 int[] hits={0};
                 var data=cf.transformClass(model,ClassTransform.transformingMethodBodies(
                     m->m.methodName().equalsString(method) && m.methodType().equalsString(signature),(b,e)->{
@@ -181,7 +181,7 @@ final class ClientInputPatches {
             String method=container?"extractRenderState":"extractRenderStateWithTooltipAndSubtitles";
             String anchor=container?"extractContents":"extractBackground";
             String args="("+GFX+"IIF)V";
-            plan.add(target,82,"Unity client screens",anchor,(cf,model)->{
+            plan.add(target,TransformPlan.Stage.CONTENT, 17,"Unity client screens",anchor,(cf,model)->{
                 int[] hits={0};
                 var data=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString(method) && m.methodType().equalsString(args),(b,e)->{
                     b.with(e);

@@ -1,11 +1,40 @@
-"""Create the public single-JAR server/client distribution after runtime and upgrade verification."""
+"""Compatibility entry point. A 0.7.1 runtime must always include its independently linked libraries."""
 import argparse,hashlib,json,os,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-VERSION="0.7.0-Beta"
+VERSION="0.7.1-Beta"
 def digest(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def build(engine,evidence,out):
+    if engine.name!=f"unity-loader-{VERSION}.jar":
+        return legacy(engine,evidence,out)
+    import distribution
+    if not __debug__:raise RuntimeError("Verification requires Python assertions")
+    report=json.loads((evidence/"verification.json").read_bytes())
+    if report.get("candidate")!=VERSION or digest(engine)!=report["engine"]:
+        raise ValueError("The candidate does not match the verification report")
+    for name,expected in report["files"].items():
+        path=(evidence/name).resolve()
+        if not path.is_relative_to(evidence.resolve()) or digest(path)!=expected:
+            raise ValueError("Invalid evidence "+name)
+    session=json.loads((evidence/"session/result.json").read_bytes())
+    a,b=(session["runs"][k] for k in ("fresh","restart"))
+    if session["engine"]!=report["engine"] or a["bags"]!=b["bags"] or a["serverInventory"]!=b["serverInventory"]:
+        raise ValueError("Runtime or persisted inventories differ")
+    if json.loads((evidence/"disk.json").read_bytes())["bags"]!=b["bags"]:
+        raise ValueError("Offline NBT does not match the second login")
+    if not all(report.get(key) for key in ("callerOwnedMixedTransactions","wholeStackAndPartialCapacity",
+                                              "unrelatedEditPreserved","networkDisconnectAndContendedWithdrawal")):
+        raise ValueError("Missing transaction checks")
+    folder=engine.resolve().parent
+    if out.resolve().is_relative_to(folder):raise ValueError("Archive outside the runtime directory")
+    inventory={p.relative_to(folder).as_posix():digest(p) for p in folder.rglob("*") if p.is_file()}
+    if inventory!=report["distributionFiles"]:raise ValueError("Runtime inventory mismatch")
+    out.parent.mkdir(parents=True,exist_ok=True)
+    distribution.package(folder,out)
+    return digest(out)
+
+def legacy(engine,evidence,out):
     verified=json.loads((evidence/"result.json").read_bytes())
     runs=verified["runs"]
     if verified["engine"]!=digest(engine) or len(runs)!=2:

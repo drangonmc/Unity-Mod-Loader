@@ -86,6 +86,24 @@ final class PluginSession implements AutoCloseable {
     }
     private final List<Runnable> subscriptions = new ArrayList<>();
     private final Path temporary;
+    private final java.util.concurrent.atomic.AtomicBoolean closed=new java.util.concurrent.atomic.AtomicBoolean();
+    private final java.util.concurrent.ThreadPoolExecutor loginWorkers=new java.util.concurrent.ThreadPoolExecutor(
+        0,32,15,java.util.concurrent.TimeUnit.SECONDS,new java.util.concurrent.SynchronousQueue<>(),
+        Thread.ofVirtual().name("Unity plugin pre-login ",0).factory());
+    java.util.concurrent.CompletableFuture<net.minecraft.network.chat.Component> preLogin(
+            com.mojang.authlib.GameProfile profile,java.net.InetAddress address,String hostname,
+            java.util.function.Consumer<com.mojang.authlib.GameProfile> update) {
+        try {
+            return java.util.concurrent.CompletableFuture.supplyAsync(()->{
+                if(Boolean.getBoolean("mc.unity.registryQA"))System.out.println("[Unity] Beginning asynchronous pre-login");
+                try{return host.preLogin(profile,address,hostname,update);}
+                finally{if(Boolean.getBoolean("mc.unity.registryQA"))System.out.println("[Unity] Completed asynchronous pre-login");}
+            },loginWorkers);
+        } catch(java.util.concurrent.RejectedExecutionException busy) {
+            return java.util.concurrent.CompletableFuture.completedFuture(
+                net.minecraft.network.chat.Component.literal("Login verification is busy. Please retry."));
+        }
+    }
     private URLClassLoader api;
     private PluginHost host;
 
@@ -117,7 +135,7 @@ final class PluginSession implements AutoCloseable {
                     Path file=parent.resolve(fields[1]);
                     if(!Files.exists(file)){
                         Path staged=Files.createTempFile(parent,"unity-lib-",".tmp");
-                        try(var input=Objects.requireNonNull(loader.getResourceAsStream("META-INF/unity/bukkit/"+fields[1]))){
+                        try(var input=Objects.requireNonNull(mc.unity.bootstrap.RuntimeLibraries.resource("META-INF/unity/bukkit/"+fields[1]))){
                             Files.copy(input,staged,StandardCopyOption.REPLACE_EXISTING);
                             if(!mc.unity.bootstrap.VanillaBundle.hash(staged).equals(fields[0]))throw new IOException("Invalid embedded library "+fields[1]);
                             try{mc.unity.bootstrap.StagedFiles.install(staged,file);}
@@ -168,6 +186,7 @@ final class PluginSession implements AutoCloseable {
             step.run();
         } catch (RuntimeException | Error failure) {
             try {
+                ServerHooks.discardPlugins(this);
                 close();
             } catch (Exception | Error cleanup) {
                 failure.addSuppressed(cleanup);
@@ -179,7 +198,15 @@ final class PluginSession implements AutoCloseable {
         return host;
     }
     public void close() throws IOException {
+        if(!closed.compareAndSet(false,true))return;
         List<AutoCloseable> resources = new ArrayList<>();
+        resources.add(()->{
+            loginWorkers.shutdownNow();
+            try {
+                if(!loginWorkers.awaitTermination(3,java.util.concurrent.TimeUnit.SECONDS))
+                    System.getLogger("mc.unity").log(System.Logger.Level.WARNING,"Plugin pre-login callback did not stop");
+            } catch(InterruptedException ex) {Thread.currentThread().interrupt();}
+        });
         subscriptions.reversed().forEach(remove -> resources.add(remove::run));
         subscriptions.clear();
         if (host != null) resources.add(host);

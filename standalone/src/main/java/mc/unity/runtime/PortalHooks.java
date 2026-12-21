@@ -23,9 +23,14 @@ public final class PortalHooks {
         var old=radius.get();radius.set(p.search);
         try{return forcer.findClosestPortalPosition(pos,nether,border);}finally{if(old==null)radius.remove();else radius.set(old);}
     }
-    public static Optional<BlockUtil.FoundRectangle> create(PortalForcer forcer,BlockPos pos,Direction.Axis axis,Plan p){
+    public static Optional<BlockUtil.FoundRectangle> create(PortalForcer forcer,BlockPos pos,Direction.Axis axis,Plan p,Entity actor){
         if(!p.create)return Optional.empty();var old=radius.get();radius.set(p.creation);
-        try{return forcer.createPortal(pos,axis);}finally{if(old==null)radius.remove();else radius.set(old);}
+        var previous=BlockStages.portalActor.get();BlockStages.portalActor.set(actor);
+        try{return forcer.createPortal(pos,axis);}
+        finally{
+            if(old==null)radius.remove();else radius.set(old);
+            if(previous==null)BlockStages.portalActor.remove();else BlockStages.portalActor.set(previous);
+        }
     }
     public static TeleportTransition end(TeleportTransition t,Entity e,BlockPos platform,boolean dropBlocks){
         if(t==null)return null;
@@ -37,7 +42,9 @@ public final class PortalHooks {
         if(result.create && result.world.dimension()==Level.END && (platform!=null || original.world!=result.world)){
             var offset=BlockPos.containing(result.target).subtract(BlockPos.containing(original.target));
             var center=platform==null?BlockPos.containing(result.target):platform.offset(offset);
-            net.minecraft.world.level.levelgen.feature.EndPlatformFeature.createEndPlatform(result.world,center,dropBlocks);
+            var previous=BlockStages.portalActor.get();BlockStages.portalActor.set(e);
+            try{net.minecraft.world.level.levelgen.feature.EndPlatformFeature.createEndPlatform(result.world,center,dropBlocks);}
+            finally{if(previous==null)BlockStages.portalActor.remove();else BlockStages.portalActor.set(previous);}
         }
         if(original.equals(result))return t;
         return new TeleportTransition(result.world,result.target,a.deltaMovement(),result.yaw,result.pitch,t.missingRespawnBlock(),t.asPassenger(),java.util.Set.of(),t.postTeleportTransition());

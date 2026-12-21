@@ -37,9 +37,8 @@ public final class ClientSurface {
                                net.minecraft.world.level.block.state.BlockState state,net.minecraft.util.RandomSource random,
                                java.util.List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts) {
         var ext=(net.minecraftforge.client.extensions.IForgeBlockStateModel)model;
-        var tile=world.getBlockEntity(pos);
-        var data=tile instanceof net.minecraftforge.client.model.data.ModelDataManager.DataSource source ?
-            source.getModelData() : net.minecraftforge.client.model.data.ModelData.EMPTY;
+        var manager = ((net.minecraftforge.client.model.data.ModelDataManager.World)world).getModelDataManager();
+        var data = manager == null ? net.minecraftforge.client.model.data.ModelData.EMPTY : manager.getAtOrEmpty(pos);
         ext.collectParts(random,parts,ext.getModelData(world,pos,state,data));
     }
     public static void particles(net.minecraft.client.particle.ParticleResources resources){

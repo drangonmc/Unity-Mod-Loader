@@ -25,8 +25,29 @@ public final class MenuData {
         static final Type<Data> TYPE=new Type<>(Identifier.fromNamespaceAndPath("unity","menu_data"));
         public Type<Data> type(){return TYPE;}
     }
-    private static final ThreadLocal<Consumer<RegistryFriendlyByteBuf>> WRITER=new ThreadLocal<>();
-    private static final Map<Player,Data> received=new WeakHashMap<>();
+    private record Write(ServerPlayer player, Consumer<RegistryFriendlyByteBuf> writer) {}
+    private static final ThreadLocal<Write> WRITER = new ThreadLocal<>();
+    private static final Map<Player, Map<Integer, Data>> received = new WeakHashMap<>();
+
+    private static void remember(Player player, Data data) {
+        // Vanilla allocates container IDs 1..100. A bounded queue also tolerates extended IDs.
+        synchronized (received) {
+            var pending = received.computeIfAbsent(player, ignored -> new LinkedHashMap<>());
+            pending.remove(data.container());
+            pending.put(data.container(), data);
+            if (pending.size() > 100) pending.remove(pending.keySet().iterator().next());
+        }
+    }
+
+    private static Data take(Player player, int container) {
+        synchronized (received) {
+            var pending = received.get(player);
+            if (pending == null) return null;
+            var result = pending.remove(container);
+            if (pending.isEmpty()) received.remove(player);
+            return result;
+        }
+    }
     private static boolean registered;
     public static synchronized void checkFactory(Object factory){
         if(registered || !(factory instanceof IContainerFactory<?>))return;
@@ -34,23 +55,23 @@ public final class MenuData {
             buf.writeVarInt(d.container);buf.writeIdentifier(d.menu);buf.writeByteArray(d.bytes);
         },buf->new Data(buf.readVarInt(),buf.readIdentifier(),buf.readByteArray(MAX_BYTES)));
         PlayNetwork.add(Data.TYPE.id(),1,PacketFlow.CLIENTBOUND,Data.TYPE,codec,(d,ctx)->{
-            synchronized(received){received.put(PlayNetwork.localPlayer(),d);}
+            remember(PlayNetwork.localPlayer(),d);
         },true);
         registered=true;
     }
     public static synchronized void close(){WRITER.remove();registered=false;synchronized(received){received.clear();}}
     public static OptionalInt open(Player p,MenuProvider provider,Consumer<RegistryFriendlyByteBuf> writer) {
         if(!(p instanceof ServerPlayer sp))return OptionalInt.empty();
-        var previous=WRITER.get();WRITER.set(Objects.requireNonNull(writer));
+        var previous=WRITER.get();WRITER.set(new Write(sp,Objects.requireNonNull(writer)));
         try{return sp.openMenu(provider);}
         finally{if(previous==null)WRITER.remove();else WRITER.set(previous);}
     }
     public static OptionalInt open(Player p,MenuProvider provider,BlockPos pos){return open(p,provider,b->b.writeBlockPos(pos));}
     public static void beforeOpen(ClientboundOpenScreenPacket packet,ServerPlayer p) {
-        var writer=WRITER.get();if(writer==null)return;
+        var writer=WRITER.get();if(writer==null || writer.player()!=p)return;
         var buffer=new RegistryFriendlyByteBuf(Unpooled.buffer(256,MAX_BYTES),p.registryAccess());
         try{
-            writer.accept(buffer);
+            writer.writer().accept(buffer);
             byte[] data=new byte[buffer.readableBytes()];buffer.readBytes(data);
             var info=new Data(packet.getContainerId(),BuiltInRegistries.MENU.getKey(packet.getType()),data);
             p.connection.send(new ClientboundCustomPayloadPacket(info));
@@ -58,9 +79,8 @@ public final class MenuData {
     }
     public static AbstractContainerMenu create(Object factory,MenuType<?> type,int id,Inventory inv) {
         var f=(IContainerFactory<?>)factory;
-        Data d;
-        synchronized(received){d=received.remove(inv.player);}
-        boolean matched=d!=null && d.container==id && d.menu.equals(BuiltInRegistries.MENU.getKey(type));
+        Data d=take(inv.player,id);
+        boolean matched=d!=null && d.menu.equals(BuiltInRegistries.MENU.getKey(type));
         var buf=new RegistryFriendlyByteBuf(matched?Unpooled.wrappedBuffer(d.bytes):Unpooled.buffer(0),inv.player.registryAccess());
         try{return f.create(id,inv,buf);}finally{buf.release();}
     }

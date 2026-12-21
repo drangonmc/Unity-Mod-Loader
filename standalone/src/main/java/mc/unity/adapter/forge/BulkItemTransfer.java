@@ -43,12 +43,9 @@ public final class BulkItemTransfer {
         if(h==null || nativeSlot>=h.size())throw conflict();
         return h;
     }
-    private int forgeMove(IItemHandler h,int n,boolean simulate) {
-        if(!intoForge && !item.matches(h.getStackInSlot(forgeSlot)))return 0;
-        ItemStack result=intoForge ? h.insertItem(forgeSlot,item.toStack(n),simulate) : h.extractItem(forgeSlot,n,simulate);
-        if(result.getCount()<0 || result.getCount()>n || !result.isEmpty() && !item.matches(result))
-            throw new IllegalStateException("Invalid reported Forge inventory result");
-        return intoForge ? n-result.getCount() : result.getCount();
+    private int previewForge(IItemHandler handler,int amount) {
+        if(!intoForge && !item.matches(handler.getStackInSlot(forgeSlot)))return 0;
+        return PlainItemTransactions.move(handler,forgeSlot,item,amount,intoForge,true);
     }
     private int nativeMove(ResourceHandler<ItemResource> h,int n,Transaction tx) {
         int moved;
@@ -61,7 +58,7 @@ public final class BulkItemTransfer {
     }
     private static final class OpaqueDelegate extends RuntimeException {}
     private int preview(IItemHandler f,ResourceHandler<ItemResource> h,Transaction tx) {
-        int offered=forgeMove(f,limit,true);
+        int offered=previewForge(f,limit);
         if(offered==0)return 0;
         try(var probe=Transaction.open(tx)){return nativeMove(h,offered,probe);}
     }
@@ -100,11 +97,25 @@ public final class BulkItemTransfer {
         if(amount==0)return 0;
         var nativeHandler=sourceNative();
         try(var root=Transaction.openRoot()) {
+            var writes=new ForgeWriteJournal();
+            var protection=new net.neoforged.neoforge.transfer.transaction.SnapshotJournal<Boolean>() {
+                protected Boolean createSnapshot(){return Boolean.TRUE;}
+                protected void revertToSnapshot(Boolean before){
+                    var failure=new IllegalStateException("Forge transfer rollback failed");
+                    writes.rollback(failure);
+                    if(failure.getSuppressed().length!=0)throw failure;
+                }
+                protected void onRootCommit(Boolean before){
+                    if(forge.live())forge.owner().setChanged();
+                }
+            };
+            protection.updateSnapshots(root);
             int moved=settlePrefix(root,amount,0,tx->nativeMove(nativeHandler,1,tx)==1,prepared->{
                 validateRoute.run();
                 var f=sourceForge();
-                if(!original.equals(forgeState(f)) || forgeMove(f,prepared,true)!=prepared)throw conflict();
-                return forgeMove(f,prepared,false);
+                if(!original.equals(forgeState(f)) || previewForge(f,prepared)!=prepared)throw conflict();
+                validateRoute.run();
+                return writes.terminal(f,forgeSlot,item,prepared,intoForge,true);
             });
             if(moved>0)root.commit();
             return moved;
@@ -122,10 +133,19 @@ public final class BulkItemTransfer {
         private boolean closed;
         private Reservation(BulkItemTransfer transfer,BlockEntity nativeOwner,ServerPlayer player) {
             this.transfer=transfer; this.player=player;
-            forgeRoute=InventoryRoutes.watch(transfer.forge.owner()); nativeRoute=InventoryRoutes.watch(nativeOwner);
-            var f=transfer.sourceForge(); var h=transfer.sourceNative();
-            forgeStock=transfer.forgeState(f); nativeStock=transfer.nativeState(h);
-            try(var tx=Transaction.openRoot()){quoted=transfer.preview(f,h,tx);}
+            var scope=InventoryRoutes.enterTicker(transfer.forge.owner());
+            try {
+                var f=transfer.sourceForge();
+                forgeStock=transfer.forgeState(f);
+                var nativeScope=InventoryRoutes.enterTicker(nativeOwner);
+                try {
+                    var h=transfer.sourceNative();
+                    nativeStock=transfer.nativeState(h);
+                    try(var tx=Transaction.openRoot()){quoted=transfer.preview(f,h,tx);}
+                } finally { InventoryRoutes.leave(nativeScope); }
+            } finally { InventoryRoutes.leave(scope); }
+            forgeRoute=InventoryRoutes.watch(transfer.forge.owner());
+            nativeRoute=InventoryRoutes.watch(nativeOwner);
         }
         public int amount(){return quoted;}
         private void checkThread(){if(Thread.currentThread()!=thread)throw new IllegalStateException("Wrong inventory thread");}
@@ -152,34 +172,11 @@ public final class BulkItemTransfer {
         return new Reservation(new BulkItemTransfer(f,forgeSlot,()->n.live()?n.neoHandler():null,nativeSlot,item,requested,intoForge,false),neo,player);
     }
 
-    /** Standard NeoForge move/moveStacking fast path when the call owns the root transaction. */
-    @SuppressWarnings("unchecked")
-    public static <T extends Resource> int moveNow(ResourceHandler<T> from,ResourceHandler<T> to,Predicate<T> filter,int amount,boolean stacking) {
-        boolean intoForge=ItemTransfers.ordinary(to);
-        if(intoForge==ItemTransfers.ordinary(from))return -1;
-        if(Transaction.getCurrentOpenedTransaction()!=null)throw new IllegalStateException("Expected an independent root transaction");
-        var raw=intoForge?to:from;
-        if(!ItemTransfers.available(raw))return 0;
-        var f=ItemTransfers.port(raw);
-        var h=(ResourceHandler<ItemResource>)(ResourceHandler<?>)(intoForge?from:to);
-        var forgeHandler=f.forgeHandler();
-        if(forgeHandler==null)return 0;
-        for(int source=0;source<from.size();source++){
-            T resource=from.getResource(source);
-            if(!(resource instanceof ItemResource value) || value.isEmpty() || !filter.test(resource))continue;
-            for(int pass=0;pass<(intoForge && stacking?2:1);pass++){
-                for(int target=0;target<(intoForge?forgeHandler.getSlots():1);target++){
-                    if(intoForge && stacking && forgeHandler.getStackInSlot(target).isEmpty()!=(pass==1))continue;
-                    var op=new BulkItemTransfer(f,intoForge?target:source,()->h,intoForge?source:-1,value,amount,intoForge,stacking);
-                    try {
-                        var route=InventoryRoutes.watch(f.owner());
-                        int count;
-                        try(var tx=Transaction.openRoot()){count=op.preview(forgeHandler,h,tx);}
-                        if(count>0)return op.complete(count,op.forgeState(forgeHandler),route::validate);
-                    }catch(OpaqueDelegate unsupported){return -1;}
-                }
-            }
-        }
-        return 0;
+    /** Public compatibility entry. The SDK loop owns aggregation, journal preparation and crash context. */
+    public static <T extends Resource> int moveNow(ResourceHandler<T> from,ResourceHandler<T> to,
+                                                   Predicate<T> filter,int amount,boolean stacking) {
+        if(ItemTransfers.ordinary(from)==ItemTransfers.ordinary(to))return -1;
+        return stacking ? ResourceHandlerUtil.moveStacking(from,to,filter,amount,null)
+                        : ResourceHandlerUtil.move(from,to,filter,amount,null);
     }
 }

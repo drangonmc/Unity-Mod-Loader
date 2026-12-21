@@ -24,8 +24,8 @@ final class TagPatches {
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(method->method.methodName().equalsString("loadResources")
                 && method.methodTypeSymbol().parameterType(0).equals(ClassDesc.of("net.minecraft.server.packs.resources.ResourceManager")),
                 CodeTransform.ofStateful(()->new CodeTransform(){
-                    public void atStart(CodeBuilder b){hits[0]++;b.aload(0).aload(1).invokestatic(ClassDesc.of("mc.unity.adapter.neoforge.ConditionalData"),"bind",
-                        MethodTypeDesc.of(ConstantDescs.CD_void,ClassDesc.of("net.minecraft.server.packs.resources.ResourceManager"),LAYERS));}
+                    public void atStart(CodeBuilder b){hits[0]++;b.aload(0).aload(1).aload(2).aload(3).invokestatic(ClassDesc.of("mc.unity.adapter.neoforge.ConditionalData"),"bind",
+                        MethodTypeDesc.of(ConstantDescs.CD_void,ClassDesc.of("net.minecraft.server.packs.resources.ResourceManager"),LAYERS,ClassDesc.of("java.util.List"),ClassDesc.of("net.minecraft.world.flag.FeatureFlagSet")));}
                     public void accept(CodeBuilder b,CodeElement e){b.with(e);}
                 })));if(hits[0]!=1)throw new java.io.IOException("Changed reload registry inputs");return bytes;
         });

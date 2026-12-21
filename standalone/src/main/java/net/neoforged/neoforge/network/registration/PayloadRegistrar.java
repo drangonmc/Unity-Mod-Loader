@@ -43,12 +43,22 @@ public final class PayloadRegistrar {
         PayloadRegistrar playBidirectional(CustomPacketPayload.Type<T> t,
                                            StreamCodec<? super RegistryFriendlyByteBuf, T> c,
                                            IPayloadHandler<T> h) {
-        return bind(t, c, h, null);
+        Objects.requireNonNull(h);
+        deferredPlay.add(t);
+        return bind(t,c,(payload,ctx)->{
+            var override=playClients.get(t);
+            if(ctx.flow()==PacketFlow.SERVERBOUND || override==null){h.handle(payload,ctx);return;}
+            @SuppressWarnings("unchecked") var client=(ClientHandler<T>)override;
+            Runnable work=()->client.handler.handle(payload,ctx);
+            if(client.thread==HandlerThread.MAIN)ctx.enqueueWork(work);
+            else work.run();
+        },null);
     }
     public <T extends CustomPacketPayload>
         PayloadRegistrar playBidirectional(CustomPacketPayload.Type<T> type,
                                            StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
                                            IPayloadHandler<T> server, IPayloadHandler<T> client) {
+        Objects.requireNonNull(server);Objects.requireNonNull(client);
         return bind(type, codec, (payload, ctx) -> {
             if (ctx.flow() == PacketFlow.SERVERBOUND)
                 server.handle(payload, ctx);
@@ -240,8 +250,9 @@ public final class PayloadRegistrar {
         public void disconnect(Component reason) { connection().disconnect(reason); }
         public CompletableFuture<Void> enqueueWork(Runnable w) { return ctx.enqueue(w); }
         public <T> CompletableFuture<T> enqueueWork(Supplier<T> w) {
-            return ctx.executor().isSameThread() ? CompletableFuture.completedFuture(w.get())
-                                                 : ctx.executor().submit(w);
+            if(!ctx.executor().isSameThread())return ctx.executor().submit(w);
+            try{return CompletableFuture.completedFuture(w.get());}
+            catch(RuntimeException failure){return CompletableFuture.failedFuture(failure);}
         }
     }
 }

@@ -20,7 +20,7 @@ public final class Platforms implements AutoCloseable {
     private final Map<String, net.neoforged.fml.ModContainer> neoContainers = new LinkedHashMap<>();
     private final Set<String> presentationCandidates=new HashSet<>();
     private final Map<String,FMLJavaModLoadingContext> forgeById=new LinkedHashMap<>();
-    private List<Entry> ordered = List.of();
+    private volatile List<Entry> ordered = List.of();
     private boolean hasNeoMods, hasForgeMods;
     private final Set<net.minecraft.resources.Identifier> forgeBlocks=java.util.concurrent.ConcurrentHashMap.newKeySet();
     public static void registeredForgeBlock(net.minecraft.core.Registry<?> registry,net.minecraft.resources.Identifier id){
@@ -36,7 +36,7 @@ public final class Platforms implements AutoCloseable {
         var session=active;
         return session!=null && session.hasNeoMods;
     }
-    private Set<String> ids = Set.of();
+    private volatile Set<String> ids = Set.of();
     private boolean closed;
     public static net.minecraftforge.fml.ModLoadingContext forgeContext(String id){return active==null?null:active.forgeById.get(id);}
     public static Entry.Kind ownerKind(Class<?> type){
@@ -106,7 +106,7 @@ public final class Platforms implements AutoCloseable {
             throw new IllegalStateException("Duplicate mod session");
         var session = new Platforms();
         session.client = side.equals("CLIENT");
-        active = session;
+
         try {
             Map<Path, JarFile> jars;
             try {
@@ -181,7 +181,8 @@ public final class Platforms implements AutoCloseable {
                                 catch (IOException first) {
                                     String archive=file.getFileName().toString();
                                     try(var input=jar.getInputStream(jar.getJarEntry(name+".class"))) {
-                                        OptionalLinkage.check(archive,model,input.readAllBytes(),abi,dormant);
+                                        var raw=input.readAllBytes();
+                                        OptionalLinkage.check(archive,model,f?mc.unity.bootstrap.FabricSides.members(raw,session.client,domain()):raw,abi,dormant);
                                     }
                                     if (!OptionalLinkage.transformed(archive,name) &&
                                             (boolean)domain().getClass().getMethod("alreadyDefined",String.class).invoke(domain(),name.replace('/','.')))
@@ -198,7 +199,9 @@ public final class Platforms implements AutoCloseable {
                     if(plain){
                         var alias=(String[])domain().getClass().getMethod("generatedLibrary",Path.class).invoke(domain(),file);
                         if(alias!=null){
-                            var entry=new Entry(alias[0],alias[1],List.of(),Entry.Kind.FABRIC,file,List.of());
+                            var provided=List.copyOf(Arrays.asList(alias).subList(2,alias.length));
+                            var entry=new Entry(alias[0],alias[1],List.of(),Entry.Kind.FABRIC,file,List.of(),List.of(),provided);
+                            for(String id:provided)if(!seen.add(id))throw new IOException("Duplicate generated library alias "+id);
                             if(!seen.add(alias[0]) || byId.putIfAbsent(alias[0],entry)!=null)throw new IOException("Duplicate generated library "+alias[0]);
                         }
                         continue;
@@ -278,6 +281,7 @@ public final class Platforms implements AutoCloseable {
             session.ordered = order(byId);
             session.hasForgeMods = session.ordered.stream().anyMatch(entry -> entry.kind()==Entry.Kind.FORGE);
             session.hasNeoMods = session.ordered.stream().anyMatch(entry -> entry.kind()==Entry.Kind.NEOFORGE);
+            active=session;
             session.javaLanguage=new JavaLanguage(byId,domain());
             for (var e : session.ordered) {
                 Content.version(e.id(), e.version());
@@ -353,6 +357,7 @@ public final class Platforms implements AutoCloseable {
                 net.minecraftforge.event.ForgeEventFactory.onLivingConvert(e.original(),e.outcome());
                 net.neoforged.neoforge.event.EventHooks.onLivingConvert(e.original(),e.outcome());
             });
+            Events.CHUNK_LOAD.listen(event -> mc.unity.adapter.forge.InventoryRoutes.loadedChunk(event.chunk()));
             Events.CHUNK_UNLOAD.listen(mc.unity.adapter.neoforge.CapabilityChanges::unloaded);
             Events.LEVEL_UNLOAD.listen(mc.unity.adapter.forge.InventoryRoutes::unloaded);
             Events.SERVER_TICK_POST.listen((server,budget)->{
@@ -365,26 +370,12 @@ public final class Platforms implements AutoCloseable {
                 if (!session.client){
                     session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLDedicatedServerSetupEvent::new);
                     net.minecraftforge.fml.event.lifecycle.FMLDedicatedServerSetupEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.SIDED_SETUP.getDeferredWorkQueue().runTasks();
-                    net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.ENQUEUE_IMC.getDeferredWorkQueue().runTasks();
-                    net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.PROCESS_IMC.getDeferredWorkQueue().runTasks();
-                    net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(session.forgeContexts);
-                    net.minecraftforge.fml.ModLoadingStage.COMPLETE.getDeferredWorkQueue().runTasks();
-                    session.dispatchNeo(net.neoforged.fml.event.lifecycle.InterModEnqueueEvent::new);
-                    session.dispatchNeo(net.neoforged.fml.event.lifecycle.InterModProcessEvent::new);
-                    session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent::new);
+                    session.finishLifecycle();
                 }
             });
             if(session.client)Events.CLIENT_SETUP.listen(v->{
                 session.clientSetup();
-                net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.fire(session.forgeContexts);
-                net.minecraftforge.fml.ModLoadingStage.ENQUEUE_IMC.getDeferredWorkQueue().runTasks();
-                session.dispatchNeo(net.neoforged.fml.event.lifecycle.InterModEnqueueEvent::new);
-                net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.fire(session.forgeContexts);
-                net.minecraftforge.fml.ModLoadingStage.PROCESS_IMC.getDeferredWorkQueue().runTasks();
-                session.dispatchNeo(net.neoforged.fml.event.lifecycle.InterModProcessEvent::new);
-                net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(session.forgeContexts);
-                net.minecraftforge.fml.ModLoadingStage.COMPLETE.getDeferredWorkQueue().runTasks();
-                session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent::new);
+                session.finishLifecycle();
             });
             mc.unity.core.EntityAttributes.MODIFICATION.listen(values->{mc.unity.adapter.neoforge.ContentEvents.attributes(values);mc.unity.adapter.neoforge.ContentEvents.components();});
             mc.unity.core.EntityAttributes.REGISTRATION.listen(values -> {
@@ -536,6 +527,17 @@ public final class Platforms implements AutoCloseable {
         }
         return hasClient;
     }
+    private void finishLifecycle(){
+        net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.fire(forgeContexts);
+        net.minecraftforge.fml.ModLoadingStage.ENQUEUE_IMC.getDeferredWorkQueue().runTasks();
+        dispatchNeo(net.neoforged.fml.event.lifecycle.InterModEnqueueEvent::new);
+        net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.fire(forgeContexts);
+        net.minecraftforge.fml.ModLoadingStage.PROCESS_IMC.getDeferredWorkQueue().runTasks();
+        dispatchNeo(net.neoforged.fml.event.lifecycle.InterModProcessEvent::new);
+        net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(forgeContexts);
+        net.minecraftforge.fml.ModLoadingStage.COMPLETE.getDeferredWorkQueue().runTasks();
+        dispatchNeo(net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent::new);
+    }
     public void initialize() throws ReflectiveOperationException, IOException {
         for (var e : ordered) {
             try {
@@ -620,8 +622,7 @@ public final class Platforms implements AutoCloseable {
                 net.neoforged.fml.ModLoadingContext.enter(previous);
             }
         }
-        if (ids.contains("fabric-biome-api-v1"))
-            Class.forName("mc.unity.adapter.ecology.BiomeRules", true, domain())
+        Class.forName("mc.unity.adapter.ecology.BiomeRules", true, domain())
                 .getMethod("install")
                 .invoke(null);
         if (ids.contains("fabric-transfer-api-v1")) {

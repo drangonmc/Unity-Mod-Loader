@@ -59,35 +59,14 @@ public final class ItemTransfers {
         public ItemStack extractItem(int i,int amount,boolean simulate){
             var h=handler();if(h==null || amount<=0)return ItemStack.EMPTY;
             var value=h.getResource(i);if(value.isEmpty())return ItemStack.EMPTY;
+            amount=Math.min(amount,value.toStack().getMaxStackSize());
             var outer=Transaction.getCurrentOpenedTransaction();
             if(outer!=null)return value.toStack(PlainItemTransactions.stage(port(),present,i,value,amount,false,simulate,outer));
             return value.toStack(PlainItemTransactions.independent(h,i,value,amount,false,simulate));
         }
     }
-    private static final ThreadLocal<IdentityHashMap<IItemHandlerModifiable, WritableJournal>> journals=new ThreadLocal<>();
-    static void endRoot(){journals.remove();}
-    private static WritableJournal journal(BlockEntity owner,IItemHandlerModifiable slots) {
-        var byHandler=journals.get();
-        if(byHandler==null){byHandler=new IdentityHashMap<>();journals.set(byHandler);}
-        return byHandler.computeIfAbsent(slots,key->new WritableJournal(owner,key));
-    }
-    private static final class WritableJournal extends SnapshotJournal<List<ItemStack>> {
-        private final BlockEntity owner;
-        private final IItemHandlerModifiable slots;
-        WritableJournal(BlockEntity owner,IItemHandlerModifiable slots){this.owner=owner;this.slots=slots;}
-        protected List<ItemStack> createSnapshot(){
-            var snapshot=new ArrayList<ItemStack>(slots.getSlots());
-            for(int i=0;i<slots.getSlots();i++)snapshot.add(slots.getStackInSlot(i).copy());
-            return snapshot;
-        }
-        protected void revertToSnapshot(List<ItemStack> snapshot){
-            for(int i=0;i<snapshot.size();i++)
-                if(!ItemStack.matches(slots.getStackInSlot(i),snapshot.get(i)))slots.setStackInSlot(i,snapshot.get(i));
-        }
-        protected void onRootCommit(List<ItemStack> snapshot){owner.setChanged();}
-    }
     static boolean ordinary(ResourceHandler<?> handler) {
-        return handler instanceof ForgeSlots view && !(view.slots instanceof IItemHandlerModifiable);
+        return handler instanceof ForgeSlots;
     }
     static PlainItemTransactions.Port port(ResourceHandler<?> handler) {
         return ((ForgeSlots)handler).port();
@@ -107,25 +86,12 @@ public final class ItemTransfers {
         public int insert(int i,ItemResource value,int amount,TransactionContext tx){
             if(amount<0 || value.isEmpty())throw new IllegalArgumentException("Invalid insertion");
             if(amount==0 || !available())return 0;
-            if(!(slots instanceof IItemHandlerModifiable writable))
-                return PlainItemTransactions.stage(port(),token::isPresent,i,value,amount,true,false,tx);
-            if(slots.insertItem(i,value.toStack(amount),true).getCount()==amount)return 0;
-            journal(owner,writable).updateSnapshots(tx);
-            var left=slots.insertItem(i,value.toStack(amount),false);
-            if(left.getCount()>amount || !left.isEmpty() && !value.matches(left))throw new IllegalStateException("Invalid Forge remainder");
-            return amount-left.getCount();
+            return PlainItemTransactions.stage(port(),token::isPresent,i,value,amount,true,false,tx);
         }
         public int extract(int i,ItemResource value,int amount,TransactionContext tx){
             if(amount<0 || value.isEmpty())throw new IllegalArgumentException("Invalid extraction");
             if(amount==0 || !available())return 0;
-            if(!(slots instanceof IItemHandlerModifiable writable))
-                return PlainItemTransactions.stage(port(),token::isPresent,i,value,amount,false,false,tx);
-            if(!value.matches(slots.getStackInSlot(i)))return 0;
-            if(slots.extractItem(i,amount,true).isEmpty())return 0;
-            journal(owner,writable).updateSnapshots(tx);
-            var taken=slots.extractItem(i,amount,false);
-            if(taken.getCount()>amount || !taken.isEmpty() && !value.matches(taken))throw new IllegalStateException("Invalid Forge extraction");
-            return taken.getCount();
+            return PlainItemTransactions.stage(port(),token::isPresent,i,value,amount,false,false,tx);
         }
     }
 }

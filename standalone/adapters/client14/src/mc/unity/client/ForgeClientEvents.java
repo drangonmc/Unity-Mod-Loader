@@ -1,5 +1,6 @@
 package mc.unity.client;
 import java.util.*;
+import mc.unity.adapter.neoforge.NeoBus;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -11,7 +12,7 @@ import net.minecraftforge.client.event.*;
 import net.minecraftforge.event.TickEvent;
 
 public final class ForgeClientEvents {
-    private static final Map<Object,ModelBakery> bakeries=Collections.synchronizedMap(new IdentityHashMap<>());
+    private static final Map<Object,ModelBakery> bakeries=new com.google.common.collect.MapMaker().weakKeys().makeMap();
     public static void blockColors(net.minecraft.client.color.block.BlockColors colors){
         mc.unity.runtime.Platforms.clientModEvent(new net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.BlockTintSources(colors));
     }
@@ -91,15 +92,33 @@ public final class ForgeClientEvents {
     }
     public static void chatOverlay(net.minecraft.client.gui.components.ChatComponent chat,GuiGraphicsExtractor gui,net.minecraft.client.gui.Font font,int ticks,int x,int y,
             net.minecraft.client.gui.components.ChatComponent.DisplayMode mode,boolean focused,net.minecraft.client.DeltaTracker delta){
-        var cls=net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.Chat.class;
-        if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(cls)&&!mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.class)){
-            chat.extractRenderState(gui,font,ticks,x,y,mode,focused);return;
+        var forge=CustomizeGuiOverlayEvent.Chat.BUS;
+        boolean neo=NeoBus.clientEvent(net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.Chat.class)
+                || NeoBus.clientEvent(net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.class);
+        if(!forge.hasListeners() && !neo){
+            chat.extractRenderState(gui,font,ticks,x,y,mode,focused);
+            return;
         }
         int bottom=gui.guiHeight()-40;
-        var event=net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.Chat(Minecraft.getInstance().getWindow(),gui,delta,0,bottom));
+        var window=Minecraft.getInstance().getWindow();
+        int left=0, top=bottom;
+        if(forge.hasListeners()){
+            var event=new CustomizeGuiOverlayEvent.Chat(window,gui,delta.getGameTimeDeltaTicks(),left,top);
+            forge.post(event);
+            left=event.getPosX();
+            top=event.getPosY();
+        }
+        if(neo){
+            var event=net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.Chat(window,gui,delta,left,top));
+            left=event.getPosX();
+            top=event.getPosY();
+        }
         gui.pose().pushMatrix();
-        try{gui.pose().translate(event.getPosX(),event.getPosY()-bottom);chat.extractRenderState(gui,font,ticks,x,y,mode,focused);}
-        finally{gui.pose().popMatrix();}
+        try{
+            gui.pose().translate(left,top-bottom);
+            chat.extractRenderState(gui,font,ticks,x,y,mode,focused);
+        }finally{gui.pose().popMatrix();}
     }
     public static void stopping(Minecraft client) {
         if(mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent.class))
@@ -114,7 +133,7 @@ public final class ForgeClientEvents {
     public static void clear(){
         ((mc.unity.adapter.forge.CancelBus<?>)net.minecraftforge.client.event.RenderHandEvent.BUS).clear();
         bakeries.clear();
-        for(var bus:List.of(TickEvent.RenderTickEvent.Pre.BUS,TickEvent.RenderTickEvent.Post.BUS,TextureStitchEvent.Post.BUS,ModelEvent.ModifyBakingResult.BUS,ModelEvent.BakingCompleted.BUS))
+        for(var bus:List.of(TickEvent.RenderTickEvent.Pre.BUS,TickEvent.RenderTickEvent.Post.BUS,TextureStitchEvent.Post.BUS,ModelEvent.ModifyBakingResult.BUS,ModelEvent.BakingCompleted.BUS,CustomizeGuiOverlayEvent.Chat.BUS))
             ((mc.unity.adapter.forge.CommandBus<?>)bus).clear();
         for(var bus:List.of(ClientChatEvent.BUS,ClientChatReceivedEvent.BUS,CustomizeGuiOverlayEvent.BossEventProgress.BUS))
             ((mc.unity.adapter.forge.CancelBus<?>)bus).clearFamily();

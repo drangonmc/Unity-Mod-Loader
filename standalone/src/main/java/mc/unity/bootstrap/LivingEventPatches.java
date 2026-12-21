@@ -20,13 +20,13 @@ final class LivingEventPatches {
         if(!Arrays.equals(hits,expected))throw new IOException("26.2 living hooks: "+Arrays.toString(hits)+" expected "+Arrays.toString(expected));
     }
     static void add(TransformPlan plan) {
-        plan.add("net/minecraft/world/level/chunk/ChunkAccess",250,"Unity chunk events","getLevel",(cf,model)->{
+        plan.add("net/minecraft/world/level/chunk/ChunkAccess",TransformPlan.Stage.WORLD, 10,"Unity chunk events","getLevel",(cf,model)->{
             if(model.methods().stream().anyMatch(m->m.methodName().equalsString("getLevel") && m.methodTypeSymbol().equals(mt(LEVEL))))
                 throw new IOException("Existing ChunkAccess.getLevel");
             return cf.transformClass(model,ClassTransform.endHandler(b->b.withMethodBody("getLevel",mt(LEVEL),ClassFile.ACC_PUBLIC,code->code.aconst_null().areturn())));
         });
         for(String owner:List.of(LIVING,PLAYER))actual(plan,owner);
-        plan.add(LIVING,250,"Unity living events","hurtServer", (cf,m)->{
+        plan.add(LIVING,TransformPlan.Stage.WORLD, 10,"Unity living events","hurtServer", (cf,m)->{
             int[] hits=new int[6];
             var hurt=m.methods().stream().filter(x->x.methodName().equalsString("hurtServer") && x.methodTypeSymbol().equals(mt(CD_boolean,SERVER,SOURCE,CD_float))).findFirst().orElseThrow();
             var slots=hurt.code().orElseThrow().elementStream().filter(LocalVariable.class::isInstance).map(LocalVariable.class::cast)
@@ -75,7 +75,7 @@ final class LivingEventPatches {
             }));
             count(hits,1,1,1,2,1,1);return bytes;
         });
-        plan.add(LIVING,250,"Unity living events","magic reductions",(cf,m)->{
+        plan.add(LIVING,TransformPlan.Stage.WORLD, 10,"Unity living events","magic reductions",(cf,m)->{
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(method->
                 method.methodName().equalsString("getDamageAfterMagicAbsorb") && method.methodTypeSymbol().equals(mt(CD_float,SOURCE,CD_float)),(b,e)->{
                 if(e instanceof StoreInstruction st && st.slot()==2 && st.typeKind()==TypeKind.FLOAT){
@@ -83,7 +83,7 @@ final class LivingEventPatches {
                 }b.with(e);
             }));count(hits,2);return bytes;
         });
-        plan.add(LIVING,250,"Unity living events","shield block",(cf,model)->{
+        plan.add(LIVING,TransformPlan.Stage.WORLD, 10,"Unity living events","shield block",(cf,model)->{
             int[] hits={0,0,0};
             var method=model.methods().stream().filter(m->m.methodName().equalsString("applyItemBlocking")).findFirst().orElseThrow();
             var local=method.code().orElseThrow().elementStream().filter(LocalVariable.class::isInstance).map(LocalVariable.class::cast)
@@ -101,7 +101,7 @@ final class LivingEventPatches {
                 }
             }));count(hits,1,1,1);return bytes;
         });
-        plan.add("net/minecraft/world/item/component/BlocksAttacks",250,"Unity living events","shield durability",(cf,model)->{
+        plan.add("net/minecraft/world/item/component/BlocksAttacks",TransformPlan.Stage.WORLD, 10,"Unity living events","shield durability",(cf,model)->{
             int[] hits={0};var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("hurtBlockingItem"),(b,e)->{
                 b.with(e);if(e instanceof InvokeInstruction i && i.name().equalsString("apply") && i.type().equalsString("(F)I")){
                     hits[0]++;b.invokestatic(FLOW,"shieldWear",mt(CD_int,CD_int));
@@ -111,7 +111,7 @@ final class LivingEventPatches {
         for(String owner:List.of(LIVING,SERVER_PLAYER))death(plan,owner);
         drops(plan);
         var events=ClassDesc.of("mc.unity.core.Events");
-        plan.add("net/minecraft/world/level/entity/PersistentEntitySectionManager",250,"Unity entity events","addEntity",(cf,m)->{
+        plan.add("net/minecraft/world/level/entity/PersistentEntitySectionManager",TransformPlan.Stage.WORLD, 10,"Unity entity events","addEntity",(cf,m)->{
             int[] hits={0};var out=cf.transformClass(m,ClassTransform.transformingMethodBodies(method->
                 method.methodName().equalsString("addEntity") && method.methodType().equalsString("(Lnet/minecraft/world/level/entity/EntityAccess;Z)Z"),new CodeTransform(){
                     public void atStart(CodeBuilder b){hits[0]++;var go=b.newLabel();b.aload(1).iload(2)
@@ -119,7 +119,7 @@ final class LivingEventPatches {
                     public void accept(CodeBuilder b,CodeElement e){b.with(e);}
                 }));count(hits,1);return out;
         });
-        plan.add("net/minecraft/server/level/ServerLevel",250,"Unity chunk events","unload",(cf,m)->{
+        plan.add("net/minecraft/server/level/ServerLevel",TransformPlan.Stage.WORLD, 10,"Unity chunk events","unload",(cf,m)->{
             var chunk=ClassDesc.of("net.minecraft.world.level.chunk.LevelChunk");
             int[] hits={0};var out=cf.transformClass(m,ClassTransform.transformingMethodBodies(method->
                 method.methodName().equalsString("unload") && method.methodTypeSymbol().equals(mt(CD_void,chunk)),new CodeTransform(){
@@ -129,7 +129,7 @@ final class LivingEventPatches {
         });
     }
     private static void actual(TransformPlan plan,String owner){
-        plan.add(owner,250,"Unity living events","actuallyHurt",(cf,m)->{
+        plan.add(owner,TransformPlan.Stage.WORLD, 10,"Unity living events","actuallyHurt",(cf,m)->{
             int[] hits=new int[5];boolean[] absorption={false};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(method->
                 method.methodName().equalsString("actuallyHurt") && method.methodTypeSymbol().equals(mt(CD_void,SERVER,SOURCE,CD_float)),(b,e)->{
                 b.with(e);
@@ -147,7 +147,7 @@ final class LivingEventPatches {
         });
     }
     private static void death(TransformPlan plan,String owner){
-        plan.add(owner,250,"Unity living events","die",(cf,m)->{
+        plan.add(owner,TransformPlan.Stage.WORLD, 10,"Unity living events","die",(cf,m)->{
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(method->method.methodName().equalsString("die") &&
                 method.methodTypeSymbol().equals(mt(CD_void,SOURCE)),new CodeTransform() {
                 int scope; Label start,end,failure;
@@ -174,7 +174,7 @@ final class LivingEventPatches {
         });
     }
     private static void drops(TransformPlan plan){
-        plan.add(LIVING,250,"Unity living events","collect death drops",(cf,m)->{
+        plan.add(LIVING,TransformPlan.Stage.WORLD, 10,"Unity living events","collect death drops",(cf,m)->{
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(method->method.methodName().equalsString("dropAllDeathLoot") &&
                 method.methodTypeSymbol().equals(mt(CD_void,SERVER,SOURCE)),new CodeTransform(){
                 int local;Label start,end,fail;
@@ -188,7 +188,7 @@ final class LivingEventPatches {
                     .labelBinding(fail).aload(local).iconst_0().invokestatic(FLOW,"endDrops",mt(CD_void,DROPS,CD_boolean)).athrow().exceptionCatchAll(start,end,fail);}
             }));count(hits,1);return bytes;
         });
-        for(var owner:List.of(ENTITY,LIVING))plan.add(owner,250,"Unity living events","owned drop spawning",(cf,m)->{
+        for(var owner:List.of(ENTITY,LIVING))plan.add(owner,TransformPlan.Stage.WORLD, 10,"Unity living events","owned drop spawning",(cf,m)->{
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(method->
                 method.methodName().equalsString(owner.equals(ENTITY)?"spawnAtLocation":"drop") && method.methodType().equalsString(
                     owner.equals(ENTITY)?"(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/entity/item/ItemEntity;":

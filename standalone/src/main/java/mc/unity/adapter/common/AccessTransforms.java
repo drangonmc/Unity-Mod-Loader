@@ -64,14 +64,17 @@ public final class AccessTransforms {
         }
     }
     private void parse(JarFile jar, String path, boolean aw) throws IOException {
+        parse(jar.getName(),path,aw,read(jar,path));
+    }
+    private void parse(String origin,String path,boolean aw,String text)throws IOException {
         boolean header = !aw;
         int line = 0;
-        for (String raw : read(jar, path).lines().toList()) {
+        for (String raw : text.lines().toList()) {
             line++;
             var l = raw.replace("\ufeff", "").split("#", 2)[0].trim();
             if (l.isEmpty())
                 continue;
-            String source = jar.getName() + "!" + path + ":" + line;
+            String source = origin + "!" + path + ":" + line;
             String[] t = l.split("\\s+");
             try {
                 if (!header) {
@@ -155,13 +158,10 @@ public final class AccessTransforms {
         var plan = new AccessTransforms();
         for(var jar:jars)plan.declarations.put(jar.getName(),jar);
         if (jars.stream().anyMatch(j -> j.getJarEntry("fabric.mod.json") != null)) {
-            try (var origin = new JarFile(
-                     new File(
-                         AccessTransforms.class.getProtectionDomain().getCodeSource().getLocation().toURI()),
-                     true)) {
-                plan.parse(origin, "META-INF/unity/content-registration.aw", true);
-            } catch (java.net.URISyntaxException e) {
-                throw new IOException(e);
+            String path="META-INF/unity/content-registration.aw";
+            try(var input=AccessTransforms.class.getResourceAsStream("/"+path)){
+                if(input==null)throw new FileNotFoundException(path);
+                plan.parse("Unity",path,true,new String(input.readAllBytes(),StandardCharsets.UTF_8));
             }
         }
         for (var jar : jars) {
@@ -172,17 +172,19 @@ public final class AccessTransforms {
             if (choice.multiple() && choice.kind() == mc.unity.adapter.Entry.Kind.FABRIC)
                 continue;
             var at = new LinkedHashSet<String>();
-            if (jar.getJarEntry("META-INF/accesstransformer.cfg") != null)
+            // NeoForge ModFile uses the default file only as a fallback when no
+            // explicit accessTransformers declarations are present.
+            boolean forge=choice.kind()==mc.unity.adapter.Entry.Kind.FORGE;
+            boolean neo=choice.kind()==mc.unity.adapter.Entry.Kind.NEOFORGE;
+            if(neo)at.addAll(FmlDescriptor.transformFiles(jar,"accessTransformers","file"));
+            if((forge || neo && at.isEmpty()) && jar.getJarEntry("META-INF/accesstransformer.cfg")!=null)
                 at.add("META-INF/accesstransformer.cfg");
-            if (jar.getManifest() != null &&
-                (!choice.multiple() || choice.kind() == mc.unity.adapter.Entry.Kind.FORGE)) {
+            if (forge && jar.getManifest() != null) {
                 var list = jar.getManifest().getMainAttributes().getValue("FMLAT");
                 if (list != null && !list.isBlank())
                     for (String name : list.trim().split("\\s+"))
                         at.add("META-INF/" + name);
             }
-            if (jar.getJarEntry("META-INF/neoforge.mods.toml") != null)
-                at.addAll(FmlDescriptor.transformFiles(jar, "accessTransformers", "file"));
             for (String path : at)
                 plan.parse(jar, path, false);
         }
@@ -233,7 +235,9 @@ public final class AccessTransforms {
             if (!owner.matches("[A-Za-z_$][A-Za-z0-9_$]*(/[A-Za-z_$][A-Za-z0-9_$]*)*"))
                 throw new IOException("Invalid JVM access owner " + owner);
             if (owner.startsWith("java/") || owner.startsWith("javax/") || owner.startsWith("jdk/") || owner.startsWith("sun/") || owner.startsWith("com/sun/") || owner.startsWith("mc/unity/") ||
-                owner.startsWith("org/spongepowered/asm/"))
+                owner.startsWith("org/spongepowered/asm/") || owner.startsWith("org/objectweb/asm/") ||
+                owner.startsWith("net/minecraftforge/") || owner.startsWith("net/neoforged/") ||
+                owner.startsWith("net/fabricmc/loader/") || owner.startsWith("net/fabricmc/api/"))
                 throw new IOException("Unsupported access target " + owner);
             try (var in = domain.getResourceAsStream(owner + ".class")) {
                 if (in == null) {
@@ -253,7 +257,7 @@ public final class AccessTransforms {
                             throw new IOException("Missing injected interface " + name);
                     }
                 inputs.put(owner, in.readAllBytes());
-                plan.addBytes(owner, 400, "Mod access rules", "visibility and final", (cf, input) -> {
+                plan.addBytes(owner, mc.unity.bootstrap.TransformPlan.Stage.ACCESS, 0, "Mod access rules", "visibility and final", (cf, input) -> {
                     var reader = new ClassReader(input);
                     if (!reader.getClassName().equals(owner))
                         throw new IOException("Wrong source for " + owner);
@@ -271,11 +275,17 @@ public final class AccessTransforms {
                     reader.accept(new ClassVisitor(ASM9, writer) {
                         boolean itf;
                         int apply(int flags, Target t, String n, String d) {
+                            if(t==Target.METHOD && n.equals("<clinit>"))return flags;
                             var m = matching(applies, t, n, d);
                             found.addAll(m);
                             int changed=change(flags,m);
-                            if(itf && t==Target.METHOD && (changed & ACC_PROTECTED)!=0)
-                                return (changed & ~VIS & ~ACC_FINAL)|ACC_PUBLIC;
+                            if(itf && t==Target.FIELD)
+                                return (changed & ~VIS) | ACC_PUBLIC | ACC_STATIC | ACC_FINAL;
+                            if(t==Target.METHOD && itf && (changed & (ACC_PUBLIC | ACC_PRIVATE))==0)
+                                changed=(changed & ~VIS) | ACC_PUBLIC;
+                            if(t!=Target.FIELD && ((flags & ACC_ABSTRACT)!=0 || itf || n.equals("<init>")))
+                                changed &= ~ACC_FINAL;
+                            if(t==Target.FIELD && (flags & ACC_VOLATILE)!=0)changed &= ~ACC_FINAL;
                             return changed;
                         }
                         public void visit(int v, int a, String n, String sig, String sup, String[] faces) {
@@ -310,8 +320,9 @@ public final class AccessTransforms {
                             super.visit(v, adjusted, n, sig, sup, merged.toArray(String[] ::new));
                         }
                         public void visitInnerClass(String n, String outer, String inner, int a) {
-                            super.visitInnerClass(n, outer, inner,
-                                                  change(a, nested.getOrDefault(n, List.of())));
+                            int visibility=change(a,nested.getOrDefault(n,List.of()));
+                            if((a & (ACC_INTERFACE | ACC_ABSTRACT))!=0)visibility &= ~ACC_FINAL;
+                            super.visitInnerClass(n,outer,inner,visibility);
                         }
                         public void visitPermittedSubclass(String name) {
                             if (applies.stream().noneMatch(
@@ -375,7 +386,7 @@ public final class AccessTransforms {
             }
         }
         try {
-            return plan.buildFrom(inputs, java.lang.classfile.ClassFile.of());
+            return plan.buildFrom(inputs, java.lang.classfile.ClassFile.of(java.lang.classfile.ClassFile.ClassHierarchyResolverOption.of(java.lang.classfile.ClassHierarchyResolver.ofResourceParsing(domain).cached())),domain);
         } catch (Exception e) {
             if (e instanceof IOException io)
                 throw io;

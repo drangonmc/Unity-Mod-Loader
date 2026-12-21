@@ -60,7 +60,17 @@ final class BukkitViews {
             default -> throw new AssertionError(method);
         };
     }
-    void close() { try { async.close();tasks.close(); } finally { worlds.clear();metadata.clear(); } }
+    void close() {
+        try {async.close();}finally{
+            try{tasks.close();}finally{
+                worlds.clear();metadata.clear();displayNames.clear();compassTargets.clear();
+                synchronized(this) {
+                    playerViews.clear();
+                    sourcePermissions.clear();consolePermissions=null;permissions.clear();
+                }
+            }
+        }
+    }
     void forget(net.minecraft.world.entity.Entity entity) {
         var store=metadata.get(entity.getUUID());
         if(store!=null && store.owner.get()==entity) metadata.remove(entity.getUUID(),store);
@@ -89,6 +99,14 @@ final class BukkitViews {
     final PluginTasks tasks = new PluginTasks();
     private final Map<String, Permission> permissions = new HashMap<>();
     private PluginManager manager;
+    private SessionPluginManager sessionPermissions;
+    void releasePermissionManager(Plugin owner) {
+        if(sessionPermissions!=null)sessionPermissions.releasePermissionManager(owner);
+    }
+    private final Map<CommandSender,CommandSourceStack> remoteSources=Collections.synchronizedMap(new WeakHashMap<>());
+    CommandSourceStack remoteSource(CommandSender sender) {
+        return sender instanceof org.bukkit.command.RemoteConsoleCommandSender ? remoteSources.get(sender) : null;
+    }
     private SimpleCommandMap commandMap;
     private final SimpleServicesManager services = new SimpleServicesManager();
     private final org.bukkit.plugin.messaging.StandardMessenger messenger = new org.bukkit.plugin.messaging.StandardMessenger();
@@ -103,6 +121,7 @@ final class BukkitViews {
         };
         var facade = new SimplePluginManager(server,commandMap);
         var session = new SessionPluginManager(commandMap,manager,facade);
+        sessionPermissions=session;
         facade.paperPluginManager = session;
         manager=facade;
     }
@@ -318,9 +337,12 @@ final class BukkitViews {
             return player(p);
         if (SOURCE.get(src) == host.game)
             return Views.of(ConsoleCommandSender.class, "Console", host.game, (m, a) -> senderCall(src, null, m, a));
-        if (SOURCE.get(src) instanceof net.minecraft.server.rcon.RconConsoleSource remote)
-            return Views.of(org.bukkit.command.RemoteConsoleCommandSender.class, src.getTextName(), remote,
+        if (SOURCE.get(src) instanceof net.minecraft.server.rcon.RconConsoleSource remote) {
+            var sender=Views.of(org.bukkit.command.RemoteConsoleCommandSender.class,src.getTextName(),remote,
                 (m,a)->senderCall(src,null,m,a));
+            remoteSources.put(sender,src);
+            return sender;
+        }
         return Views.of(CommandSender.class, src.getTextName(), (m, a) -> senderCall(src, null, m, a));
     }
     org.bukkit.entity.Entity entity(net.minecraft.world.entity.Entity raw) {
@@ -347,6 +369,15 @@ final class BukkitViews {
         if(raw instanceof net.minecraft.world.entity.projectile.Projectile && !org.bukkit.entity.Projectile.class.isAssignableFrom(iface))
             iface=org.bukkit.entity.Projectile.class;
         return Views.of(iface, raw.getName().getString(), raw.getUUID(), (m, a) -> switch (m) {
+            case "playEffect" -> {playEntityEffect(raw,(EntityEffect)a[0]);yield null;}
+            case "getLocation/into" -> {
+                var at=(Location)a[0];
+                if(at!=null){
+                    at.setWorld(world((ServerLevel)raw.level()));at.setX(raw.getX());at.setY(raw.getY());at.setZ(raw.getZ());
+                    at.setYaw(raw.getYRot());at.setPitch(raw.getXRot());
+                }
+                yield at;
+            }
             case "getBlock","setBlock","getTransformation","setTransformation","setBrightness","getBrightness" ->
                 DisplayView.call((net.minecraft.world.entity.Display)raw,m,a);
             case "isPersistent" -> mc.unity.runtime.EntityPresentation.canSave(raw);
@@ -354,9 +385,9 @@ final class BukkitViews {
             case "isVisibleByDefault","getVisibleByDefault" -> mc.unity.runtime.EntityPresentation.defaultVisible(raw);
             case "setVisibleByDefault" -> {mc.unity.runtime.EntityPresentation.defaultVisible(raw,(boolean)a[0]);yield null;}
             case "teleport","teleportAsync" -> {
-                var to=a[0] instanceof Location l?l:((org.bukkit.entity.Entity)a[0]).getLocation();
+                var to=a[0] instanceof Location l?l.clone():((org.bukkit.entity.Entity)a[0]).getLocation();
                 to.checkFinite();var target=((NativeWorldView)Objects.requireNonNull(to.getWorld())).unityLevel();
-                java.util.function.Supplier<Boolean> move=()->!raw.isRemoved() && raw.teleportTo(target,to.getX(),to.getY(),to.getZ(),Set.of(),to.getYaw(),to.getPitch(),false);
+                java.util.function.Supplier<Boolean> move=()->!raw.isRemoved() && raw.teleportTo(target,to.getX(),to.getY(),to.getZ(),teleportFlags(a),to.getYaw(),to.getPitch(),false);
                 if(m.equals("teleportAsync"))yield raw.level().getServer().submit(move);
                 yield move.get();
             }
@@ -410,10 +441,27 @@ final class BukkitViews {
             case "isDead" -> !raw.isAlive();
             case "isValid" -> !raw.isRemoved() && raw.level() instanceof ServerLevel level && level.getEntity(raw.getId())==raw;
             case "hasPotionEffect","getPotionEffect","getActivePotionEffects" -> potionEffects((net.minecraft.world.entity.LivingEntity)raw,m,a);
+            case "getAttribute" -> attribute((net.minecraft.world.entity.LivingEntity)raw,(org.bukkit.attribute.Attribute)a[0]);
+            case "getMaxHealth" -> (double)((net.minecraft.world.entity.LivingEntity)raw).getMaxHealth();
             case "getHealth" -> (double)((net.minecraft.world.entity.LivingEntity)raw).getHealth();
             default -> throw Views.unsupported("Entity", m);
         });
     }
+    private static org.bukkit.attribute.AttributeInstance attribute(net.minecraft.world.entity.LivingEntity raw,org.bukkit.attribute.Attribute key){
+        var id=net.minecraft.resources.Identifier.parse(key.getKey().toString());
+        var holder=net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.get(id).orElseThrow();
+        var value=raw.getAttribute(holder);
+        if(value==null)return null;
+        return Views.of(org.bukkit.attribute.AttributeInstance.class,key.getKey().toString(),value,(m,a)->switch(m){
+            case "getAttribute"->key;
+            case "getValue"->value.getValue();
+            case "getDefaultValue"->holder.value().getDefaultValue();
+            case "getBaseValue"->value.getBaseValue();
+            case "setBaseValue"->{value.setBaseValue((double)a[0]);yield null;}
+            default->throw Views.unsupported("AttributeInstance",m);
+        });
+    }
+    private record ChunkKey(ServerLevel level, int x, int z) {}
     private final Map<UUID,Player> playerViews=new HashMap<>();
     private static Object potionEffects(net.minecraft.world.entity.LivingEntity living,String method,Object[] args){
         if(method.equals("getActivePotionEffects"))return living.getActiveEffects().stream().map(BukkitViews::effect).toList();
@@ -440,8 +488,12 @@ final class BukkitViews {
         }
         var handle=org.bukkit.craftbukkit.entity.CraftHumanEntity.sessionHandle(p);
         var view=Views.of(Player.class, p.getGameProfile().name(), p.getUUID(), (method, args) -> {
+            if(method.equals("getScheduler"))return new PlayerScheduler(()->{
+                var live=handle.get();
+                return live!=null && !live.isRemoved() && (live.connection==null || live.connection.isAcceptingMessages());
+            });
             var current=handle.get();
-            return senderCall(current.createCommandSourceStack(), current, method, args);
+            return senderCall(null, current, method, args);
         });
         view=org.bukkit.craftbukkit.entity.CraftHumanEntity.create(view,p);
         ((org.bukkit.craftbukkit.entity.CraftHumanEntity)view).unityBindHandle(handle);
@@ -466,11 +518,29 @@ final class BukkitViews {
         if(consolePermissions==null)consolePermissions=new org.bukkit.permissions.PermissibleBase(sender(src));
         return consolePermissions;
     }
+    private String sourceName(CommandSourceStack src) {
+        var source=SOURCE.get(src);
+        if(source==host.game)return "CONSOLE";
+        return source instanceof net.minecraft.server.rcon.RconConsoleSource?"Rcon":src.getTextName();
+    }
+    private static Set<net.minecraft.world.entity.Relative> teleportFlags(Object[] args){
+        if(!(args[args.length-1] instanceof io.papermc.paper.entity.TeleportFlag[] flags))return Set.of();
+        var set=EnumSet.noneOf(net.minecraft.world.entity.Relative.class);
+        for(var flag:flags)if(flag instanceof io.papermc.paper.entity.TeleportFlag.Relative relative){
+            set.add(switch(relative){
+                case VELOCITY_X -> net.minecraft.world.entity.Relative.DELTA_X;
+                case VELOCITY_Y -> net.minecraft.world.entity.Relative.DELTA_Y;
+                case VELOCITY_Z -> net.minecraft.world.entity.Relative.DELTA_Z;
+                case VELOCITY_ROTATION -> net.minecraft.world.entity.Relative.ROTATE_DELTA;
+            });
+        }else throw Views.unsupported("teleport",String.valueOf(flag));
+        return set;
+    }
     private Object senderCall(CommandSourceStack src, ServerPlayer p, String m, Object[] a) {
-        boolean op = src.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
+        boolean op = p==null && src.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
         return switch (m) {
-            case "getName" -> p == null ? "CONSOLE" : p.getGameProfile().name();
-            case "getDisplayName" -> p==null ? "CONSOLE" : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(
+            case "getName" -> p!=null ? p.getGameProfile().name() : sourceName(src);
+            case "getDisplayName" -> p==null ? sourceName(src) : net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(
                 displayNames.getOrDefault(p.getUUID(),net.kyori.adventure.text.Component.text(p.getGameProfile().name())));
             case "displayName" -> {
                 if(a.length==0)yield displayNames.getOrDefault(p.getUUID(),net.kyori.adventure.text.Component.text(p.getGameProfile().name()));
@@ -486,7 +556,7 @@ final class BukkitViews {
             case "getPlayer" -> p==null?null:player(p);
 
             case "getServer" -> host.server;
-            case "isOp" -> op;
+            case "isOp" -> p==null ? op : host.game.getPlayerList().isOp(new net.minecraft.server.players.NameAndId(p.getGameProfile()));
             case "getLocale" -> Objects.requireNonNull(p).clientInformation().language();
             case "locale" -> Locale.forLanguageTag(Objects.requireNonNull(p).clientInformation().language().replace('_', '-'));
             case "hasPermission","isPermissionSet","addAttachment","removeAttachment","getEffectivePermissions","recalculatePermissions" -> {
@@ -535,8 +605,10 @@ final class BukkitViews {
             case "getAllowFlight" -> p.getAbilities().mayfly;
             case "getFoodLevel" -> p.getFoodData().getFoodLevel();
             case "getSaturation" -> p.getFoodData().getSaturationLevel();
+            case "getAttribute" -> attribute(p,(org.bukkit.attribute.Attribute)a[0]);
             case "getMaxHealth" -> (double)p.getMaxHealth();
             case "playEffect" -> {
+                if(a.length==1 && a[0] instanceof EntityEffect effect){playEntityEffect(p,effect);yield null;}
                 Location at=(Location)a[0];
                 if(at.getWorld()!=null && at.getWorld().equals(world(p.level()))) {
                     var effect=(Effect)a[1];
@@ -569,7 +641,7 @@ final class BukkitViews {
             case "getPassengers" -> p.getPassengers().stream().map(this::entity).toList();
             case "isInsideVehicle" -> p.isPassenger();
             case "leaveVehicle" -> {boolean riding=p.isPassenger();p.stopRiding();yield riding;}
-            case "getScheduler" -> new PlayerScheduler(()->p.connection!=null && p.connection.isAcceptingMessages());
+
             case "setPortalCooldown" -> {p.setPortalCooldown((int)a[0]);yield null;}
             case "getPortalCooldown" -> p.getPortalCooldown();
             case "hasPlayedBefore" -> java.nio.file.Files.isRegularFile(host.game.getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR).resolve(p.getUUID()+".dat"));
@@ -582,17 +654,21 @@ final class BukkitViews {
             case "updateInventory" -> {p.containerMenu.sendAllDataToRemote();yield null;}
             case "teleportAsync" -> {
                 var snapshot=a.clone();if(snapshot[0] instanceof Location loc)snapshot[0]=loc.clone();
-                yield host.game.submit(()->(Boolean)senderCall(p.createCommandSourceStack(),p,"teleport",snapshot));
+                var handle=org.bukkit.craftbukkit.entity.CraftHumanEntity.sessionHandle(p);
+                yield host.game.submit(()->{
+                    var current=handle.get();
+                    return !current.isRemoved() && host.game.getPlayerList().getPlayer(current.getUUID())==current &&
+                        (Boolean)senderCall(null,current,"teleport",snapshot);
+                });
             }
             case "setGameMode" -> {p.setGameMode(net.minecraft.world.level.GameType.valueOf(((GameMode)a[0]).name()));yield null;}
             case "teleport" -> {
-                if(a.length>2)throw Views.unsupported("Player","teleport flags");
                 var at=a[0] instanceof Location l ? l : ((org.bukkit.entity.Entity)a[0]).getLocation();
                 at.checkFinite();
-                var cause=a.length==2?(org.bukkit.event.player.PlayerTeleportEvent.TeleportCause)a[1]:
+                var cause=a.length>=2 && a[1] instanceof org.bukkit.event.player.PlayerTeleportEvent.TeleportCause specified?specified:
                     org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.PLUGIN;
                 var world=((NativeWorldView)Objects.requireNonNull(at.getWorld())).unityLevel();
-                yield mc.unity.runtime.SocialHooks.teleportTo(p,world,at.getX(),at.getY(),at.getZ(),Set.of(),at.getYaw(),at.getPitch(),true,cause.name());
+                yield mc.unity.runtime.SocialHooks.teleportTo(p,world,at.getX(),at.getY(),at.getZ(),teleportFlags(a),at.getYaw(),at.getPitch(),true,cause.name());
             }
             case "kickPlayer","kick" -> {
                 var reason=a.length==0 || a[0]==null ? net.minecraft.network.chat.Component.translatable("multiplayer.disconnect.kicked")
@@ -627,9 +703,29 @@ final class BukkitViews {
                 throw Views.unsupported("Player.openInventory","foreign inventory");
             }
             case "playSound" -> {
-                if(a.length<4)throw Views.unsupported("Player.playSound","adventure sound overload");
+                if(a[0] instanceof net.kyori.adventure.sound.Sound sound){
+                    Location at;
+                    if(a.length==4)at=new Location(world(p.level()),(double)a[1],(double)a[2],(double)a[3]);
+                    else if(a.length==2 && a[1] instanceof org.bukkit.entity.Entity other)at=other.getLocation();
+                    else at=player(p).getLocation();
+                    if(!Objects.equals(at.getWorld(),world(p.level())))yield null;
+                    var id=net.minecraft.resources.Identifier.parse(sound.name().asString());
+                    var holder=net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(id)
+                        .map(h->(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>)h)
+                        .orElseGet(()->net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id)));
+                    var channel=switch(sound.source()){
+                        case RECORD -> net.minecraft.sounds.SoundSource.RECORDS;
+                        case BLOCK -> net.minecraft.sounds.SoundSource.BLOCKS;
+                        case PLAYER -> net.minecraft.sounds.SoundSource.PLAYERS;
+                        default -> net.minecraft.sounds.SoundSource.valueOf(sound.source().name());
+                    };
+                    p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(holder,channel,at.getX(),at.getY(),at.getZ(),
+                        sound.volume(),sound.pitch(),sound.seed().orElseGet(p.getRandom()::nextLong)));
+                    yield null;
+                }
+                if(a.length<4)throw Views.unsupported("Player.playSound","unknown overload");
                 var at=a[0] instanceof Location l?l:((org.bukkit.entity.Entity)a[0]).getLocation();
-                if(at.getWorld()!=world(p.level()))yield null;
+                if(!Objects.equals(at.getWorld(),world(p.level())))yield null;
                 var id=net.minecraft.resources.Identifier.parse(a[1] instanceof Sound snd?snd.getKey().toString():(String)a[1]);
                 var event=net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(id)
                     .map(h->(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent>)h)
@@ -681,6 +777,9 @@ final class BukkitViews {
                              p.getZ(), p.getYRot(), p.getXRot());
             default -> throw Views.unsupported("CommandSender", m);
         };
+    }
+    private void playEntityEffect(net.minecraft.world.entity.Entity target, EntityEffect effect){
+        if(effect.isApplicableTo(entity(target)))target.level().broadcastEntityEvent(target,effect.getData());
     }
     private static int effectData(Effect effect,Object value) {
         if(value==null)return 0;
@@ -780,12 +879,8 @@ final class BukkitViews {
                     }
                     yield matches;
                 }
-                case "getWorldFolder" ->
-                    host.directory.getParent()
-                        .resolve(base)
-                        .resolve("dimensions")
-                        .resolve(id.replace(':', '/'))
-                        .toFile();
+                case "getWorldFolder" -> WorldIdentifiers.directory(l).toFile();
+                case "getWorldPath" -> WorldIdentifiers.directory(l);
                 case "loadChunk" -> {
                     if (a.length == 3 && Boolean.FALSE.equals(a[2]))
                         yield loadExisting(l, (int)a[0], (int)a[1]);
@@ -837,7 +932,7 @@ final class BukkitViews {
         return level.getChunk(x, z) != null;
     }
     Chunk chunk(ServerLevel level, int x, int z) {
-        return Views.of(Chunk.class, "Chunk " + x + "," + z, (m, a) -> switch (m) {
+        return Views.of(Chunk.class, "Chunk " + x + "," + z, new ChunkKey(level,x,z), (m, a) -> switch (m) {
             case "getX" -> x;
             case "getZ" -> z;
             case "getBlock" -> {

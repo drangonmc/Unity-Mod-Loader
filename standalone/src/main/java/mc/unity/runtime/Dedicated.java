@@ -25,6 +25,7 @@ public final class Dedicated {
             try (var reader = Files.newBufferedReader(instance.resolve("eula.txt"))) {
                 eula.load(reader);
             }
+        try(java.io.Closeable session=ServerHooks::closeDedicated) {
         if (Boolean.parseBoolean(eula.getProperty("eula"))
             && java.util.Collections.disjoint(
                 java.util.List.of(args), java.util.List.of("--help", "--initSettings", "--version"))) {
@@ -41,6 +42,7 @@ public final class Dedicated {
             }
             serverThread = null;
             if (interrupted) Thread.currentThread().interrupt();
+        }
         }
     }
 }

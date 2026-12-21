@@ -24,7 +24,7 @@ import org.bukkit.event.world.*;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
-public final class Host implements PluginHost, BukkitProtection {
+public final class Host implements PluginHost, BukkitProtection, BukkitBlockStages {
     static Host current;
     static Host active() {
         return Objects.requireNonNull(current);
@@ -33,6 +33,37 @@ public final class Host implements PluginHost, BukkitProtection {
     MinecraftServer game;
     Server server;
     BukkitViews views;
+
+    @Override
+    public net.minecraft.world.level.block.entity.SignText editSign(ServerPlayer player,
+            net.minecraft.world.level.block.entity.SignBlockEntity sign, boolean front,
+            net.minecraft.world.level.block.entity.SignText proposed) {
+        if(views==null || org.bukkit.event.block.SignChangeEvent.getHandlerList().getRegisteredListeners().length==0)
+            return proposed;
+        var ops=player.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        var serializer=net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson();
+        var lines=new ArrayList<net.kyori.adventure.text.Component>(4);
+        for(int i=0;i<4;i++)lines.add(serializer.deserializeFromTree(net.minecraft.network.chat.ComponentSerialization.CODEC
+            .encodeStart(ops,proposed.getMessage(i,player.isTextFilteringEnabled())).getOrThrow()));
+        var original=List.copyOf(lines);
+        var event=new org.bukkit.event.block.SignChangeEvent(views.blocks.block(player.level(),sign.getBlockPos()),
+            views.player(player),lines,front?org.bukkit.block.sign.Side.FRONT:org.bukkit.block.sign.Side.BACK);
+        fire(event);
+        if(event.isCancelled())return null;
+        for(int i=0;i<4;i++){
+            var line=event.line(i);
+            if(!java.util.Objects.equals(line,original.get(i)))proposed=proposed.setMessage(i,nativeReason(line));
+        }
+        return proposed;
+    }
+    @Override
+    public int redstone(ServerLevel level, net.minecraft.core.BlockPos pos,int old,int proposed) {
+        if(views==null || org.bukkit.event.block.BlockRedstoneEvent.getHandlerList().getRegisteredListeners().length==0)
+            return proposed;
+        var event=new org.bukkit.event.block.BlockRedstoneEvent(views.blocks.block(level,pos),old,proposed);
+        fire(event);
+        return event.getNewCurrent();
+    }
     public mc.unity.runtime.PortalHooks.Plan portal(ServerPlayer raw,mc.unity.runtime.PortalHooks.Plan plan,String reason){
         if(org.bukkit.event.player.PlayerPortalEvent.getHandlerList().getRegisteredListeners().length==0)return plan;
         var p=views.player(raw);var at=plan.target();
@@ -98,7 +129,7 @@ public final class Host implements PluginHost, BukkitProtection {
     public String command(ServerPlayer p,String input){return playerEvents.command(p,input);}
     public boolean move(ServerPlayer p,double x,double y,double z,float yaw,float pitch,double ox,double oy,double oz,float oldYaw,float oldPitch){return playerEvents.move(p,x,y,z,yaw,pitch,ox,oy,oz,oldYaw,oldPitch);}
     public net.minecraft.world.level.portal.TeleportTransition teleport(ServerPlayer p,net.minecraft.world.level.portal.TeleportTransition t,String cause){return playerEvents.teleport(p,t,cause);}
-    final Map<String, PluginFile.Loader> loaders = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    final Map<String, PluginFile.Loader> loaders = new java.util.concurrent.ConcurrentSkipListMap<>(String.CASE_INSENSITIVE_ORDER);
     final Map<String, org.bukkit.command.Command> commands = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     final List<JavaPlugin> enabled = new ArrayList<>();
     final List<PaperHandler> paper = new ArrayList<>();
@@ -189,6 +220,7 @@ public final class Host implements PluginHost, BukkitProtection {
             }
             PluginFile.providers(files).forEach((id,name)->{var loader=loaders.get(name);if(loader!=null && !failed.contains(name))providers.put(id,loader);});
             for (var loader : List.copyOf(loaders.values())){
+                if(failed.contains(loader.file.name()))continue;
                 try{loader.link(providers);}catch(Exception|LinkageError failure){failPlugin(loader.file,failure);}
             }
             for (var f : files) {
@@ -238,12 +270,19 @@ public final class Host implements PluginHost, BukkitProtection {
         var loader=loaders.get(file.name());
         if(loader!=null && loader.plugin!=null){
             var plugin=loader.plugin;
-            disable(plugin);
+            try { disable(plugin); }
+            catch(RuntimeException | LinkageError cleanup) { problem.addSuppressed(cleanup); }
             HandlerList.unregisterAll(plugin);
             commands.values().removeIf(command->commandOwner(command)==plugin);
             paper.removeIf(row->row.plugin==plugin);
         }
         providers.values().removeIf(value->value==loader);
+        if(loader!=null){
+            loaders.remove(file.name(),loader);
+            for(var remaining:loaders.values())remaining.unlink(loader);
+            try { loader.close(); }
+            catch(java.io.IOException cleanup){LOG.log(java.util.logging.Level.WARNING,"Closing "+file.name(),cleanup);}
+        }
         for(var dependent:files){
             if(dependent.requires().stream().anyMatch(dep->dep.equalsIgnoreCase(file.name()) || file.description().getProvides().stream().anyMatch(dep::equalsIgnoreCase)))
                 failPlugin(dependent,new IllegalStateException("Failed dependency "+file.name()));
@@ -320,26 +359,33 @@ public final class Host implements PluginHost, BukkitProtection {
     }
     private Plugin commandOwner(Command command) {
         if (command instanceof org.bukkit.command.PluginIdentifiableCommand identified) return identified.getPlugin();
-        if (command.getClass().getClassLoader() instanceof PluginFile.Loader loader) return loader.plugin;
+        ClassLoader origin=command.getClass().getClassLoader();
+        if (origin instanceof PluginFile.Loader loader) return loader.plugin;
+        for(var loader:loaders.values())if(loader.owns(origin))return loader.plugin;
         return null;
     }
     void bindCommands() {
         if(dispatcher==null)return;
         for (var entry : List.copyOf(commands.entrySet())) {
             var cmd=entry.getValue(); var name=entry.getKey(); var owner=commandOwner(cmd);
-            if(owner==null || !owner.isEnabled())continue;
+            if(owner!=null && !owner.isEnabled())continue;
             register(name,owner,cmd::testPermissionSilent,
                 (source,args)->cmd.execute(views.sender(source),name,args)?1:0,
                 (source,args)->cmd.tabComplete(views.sender(source),name,args));
         }
     }
     boolean dispatch(CommandSender sender,String line) {
-        if (line.isBlank())return false;
+        line=line.stripLeading();
+        if (line.startsWith("/"))line=line.substring(1).stripLeading();
+        if (line.isEmpty())return false;
+        int space=line.indexOf(' ');
+        String name=(space<0 ? line : line.substring(0,space)).toLowerCase(Locale.ROOT);
+        line=name+(space<0 ? "" : line.substring(space));
         var player=sender instanceof org.bukkit.entity.Player p?game.getPlayerList().getPlayer(p.getUniqueId()):null;
-        if (player==null && !(sender instanceof org.bukkit.command.ConsoleCommandSender))
-            return views.dispatchMapped(sender,line);
-        var source=player==null?game.createCommandSourceStack():player.createCommandSourceStack();
-        var name=line.split(" ",2)[0];
+        var source=player!=null ? player.createCommandSourceStack() :
+            sender instanceof org.bukkit.command.ConsoleCommandSender ? game.createCommandSourceStack() :
+            views.remoteSource(sender);
+        if(source==null)return views.dispatchMapped(sender,line);
         if(dispatcher==null || dispatcher.getRoot().getChild(name)==null)return views.dispatchMapped(sender,line);
         game.getCommands().performPrefixedCommand(source,line);
         return true;
@@ -378,11 +424,22 @@ public final class Host implements PluginHost, BukkitProtection {
                     }
                     throw Views.unsupported("Paper commands", m);
                 });
-            entry.handler.run(Views.of(ReloadableRegistrarEvent.class, "Paper COMMANDS", (m, a) -> {
+            Thread thread=Thread.currentThread();
+            ClassLoader previous=thread.getContextClassLoader();
+            try {
+                thread.setContextClassLoader(entry.plugin.getClass().getClassLoader());
+                entry.handler.run(Views.of(ReloadableRegistrarEvent.class, "Paper COMMANDS", (m, a) -> {
                 if (m.equals("registrar"))
                     return registrar;
                 throw Views.unsupported("Paper COMMANDS", m);
-            }));
+                }));
+            } catch (VirtualMachineError | ThreadDeath fatal) {
+                throw fatal;
+            } catch (Throwable failure) {
+                LOG.log(java.util.logging.Level.SEVERE,"Command registration failed for "+entry.plugin.getName(),failure);
+            } finally {
+                thread.setContextClassLoader(previous);
+            }
         }
     }
     io.papermc.paper.command.brigadier.CommandSourceStack paperSource(CommandSourceStack source){
@@ -632,11 +689,17 @@ public final class Host implements PluginHost, BukkitProtection {
         return net.minecraft.network.chat.ComponentSerialization.CODEC.parse(game.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),json).getOrThrow();
     }
     @Override public void forgetLogin(ServerPlayer p){if(views!=null)views.forgetIfCurrent(p);}
-    @Override public net.minecraft.network.chat.Component preLogin(com.mojang.authlib.GameProfile profile,java.net.InetAddress address) {
-        if (org.bukkit.event.player.AsyncPlayerPreLoginEvent.getHandlerList().getRegisteredListeners().length==0)return null;
-        var event=new org.bukkit.event.player.AsyncPlayerPreLoginEvent(profile.name(),address,profile.id(),false,LoginProfiles.view(profile));
+    @Override public net.minecraft.network.chat.Component preLogin(com.mojang.authlib.GameProfile profile,java.net.InetAddress address,
+            String hostname,java.util.function.Consumer<com.mojang.authlib.GameProfile> update) {
+        if(org.bukkit.event.player.AsyncPlayerPreLoginEvent.getHandlerList().getRegisteredListeners().length==0)return null;
+        var event=new org.bukkit.event.player.AsyncPlayerPreLoginEvent(profile.name(),address,address,profile.id(),false,LoginProfiles.view(profile),hostname,null);
         fire(event);
-        return event.getLoginResult()==org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED?null:nativeReason(event.kickMessage());
+        if(event.getLoginResult()!=org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED)
+            return nativeReason(event.kickMessage());
+        var revised=LoginProfiles.nativeProfile(event.getPlayerProfile());
+        // Authentication and save ownership remain bound to the profile verified by vanilla.
+        update.accept(new com.mojang.authlib.GameProfile(profile.id(),profile.name(),revised.properties()));
+        return null;
     }
     @Override public net.minecraft.network.chat.Component login(ServerPlayer raw,java.net.InetAddress address){
         if (org.bukkit.event.player.PlayerLoginEvent.getHandlerList().getRegisteredListeners().length==0)return null;
@@ -678,6 +741,7 @@ public final class Host implements PluginHost, BukkitProtection {
             try{plugin.setEnabled(false);}
             catch(Throwable problem){mc.unity.core.Events.shutdownFailure(plugin.getName(),problem);}
             finally{
+                views.releasePermissionManager(plugin);
                 HandlerList.unregisterAll(plugin);
                 views.async.cancelTasks(plugin);views.globalRegion.cancelTasks(plugin);views.region.cancelTasks(plugin);views.tasks.call("cancelTasks",new Object[]{plugin});
                 server.getServicesManager().unregisterAll(plugin);
@@ -737,5 +801,13 @@ public final class Host implements PluginHost, BukkitProtection {
                     current = null;
             }
         }
+    }
+    @Override public boolean receivesMobDeaths(){return GameplayEvents.receivesMobDeaths();}
+    @Override public void mobDeath(mc.unity.core.LivingFlow.Drops frame){GameplayEvents.death(this,frame);}
+    @Override public boolean denyPickup(net.minecraft.world.entity.LivingEntity actor,net.minecraft.world.entity.item.ItemEntity item){
+        return GameplayEvents.denyPickup(this,actor,item);
+    }
+    @Override public net.minecraft.world.entity.LivingEntity mobTarget(net.minecraft.world.entity.Mob actor,net.minecraft.world.entity.LivingEntity target){
+        return GameplayEvents.target(this,actor,target);
     }
 }

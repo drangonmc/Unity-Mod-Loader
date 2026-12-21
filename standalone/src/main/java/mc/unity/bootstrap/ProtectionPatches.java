@@ -47,7 +47,7 @@ final class ProtectionPatches {
                 MethodTypeDesc.ofDescriptor("("+t(N+"server/level/ServerPlayer")+t(LEVEL)+t(N+"world/damagesource/DamageSource")+"F"+t(PROJ)+")Z"));
             return true;
         });
-        plan.add(PROJ,209,"Bukkit projectile impact","block contact cancellation flag",(cf,model)->{
+        plan.add(PROJ,TransformPlan.Stage.PLUGIN_API, 9,"Bukkit projectile impact","block contact cancellation flag",(cf,model)->{
             int[] matched={0};
             var out=cf.transformClass(model,ClassTransform.transformingMethodBodies(
                 m->m.methodName().equalsString("onHitBlock") && m.methodType().equalsString("("+t(N+"world/phys/BlockHitResult")+")V"),

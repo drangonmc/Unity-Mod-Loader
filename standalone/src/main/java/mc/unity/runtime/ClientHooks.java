@@ -26,18 +26,6 @@ public final class ClientHooks {
             }
             throw failure;
         }
-        ServerHooks.attachClient(mods,forge);
-        mc.unity.core.Events.PLAY_REGISTRATION.listen(ignored->mc.unity.client.MachineModels.ready());
-        mc.unity.client.ClientEvents.wire();
-        mc.unity.client.ClientEvents.bindNetwork();
-        callbacks = mods.mods()
-                        .stream()
-                        .map(NativeLoader.Loaded::mod)
-                        .filter(ClientTickMod.class ::isInstance)
-                        .map(ClientTickMod.class ::cast)
-                        .toList();
-        System.out.println(
-            "[Unity] Client native mods " + mods.mods().stream().map(NativeLoader.Loaded::id).toList());
         cleanup = () -> {
             ((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.client.event.InputEvent.Key.BUS).clear();
             net.minecraftforge.client.event.ScreenEvent.Render.clear();
@@ -61,6 +49,23 @@ public final class ClientHooks {
                 forge.close();
             }
         };
+        try {
+            ServerHooks.attachClient(mods,forge);
+            mc.unity.core.Events.PLAY_REGISTRATION.listen(ignored->mc.unity.client.MachineModels.ready());
+            mc.unity.client.ClientEvents.wire();
+            mc.unity.client.ClientEvents.bindNetwork();
+            callbacks = mods.mods()
+                            .stream()
+                            .map(NativeLoader.Loaded::mod)
+                            .filter(ClientTickMod.class ::isInstance)
+                            .map(ClientTickMod.class ::cast)
+                            .toList();
+            System.out.println(
+                "[Unity] Client native mods " + mods.mods().stream().map(NativeLoader.Loaded::id).toList());
+        } catch(RuntimeException | Error failure) {
+            try {finish();}catch(RuntimeException | Error close){if(failure!=close)failure.addSuppressed(close);}
+            throw failure;
+        }
     }
     private static AutoCloseable cleanup;
     public static synchronized void finish() {

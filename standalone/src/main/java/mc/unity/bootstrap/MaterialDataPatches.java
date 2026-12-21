@@ -9,7 +9,7 @@ final class MaterialDataPatches {
     static void add(TransformPlan plan) {
         for(boolean waxing:new boolean[]{true,false}){
             String target=waxing?"net/minecraft/world/item/HoneycombItem":"net/minecraft/world/level/block/WeatheringCopper";
-            plan.add(target,247,"NeoForge block data maps","material transitions",(cf,model)->{
+            plan.add(target,TransformPlan.Stage.WORLD, 7,"NeoForge block data maps","material transitions",(cf,model)->{
                 int[] calls={0};
                 var hook=ClassDesc.of("mc.unity.adapter.neoforge.DataMaps");
                 var block=ClassDesc.of("net.minecraft.world.level.block.Block");

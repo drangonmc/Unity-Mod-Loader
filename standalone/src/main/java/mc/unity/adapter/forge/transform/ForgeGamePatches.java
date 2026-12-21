@@ -64,13 +64,7 @@ public final class ForgeGamePatches {
                     + "MenuScreens$ScreenConstructor;)V");
     }
     private static void publicType(TransformPlan plan, String type) {
-        plan.add(type, 220, "Forge API", "class visibility", (cf, m) -> cf.transformClass(m, (b, e) -> {
-            if (e instanceof AccessFlags flags)
-                b.withFlags((flags.flagsMask() & ~(ClassFile.ACC_PRIVATE | ClassFile.ACC_PROTECTED))
-                    | ClassFile.ACC_PUBLIC);
-            else
-                b.with(e);
-        }));
+        plan.exposeNested(type,"Forge API");
     }
     private static void expose(TransformPlan p, String owner, String name, String sig) {
         p.add(owner, 220, "Forge API", name + sig, (cf, m) -> {

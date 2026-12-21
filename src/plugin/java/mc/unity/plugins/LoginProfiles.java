@@ -6,6 +6,7 @@ import com.mojang.authlib.GameProfile;
 import java.util.*;
 
 final class LoginProfiles {
+    private record Key(UUID id,String name,Set<ProfileProperty> properties){}
     static PlayerProfile view(GameProfile profile){
         var fields=new LinkedHashSet<ProfileProperty>();
         profile.properties().values().forEach(p->fields.add(new ProfileProperty(p.name(),p.value(),p.signature())));
@@ -22,7 +23,7 @@ final class LoginProfiles {
     static PlayerProfile view(UUID id,String name,Set<ProfileProperty> properties){
         var uuid=new java.util.concurrent.atomic.AtomicReference<>(id);
         var username=new java.util.concurrent.atomic.AtomicReference<>(name);
-        return Views.of(PlayerProfile.class,"profile "+name,(m,a)->switch(m){
+        return Views.of(PlayerProfile.class,"profile "+name,new Key(id,name,Set.copyOf(properties)),(m,a)->switch(m){
             case "getUniqueId","getId"->uuid.get();
             case "setId"->uuid.getAndSet((UUID)a[0]);
             case "getName"->username.get();

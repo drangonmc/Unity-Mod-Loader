@@ -91,6 +91,11 @@ public final class Actions {
             if (a.adapter.handles(e.kind))
                 a.adapter.accept(e);
         }
+        if(e.kind==Kind.BREAK){
+            e.cancelled |= e.hardDenied;
+            if(e.cancelled && Events.BLOCK_BREAK_CANCELED.listening())
+                Events.BLOCK_BREAK_CANCELED.post(new Events.BrokenBlock(e.level,e.player,e.pos,e.state,e.level.getBlockEntity(e.pos)));
+        }
         return e;
     }
     static Action player(Kind k, Player p) {
@@ -114,7 +119,7 @@ public final class Actions {
             state.getBlock() instanceof net.minecraft.world.level.block.GameMasterBlock && !p.canUseGameMasterBlocks();
         e.initiallyDenied = !vanilla || e.hardDenied;
         e.cancelled = e.initiallyDenied;
-        if (mc.unity.adapter.common.Mining.forgeBlock(state) && net.minecraft.world.level.block.UnityBlockExperience.managed(state))
+        if ((mc.unity.adapter.common.Mining.forgeBlock(state) || net.minecraftforge.event.level.BlockEvent.BreakEvent.BUS.hasListeners()) && net.minecraft.world.level.block.UnityBlockExperience.managed(state))
             e.experience=net.minecraft.world.level.block.UnityBlockExperience.sample(p,level,pos,state);
         post(e);
         e.cancelled |= e.hardDenied;

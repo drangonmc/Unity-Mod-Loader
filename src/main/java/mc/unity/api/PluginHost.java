@@ -5,6 +5,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
 public interface PluginHost extends UnityMod, ProtectionEvents, AutoCloseable {
+    default net.minecraft.world.level.block.entity.SignText editSign(net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.level.block.entity.SignBlockEntity sign, boolean front,
+            net.minecraft.world.level.block.entity.SignText proposed) {return proposed;}
+    default int redstone(ServerLevel level, net.minecraft.core.BlockPos pos, int old, int proposed) {return proposed;}
     default void initializePlugins(java.nio.file.Path primary,java.nio.file.Path instance) throws Exception {initialize(primary);}
     default String consoleCommand(net.minecraft.commands.CommandSourceStack source,String command,boolean remote) {return command;}
     default boolean suggestions(net.minecraft.server.level.ServerPlayer player,net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket request,Runnable original){return false;}
@@ -27,10 +31,18 @@ public interface PluginHost extends UnityMod, ProtectionEvents, AutoCloseable {
     default boolean menuOpen(net.minecraft.server.level.ServerPlayer p,net.minecraft.world.inventory.AbstractContainerMenu m,net.minecraft.world.MenuProvider provider){return true;}
     default void menuClose(net.minecraft.server.level.ServerPlayer p,String reason){}
     default mc.unity.runtime.PortalHooks.Plan portal(net.minecraft.server.level.ServerPlayer player,mc.unity.runtime.PortalHooks.Plan plan,String reason){return plan;}
+    default boolean blockPhysics(ServerLevel world,net.minecraft.core.BlockPos at,net.minecraft.world.level.block.state.BlockState state,net.minecraft.core.BlockPos source){return true;}
+    default net.minecraft.world.level.block.state.BlockState blockStage(ServerLevel world,net.minecraft.core.BlockPos pos,net.minecraft.world.level.block.state.BlockState state,boolean grow){return state;}
+    default boolean watchesPortals(){return false;}
+    default boolean createPortalBlocks(ServerLevel world,java.util.Map<net.minecraft.core.BlockPos,net.minecraft.world.level.block.state.BlockState> blocks,net.minecraft.world.entity.Entity actor,String reason){return true;}
     void tick(MinecraftServer server);
     default void entityUntracked(net.minecraft.world.entity.Entity entity) {}
     default net.minecraft.network.chat.Component preLogin(com.mojang.authlib.GameProfile profile,java.net.InetAddress address){return null;}
     default net.minecraft.network.chat.Component login(net.minecraft.server.level.ServerPlayer p,java.net.InetAddress address){return null;}
+    default net.minecraft.network.chat.Component preLogin(com.mojang.authlib.GameProfile profile,java.net.InetAddress address,
+            String hostname,java.util.function.Consumer<com.mojang.authlib.GameProfile> update){
+        return preLogin(profile,address);
+    }
     default void forgetLogin(net.minecraft.server.level.ServerPlayer p) {}
     void worldEvent(ServerLevel level, boolean loaded);
     void aboutToStart(MinecraftServer server);
@@ -65,4 +77,8 @@ public interface PluginHost extends UnityMod, ProtectionEvents, AutoCloseable {
     boolean saveUnloadingChunk(net.minecraft.world.level.chunk.LevelChunk chunk);
     List<String> names();
     void close();
+    default boolean receivesMobDeaths(){return false;}
+    default void mobDeath(mc.unity.core.LivingFlow.Drops event){}
+    default boolean denyPickup(net.minecraft.world.entity.LivingEntity actor,net.minecraft.world.entity.item.ItemEntity item){return false;}
+    default net.minecraft.world.entity.LivingEntity mobTarget(net.minecraft.world.entity.Mob actor,net.minecraft.world.entity.LivingEntity target){return target;}
 }

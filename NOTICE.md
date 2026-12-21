@@ -2,17 +2,20 @@
 
 Unity 自有代码使用根目录 `LICENSE` 中的 MIT 许可证。下表列出加载器及 Bukkit 插件域随附的主要上游实现。各组件保留其原作者的版权声明和许可证。
 
+0.7.1 将主程序与独立运行库分开交付。构建器生成的合并文件仅供本地编译与 SDK 对照，请用 `tools/distribution.py` 生成运行目录。更换库后，使用对应源码、校验清单与构建脚本重新组装。库路径及 SHA-256 记录于主程序的 `META-INF/unity/runtime.sha256`。本目录的 `SBOM.cdx.json` 与 `class-origins.tsv` 可用于逐项核对。Paper API、NightConfig Core 与 TOML、Nashorn 的源码归档和下载散列见 `sources/`。Sisu 不随运行包分发。Mixin 保留运行类，剔除编译期工具和服务声明，由 Unity 选择运行服务。
+
+其他随附的独立库包括 BungeeCord Chat（BSD 三条款）、JetBrains Annotations、javax.inject、Plexus Interpolation 与 Plexus Utils（Apache-2.0），以及 Adventure Option（MIT）。SQLite JDBC 保留原 JAR 的许可与本地库声明。Unity 对上游类所做的修改见对应源码包及 JAR 内的 `META-INF/unity-sources/`。
+
 | 随附组件 | 许可证与来源 |
 | --- | --- |
 | NeoForge 26.2.0.93 事件、FakePlayer 和传输 API | LGPL-2.1-only。主 JAR 中的 `META-INF/unity-sources/` 提供对应源码，`META-INF/licenses/unity-neo-transfer-26.2.0.93.jar/` 保留许可与声明。[NeoForge 源码](https://github.com/neoforged/NeoForge) |
 | Paper API 26.2 build 121、Bukkit/Spigot 继承部分 | Paper 声明项目继承 GPL v3，部分贡献者另行提供 MIT 授权。按来源保留适用条款。[Paper 项目许可证](https://github.com/PaperMC/Paper/blob/main/LICENSE.md) |
 | Adventure API 与文本序列化器 5.2.0 | MIT。[Adventure 项目](https://github.com/PaperMC/adventure) |
 | Apache Maven 3.9.6、Maven Resolver 1.9.18、HttpComponents、Commons Codec 1.16.0 | Apache License 2.0。各 Maven 组件的原包保留在插件域中，包括组件自带的 LICENSE 与 NOTICE。[Maven Resolver](https://maven.apache.org/resolver/) |
-| Eclipse Sisu Inject 0.9.0.M2 | 此版本原包的 `about.html` 指定 EPL 1.0。组件位于 `META-INF/unity/bukkit/org.eclipse.sisu.inject-0.9.0.M2.jar`。[Eclipse Sisu](https://eclipse.dev/sisu/) |
 | JSON.simple 1.1.1、SnakeYAML 2.2、JCL over SLF4J 1.7.36 | 此处发布的三个构件的内嵌 POM 均列出 Apache License 2.0。 |
 | Fabric API、SpongePowered Mixin、MixinExtras | Fabric API 使用 Apache License 2.0，Mixin 与 MixinExtras 使用 MIT 各自的授权。随包第三方授权见主 JAR 的 `META-INF/licenses/`。[Fabric API](https://github.com/FabricMC/fabric) · [Mixin](https://github.com/SpongePowered/Mixin) · [MixinExtras](https://github.com/LlamaLad7/MixinExtras) |
 
-Bukkit 插件宿主按原包加载 `META-INF/unity/bukkit/` 中的库。构件清单与 SHA-256 位于主 JAR 的 `META-INF/unity/bukkit/index`。源码与重建入口见 [Unity 源码仓库](https://github.com/drangonmc/Unity-Mod-Loader)。验收使用的机器模组、事件模组和第三方插件的下载标识、版本与散列记录在对应的测试清单中。
+Bukkit 插件宿主按原包加载 `libraries/bukkit/` 中的库。构件清单与 SHA-256 位于主 JAR 的 `META-INF/unity/bukkit/index`。源码与重建入口见 [Unity 源码仓库](https://github.com/drangonmc/Unity-Mod-Loader)。验收使用的机器模组、事件模组和第三方插件的下载标识、版本与散列记录在对应的测试清单中。
 
 随 Bukkit 插件域分发的 Apache Commons Lang 2.6 采用 Apache License 2.0。原版 JAR 保留随附许可证及 NOTICE，其散列与本版 Paper 对照服随包清单一致。
 
@@ -24,7 +27,7 @@ Forge 65.1.5 与 ForgeSPI 8.0.0 的权限、客户端命令、事件和扫描元
 
 本版使用 OpenJDK Nashorn Core 15.7 读取 Forge METHOD 脚本，按 GPLv2 with Classpath Exception 分发。许可位于主 JAR 的 `META-INF/licenses/nashorn-core-15.7.jar/LICENSE`。[OpenJDK 15.7 源码](https://github.com/openjdk/nashorn/tree/release-15.7)。Xaero、Tiny Pipes、Tiny Redstone、Residence 和 Dominion 的作者 JAR 只用于本机验收，各自的原始散列见 Evidence。
 
-自 0.5.1 起随包的官方 Fabric API 0.161.0+26.2 保存在主 JAR 内的 `META-INF/unity/baseline/fabric-api.jar`，保留其原始模块、签名及 Apache-2.0 许可。Fabric Loader 0.19.5 的 EntrypointException 原始类和许可证随客户端接口适配器保留。
+官方 Fabric API 0.161.0+26.2 在 0.7.1 中位于 `libraries/baseline/fabric-api.jar`，保留其原始模块、签名及 Apache-2.0 许可。Fabric Loader 0.19.5 的 EntrypointException 原始类和许可证随客户端接口适配器保留。
 
 0.5.2 使用 FancyModLoader 11.0.16 的扫描记录与 ASM 访问器、Forge 65.1.5 的配置构建器，以及 NeoForge 26.2.0.93 的群系修改器、构建器、事件与权限接口。对应的 LGPL-2.1-only 源码随加载器保存在 `META-INF/unity-sources/`。[FancyModLoader 11.0.16 源码](https://maven.neoforged.net/releases/net/neoforged/fancymodloader/loader/11.0.16/loader-11.0.16-sources.jar)
 

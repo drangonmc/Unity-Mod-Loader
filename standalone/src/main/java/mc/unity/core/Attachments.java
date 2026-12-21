@@ -3,6 +3,7 @@ package mc.unity.core;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.*;
 import java.util.*;
+import mc.unity.adapter.forge.AttachedCapabilities;
 import net.minecraft.nbt.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -27,8 +28,8 @@ public final class Attachments {
         }
     }
     @SuppressWarnings("unchecked")
-    private <T> void copyKey(Key<T> key, Owner target, net.minecraft.core.HolderLookup.Provider lookup) {
-        T copy = key.copy((T)values.get(key), target, lookup);
+    private static <T> void copyKey(Key<T> key, Object value, Owner target, net.minecraft.core.HolderLookup.Provider lookup) {
+        T copy = key.copy((T)value, target, lookup);
         if (copy != null)
             set(target, key, copy);
     }
@@ -38,19 +39,23 @@ public final class Attachments {
         if (data == null)
             return;
         var target = (Owner)next;
-        for (var key : data.values.keySet())
-            if (alive || key.copyOnDeath())
-                data.copyKey(key, target, next.registryAccess());
-        if (alive && !data.unknown.isEmpty())
-            target.unity$attachments(true).unknown = data.unknown.copy();
+        var copy=data.snapshot();
+        copy.values.forEach((key,value)->{
+            if(alive || key.copyOnDeath())copyKey(key,value,target,next.registryAccess());
+        });
+        if(alive && !copy.unknown.isEmpty()){
+            var to=target.unity$attachments(true);
+            synchronized(to){to.unknown=copy.unknown;to.owner=target;}
+        }
     }
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     private static final String FIELD = "neoforge:attachments";
     private static final String LEGACY_FIELD = "unity:attachments";
-    private net.minecraft.core.HolderLookup.Provider savedLookup;
+    private volatile net.minecraft.core.HolderLookup.Provider savedLookup;
+    private volatile CompoundTag pendingForge;
     private static final Map<Identifier, Key<?>> keys = new LinkedHashMap<>();
     private final Map<Key<?>, Object> values = new IdentityHashMap<>();
-    private Owner owner;
+    private volatile Owner owner;
     private CompoundTag lastGood = new CompoundTag();
     private CompoundTag unknown = new CompoundTag();
     public static synchronized void register(Key<?> key) {
@@ -59,60 +64,97 @@ public final class Attachments {
     }
     public static synchronized Key<?> lookup(Identifier id){return keys.get(id);}
     public static List<Key<?>> presentKeys(Owner owner){
-        var state=owner.unity$attachments(false);return state==null?List.of():List.copyOf(state.values.keySet());
+        var state=owner.unity$attachments(false);
+        if(state==null)return List.of();
+        synchronized(state){return List.copyOf(state.values.keySet());}
     }
     static synchronized void clear() { keys.clear(); }
-    public boolean any() { return !values.isEmpty() || !unknown.isEmpty(); }
+    public synchronized boolean any() { return !values.isEmpty() || !unknown.isEmpty(); }
     @SuppressWarnings("unchecked")
     public static <T> T find(Owner owner, Key<T> key) {
         var data = owner.unity$attachments(false);
         if (data == null) return null;
-        data.owner = owner;
-        var name = key.id().toString();
-        if (!data.values.containsKey(key) && key.codec() == null && data.unknown.contains(name)) {
-            try {
-                var bound = key.codec(owner);
-                if (bound != null) {
-                    var raw = data.unknown.get(name);
-                    var lookup=data.savedLookup;
-                    if(owner instanceof net.minecraft.world.entity.Entity e)lookup=e.registryAccess();
-                    else if(owner instanceof BlockEntity tile && tile.getLevel()!=null)lookup=tile.getLevel().registryAccess();
-                    else if(owner instanceof net.minecraft.world.level.Level level)lookup=level.registryAccess();
-                    var ops=lookup==null?NbtOps.INSTANCE:lookup.createSerializationContext(NbtOps.INSTANCE);
-                    var decoded = bound.parse(ops,raw).getOrThrow();
-                    data.lastGood.put(name,raw.copy());
-                    data.values.put(key,decoded);
-                    data.unknown.remove(name);
-                }
-            } catch (RuntimeException failure) {LOGGER.warn("Preserving unreadable bound attachment {}",name,failure);}
+        if(data.owner!=owner)data.owner=owner;
+        String name;
+        Tag raw;
+        synchronized(data){
+            var existing=data.values.get(key);
+            if(existing!=null)return (T)existing;
+            if(data.unknown.isEmpty())return null;
+            name=key.id().toString();
+            raw=data.unknown.get(name);
         }
-        return (T)data.values.get(key);
+        if(raw==null || key.codec()!=null)return null;
+        try {
+            var bound=key.codec(owner);
+            if(bound!=null){
+                var lookup=data.savedLookup;
+                if(owner instanceof net.minecraft.world.entity.Entity e)lookup=e.registryAccess();
+                else if(owner instanceof BlockEntity tile && tile.getLevel()!=null)lookup=tile.getLevel().registryAccess();
+                else if(owner instanceof net.minecraft.world.level.Level level)lookup=level.registryAccess();
+                var ops=lookup==null?NbtOps.INSTANCE:lookup.createSerializationContext(NbtOps.INSTANCE);
+                var decoded=bound.parse(ops,raw.copy()).getOrThrow();
+                synchronized(data){
+                    if(data.unknown.get(name)==raw && !data.values.containsKey(key)){
+                        data.lastGood.put(name,raw.copy());
+                        data.values.put(key,decoded);
+                        data.unknown.remove(name);
+                    }
+                }
+            }
+        } catch(RuntimeException failure){LOGGER.warn("Preserving unreadable bound attachment {}",name,failure);}
+        synchronized(data){return (T)data.values.get(key);}
     }
     @SuppressWarnings("unchecked")
     public static <T> T set(Owner owner, Key<T> key, T value) {
         var data = owner.unity$attachments(value != null);
-        if (data == null)
-            return null;
-        data.owner = owner;
+        if (data == null) return null;
         String name = key.id().toString();
-        if (value == null) data.lastGood.remove(name);
-        else if (data.unknown.contains(name)) data.lastGood.put(name, data.unknown.get(name).copy());
-        data.unknown.remove(name);
-        T old = (T)(value == null ? data.values.remove(key) : data.values.put(key, value));
-        if(owner instanceof net.minecraft.server.level.ServerLevel l)l.getDataStorage().computeIfAbsent(DimensionState.TYPE).setDirty();
-        if (owner instanceof BlockEntity tile)
-            tile.setChanged();
-        if (owner instanceof net.minecraft.world.level.chunk.ChunkAccess chunk)
-            chunk.markUnsaved();
+        T old;
+        synchronized(data){
+            data.owner=owner;
+            if(value==null)data.lastGood.remove(name);
+            else if(data.unknown.contains(name))data.lastGood.put(name,data.unknown.get(name).copy());
+            data.unknown.remove(name);
+            old=(T)(value==null ? data.values.remove(key) : data.values.put(key,value));
+        }
+        markChanged(owner);
         return old;
+    }
+    private static void markChanged(Owner owner){
+        if(owner instanceof net.minecraft.server.level.ServerLevel l){
+            var storage=l.getDataStorage();
+            synchronized(storage){storage.computeIfAbsent(DimensionState.TYPE).setDirty();}
+        }
+        if(owner instanceof BlockEntity tile)tile.setChanged();
+        if(owner instanceof net.minecraft.world.level.chunk.ChunkAccess chunk)chunk.markUnsaved();
     }
     /** A default created by a read must not overwrite a quarantined value on the next save. */
     public static <T> void initialize(Owner owner, Key<T> key, T value) {
-        var state = owner.unity$attachments(true);
-        if (state.unknown.contains(key.id().toString()))
-            state.values.put(key, value);
-        else
-            set(owner, key, value);
+        initializeOrGet(owner,key,value);
+    }
+    @SuppressWarnings("unchecked")
+    public static <T> T initializeOrGet(Owner owner, Key<T> key, T value) {
+        var state=owner.unity$attachments(true);
+        var name=key.id().toString();
+        synchronized(state){
+            state.owner=owner;
+            var existing=state.values.putIfAbsent(key,value);
+            if(existing!=null)return (T)existing;
+            if(state.unknown.contains(name))return value;
+        }
+        markChanged(owner);
+        return value;
+    }
+    private synchronized Attachments snapshot() {
+        var copy=new Attachments();
+        copy.values.putAll(values);
+        copy.owner=owner;
+        copy.savedLookup=savedLookup;
+        copy.unknown=unknown.copy();
+        copy.lastGood=lastGood.copy();
+        copy.pendingForge=pendingForge==null?null:pendingForge.copy();
+        return copy;
     }
     private <O, T> void encodeEntry(RecordBuilder<O> result, DynamicOps<O> ops, Key<T> key) {
         String name = key.id().toString();
@@ -140,16 +182,33 @@ public final class Attachments {
             Identifier.parse("unity:attachments"),()->new DimensionState(new Attachments()),CODEC.xmap(DimensionState::new,s->s.values),null);
     }
     public static Attachments ofLevel(net.minecraft.server.level.ServerLevel level,boolean create){
-        var storage=level.getDataStorage();var state=create?storage.computeIfAbsent(DimensionState.TYPE):storage.get(DimensionState.TYPE);return state==null?null:state.values;
+        var storage=level.getDataStorage();
+        synchronized(storage){
+            var state=create?storage.computeIfAbsent(DimensionState.TYPE):storage.get(DimensionState.TYPE);
+            if(state==null)return null;
+            state.values.owner=(Owner)level;
+            state.values.savedLookup=level.registryAccess();
+            return state.values;
+        }
     }
     private static final Codec<Attachments> CODEC = new Codec<>() {
         public <O> DataResult<O> encode(Attachments data, DynamicOps<O> ops, O prefix) {
+            var live=data;
+            data=live.snapshot();
             var result = ops.mapBuilder();
             for (var e : data.unknown.entrySet())
                 result.add(e.getKey(), NbtOps.INSTANCE.convertTo(ops, e.getValue()));
             for (var key : data.values.keySet())
                 if (!(key==PluginData.KEY && data.owner instanceof net.minecraft.world.entity.Entity))
                     data.encodeEntry(result, ops, key);
+            synchronized(live){
+                for(var entry:data.values.entrySet()){
+                    var key=entry.getKey();
+                    var name=key.id().toString();
+                    if(live.values.get(key)==entry.getValue() && data.lastGood.contains(name))
+                        live.lastGood.put(name,data.lastGood.get(name).copy());
+                }
+            }
             return result.build(prefix);
         }
         public <O> DataResult<Pair<Attachments, O>> decode(DynamicOps<O> ops, O input) {
@@ -163,7 +222,7 @@ public final class Attachments {
                     }
                     String name = nameResult.result().orElseThrow();
                     var id = Identifier.tryParse(name);
-                    var key = id == null ? null : keys.get(id);
+                    var key = id == null ? null : lookup(id);
                     if (key != null && key.codec() != null) {
                         try {
                             var decoded = key.codec().parse(ops, entry.getSecond());
@@ -191,15 +250,19 @@ public final class Attachments {
     public interface Serialized {
         CompoundTag unity$raw();
         void unity$raw(CompoundTag value);
+        CompoundTag unity$rawCaps();
+        void unity$rawCaps(CompoundTag value);
     }
     public static void parsed(Serialized record, CompoundTag source) {
-        if (record != null)
-            source.getCompound(FIELD).or(()->source.getCompound(LEGACY_FIELD)).ifPresent(tag -> record.unity$raw(tag.copy()));
+        if(record==null)return;
+        source.getCompound("ForgeCaps").ifPresent(tag->record.unity$rawCaps(tag.copy()));
+        source.getCompound(FIELD).or(()->source.getCompound(LEGACY_FIELD)).ifPresent(tag -> record.unity$raw(tag.copy()));
     }
     public static void written(CompoundTag output, Serialized record) {
         var raw = record.unity$raw();
-        if (raw != null)
-            output.put(FIELD, raw.copy());
+        if(raw!=null)output.put(FIELD,raw.copy());
+        var caps=record.unity$rawCaps();
+        if(caps!=null)output.put("ForgeCaps",caps.copy());
     }
     private static Owner realChunk(net.minecraft.world.level.chunk.ChunkAccess chunk) {
         if (chunk instanceof net.minecraft.world.level.chunk.ImposterProtoChunk wrapper)
@@ -208,7 +271,12 @@ public final class Attachments {
     }
     public static void pack(Serialized record, net.minecraft.server.level.ServerLevel level,
                             net.minecraft.world.level.chunk.ChunkAccess chunk) {
-        var data = realChunk(chunk).unity$attachments(false);
+        var owner=realChunk(chunk);
+        var data=owner.unity$attachments(false);
+        if(owner instanceof AttachedCapabilities.Owner caps)
+            record.unity$rawCaps(AttachedCapabilities.write(caps,level.registryAccess()));
+        else if(data!=null && data.pendingForge!=null)record.unity$rawCaps(data.pendingForge.copy());
+        if(data!=null)data.owner=owner;
         if (data != null && data.any())
             record.unity$raw(
                 (CompoundTag)CODEC
@@ -219,23 +287,41 @@ public final class Attachments {
     public static void unpack(net.minecraft.world.level.chunk.ProtoChunk proto, Serialized record,
                               net.minecraft.server.level.ServerLevel level) {
         var raw = record.unity$raw();
+        var owner=realChunk(proto);
         if (raw != null) {
             var decoded =
                 CODEC.parse(level.registryAccess().createSerializationContext(NbtOps.INSTANCE), raw);
             decoded.resultOrPartial(reason -> LOGGER.warn("Cannot load chunk attachments: {}", reason))
-                .ifPresent(value -> {value.savedLookup=level.registryAccess();copy(value, realChunk(proto).unity$attachments(true));});
+                .ifPresent(value -> {value.savedLookup=level.registryAccess();copy(value,owner);});
+        }
+        var forge=record.unity$rawCaps();
+        if(forge!=null){
+            if(owner instanceof AttachedCapabilities.Owner caps)AttachedCapabilities.read(caps,level.registryAccess(),forge);
+            else{
+                var data=owner.unity$attachments(true);
+                data.savedLookup=level.registryAccess();
+                data.pendingForge=forge.copy();
+                data.owner=owner;
+            }
         }
     }
     public static void promote(Owner target, net.minecraft.world.level.chunk.ProtoChunk proto) {
         var data = realChunk(proto).unity$attachments(false);
-        if (data != null)
-            copy(data, target.unity$attachments(true));
+        if(data==null)return;
+        copy(data,target);
+        if(data.pendingForge!=null && target instanceof AttachedCapabilities.Owner caps)
+            AttachedCapabilities.read(caps,data.savedLookup,data.pendingForge);
     }
-    private static void copy(Attachments from, Attachments to) {
-        to.savedLookup=from.savedLookup;
-        to.values.putAll(from.values);
-        to.unknown = from.unknown.copy();
-        to.lastGood = from.lastGood.copy();
+    private static void copy(Attachments source, Owner owner) {
+        var from=source.snapshot();
+        var to=owner.unity$attachments(true);
+        synchronized(to){
+            to.owner=owner;
+            to.savedLookup=from.savedLookup;
+            to.values.putAll(from.values);
+            to.unknown=from.unknown;
+            to.lastGood=from.lastGood;
+        }
     }
     public static void save(Owner owner, ValueOutput output) {
         if(owner instanceof mc.unity.adapter.forge.AttachedCapabilities.Owner caps) {
@@ -263,16 +349,24 @@ public final class Attachments {
         var data = owner.unity$attachments(saved.isPresent() || plugin.isPresent());
         if (data == null)
             return;
-        data.values.clear();
-        data.unknown = new CompoundTag();
-        data.lastGood = new CompoundTag();
-        saved.ifPresent(decoded -> copy(decoded, data));
-        data.savedLookup=input.lookup();
-        if(owner instanceof net.minecraft.world.entity.Entity && modern.isPresent()){
-            data.values.remove(PluginData.KEY);
-            data.unknown.remove(PluginData.KEY.id().toString());
-            data.lastGood.remove(PluginData.KEY.id().toString());
+        synchronized(data){
+            data.owner=owner;
+            data.values.clear();
+            data.unknown=new CompoundTag();
+            data.lastGood=new CompoundTag();
+            if(saved.isPresent()){
+                var decoded=saved.get();
+                data.values.putAll(decoded.values);
+                data.unknown=decoded.unknown;
+                data.lastGood=decoded.lastGood;
+            }
+            data.savedLookup=input.lookup();
+            if(owner instanceof net.minecraft.world.entity.Entity && modern.isPresent()){
+                data.values.remove(PluginData.KEY);
+                data.unknown.remove(PluginData.KEY.id().toString());
+                data.lastGood.remove(PluginData.KEY.id().toString());
+            }
+            plugin.ifPresent(tag->data.values.put(PluginData.KEY,tag.copy()));
         }
-        plugin.ifPresent(tag->data.values.put(PluginData.KEY,tag.copy()));
     }
 }

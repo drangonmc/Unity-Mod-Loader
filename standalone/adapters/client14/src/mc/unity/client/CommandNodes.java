@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) Forge Development LLC and contributors
+ * SPDX-License-Identifier: LGPL-2.1-only
+ * Modified by Unity for the Minecraft 26.2 client adapter.
+ */
 package mc.unity.client;
 import java.util.*;
 import com.mojang.brigadier.tree.CommandNode;

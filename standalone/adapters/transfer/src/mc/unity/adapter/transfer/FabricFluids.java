@@ -5,8 +5,7 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.*;
 import net.fabricmc.fabric.api.transfer.v1.storage.*;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.*;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
 public final class FabricFluids implements SidedFluids.Tanks {
@@ -17,7 +16,6 @@ public final class FabricFluids implements SidedFluids.Tanks {
     private List<StorageView<FluidVariant>> cached;
     private int lastTick;
     private long version;
-    private Object transaction;
     private static final ClassValue<Boolean> VERSIONED = new ClassValue<>() {
         protected Boolean computeValue(Class<?> type) {
             try {
@@ -33,26 +31,27 @@ public final class FabricFluids implements SidedFluids.Tanks {
         this.slots = storage instanceof SlottedStorage<FluidVariant> s ? s : null;
     }
     public static SidedFluids.Tanks find(BlockEntity be, Direction face, SidedFluids.Tanks previous) {
+        if (be.isRemoved() || !(be.getLevel() instanceof ServerLevel server) || !server.getServer().isSameThread()) return null;
         var storage = FluidStorage.SIDED.find(be.getLevel(), be.getBlockPos(), be.getBlockState(), be, face);
         if (storage == null)
             return null;
-        return previous instanceof FabricFluids adapter && adapter.storage == storage
+        return previous instanceof FabricFluids adapter && adapter.owner == be && adapter.storage == storage
             ? adapter
             : new FabricFluids(be, storage);
     }
     private List<StorageView<FluidVariant>> views() {
-        int tick = ((net.minecraft.server.level.ServerLevel)owner.getLevel()).getServer().getTickCount();
-        var tx = Transaction.getCurrentUnsafe();
-        long ver = tx == null && VERSIONED.get(storage.getClass()) ? storage.getVersion() : 0;
-        if (cached == null || tick != lastTick || transaction != tx || ver != version) {
-            var views = new ArrayList<StorageView<FluidVariant>>();
-            storage.forEach(views::add);
-            cached = views;
-            lastTick = tick;
-            version = ver;
-            transaction = tx;
-        }
-        return cached;
+        if (!(owner.getLevel() instanceof ServerLevel server) || owner.isRemoved() ||
+            !server.getServer().isSameThread()) return List.of();
+        boolean reusable = Transaction.getCurrentUnsafe()==null && VERSIONED.get(storage.getClass());
+        long currentVersion = reusable ? storage.getVersion() : 0;
+        int tick = server.getServer().getTickCount();
+        if (reusable && cached!=null && tick==lastTick && version==currentVersion) return cached;
+        var result = new ArrayList<StorageView<FluidVariant>>();
+        storage.forEach(result::add);
+        cached = reusable ? result : null;
+        lastTick=tick;
+        version=currentVersion;
+        return result;
     }
     public int size() { return slots == null ? views().size() : slots.getSlotCount(); }
     private StorageView<FluidVariant> view(int i) {
@@ -79,29 +78,20 @@ public final class FabricFluids implements SidedFluids.Tanks {
         var v = view.getResource();
         if (v.isBlank())
             return null;
-        var patch = v.getComponentsPatch();
-        if (patch.isEmpty())
-            return new SidedFluids.Variant(v.getFluid(), null);
-        var tag = v.get(DataComponents.CUSTOM_DATA);
-        return patch.size() == 1 && tag != null &&
-                patch.entrySet().iterator().next().getKey() == DataComponents.CUSTOM_DATA
-            ? new SidedFluids.Variant(v.getFluid(), tag.copyTag())
-            : null;
+        return SidedFluids.Variant.of(v.getFluid(), v.getComponentsPatch());
     }
     private static FluidVariant fabric(SidedFluids.Variant v) {
-        return v.tag() == null
-            ? FluidVariant.of(v.fluid())
-            : FluidVariant.of(v.fluid(), DataComponentPatch.builder()
-                                             .set(DataComponents.CUSTOM_DATA, CustomData.of(v.tag()))
-                                             .build());
+        return FluidVariant.of(v.fluid(),v.patch());
     }
     public boolean accepts(int i, SidedFluids.Variant v) {
         var tank = view(i);
-        if (tank == null || !storage.supportsInsertion())
+        if (tank == null || v==null || v.fluid()==Fluids.EMPTY || !storage.supportsInsertion())
             return false;
         var variant = fabric(v);
-        if (!tank.isResourceBlank() && !tank.getResource().equals(variant))
-            return false;
+        if (!tank.isResourceBlank()) {
+            if (!tank.getResource().equals(variant)) return false;
+            if (tank.getCapacity()>0 && tank.getAmount()>=tank.getCapacity()) return true;
+        }
         try (var tx = Transaction.openNested(Transaction.getCurrentUnsafe())) {
             if (tank instanceof Storage<?> indexed) {
                 @SuppressWarnings("unchecked") var target = (Storage<FluidVariant>)indexed;

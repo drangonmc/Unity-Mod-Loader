@@ -14,9 +14,11 @@ import net.minecraftforge.eventbus.api.event.characteristic.SelfDestructing;
 public final class RegisterKeyMappingsEvent extends MutableEvent implements SelfDestructing {
     private static final CommandBus<RegisterKeyMappingsEvent> listeners = new CommandBus<>();
     public static final EventBus<RegisterKeyMappingsEvent> BUS = listeners;
-    private static final VarHandle KEYS;
+    private static final VarHandle KEYS, ORDER;
     static {
         try {
+            ORDER = MethodHandles.privateLookupIn(KeyMapping.Category.class,MethodHandles.lookup())
+                .findStaticVarHandle(KeyMapping.Category.class, "SORT_ORDER", java.util.List.class);
             KEYS =
                 MethodHandles.publicLookup().findVarHandle(Options.class, "keyMappings", KeyMapping[].class);
         } catch (ReflectiveOperationException e) {
@@ -28,6 +30,9 @@ public final class RegisterKeyMappingsEvent extends MutableEvent implements Self
         this.options = options;
     }
     public void register(KeyMapping mapping) {
+        var category = Objects.requireNonNull(mapping).getCategory();
+        @SuppressWarnings("unchecked") var order = (java.util.List<KeyMapping.Category>) ORDER.get();
+        if (!order.contains(category)) order.add(category);
         var keys = options.keyMappings;
         var next = Arrays.copyOf(keys, keys.length + 1);
         next[keys.length] = Objects.requireNonNull(mapping);

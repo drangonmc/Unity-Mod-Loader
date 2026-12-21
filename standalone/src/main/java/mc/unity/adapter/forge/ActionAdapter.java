@@ -34,13 +34,20 @@ public final class ActionAdapter implements Actions.Adapter {
     }
     private static boolean post(Actions.Action action, net.minecraftforge.eventbus.api.bus.CancellableEventBus<?> bus,
                                 net.minecraftforge.eventbus.internal.Event event) {
+        if(event instanceof PlayerInteractEvent interaction)interaction.setCancellationResult(action.result);
+        if(event instanceof BlockInteraction block){
+            block.setUseBlock(action.blockPolicy<0?Result.DENY:action.blockPolicy>0?Result.ALLOW:Result.DEFAULT);
+            block.setUseItem(action.itemPolicy<0?Result.DENY:action.itemPolicy>0?Result.ALLOW:Result.DEFAULT);
+        }
         return ((CancelBus<?>)bus).post(event,action.cancelled);
     }
     public void accept(Actions.Action a) {
         switch (a.kind) {
             case PLACE -> {
                 var snaps = a.changes.stream().map(BlockSnapshot::new).toList();
-                var against = a.level.getBlockState(a.pos.relative(a.face.getOpposite()));
+                var pos=a.against!=null?a.against:a.face!=null?a.pos.relative(a.face.getOpposite()):a.pos;
+                var against=a.changes.stream().filter(c->c.pos().equals(pos)).findFirst()
+                    .map(mc.unity.core.Placement.Change::old).orElseGet(()->a.level.getBlockState(pos));
                 a.cancelled = snaps.size() == 1
                     ? post(a,EntityPlaceEvent.BUS,new EntityPlaceEvent(snaps.getFirst(), against, a.player))
                     : post(a,EntityMultiPlaceEvent.BUS,new EntityMultiPlaceEvent(snaps, against, a.player));

@@ -10,7 +10,7 @@ final class InventoryRoutePatches {
     private static final String STATE = "Lnet/minecraft/world/level/block/state/BlockState;";
     private static final String BE = "Lnet/minecraft/world/level/block/entity/BlockEntity;";
     static void add(TransformPlan plan) {
-        plan.add("net/minecraft/world/level/Level",275,"Inventory routes","block reads",(cf,model)->{
+        plan.add("net/minecraft/world/level/Level",TransformPlan.Stage.WORLD, 35,"Inventory routes","block reads",(cf,model)->{
             int[] hits={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->
                 m.methodName().equalsString("getBlockState") && m.methodType().equalsString("("+POS+")"+STATE) ||
@@ -31,7 +31,7 @@ final class InventoryRoutePatches {
             "net/minecraft/world/level/block/entity/BlockEntityTicker","("+LEVEL+POS+STATE+BE+")V","tick");
     }
     private static void wrap(TransformPlan plan,String target,String method,String receiver,String descriptor,String callback) {
-        plan.add(target,275,"Inventory routes",callback,(cf,model)->{
+        plan.add(target,TransformPlan.Stage.WORLD, 35,"Inventory routes",callback,(cf,model)->{
             int[] hits={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString(method),CodeTransform.ofStateful(()->new CodeTransform(){
                 private Label begin, end, failed;

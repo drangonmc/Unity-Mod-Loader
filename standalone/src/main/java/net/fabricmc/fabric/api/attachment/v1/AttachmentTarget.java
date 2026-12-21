@@ -14,7 +14,7 @@ public interface AttachmentTarget extends Attachments.Owner {
         var v = getAttached(type);
         if (v == null) {
             v = Objects.requireNonNull(supplier.get());
-            Attachments.initialize(this, type, v);
+            v=Attachments.initializeOrGet(this, type, v);
         }
         return v;
     }

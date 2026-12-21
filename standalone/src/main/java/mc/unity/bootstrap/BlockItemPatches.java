@@ -23,7 +23,7 @@ final class BlockItemPatches {
 
     static void add(TransformPlan plan){
         String base="net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase";
-        plan.add(base,195,"Piston reaction","per-block override",(cf,model)->{
+        plan.add(base,TransformPlan.Stage.EXTENSIONS, 45,"Piston reaction","per-block override",(cf,model)->{
             int[] hits={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("getPistonPushReaction") &&
                 m.methodTypeSymbol().equals(MethodTypeDesc.of(REACTION)),(b,e)->{
@@ -35,7 +35,7 @@ final class BlockItemPatches {
             if(hits[0]!=1)throw new IOException("Changed piston reaction query");
             return bytes;
         });
-        plan.add("net/minecraft/world/level/block/piston/PistonStructureResolver",195,"Piston adhesion","directional agreement",(cf,model)->{
+        plan.add("net/minecraft/world/level/block/piston/PistonStructureResolver",TransformPlan.Stage.EXTENSIONS, 45,"Piston adhesion","directional agreement",(cf,model)->{
             int[] hits={0,0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethods(m->
                 (m.methodName().equalsString("isSticky") && m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_boolean,STATE))) ||
@@ -56,7 +56,7 @@ final class BlockItemPatches {
             if(hits[0]!=1 || hits[1]!=1)throw new IOException("Changed piston resolver predicates");
             return bytes;
         });
-        plan.add("net/minecraft/world/level/SignalGetter",195,"Redstone","weak power",(cf,model)->{
+        plan.add("net/minecraft/world/level/SignalGetter",TransformPlan.Stage.EXTENSIONS, 45,"Redstone","weak power",(cf,model)->{
             int[] hits={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("getSignal") &&
                 m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_int,POS,DIR)),(b,e)->{
@@ -77,7 +77,7 @@ final class BlockItemPatches {
     private static void analogNotifications(TransformPlan plan){
         var level=ClassDesc.of("net.minecraft.world.level.Level");
         var block=ClassDesc.of("net.minecraft.world.level.block.Block");
-        plan.add("net/minecraft/world/level/Level",195,"Analog neighbor updates","adjacent and through-conductor",(cf,model)->{
+        plan.add("net/minecraft/world/level/Level",TransformPlan.Stage.EXTENSIONS, 45,"Analog neighbor updates","adjacent and through-conductor",(cf,model)->{
             int[] hits={0,0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("updateNeighbourForOutputSignal") &&
                 m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_void,POS,block)),CodeTransform.ofStateful(()->new CodeTransform(){
@@ -104,7 +104,7 @@ final class BlockItemPatches {
         var helper=ClassDesc.of("mc.unity.adapter.common.ItemUseExtensions");
         var player=ClassDesc.of("net.minecraft.server.level.ServerPlayer");
         var living=ClassDesc.of("net.minecraft.world.entity.LivingEntity");
-        plan.add(player.descriptorString().substring(1,player.descriptorString().length()-1),195,"Item extension","selected stack drop",(cf,model)->{
+        plan.add(player.descriptorString().substring(1,player.descriptorString().length()-1),TransformPlan.Stage.EXTENSIONS, 45,"Item extension","selected stack drop",(cf,model)->{
             int[] hits={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("drop") &&
                 m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_void,CD_boolean)),new CodeTransform(){
@@ -115,7 +115,7 @@ final class BlockItemPatches {
                 }));
             if(hits[0]!=1)throw new IOException("Changed selected item drop");return bytes;
         });
-        plan.add(living.descriptorString().substring(1,living.descriptorString().length()-1),195,"Item extension","end active use",(cf,model)->{
+        plan.add(living.descriptorString().substring(1,living.descriptorString().length()-1),TransformPlan.Stage.EXTENSIONS, 45,"Item extension","end active use",(cf,model)->{
             int[] hits={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("stopUsingItem") &&
                 m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_void)),new CodeTransform(){
@@ -127,7 +127,7 @@ final class BlockItemPatches {
     }
     private static void wire(TransformPlan plan){
         String owner="net/minecraft/world/level/block/RedStoneWireBlock";
-        plan.add(owner,195,"Redstone wire","straight and vertical connection targets",(cf,model)->{
+        plan.add(owner,TransformPlan.Stage.EXTENSIONS, 45,"Redstone wire","straight and vertical connection targets",(cf,model)->{
             int[] count=new int[4];
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("getConnectingSide") &&
                 m.methodTypeSymbol().parameterCount()==4,CodeTransform.ofStateful(()->new CodeTransform(){
@@ -171,7 +171,7 @@ final class BlockItemPatches {
         var generalPlayer=ClassDesc.of("net.minecraft.world.entity.player.Player");
         var without=MethodTypeDesc.of(CD_void,CD_int,generalPlayer);
         var equipped=MethodTypeDesc.of(CD_void,CD_int,living,ClassDesc.of("net.minecraft.world.entity.EquipmentSlot"));
-        plan.add("net/minecraft/world/item/ItemStack",196,"Item durability","equipped owner and callback",(cf,model)->{
+        plan.add("net/minecraft/world/item/ItemStack",TransformPlan.Stage.EXTENSIONS, 46,"Item durability","equipped owner and callback",(cf,model)->{
             int[] hits={0,0,0};
             var methods=ClassTransform.transformingMethods(m->m.methodName().equalsString("hurtAndBreak") ||
                 m.methodName().equalsString("hurtWithoutBreaking"),(method,element)->{
@@ -211,7 +211,7 @@ final class BlockItemPatches {
         String fuelName="net/minecraft/world/level/block/entity/FuelValues";
         var duration=MethodTypeDesc.of(CD_int,STACK,RECIPE);
         var direct=MethodTypeDesc.of(CD_int,STACK);
-        plan.add(fuelName,195,"Forge fuel","base and contextual duration",(cf,model)->{
+        plan.add(fuelName,TransformPlan.Stage.EXTENSIONS, 45,"Forge fuel","base and contextual duration",(cf,model)->{
             int[] hits={0,0};
             var bytes=cf.transformClass(model,((ClassTransform)(b,e)->{
                 if(e instanceof MethodModel m && m.methodName().equalsString("burnDuration") && m.methodTypeSymbol().equals(direct)){
@@ -235,7 +235,7 @@ final class BlockItemPatches {
             if(hits[0]!=1||hits[1]!=1)throw new IOException("Changed fuel value methods");return bytes;
         });
         String menu="net/minecraft/world/inventory/AbstractFurnaceMenu";
-        plan.add(menu,195,"Furnace menu","recipe-sensitive fuel slot",(cf,model)->{
+        plan.add(menu,TransformPlan.Stage.EXTENSIONS, 45,"Furnace menu","recipe-sensitive fuel slot",(cf,model)->{
             int[] hits={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("isFuel") &&
                 m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_boolean,STACK)),(b,e)->{

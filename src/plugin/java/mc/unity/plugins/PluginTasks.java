@@ -112,7 +112,13 @@ final class PluginTasks implements AutoCloseable {
             period = 1;
         var t = new Task(++sequence, plugin, work, name.contains("Async"), delay, period);
         tasks.put(t.id, t);
-        pending.add(t);
+        if(t.async && delay<=0){
+            t.running++;
+            t.queued=period>0;
+            if(t.queued){t.due=nextTick(period);pending.add(t);}
+            try{executor.execute(()->execute(t));}
+            catch(RejectedExecutionException rejected){t.running--;t.cancel();throw rejected;}
+        }else pending.add(t);
         return name.startsWith("schedule") ? t.id : t;
     }
     private long nextTick(long delay) {
@@ -169,8 +175,10 @@ final class PluginTasks implements AutoCloseable {
         var old = thread.getContextClassLoader();
         try {
             synchronized (this) {
-                if (t.cancelled || closed || !t.owner.isEnabled())
+                if (t.cancelled || closed || !t.owner.isEnabled()){
+                    t.cancel();
                     return;
+                }
                 if (t.async)
                     workers.add(worker);
             }

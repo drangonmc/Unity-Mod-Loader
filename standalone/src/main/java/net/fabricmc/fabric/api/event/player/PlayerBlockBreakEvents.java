@@ -35,11 +35,8 @@ public final class PlayerBlockBreakEvents {
                 public void accept(Actions.Action a) {
                     if (a.cancelled) return;
                     var entity = a.level.getBlockEntity(a.pos);
-                    if (!cb.beforeBlockBreak(a.level, a.player, a.pos, a.state, entity)) {
+                    if (!cb.beforeBlockBreak(a.level, a.player, a.pos, a.state, entity))
                         a.cancelled = true;
-                        if (Events.BLOCK_BREAK_CANCELED.listening())
-                            Events.BLOCK_BREAK_CANCELED.post(new Events.BrokenBlock(a.level, a.player, a.pos, a.state, entity));
-                    }
                 }
             });
         }

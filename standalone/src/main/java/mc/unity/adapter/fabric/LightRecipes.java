@@ -17,7 +17,8 @@ import net.minecraft.world.item.crafting.*;
 
 /** Negotiate each declared serializer independently and publish each reload as a single client snapshot. */
 public final class LightRecipes {
-    private static final int BATCH_BYTES=900_000, LIMIT=65_536;
+    private static final int BATCH_BYTES=900_000;
+    public static final int LIMIT=Math.clamp(Integer.getInteger("mc.unity.lightRecipeLimit",65_536),1,1_048_576);
     private static final Set<RecipeSerializer<?>> requested=Collections.newSetFromMap(new IdentityHashMap<>());
     private record Group(RecipeSerializer<?> serializer,CustomPacketPayload.Type<Batch> channel){}
     private record Batch(CustomPacketPayload.Type<Batch> type,boolean first,boolean last,byte[] wire,List<RecipeHolder<?>> decoded) implements CustomPacketPayload {}

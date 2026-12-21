@@ -7,7 +7,7 @@ import java.lang.constant.*;
 final class EcologyPatches {
     static void add(TransformPlan plan) {
         String table = "net/minecraft/world/level/storage/loot/LootTable";
-        plan.add(table, 65, "Global loot modifiers", "final rolls", (cf, model) -> {
+        plan.add(table, TransformPlan.Stage.CONTENT, 0, "Global loot modifiers", "final rolls", (cf, model) -> {
             int[] hits = {0, 0};
             var bytes = cf.transformClass(
                 model, ClassTransform.transformingMethodBodies(
@@ -35,7 +35,7 @@ final class EcologyPatches {
             return bytes;
         });
 
-        plan.add("net/minecraft/world/entity/ai/attributes/DefaultAttributes", 70, "Unity entity attributes",
+        plan.add("net/minecraft/world/entity/ai/attributes/DefaultAttributes", TransformPlan.Stage.CONTENT, 5, "Unity entity attributes",
                  "registry reads", (file, model) -> {
                      int[] hits = {0, 0};
                      var api = ClassDesc.of("mc.unity.core.EntityAttributes");
@@ -71,7 +71,7 @@ final class EcologyPatches {
                      return result;
                  });
         plan.add(
-            "net/minecraft/core/MappedRegistry", 70, "Attribute holders", "register attributes",
+            "net/minecraft/core/MappedRegistry", TransformPlan.Stage.CONTENT, 5, "Attribute holders", "register attributes",
             (file, model) -> {
                 var key = ClassDesc.of("net.minecraft.resources.ResourceKey");
                 int[] hits = {0};
@@ -116,7 +116,7 @@ final class EcologyPatches {
             });
         String resources = "net/minecraft/server/ReloadableServerResources",
                result = "net/minecraft/server/ReloadableServerRegistries$LoadResult";
-        plan.add(resources, 70, "Server data reload", "listeners", (file, model) -> {
+        plan.add(resources, TransformPlan.Stage.CONTENT, 5, "Server data reload", "listeners", (file, model) -> {
             int[] hits = {0};
             var bytes = file.transformClass(
                 model,
@@ -148,7 +148,7 @@ final class EcologyPatches {
                 throw new IOException("Missing server data reload anchor");
             return bytes;
         });
-        plan.add("net/minecraft/server/packs/resources/Resource", 70, "Fabric resource source",
+        plan.add("net/minecraft/server/packs/resources/Resource", TransformPlan.Stage.CONTENT, 5, "Fabric resource source",
                  "FabricResource",
                  (file, model) -> file.transformClass(model, ClassTransform.endHandler(builder -> {
                      var interfaces = new ArrayList<ClassDesc>();
@@ -157,7 +157,7 @@ final class EcologyPatches {
                      builder.withInterfaceSymbols(interfaces);
                  })));
         String be = "net/minecraft/world/level/block/entity/BlockEntity";
-        plan.add("net/minecraft/world/level/chunk/LevelChunk", 70, "Block entity lifecycle",
+        plan.add("net/minecraft/world/level/chunk/LevelChunk", TransformPlan.Stage.CONTENT, 5, "Block entity lifecycle",
                  "load and remove", (file, model) -> {
                      int[] hits = {0, 0, 0};
                      var signal = ClassDesc.of("mc.unity.core.Events");

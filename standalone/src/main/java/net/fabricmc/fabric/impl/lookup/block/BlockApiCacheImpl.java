@@ -23,6 +23,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 import mc.unity.adapter.neoforge.CapabilityChanges;
 import net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener;
@@ -63,15 +64,16 @@ public final class BlockApiCacheImpl<A, C> implements BlockApiCache<A, C>, ICapa
     @Nullable
     @Override
     public A find(@Nullable BlockState state, C context) {
-        // Update block entity cache
-        getBlockEntity();
+        LevelChunk chunk = loadedChunk();
+        if (chunk == null) return null;
+        refresh(chunk);
 
         // Get block state
         if (state == null) {
             if (cachedBlockEntity != null) {
                 state = cachedBlockEntity.getBlockState();
             } else {
-                state = level.getBlockState(pos);
+                state = chunk.getBlockState(pos);
             }
         }
 
@@ -107,12 +109,24 @@ public final class BlockApiCacheImpl<A, C> implements BlockApiCache<A, C>, ICapa
     @Override
     @Nullable
     public BlockEntity getBlockEntity() {
-        if (!blockEntityCacheValid) {
-            cachedBlockEntity = level.getBlockEntity(pos);
+        var chunk = loadedChunk();
+        if (chunk == null) return null;
+        refresh(chunk);
+        return cachedBlockEntity;
+    }
+
+    @Nullable
+    private LevelChunk loadedChunk() {
+        var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk == null) invalidate();
+        return chunk;
+    }
+
+    private void refresh(LevelChunk chunk) {
+        if (!blockEntityCacheValid || cachedBlockEntity != null && cachedBlockEntity.isRemoved()) {
+            cachedBlockEntity = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
             blockEntityCacheValid = true;
         }
-
-        return cachedBlockEntity;
     }
 
     @Override

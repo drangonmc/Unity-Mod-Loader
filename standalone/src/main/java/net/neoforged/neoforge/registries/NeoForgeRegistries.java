@@ -28,12 +28,21 @@ public final class NeoForgeRegistries {
     }
     public static final Registry<AttachmentType<?>> ATTACHMENT_TYPES =
         ExtraRegistries.create(Keys.ATTACHMENT_TYPES);
-    public static final Registry<
+    public static volatile Registry<
         com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>>
         GLOBAL_LOOT_MODIFIER_SERIALIZERS = mc.unity.adapter.common.LootModifiers.NEO;
     public static final Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.conditions.ICondition>> CONDITION_SERIALIZERS=ExtraRegistries.create(Keys.CONDITION_CODECS);
     public static final Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.world.BiomeModifier>> BIOME_MODIFIER_SERIALIZERS=ExtraRegistries.create(Keys.BIOME_MODIFIER_SERIALIZERS);
     public static final Registry<FluidType> FLUID_TYPES = ExtraRegistries.create(Keys.FLUID_TYPES);
     public static final Registry<FluidIngredientType<?>> FLUID_INGREDIENT_TYPES = ExtraRegistries.create(Keys.FLUID_INGREDIENT_TYPES);
-    public static void initialize() {}
+    public static void initialize() {
+        if (CONDITION_SERIALIZERS.containsKey(Identifier.parse("neoforge:true"))) return;
+        Registry.register(CONDITION_SERIALIZERS,Identifier.parse("neoforge:true"),
+                com.mojang.serialization.MapCodec.unit(net.neoforged.neoforge.common.conditions.AlwaysCondition.INSTANCE));
+        Registry.register(CONDITION_SERIALIZERS,Identifier.parse("neoforge:false"),
+                com.mojang.serialization.MapCodec.unit(net.neoforged.neoforge.common.conditions.NeverCondition.INSTANCE));
+        Registry.register(CONDITION_SERIALIZERS,Identifier.parse("neoforge:item_exists"),
+                Identifier.CODEC.fieldOf("item").xmap(net.neoforged.neoforge.common.conditions.NeoForgeConditions::itemRegistered,
+                    condition -> ((net.neoforged.neoforge.common.conditions.RegisteredCondition<?>)condition).registryKey().identifier()));
+    }
 }

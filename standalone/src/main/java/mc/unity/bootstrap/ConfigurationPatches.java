@@ -35,7 +35,7 @@ final class ConfigurationPatches {
                         "CustomPayloadPacket";
         String commonInterface = "net/minecraft/network/protocol/common/" + (client ? "Client" : "Server") +
                                  "CommonPacketListener";
-        plan.add(commonInterface, 308, "NeoForge configuration listener", "extension interface",
+        plan.add(commonInterface, TransformPlan.Stage.CONNECTION, 8, "NeoForge configuration listener", "extension interface",
                  (cf, m) -> cf.transformClass(m, ClassTransform.endHandler(b -> {
                      var faces = new ArrayList<ClassDesc>();
                      m.interfaces().forEach(i -> faces.add(i.asSymbol()));
@@ -43,7 +43,7 @@ final class ConfigurationPatches {
                          ClassDesc.of(client?"net.neoforged.neoforge.common.extensions.ICommonPacketListener":"net.neoforged.neoforge.common.extensions.IServerCommonPacketListenerExtension"));
                      b.withInterfaceSymbols(faces);
                  })));
-        plan.add(common, 308, "Configuration connection", "connection access / custom packet", (cf, m) -> {
+        plan.add(common, TransformPlan.Stage.CONNECTION, 8, "Configuration connection", "connection access / custom packet", (cf, m) -> {
             int[] hits = {0};
             var transform =
                 ClassTransform
@@ -82,7 +82,7 @@ final class ConfigurationPatches {
                 throw new IOException("Missing configuration receive hook " + common);
             return result;
         });
-        plan.add(listener, 308, "Configuration lifecycle", "task queue and listener session", (cf, m) -> {
+        plan.add(listener, TransformPlan.Stage.CONNECTION, 8, "Configuration lifecycle", "task queue and listener session", (cf, m) -> {
             Set<String> hits = new HashSet<>();
             var bytes = cf.transformClass(m, (b, element) -> {
                 if (!(element instanceof MethodModel method)) {

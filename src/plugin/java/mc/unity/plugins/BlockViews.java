@@ -11,7 +11,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 
 public final class BlockViews {
-    private final BukkitViews views;
+    final BukkitViews views;
     BlockViews(BukkitViews views) {
         this.views = views;
     }
@@ -30,6 +30,7 @@ public final class BlockViews {
         private net.minecraft.world.item.ItemStack stack;
         private java.util.function.Consumer<net.minecraft.world.item.ItemStack> replace;
         private final Runnable changed;
+        private boolean detached;
 
         protected Stack(net.minecraft.world.item.ItemStack stack, Runnable changed) {
             super();
@@ -79,7 +80,7 @@ public final class BlockViews {
             return previous;
         }
         @Override public void removeEnchantments(){if(stack.isEmpty())return;
-            stack.remove(net.minecraft.core.component.DataComponents.ENCHANTMENTS);changed.run();
+            stack.copyFrom(net.minecraft.core.component.DataComponents.ENCHANTMENTS,stack.getPrototype());changed.run();
         }
         @Override public io.papermc.paper.persistence.PersistentDataContainerView getPersistentDataContainer(){
             return stack.isEmpty()?PersistentTags.detached(new net.minecraft.nbt.CompoundTag()):PersistentTags.item(stack);
@@ -128,6 +129,7 @@ public final class BlockViews {
         }
         Stack(net.minecraft.world.item.ItemStack original) {
             this(original.copy(), () -> {});
+            detached=true;
         }
         public static net.minecraft.world.item.ItemStack nativeCopy(org.bukkit.inventory.ItemStack value) {
             if (value == null || value.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
@@ -141,7 +143,7 @@ public final class BlockViews {
             }
             return result;
         }
-        public boolean hasItemMeta() { return !stack.getComponentsPatch().isEmpty(); }
+        public boolean hasItemMeta() { return !stack.isEmpty() && !stack.getComponentsPatch().isEmpty(); }
         public org.bukkit.inventory.meta.ItemMeta getItemMeta() {
             return stack.isEmpty() ? null : StackMeta.of(stack);
         }
@@ -160,7 +162,9 @@ public final class BlockViews {
             return true;
         }
         public boolean isSimilar(org.bukkit.inventory.ItemStack other) {
-            return other != null && net.minecraft.world.item.ItemStack.isSameItemSameComponents(stack, nativeCopy(other));
+            if(other==null)return false;
+            if(stack.isEmpty() || other.isEmpty())return stack.isEmpty() && other.isEmpty();
+            return net.minecraft.world.item.ItemStack.isSameItemSameComponents(stack, nativeCopy(other));
         }
         @Override public byte[] serializeAsBytes() {
             try {
@@ -178,8 +182,14 @@ public final class BlockViews {
             return stack.getCount();
         }
         public void setAmount(int count) {
-            if (stack == net.minecraft.world.item.ItemStack.EMPTY) return;
-            stack.setCount(count);
+            if(stack==net.minecraft.world.item.ItemStack.EMPTY)return;
+            if(detached){stack.setCount(Math.max(count,0));return;}
+            if(stack.isEmpty())return;
+            if(count<=0){
+                stack.setCount(0);
+                stack=net.minecraft.world.item.ItemStack.EMPTY;
+                if(replace!=null)replace.accept(stack);
+            }else stack.setCount(count);
             changed.run();
         }
         public boolean isEmpty() {
@@ -200,43 +210,33 @@ public final class BlockViews {
             return new Stack(stack);
         }
         public boolean equals(Object other){return other==this || other instanceof org.bukkit.inventory.ItemStack o && getAmount()==o.getAmount() && isSimilar(o);}
-        public int hashCode(){return 31*net.minecraft.world.item.ItemStack.hashItemAndComponents(stack)+getAmount();}
+        public int hashCode(){return 31*net.minecraft.world.item.ItemStack.hashItemAndComponents(isEmpty()?net.minecraft.world.item.ItemStack.EMPTY:stack)+getAmount();}
         public String toString() {
             return stack.toString();
         }
     }
+    static BlockState nativeState(ServerLevel level, BlockData data) {
+        if(data instanceof BlockDataFacade facade)return facade.getState();
+        try {
+            return net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(
+                level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK),data.getAsString(),false).blockState();
+        }catch(com.mojang.brigadier.exceptions.CommandSyntaxException error){
+            throw new IllegalArgumentException("Invalid block data "+data.getAsString(),error);
+        }
+    }
     Block block(ServerLevel level, BlockPos location) {
-        var pos = location.immutable();
-        return Views.of(Block.class, pos.toShortString(), new Key(level, pos), (m, a) -> {
-            if(m.equals("setType") || m.equals("setBlockData")){
-                BlockState next=m.equals("setType")?BuiltInRegistries.BLOCK.getOptional(net.minecraft.resources.Identifier.parse(((Material)a[0]).getKey().toString())).orElseThrow().defaultBlockState():
-                    net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK),((BlockData)a[0]).getAsString(),false).blockState();
-                level.setBlock(pos,next,a.length>1 && Boolean.FALSE.equals(a[1])?net.minecraft.world.level.block.Block.UPDATE_CLIENTS|net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE|net.minecraft.world.level.block.Block.UPDATE_SKIP_ON_PLACE:3);return null;
-            }
-            if (m.equals("getState"))
-                return snapshot(level, pos, level.getBlockState(pos));
-            if (m.equals("getRelative")) {
-                if (a[0] instanceof BlockFace face) {
-                    int n = a.length > 1 ? (int)a[1] : 1;
-                    return block(level,
-                                 pos.offset(face.getModX() * n, face.getModY() * n, face.getModZ() * n));
-                }
-                return block(level, pos.offset((int)a[0], (int)a[1], (int)a[2]));
-            }
-            return query(level, pos, level.getBlockState(pos), m, a);
-        });
+        return BlockFacade.at(this,level,location);
     }
     org.bukkit.block.BlockState snapshot(ServerLevel level, BlockPos pos, BlockState state) {
         return snapshot(level,pos,new java.util.concurrent.atomic.AtomicReference<>(state));
     }
     org.bukkit.block.BlockState snapshot(ServerLevel level, BlockPos pos, java.util.concurrent.atomic.AtomicReference<BlockState> state) {
-        return Views.of(org.bukkit.block.BlockState.class, "snapshot " + pos.toShortString(), (m,a)->switch(m) {
+        return Views.of(org.bukkit.block.BlockState.class, "snapshot " + pos.toShortString(), new Key(level,pos.immutable()), (m,a)->switch(m) {
             case "getBlock" -> block(level,pos);
             case "isPlaced" -> true;
             case "setType" -> { state.set(BuiltInRegistries.BLOCK.getOptional(net.minecraft.resources.Identifier.parse(((Material)a[0]).getKey().toString())).orElseThrow().defaultBlockState()); yield null; }
             case "setBlockData" -> {
-                state.set(net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(
-                    level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK),((BlockData)a[0]).getAsString(),false).blockState());
+                state.set(nativeState(level,(BlockData)a[0]));
                 yield null;
             }
             default -> query(level,pos,state.get(),m,a);

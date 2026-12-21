@@ -76,22 +76,59 @@ public final class AttachedCapabilities {
         if(current!=null && current!=EMPTY && current!=INITIALIZING)current.valid=true;
     }
     public static void load(Owner owner,net.minecraft.world.level.storage.ValueInput input) {
-        var raw=input.read("ForgeCaps",CompoundTag.CODEC);
-        if(raw.isEmpty())return;
+        input.read("ForgeCaps",CompoundTag.CODEC).ifPresent(raw->read(owner,input.lookup(),raw));
+    }
+
+    public static void read(Owner owner,HolderLookup.Provider lookup,CompoundTag raw) {
+        if(raw==null || raw.isEmpty())return;
         gather(owner);
         var state=owner.unity$getCaps();
+        if(state==INITIALIZING)throw new IllegalStateException("Cannot load capabilities while attaching them");
         if(state==null || state==EMPTY){state=new AttachedCapabilities();owner.unity$setCaps(state);}
-        state.unclaimed=raw.get().copy();
+        state.unclaimed=raw.copy();
         if(state.dispatcher!=null){
-            state.dispatcher.deserializeNBT(input.lookup(),raw.get());
+            state.dispatcher.deserializeNBT(lookup,raw.copy());
             state.dispatcher.unitySavedKeys().forEach(state.unclaimed::remove);
         }
     }
+
+    public static CompoundTag write(Owner owner,HolderLookup.Provider lookup) {
+        var state=owner.unity$getCaps();
+        if(state==null || state==EMPTY || state==INITIALIZING)return null;
+        CompoundTag data=state.unclaimed==null ? new CompoundTag() : state.unclaimed.copy();
+        if(state.dispatcher!=null)state.dispatcher.serializeNBT(lookup).forEach((key,tag)->data.put(key,tag.copy()));
+        return data.isEmpty()?null:data;
+    }
+
     public static void save(Owner owner,net.minecraft.world.level.storage.ValueOutput out,HolderLookup.Provider registries) {
-        var state=owner.unity$getCaps();if(state==null)return;
-        CompoundTag data=state.unclaimed==null?new CompoundTag():state.unclaimed.copy();
-        if(state.dispatcher!=null)state.dispatcher.serializeNBT(registries).forEach(data::put);
-        if(!data.isEmpty())out.store("ForgeCaps",CompoundTag.CODEC,data);
+        var data=write(owner,registries);
+        if(data!=null)out.store("ForgeCaps",CompoundTag.CODEC,data);
+    }
+
+    private static final class LevelData extends net.minecraft.world.level.saveddata.SavedData {
+        private CompoundTag tag;
+        LevelData(CompoundTag tag){this.tag=tag;}
+        static final net.minecraft.world.level.saveddata.SavedDataType<LevelData> TYPE=
+            new net.minecraft.world.level.saveddata.SavedDataType<>(net.minecraft.resources.Identifier.parse("unity:forge_caps"),
+                ()->new LevelData(new CompoundTag()),CompoundTag.CODEC.xmap(LevelData::new,data->data.tag.copy()),null);
+    }
+
+    public static void levelReady(Owner owner) {
+        gather(owner);
+        if(owner instanceof net.minecraft.server.level.ServerLevel level){
+            var data=level.getDataStorage().get(LevelData.TYPE);
+            if(data!=null)read(owner,level.registryAccess(),data.tag);
+        }
+    }
+
+    public static void saveLevel(net.minecraft.server.level.ServerLevel level) {
+        var serialized=write((Owner)level,level.registryAccess());
+        var storage=level.getDataStorage();
+        var data=serialized==null ? storage.get(LevelData.TYPE) : storage.computeIfAbsent(LevelData.TYPE);
+        if(data!=null){
+            var next=serialized==null ? new CompoundTag() : serialized;
+            if(!next.equals(data.tag)){data.tag=next;data.setDirty();}
+        }
     }
     public static void clear(){
         for(var bus:List.of(AttachCapabilitiesEvent.Entities.BUS,AttachCapabilitiesEvent.BlockEntities.BUS,

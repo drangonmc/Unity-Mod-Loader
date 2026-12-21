@@ -13,10 +13,10 @@ import net.minecraft.world.level.storage.loot.*;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 public final class LootModifiers {
-    public static final Registry<MapCodec<? extends net.minecraftforge.common.loot.IGlobalLootModifier>>
+    public static volatile Registry<MapCodec<? extends net.minecraftforge.common.loot.IGlobalLootModifier>>
         FORGE = ExtraRegistries.create(
             ResourceKey.createRegistryKey(Identifier.parse("forge:global_loot_modifier_serializers")));
-    public static final Registry<MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>>
+    public static volatile Registry<MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>>
         NEO = ExtraRegistries.create(
             ResourceKey.createRegistryKey(Identifier.parse("neoforge:global_loot_modifier_serializers")));
     private record Rule(int priority, Drops.Modifier modifier) {}
@@ -34,14 +34,38 @@ public final class LootModifiers {
             return id.encode(value.id, ops, builder);
         }
     }
-    public static void install() {
-        Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE,Identifier.parse("neoforge:can_item_perform_ability"),net.neoforged.neoforge.common.loot.CanItemPerformAbility.CODEC);
-        for (String platform : List.of("forge", "neoforge"))
-            Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE,
-                              Identifier.fromNamespaceAndPath(platform, "loot_table_id"),
-                              new TableCondition());
-        Registry.register(NEO, Identifier.parse("neoforge:add_table"),
-                          net.neoforged.neoforge.common.loot.AddTableLootModifier.CODEC);
+    /** Dispatch through the current registry even when a previous session initialized the codec. */
+    public static <T> Codec<T> current(java.util.function.Supplier<Codec<T>> supplier) {
+        return new Codec<>() {
+            @Override public <O> DataResult<com.mojang.datafixers.util.Pair<T,O>> decode(DynamicOps<O> ops, O input) {
+                return supplier.get().decode(ops,input);
+            }
+            @Override public <O> DataResult<O> encode(T value, DynamicOps<O> ops, O prefix) {
+                return supplier.get().encode(value,ops,prefix);
+            }
+        };
+    }
+
+    public static synchronized void install() {
+        if (Content.registry(FORGE.key()) != FORGE) {
+            FORGE = ExtraRegistries.create(net.minecraftforge.registries.ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS);
+            net.minecraftforge.registries.ForgeRegistries.rebindLootModifiers();
+        }
+        if (Content.registry(NEO.key()) != NEO) {
+            NEO = ExtraRegistries.create(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS);
+            net.neoforged.neoforge.registries.NeoForgeRegistries.GLOBAL_LOOT_MODIFIER_SERIALIZERS=NEO;
+        }
+        var conditions=BuiltInRegistries.LOOT_CONDITION_TYPE;
+        var ability=Identifier.parse("neoforge:can_item_perform_ability");
+        if(!conditions.containsKey(ability))
+            Registry.register(conditions,ability,net.neoforged.neoforge.common.loot.CanItemPerformAbility.CODEC);
+        for(String platform : List.of("forge", "neoforge")) {
+            var id=Identifier.fromNamespaceAndPath(platform, "loot_table_id");
+            if (!conditions.containsKey(id))Registry.register(conditions,id,new TableCondition());
+        }
+        var add=Identifier.parse("neoforge:add_table");
+        if(!NEO.containsKey(add))Registry.register(NEO,add,net.neoforged.neoforge.common.loot.AddTableLootModifier.CODEC);
+        Events.SERVER_STOPPED.listen(server -> Drops.clear());
         Reloads.COLLECT.listen(
             reload
             -> reload.listeners().add((ResourceManagerReloadListener)manager -> load(reload, manager)));

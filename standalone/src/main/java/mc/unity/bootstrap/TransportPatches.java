@@ -26,7 +26,7 @@ final class TransportPatches {
         for (boolean incoming : new boolean[] {true, false}) {
             String packet = PACKET + (incoming ? "Serverbound" : "Clientbound") + "CustomPayloadPacket",
                    field = incoming ? "STREAM_CODEC" : "GAMEPLAY_STREAM_CODEC";
-            plan.add(packet, 310, "Unity play", field, (cf, m) -> {
+            plan.add(packet, TransformPlan.Stage.CONNECTION, 10, "Unity play", field, (cf, m) -> {
                 int[] hits = {0};
                 byte[] bytes = cf.transformClass(
                     m, ClassTransform.transformingMethodBodies(
@@ -63,7 +63,7 @@ final class TransportPatches {
         {
             String listener = "net/minecraft/server/network/ServerLoginPacketListenerImpl",
                    profile = "com/mojang/authlib/GameProfile", desc = "(L" + profile + ";)V";
-            plan.add(listener, 315, "Unity login", "verifyLoginAndFinishConnectionSetup",
+            plan.add(listener, TransformPlan.Stage.CONNECTION, 15, "Unity login", "verifyLoginAndFinishConnectionSetup",
                      (cf, m) -> cf.transformClass(m, (b, e) -> {
                          if (e instanceof java.lang.classfile.Interfaces i) {
                              var list = new ArrayList<>(i.interfaces());
@@ -109,7 +109,7 @@ final class TransportPatches {
         String handler = client ? "net/minecraft/client/multiplayer/ClientPacketListener"
                                 : "net/minecraft/server/network/ServerGamePacketListenerImpl";
         String type = client ? PAYLOAD : PACKET + "ServerboundCustomPayloadPacket";
-        plan.add(handler, 310, "Unity play", "handleCustomPayload", (cf, m) -> {
+        plan.add(handler, TransformPlan.Stage.CONNECTION, 10, "Unity play", "handleCustomPayload", (cf, m) -> {
             int[] hits = {0};
             var bytes = cf.transformClass(
                 m, ClassTransform.transformingMethodBodies(

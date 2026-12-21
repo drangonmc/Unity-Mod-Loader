@@ -44,6 +44,22 @@ public final class ClientPlayNetworking {
             throw new IllegalStateException("No client play connection");
         return listener.getConnection();
     }
+    public static <T extends CustomPacketPayload> boolean registerReceiver(
+        CustomPacketPayload.Type<T> type, PlayPayloadHandler<T> handler) {
+        var current=connection();
+        return PlayNetwork.receiver(PacketFlow.CLIENTBOUND,type).bind(current,handler,(message,ctx)->{
+            Minecraft mc=Minecraft.getInstance();
+            handler.receive(message,new Message(mc,mc.player,PacketSender.play(ctx.connection())));
+        });
+    }
+    public static PlayPayloadHandler<?> unregisterReceiver(Identifier id) {
+        var current=connection();
+        return (PlayPayloadHandler<?>)PlayNetwork.receiver(PacketFlow.CLIENTBOUND,
+            new CustomPacketPayload.Type<>(id)).unbind(current);
+    }
+    public static Set<Identifier> getReceived() {
+        return PlayNetwork.received(connection(),PacketFlow.CLIENTBOUND);
+    }
     public static boolean canSend(Identifier id) {
         var listener = Minecraft.getInstance().getConnection();
         return listener != null && PlayNetwork.canSend(listener.getConnection(), PacketFlow.SERVERBOUND, id);

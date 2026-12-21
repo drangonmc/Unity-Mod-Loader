@@ -8,7 +8,7 @@ import java.util.ArrayList;
 final class ClientModelPatches {
     static void add(TransformPlan plan) {
         var mode = ClassDesc.of("net.minecraft.client.multiplayer.MultiPlayerGameMode");
-        plan.add("net/minecraft/client/multiplayer/MultiPlayerGameMode", 196, "Fabric interaction",
+        plan.add("net/minecraft/client/multiplayer/MultiPlayerGameMode", TransformPlan.Stage.EXTENSIONS, 46, "Fabric interaction",
                  "selected item synchronized", (cf, m) -> {
                      int[] hits = {0};
                      var bytes = cf.transformClass(m, (b, el) -> {
@@ -52,7 +52,7 @@ final class ClientModelPatches {
         for (boolean baking : new boolean[] {true, false}) {
             String owner = "net/minecraft/client/model/geom/" + (baking ? "LayerDefinitions" : "ModelLayers");
             String name = baking ? "createRoots" : "getKnownLocations";
-            plan.add(owner, 190, "Entity model layers", name, (cf, model) -> {
+            plan.add(owner, TransformPlan.Stage.EXTENSIONS, 40, "Entity model layers", name, (cf, model) -> {
                 int[] hits = {0};
                 var patched = cf.transformClass(
                     model,
@@ -87,7 +87,7 @@ final class ClientModelPatches {
         var callback =
             ClassDesc.of("net.fabricmc.fabric.api.client.model.loading.v1.ModelModifier$AfterBakeBlock");
         var hooks = ClassDesc.of("mc.unity.client.Models");
-        plan.add(impl, 190, "Model reload context", "per-baker modifiers",
+        plan.add(impl, TransformPlan.Stage.EXTENSIONS, 40, "Model reload context", "per-baker modifiers",
                  (cf, m)
                      -> cf.transformClass(
                          m, ClassTransform
@@ -117,7 +117,7 @@ final class ClientModelPatches {
                                                                          "unity$modifier", callback)
                                                                .areturn());
                                 }))));
-        plan.add("net/minecraft/client/resources/model/ModelBakery", 190, "Model baking", "bake block state",
+        plan.add("net/minecraft/client/resources/model/ModelBakery", TransformPlan.Stage.EXTENSIONS, 40, "Model baking", "bake block state",
                  (cf, m) -> {
                      int[] count = {0};
                      var bytes = cf.transformClass(m, ClassTransform.transformingMethodBodies((b, e) -> {

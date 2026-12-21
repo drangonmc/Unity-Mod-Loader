@@ -25,7 +25,7 @@ public interface IAttachmentHolder extends Attachments.Owner {
         var result = getExistingDataOrNull(type);
         if (result == null) {
             result = Objects.requireNonNull(type.initializer.apply(this));
-            Attachments.initialize(this, type, result);
+            result=Attachments.initializeOrGet(this, type, result);
             syncData(type);
         }
         return result;

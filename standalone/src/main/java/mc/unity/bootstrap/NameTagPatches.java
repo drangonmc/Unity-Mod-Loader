@@ -14,7 +14,7 @@ final class NameTagPatches {
         var hook=ClassDesc.of("mc.unity.client.NeoNameTags");
         var event=ClassDesc.of("net.neoforged.neoforge.client.event.RenderNameTagEvent$CanRender");
         var text=ClassDesc.of("net.minecraft.network.chat.Component");
-        plan.add(target,183,"NeoForge name visibility","extractNameTags",(cf,m)->{
+        plan.add(target,TransformPlan.Stage.EXTENSIONS, 33,"NeoForge name visibility","extractNameTags",(cf,m)->{
             int[] hits=new int[3];
             var result=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("extractNameTags") && md.methodTypeSymbol().parameterCount()==5,
                 CodeTransform.ofStateful(()->new CodeTransform(){

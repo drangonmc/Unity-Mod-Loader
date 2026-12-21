@@ -1,5 +1,7 @@
 @echo off
-setlocal
+setlocal DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
-python tools\unity.py samples
-exit /b %ERRORLEVEL%
+python tools\unity.py samples %*
+set "UNITY_STATUS=%ERRORLEVEL%"
+popd
+exit /b %UNITY_STATUS%

@@ -18,7 +18,7 @@ final class BukkitPatches {
         method(plan,owner,MethodTarget.named(method),anchor,edit);
     }
     static void method(TransformPlan plan,String owner,MethodTarget target,String anchor,Edit edit) {
-        plan.add(owner, 210, "Bukkit events", target.origin() + " " + anchor, (cf, model) -> {
+        plan.add(owner, TransformPlan.Stage.PLUGIN_API, 10, "Bukkit events", target.origin() + " " + anchor, (cf, model) -> {
             String method=target.resolve(model);
             int[] hits = {0};
             byte[] bytes = cf.transformClass(model, ClassTransform.transformingMethodBodies(
@@ -38,7 +38,7 @@ final class BukkitPatches {
         String callbacks="net/minecraft/server/level/ServerLevel$EntityCallbacks";
         String sig="(Lnet/minecraft/world/entity/Entity;)V";
         for (var name:java.util.List.of("onTrackingEnd","onDestroyed")) {
-            plan.add(callbacks,210,"Bukkit metadata",name,(cf,model)->{
+            plan.add(callbacks,TransformPlan.Stage.PLUGIN_API, 10,"Bukkit metadata",name,(cf,model)->{
                 int[] hits={0};
                 var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(
                     m->m.methodName().equalsString(name) && m.methodType().equalsString(sig),(b,e)->{
@@ -66,7 +66,7 @@ final class BukkitPatches {
         });
         String chunk = "net/minecraft/world/level/chunk/LevelChunk";
         var chunkType = ClassDesc.ofInternalName(chunk);
-        plan.add(chunk, 211, "Bukkit chunk generation", "new chunk identity", (cf, model) -> {
+        plan.add(chunk, TransformPlan.Stage.PLUGIN_API, 11, "Bukkit chunk generation", "new chunk identity", (cf, model) -> {
             int[] hits = {0};
             var out = cf.transformClass(
                 model,
@@ -104,7 +104,7 @@ final class BukkitPatches {
                 .with(e);
             return true;
         });
-        plan.add("net/minecraft/server/level/ServerLevel",215,"Unity shutdown timings","save",(cf,model)->{
+        plan.add("net/minecraft/server/level/ServerLevel",TransformPlan.Stage.PLUGIN_API, 15,"Unity shutdown timings","save",(cf,model)->{
             int[] methods={0,0,0};
             byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("save"),new CodeTransform(){
                 int start,phase;
@@ -180,7 +180,7 @@ final class BukkitPatches {
     private static void playerHooks(TransformPlan plan) {
         String mode = "net/minecraft/server/level/ServerPlayerGameMode",
                gameType = "net/minecraft/world/level/GameType";
-        plan.add(mode, 211, "Bukkit player game mode", "changeGameModeForPlayer",
+        plan.add(mode, TransformPlan.Stage.PLUGIN_API, 11, "Bukkit player game mode", "changeGameModeForPlayer",
                  (cf, model)
                      -> cf.transformClass(
                          model, ClassTransform.transformingMethodBodies(
@@ -208,7 +208,7 @@ final class BukkitPatches {
                                     })));
         // Observe final level changes once per player tick, including enchanting and direct command writes.
         plan.add(
-            PLAYER, 211, "Bukkit experience levels", "doTick",
+            PLAYER, TransformPlan.Stage.PLUGIN_API, 11, "Bukkit experience levels", "doTick",
             (cf, model)
                 -> cf.transformClass(
                     model, ClassTransform.transformingMethodBodies(
@@ -244,7 +244,7 @@ final class BukkitPatches {
         "(L"+MSG+";L"+PLAYER+";Z)L"+MSG+";");
 
     private static void join(TransformPlan plan) {
-        plan.add(LIST,210,"Bukkit events","placeNewPlayer registered join",(cf,model)->{
+        plan.add(LIST,TransformPlan.Stage.PLUGIN_API, 10,"Bukkit events","placeNewPlayer registered join",(cf,model)->{
             int[] hits={0,0};
             var out=cf.transformClass(model,ClassTransform.transformingMethodBodies(
                 m->m.methodName().equalsString("placeNewPlayer"),new CodeTransform() {
@@ -281,7 +281,7 @@ final class BukkitPatches {
     }
     private static void acceptedDamage(TransformPlan plan) {
         String name="net/minecraft/world/entity/LivingEntity";
-        plan.add(name,210,"Bukkit events","hurtServer accepted damage branches",(cf,m)->{
+        plan.add(name,TransformPlan.Stage.PLUGIN_API, 10,"Bukkit events","hurtServer accepted damage branches",(cf,m)->{
             int[] hits={0,0,0,0};
             boolean[] last={false};
             var flow=ClassDesc.of("mc.unity.core.LivingFlow");

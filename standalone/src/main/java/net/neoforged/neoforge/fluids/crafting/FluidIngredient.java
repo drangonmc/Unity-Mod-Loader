@@ -24,7 +24,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.display.FluidSlotDisplay;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.jetbrains.annotations.ApiStatus;
-import org.jspecify.annotations.Nullable;
 
 /**
  * This class serves as the fluid analogue of an item {@link Ingredient},
@@ -45,21 +44,9 @@ public abstract class FluidIngredient implements Predicate<FluidStack> {
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Optional<FluidIngredient>> OPTIONAL_STREAM_CODEC = ByteBufCodecs.optional(STREAM_CODEC);
 
-    @Nullable
-    private List<Holder<Fluid>> fluids;
-
-    /**
-     * {@return a cached list of all Fluid holders that this ingredient accepts}
-     * This list is immutable and thus <b>can and should not</b> be modified by the caller!
-     *
-     * @see #generateFluids()
-     */
+    /** An immutable snapshot. The represented tag may be rebound by a later reload. */
     public final List<Holder<Fluid>> fluids() {
-        if (fluids == null) {
-            fluids = generateFluids().toList();
-        }
-
-        return fluids;
+        return generateFluids().toList();
     }
 
     /**

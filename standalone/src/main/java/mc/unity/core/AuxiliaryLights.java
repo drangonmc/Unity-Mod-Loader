@@ -13,16 +13,16 @@ public final class AuxiliaryLights {
     private static volatile boolean active;
     public static final Attachments.Key<Map<String,Integer>> VALUES=new Attachments.Key<>(){
         public Identifier id(){return Identifier.parse("unity:auxiliary_light");}
-        public Codec<Map<String,Integer>> codec(){return Codec.unboundedMap(Codec.STRING,Codec.intRange(1,15)).xmap(value->{if(!value.isEmpty())active=true;return value;},value->value);}
+        public Codec<Map<String,Integer>> codec(){return Codec.unboundedMap(Codec.STRING,Codec.intRange(1,15)).xmap(value->{if(!value.isEmpty())active=true;return Map.copyOf(value);},value->value);}
     };
-    private static final Map<ChunkAccess,Map<String,Integer>> snapshots=new WeakHashMap<>();
-    private static synchronized Map<String,Integer> values(ChunkAccess chunk){
-        return snapshots.computeIfAbsent(chunk,k->{
-            var values=Attachments.find((Attachments.Owner)k,VALUES);
-            return values==null?Map.of():Map.copyOf(values);
-        });
+    private static Map<String,Integer> values(ChunkAccess chunk){
+        if(chunk instanceof ImposterProtoChunk wrapper)chunk=wrapper.getWrapped();
+        // Both the codec and setLightAt publish immutable maps. Direct lookup also
+        // handles upgrades from ProtoChunk without retaining a stale empty snapshot.
+        var stored=Attachments.find((Attachments.Owner)chunk,VALUES);
+        return stored==null ? Map.of() : stored;
     }
-    public static synchronized void clear(){snapshots.clear();active=false;}
+    public static void clear(){active=false;}
     public static AuxiliaryLightManager get(Level level,BlockPos pos){
         var chunk=level.getChunkAt(pos);
         return new AuxiliaryLightManager(){
@@ -30,12 +30,12 @@ public final class AuxiliaryLights {
             public void setLightAt(BlockPos at,int value){
                 if((at.getX()>>4)!=chunk.getPos().x() || (at.getZ()>>4)!=chunk.getPos().z())throw new IllegalArgumentException("Position outside light manager chunk");
                 if(value<0 || value>15)throw new IllegalArgumentException("Light must be in 0..15");
-                synchronized(AuxiliaryLights.class){
+                synchronized(chunk){
                     if(getLightAt(at)==value)return;
                     if(value>0)active=true;
                     var updated=new HashMap<>(values(chunk));String key=Long.toString(at.asLong());
                     if(value==0)updated.remove(key);else updated.put(key,value);
-                    var next=Map.copyOf(updated);Attachments.set((Attachments.Owner)chunk,VALUES,next.isEmpty()?null:next);snapshots.put(chunk,next);
+                    var next=Map.copyOf(updated);Attachments.set((Attachments.Owner)chunk,VALUES,next.isEmpty()?null:next);
                 }
                 level.getLightEngine().checkBlock(at);
             }
@@ -50,7 +50,13 @@ public final class AuxiliaryLights {
     public static void scan(LightChunk chunk,BiConsumer<BlockPos,BlockState> visit){
         chunk.findBlockLightSources(visit);
         if(active && chunk instanceof ChunkAccess access)for(String key:values(access).keySet()){
-            var pos=BlockPos.of(Long.parseLong(key));var state=chunk.getBlockState(pos);
+            long packed;
+            try { packed=Long.parseLong(key); }
+            catch(NumberFormatException malformed){continue;}
+            var pos=BlockPos.of(packed);
+            if(access.isOutsideBuildHeight(pos))continue;
+            if ((pos.getX() >> 4)!=access.getPos().x() || (pos.getZ() >> 4)!=access.getPos().z()) continue;
+            var state=chunk.getBlockState(pos);
             if(state.getLightEmission()==0)visit.accept(pos,state);
         }
     }

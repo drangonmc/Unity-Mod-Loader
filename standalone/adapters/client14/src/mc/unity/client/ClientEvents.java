@@ -14,6 +14,10 @@ public final class ClientEvents {
         });
     }
     public static void wire() {
+        Events.CHUNK_LOAD.listen(change -> {
+            if (change.chunk().getLevel() instanceof ClientLevel)
+                net.minecraftforge.client.model.data.ModelDataManager.seed(change.chunk());
+        });
         Events.CHUNK_UNLOAD.listen(chunk->{if(chunk.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel local)
             ((net.minecraftforge.client.model.data.ModelDataManager.World)local).getModelDataManager().unload(chunk.getPos());});
         Events.CLIENT_SETUP.listen(v->net.neoforged.neoforge.client.ItemDecoratorHandler.init());

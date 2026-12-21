@@ -42,8 +42,24 @@ final class ClientCommandTree implements ClientboundCommandsPacket.NodeInspector
         }else throw new IllegalArgumentException("Unknown command node "+node.getClass().getName());
         builder.requires(s->node.canUse(nativeSource));
         if(node.getCommand()!=null)builder.executes(ctx->node.getCommand().run(nativeContext(ctx)));
-        if(node.getRedirect()!=null)builder.forward(node(node.getRedirect()),null,node.isFork());
-        var result=builder.build();views.put(node,result);originals.put(result,node);return result;
+        CommandNode<CommandSourceStack> result=builder.build();
+        // Resolve redirects from the identity map after the traversal has allocated every node.
+        // This also preserves a redirect to self and arbitrary redirect cycles without recursion.
+        var target=node.getRedirect();
+        if(target!=null) {
+            if(result instanceof LiteralCommandNode<CommandSourceStack> literal) {
+                result=new LiteralCommandNode<>(literal.getLiteral(),literal.getCommand(),literal.getRequirement(),null,null,node.isFork()){
+                    @Override public CommandNode<CommandSourceStack> getRedirect(){return views.get(target);}
+                };
+            }else{
+                @SuppressWarnings("unchecked")
+                var arg=(ArgumentCommandNode<CommandSourceStack,Object>)result;
+                result=new ArgumentCommandNode<>(arg.getName(),arg.getType(),arg.getCommand(),arg.getRequirement(),null,null,node.isFork(),arg.getCustomSuggestions()){
+                    @Override public CommandNode<CommandSourceStack> getRedirect(){return views.get(target);}
+                };
+            }
+        }
+        views.put(node,result);originals.put(result,node);return result;
     }
     @SuppressWarnings({"rawtypes","unchecked"})
     private static com.mojang.brigadier.arguments.ArgumentType<Object> castType(com.mojang.brigadier.arguments.ArgumentType<?> type){

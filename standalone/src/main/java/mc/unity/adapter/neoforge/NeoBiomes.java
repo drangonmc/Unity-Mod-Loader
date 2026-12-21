@@ -3,6 +3,9 @@ package mc.unity.adapter.neoforge;
 import java.util.*;
 import java.util.function.Predicate;
 import mc.unity.core.WorldRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
@@ -27,12 +30,24 @@ public final class NeoBiomes {
         default WeightedList.Builder<E> removeIf(Predicate<Weighted<E>> filter){unityWeights().removeIf(filter);return builder();}
         default List<Weighted<E>> getList(){return Collections.unmodifiableList(unityWeights());}
     }
+    public static final ResourceKey<Registry<BiomeModifier>> FORGE_MODIFIERS =
+        ResourceKey.createRegistryKey(Identifier.parse("forge:biome_modifier"));
+
+    public static BiomeModifier inactive() {
+        return new BiomeModifiers.AddFeaturesBiomeModifier(HolderSet.direct(), HolderSet.direct(),
+            GenerationStep.Decoration.RAW_GENERATION);
+    }
+
     public static void install(){
         net.neoforged.neoforge.common.NeoForgeMod.initializeBiomeCodecs();
         WorldRegistries.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS,new com.mojang.serialization.Codec<BiomeModifier>(){
             public <T> com.mojang.serialization.DataResult<com.mojang.datafixers.util.Pair<BiomeModifier,T>> decode(com.mojang.serialization.DynamicOps<T> ops,T input){
-                for(String key:List.of("conditions","neoforge:conditions","forge:conditions"))
-                    if(ops.get(input,key).result().isPresent())return com.mojang.serialization.DataResult.error(()->"Conditional biome modifier decoding is unavailable for "+key);
+                try {
+                    if (!ConditionalData.biomeEnabled(ops,input))
+                        return com.mojang.serialization.DataResult.success(com.mojang.datafixers.util.Pair.of(inactive(), ops.empty()));
+                } catch (RuntimeException malformed) {
+                    return com.mojang.serialization.DataResult.error(() -> "Invalid biome modifier conditions: " + malformed.getMessage());
+                }
                 return BiomeModifier.DIRECT_CODEC.decode(ops,input);
             }
             public <T> com.mojang.serialization.DataResult<T> encode(BiomeModifier value,com.mojang.serialization.DynamicOps<T> ops,T prefix){
@@ -43,9 +58,10 @@ public final class NeoBiomes {
     @SuppressWarnings("unchecked")
     static void apply(MinecraftServer server){
         var access=server.registryAccess();
-        var registry=access.lookup(NeoForgeRegistries.Keys.BIOME_MODIFIERS);
-        if(registry.isEmpty() || registry.get().size()==0)return;
-        var modifiers=registry.get().listElements().map(Holder::value).toList();
+        var modifiers = new ArrayList<BiomeModifier>();
+        for (var key : List.of(NeoForgeRegistries.Keys.BIOME_MODIFIERS, FORGE_MODIFIERS))
+            access.lookup(key).ifPresent(registry -> registry.forEach(modifiers::add));
+        if (modifiers.isEmpty()) return;
         var biomes=access.lookupOrThrow(Registries.BIOME);
         for(var holder:biomes.listElements().toList()){
             var state=((Access)(Object)holder.value()).modifiableBiomeInfo();

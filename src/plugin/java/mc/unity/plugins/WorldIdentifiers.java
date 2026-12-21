@@ -10,9 +10,13 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.storage.LevelResource;
 
 final class WorldIdentifiers {
+    static Path directory(ServerLevel level){
+        var root=level.getServer().getWorldPath(LevelResource.ROOT);
+        return level.dimension().equals(Level.OVERWORLD)?root:DimensionType.getStorageFolder(level.dimension(),root);
+    }
     static UUID load(ServerLevel level,String oldName){
         var root=level.getServer().getWorldPath(LevelResource.ROOT);
-        var directory=level.dimension().equals(Level.OVERWORLD)?root:DimensionType.getStorageFolder(level.dimension(),root);
+        var directory=directory(level);
         var path=directory.resolve("uid.dat");
         try {
             if(Files.exists(path))return read(path);

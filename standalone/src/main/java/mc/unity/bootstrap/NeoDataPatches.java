@@ -16,7 +16,7 @@ final class NeoDataPatches {
     }
     private static void extend(TransformPlan plan, String target, String method, String desc, String hook,
                                String sig, int... arguments) {
-        plan.add(target, 146, "Registry data maps", method,
+        plan.add(target, TransformPlan.Stage.GAMEPLAY, 16, "Registry data maps", method,
                  (cf, model)
                      -> cf.transformClass(
                          model,

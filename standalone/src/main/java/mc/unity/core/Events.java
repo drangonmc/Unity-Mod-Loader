@@ -103,6 +103,7 @@ public final class Events {
         boolean tool=!p.getMainHandItem().canDestroyBlock(state,level,pos,p);
         if(CLIENT_BREAK.empty())return hard || tool;
         var a=Actions.player(Actions.Kind.BREAK,p);a.pos=pos;a.state=state;a.hardDenied=hard;a.initiallyDenied=tool || hard;
+        a.level=level;a.cancelled=a.initiallyDenied;
         CLIENT_BREAK.post(a);return hard || a.cancelled;
     }
     public static final Signal<net.minecraft.world.entity.Entity> ENTITY_LOADED=new Signal<>(), ENTITY_UNLOADING=new Signal<>(), ENTITY_LEFT=new Signal<>();

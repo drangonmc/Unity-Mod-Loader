@@ -28,11 +28,21 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
             try (var in = zip.getInputStream(entry)) {
                 bytes = in.readAllBytes();
             }
+            var yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
+            Map<?, ?> raw = yaml.load(new ByteArrayInputStream(bytes));
+            if (paper && (raw.containsKey("loader") || raw.containsKey("bootstrapper") ||
+                    raw.get("dependencies") instanceof Map<?, ?> deps &&
+                    deps.get("bootstrap") instanceof Map<?, ?> bootstrap && !bootstrap.isEmpty())) {
+                var legacy = zip.getJarEntry("plugin.yml");
+                if (legacy != null) {
+                    try (var in=zip.getInputStream(legacy)) {bytes=in.readAllBytes();}
+                    raw=yaml.load(new ByteArrayInputStream(bytes));
+                    paper=false;
+                }
+            }
             var desc = new PluginDescriptionFile(new ByteArrayInputStream(bytes));
             if (!desc.getName().matches("[A-Za-z0-9_.-]+") || desc.getName().equals(".") || desc.getName().equals(".."))
                 throw new IOException("Invalid plugin name in " + path);
-            var yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
-            Map<?, ?> raw = yaml.load(new ByteArrayInputStream(bytes));
             if (raw.containsKey("bootstrapper") || raw.containsKey("loader"))
                 throw new IOException(
                     desc.getName() +
@@ -119,13 +129,17 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
         }
         var result = new ArrayList<PluginFile>();
         while (!edges.isEmpty()) {
-            var next = edges.entrySet()
-                           .stream()
-                           .filter(e -> e.getValue().isEmpty())
-                           .map(Map.Entry::getKey)
-                           .min(Comparator.<String>comparingInt(n -> preferred.get(n).size())
-                                    .thenComparing(String.CASE_INSENSITIVE_ORDER))
-                           .orElse(null);
+            // Only relax a preference if there is no node with all predecessors satisfied.
+            String firstMandatory = null;
+            String selected = null;
+            for (var row : edges.entrySet()) {
+                if (!row.getValue().isEmpty()) continue;
+                String name = row.getKey();
+                if (preferred.get(name).isEmpty()) { selected=name; break; }
+                if (firstMandatory == null || preferred.get(name).size() < preferred.get(firstMandatory).size())
+                    firstMandatory=name;
+            }
+            var next = selected!=null ? selected : firstMandatory;
             if(next==null){Host.LOG.warning("Skipping plugins blocked by mandatory dependency cycle: "+edges);break;}
             result.add(files.get(next));
             edges.remove(next);
@@ -150,6 +164,20 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
         return names;
     }
 
+    public static final class DriverCleanup {
+        public static void release(ClassLoader plugin,ClassLoader libraries) {
+            for(var driver : java.sql.DriverManager.drivers().toList()) {
+                ClassLoader owner=driver.getClass().getClassLoader();
+                if(owner==plugin || libraries!=null && owner==libraries) {
+                    try { java.sql.DriverManager.deregisterDriver(driver); }
+                    catch(java.sql.SQLException | RuntimeException failure) {
+                        java.util.logging.Logger.getLogger("mc.unity.plugins").log(
+                            java.util.logging.Level.WARNING,"Unable to unregister plugin JDBC driver",failure);
+                    }
+                }
+            }
+        }
+    }
     static final class Loader extends URLClassLoader implements ConfiguredPluginClassLoader {
         static {
             if (!registerAsParallelCapable())
@@ -158,7 +186,13 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
         private volatile List<Loader> dependencies = List.of();
         final PluginFile file;
         final Host host;
-        private URLClassLoader libraries;
+        private volatile URLClassLoader libraries;
+        boolean owns(ClassLoader definingLoader) {
+            return definingLoader==this || definingLoader!=null && definingLoader==libraries;
+        }
+        void unlink(Loader failed) {
+            dependencies=dependencies.stream().filter(dep->dep!=failed).toList();
+        }
         private final Set<java.util.Timer> timers = Collections.newSetFromMap(new IdentityHashMap<>());
         private final Set<java.util.concurrent.ExecutorService> pools = Collections.newSetFromMap(new IdentityHashMap<>());
         private final java.lang.ref.ReferenceQueue<Thread> releasedThreads = new java.lang.ref.ReferenceQueue<>();
@@ -218,9 +252,25 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
         }
         JavaPlugin plugin;
         void enable() { plugin.setEnabled(true); }
+        private void releaseDrivers() {
+            // DriverManager filters by the immediate caller's class loader. Define this small
+            // Java-only helper in the plugin domain so plugin and library drivers are visible.
+            String name=PluginFile.class.getName()+"$DriverCleanup";
+            try (var stream=PluginFile.class.getResourceAsStream("/"+name.replace('.','/')+".class")) {
+                if(stream==null)throw new IOException("Driver cleanup helper missing");
+                byte[] bytes=stream.readAllBytes();
+                var helper=defineClass(name,bytes,0,bytes.length);
+                helper.getMethod("release",ClassLoader.class,ClassLoader.class).invoke(null,this,libraries);
+            } catch (ReflectiveOperationException | IOException | RuntimeException | LinkageError failure) {
+                Host.LOG.log(java.util.logging.Level.WARNING,"Closing JDBC drivers for "+file.name(),failure);
+            }
+        }
+        private final java.util.concurrent.atomic.AtomicBoolean closed=new java.util.concurrent.atomic.AtomicBoolean();
         @Override public void close() throws IOException {
+            if(!closed.compareAndSet(false,true))return;
             try {
                 closeResources();
+                releaseDrivers();
             } finally {
                 try { if (libraries != null) libraries.close(); }
                 finally { try { closeArchive(); } finally { super.close(); } }
@@ -262,7 +312,7 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
                 }finally{lock.unlock();}
                 if(signers==null){
                     bytes=PluginResources.transform(bytes,this);
-                    if(file.description().getAPIVersion()!=null)bytes=ModernMaterials.transform(bytes,this);
+                    bytes=ModernMaterials.transform(bytes,this,file.description().getAPIVersion()!=null);
                 }
                 var origin=file.jar().toUri().toURL();
                 int dot=name.lastIndexOf('.');
@@ -331,8 +381,12 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
                     if(!file.paper()) candidates.addAll(host.loaders.values());
                     candidates.remove(this);
                     for (var owner : candidates) {
+                        if (owner.closed.get())continue;
                         if (owner.ownResource(path) != null)
                             return owner.local(name, resolve);
+                        if (useLibraries && dependencies.contains(owner) && owner.libraries!=null &&
+                                owner.libraries.findResource(path)!=null)
+                            return owner.libraries.loadClass(name);
                     }
                 }
                 throw missing;

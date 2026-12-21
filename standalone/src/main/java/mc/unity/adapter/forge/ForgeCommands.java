@@ -45,8 +45,6 @@ public final class ForgeCommands {
             bus.post(e);
             r.listeners().addAll(e.getListeners());
         });
-        Events.LEVEL_UNLOAD.listen(level->((AttachedCapabilities.Owner)level).invalidateCaps());
-        Events.CLIENT_LEVEL_UNLOAD.listen(level->((AttachedCapabilities.Owner)level).invalidateCaps());
         Events.CHUNK_UNLOAD.listen(chunk->((AttachedCapabilities.Owner)chunk).invalidateCaps());
         Events.CHUNK_LOAD.listen(event->((AttachedCapabilities.Owner)event.chunk()).reviveCaps());
         Events.SERVER_ABOUT_TO_START.listen(GameEvents::about);
@@ -54,6 +52,8 @@ public final class ForgeCommands {
         Events.LEVEL_UNLOAD.listen(level -> GameEvents.level(new net.minecraftforge.event.level.LevelEvent.Unload(level),net.minecraftforge.event.level.LevelEvent.Unload.BUS));
         Events.CLIENT_LEVEL_LOAD.listen(level -> GameEvents.level(new net.minecraftforge.event.level.LevelEvent.Load(level),net.minecraftforge.event.level.LevelEvent.Load.BUS));
         Events.CLIENT_LEVEL_UNLOAD.listen(level -> GameEvents.level(new net.minecraftforge.event.level.LevelEvent.Unload(level),net.minecraftforge.event.level.LevelEvent.Unload.BUS));
+        Events.LEVEL_UNLOAD.listen(level->((AttachedCapabilities.Owner)level).invalidateCaps());
+        Events.CLIENT_LEVEL_UNLOAD.listen(level->((AttachedCapabilities.Owner)level).invalidateCaps());
         Events.LEVEL_SAVE.listen(level -> GameEvents.level(new net.minecraftforge.event.level.LevelEvent.Save(level),net.minecraftforge.event.level.LevelEvent.Save.BUS));
         Events.SERVER_STARTING.listen(GameEvents::starting);
         Events.SERVER_STARTED.listen(GameEvents::started);

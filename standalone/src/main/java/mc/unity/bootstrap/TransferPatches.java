@@ -7,7 +7,7 @@ import static java.lang.constant.ConstantDescs.*;
 final class TransferPatches {
     static void client(TransformPlan plan) {
         var helper=ClassDesc.of("mc.unity.client.MachinePictures");var list=ClassDesc.of("java.util.List");
-        plan.add("net/minecraft/client/gui/render/GuiRenderer",170,"NeoForge client","picture-in-picture factories",(cf,m)->{
+        plan.add("net/minecraft/client/gui/render/GuiRenderer",TransformPlan.Stage.EXTENSIONS, 20,"NeoForge client","picture-in-picture factories",(cf,m)->{
             int[] hits={0};
             var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(
                 method->method.methodName().equalsString("<init>") && method.methodTypeSymbol().parameterCount()==3 && method.methodTypeSymbol().parameterType(2).equals(list),
@@ -21,7 +21,7 @@ final class TransferPatches {
     static void add(TransformPlan plan) {
         var container=ClassDesc.of("net.minecraft.world.Container");
         var extension=ClassDesc.of("net.neoforged.neoforge.common.extensions.ContainerExtension");
-        plan.add("net/minecraft/world/Container",170,"NeoForge transfer","transaction-aware slots",(cf,m)->
+        plan.add("net/minecraft/world/Container",TransformPlan.Stage.EXTENSIONS, 20,"NeoForge transfer","transaction-aware slots",(cf,m)->
             cf.transformClass(m,ClassTransform.endHandler(b->{
                 var interfaces=new java.util.ArrayList<ClassDesc>();
                 m.interfaces().forEach(i->interfaces.add(i.asSymbol()));interfaces.add(extension);b.withInterfaceSymbols(interfaces);
@@ -30,7 +30,7 @@ final class TransferPatches {
         var slots=ClassDesc.of("net.minecraft.core.NonNullList");
         for(String name:java.util.List.of("net/minecraft/world/SimpleContainer","net/minecraft/world/level/block/entity/BaseContainerBlockEntity")) {
             var owner=ClassDesc.ofInternalName(name);
-            plan.add(name,170,"NeoForge transfer","defer inventory notifications",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->
+            plan.add(name,TransformPlan.Stage.EXTENSIONS, 20,"NeoForge transfer","defer inventory notifications",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->
                 b.withMethodBody("setItem",MethodTypeDesc.of(CD_void,CD_int,itemType,CD_boolean),ClassFile.ACC_PUBLIC,c->
                     c.aload(0).aload(0).invokevirtual(owner,"getItems",MethodTypeDesc.of(slots)).iload(1).aload(2).iload(3)
                     .invokestatic(ClassDesc.of("mc.unity.adapter.neoforge.TransferSlots"),"write",
@@ -40,7 +40,7 @@ final class TransferPatches {
         var key=ClassDesc.of("net.minecraft.resources.ResourceKey");
         var tag=ClassDesc.of("net.minecraft.tags.TagKey");
         for(String kind:java.util.List.of("Item","Block","Fluid")) {
-            plan.add("net/minecraft/tags/"+kind+"Tags",170,"NeoForge transfer","namespaced tag factory",(cf,m)->
+            plan.add("net/minecraft/tags/"+kind+"Tags",TransformPlan.Stage.EXTENSIONS, 20,"NeoForge transfer","namespaced tag factory",(cf,m)->
                 cf.transformClass(m,ClassTransform.endHandler(b->b.withMethodBody("create",MethodTypeDesc.of(tag,id),
                     ClassFile.ACC_PUBLIC|ClassFile.ACC_STATIC,c->c.getstatic(ClassDesc.of("net.minecraft.core.registries.Registries"),
                         kind.toUpperCase(java.util.Locale.ROOT),key).aload(0).invokestatic(tag,"create",MethodTypeDesc.of(tag,key,id)).areturn()))));
@@ -50,7 +50,7 @@ final class TransferPatches {
             var owner=ClassDesc.of(source);
             var value=ClassDesc.of("net.neoforged.neoforge.transfer."+(item?"item.ItemResource":"fluid.FluidResource"));
             var fn=ClassDesc.of("java.util.function.Function");
-            plan.add(source.replace('.','/'),170,"NeoForge transfer","default resource",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(b->{
+            plan.add(source.replace('.','/'),TransformPlan.Stage.EXTENSIONS, 20,"NeoForge transfer","default resource",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(b->{
                 var sig=MethodTypeDesc.of(value,fn);
                 b.withField("unityResource",value,ClassFile.ACC_PRIVATE|ClassFile.ACC_VOLATILE);
                 b.withMethodBody("computeDefaultResource",sig,ClassFile.ACC_PUBLIC,c->{
@@ -73,14 +73,14 @@ final class TransferPatches {
         var stack=ClassDesc.of("net.minecraft.world.item.ItemStack");
         var patch=ClassDesc.of("net.minecraft.core.component.DataComponentPatch");
         var components=ClassDesc.of("net.minecraft.core.component.PatchedDataComponentMap");
-        plan.add("net/minecraft/core/component/PatchedDataComponentMap",170,"NeoForge transfer","component patch comparisons",
+        plan.add("net/minecraft/core/component/PatchedDataComponentMap",TransformPlan.Stage.EXTENSIONS, 20,"NeoForge transfer","component patch comparisons",
             (cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
                 b.withMethodBody("isPatchEmpty",MethodTypeDesc.of(CD_boolean),ClassFile.ACC_PUBLIC,c->c.aload(0)
                     .invokevirtual(components,"asPatch",MethodTypeDesc.of(patch)).invokevirtual(patch,"isEmpty",MethodTypeDesc.of(CD_boolean)).ireturn());
                 b.withMethodBody("patchEquals",MethodTypeDesc.of(CD_boolean,patch),ClassFile.ACC_PUBLIC,c->c.aload(0)
                     .invokevirtual(components,"asPatch",MethodTypeDesc.of(patch)).aload(1).invokevirtual(patch,"equals",MethodTypeDesc.of(CD_boolean,CD_Object)).ireturn());
             })));
-        plan.add("net/minecraft/world/item/ItemStack",170,"NeoForge transfer","component emptiness",
+        plan.add("net/minecraft/world/item/ItemStack",TransformPlan.Stage.EXTENSIONS, 20,"NeoForge transfer","component emptiness",
             (cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->b.withMethodBody("isComponentsPatchEmpty",
                 MethodTypeDesc.of(CD_boolean),ClassFile.ACC_PUBLIC,c->c.aload(0).invokevirtual(stack,"getComponentsPatch",MethodTypeDesc.of(patch))
                 .invokevirtual(patch,"isEmpty",MethodTypeDesc.of(CD_boolean)).ireturn()))));

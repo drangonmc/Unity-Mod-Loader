@@ -34,7 +34,7 @@ public class BlockWrapper extends VoidFluidHandler {
     @Override
     public int fill(FluidStack resource, FluidAction action) {
         // NOTE: "Filling" means placement in this context!
-        if (resource.getAmount() < FluidType.BUCKET_VOLUME)
+        if (resource.getAmount() < FluidType.BUCKET_VOLUME || !world.isInWorldBounds(blockPos) || !world.isLoaded(blockPos) || world.getBlockState(blockPos)==state)
             return 0;
 
         if (action.execute()) {
@@ -50,7 +50,14 @@ public class BlockWrapper extends VoidFluidHandler {
         protected final Level world;
         protected final BlockPos blockPos;
 
+        private final net.minecraft.world.entity.player.Player player;
+
         public LiquidContainerBlockWrapper(LiquidBlockContainer liquidContainer, Level world, BlockPos blockPos) {
+            this(liquidContainer, world, blockPos, null);
+        }
+        public LiquidContainerBlockWrapper(LiquidBlockContainer liquidContainer, Level world, BlockPos blockPos,
+                                           net.minecraft.world.entity.player.Player player) {
+            this.player = player;
             this.liquidContainer = liquidContainer;
             this.world = world;
             this.blockPos = blockPos;
@@ -59,9 +66,9 @@ public class BlockWrapper extends VoidFluidHandler {
         @Override
         public int fill(FluidStack resource, FluidAction action) {
             // NOTE: "Filling" means placement in this context!
-            if (resource.getAmount() >= FluidType.BUCKET_VOLUME) {
+            if (resource.getAmount() >= FluidType.BUCKET_VOLUME && world.isInWorldBounds(blockPos) && world.isLoaded(blockPos)) {
                 BlockState state = world.getBlockState(blockPos);
-                if (liquidContainer.canPlaceLiquid(null, world, blockPos, state, resource.getFluid())) {
+                if (state.getBlock()==liquidContainer && liquidContainer.canPlaceLiquid(player, world, blockPos, state, resource.getFluid())) {
                     if (action.execute() && !liquidContainer.placeLiquid(world, blockPos, state,
                             FluidType.resolve(resource.getFluid()).getStateForPlacement(world, blockPos, resource))) return 0;
                     return FluidType.BUCKET_VOLUME;

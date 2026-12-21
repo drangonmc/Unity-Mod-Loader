@@ -42,7 +42,36 @@ final class ForgeModels53 {
         });
         ForgeAction53.install(plan,"net/minecraft/world/level/block/entity/BlockEntity",n->{
             n.interfaces.add(MAN+"$DataSource");
+            n.interfaces.add(MAN+"$NeoSource");
             var m=new MethodNode(ACC_PUBLIC,"getModelData","()L"+DATA+";",null,null);n.methods.add(m);m.visitFieldInsn(GETSTATIC,DATA,"EMPTY","L"+DATA+";");m.visitInsn(ARETURN);
+        });
+        ForgeAction53.install(plan,"net/minecraft/client/renderer/chunk/RenderSectionRegion",n->{
+            String local="net/minecraft/client/multiplayer/ClientLevel";
+            if(n.fields.stream().noneMatch(f->f.name.equals("level") && f.desc.equals("L"+local+";")))
+                throw new java.io.IOException("Missing section world field");
+            var getter=new MethodNode(ACC_PUBLIC,"getModelDataManager","()L"+MAN+";",null,null);
+            n.methods.add(getter);
+            getter.visitVarInsn(ALOAD,0);
+            getter.visitFieldInsn(GETFIELD,n.name,"level","L"+local+";");
+            getter.visitMethodInsn(INVOKEVIRTUAL,local,"getModelDataManager","()L"+MAN+";",false);
+            getter.visitInsn(ARETURN);
+        });
+        ForgeAction53.install(plan,"net/minecraft/world/level/chunk/LevelChunk","client model snapshots",n->{
+            int hooks=0;
+            for(var method:n.methods) {
+                boolean added=method.name.equals("setBlockEntity") && method.desc.equals("(Lnet/minecraft/world/level/block/entity/BlockEntity;)V");
+                boolean removed=method.name.equals("removeBlockEntity") && method.desc.equals("(Lnet/minecraft/core/BlockPos;)V");
+                if (!added && !removed) continue;
+                hooks++;
+                for(var ins:method.instructions.toArray())if(ins.getOpcode()==RETURN) {
+                    var publish=new InsnList();
+                    publish.add(new VarInsnNode(ALOAD,0));publish.add(new VarInsnNode(ALOAD,1));
+                    if(added)publish.add(new MethodInsnNode(INVOKEVIRTUAL,"net/minecraft/world/level/block/entity/BlockEntity","getBlockPos","()Lnet/minecraft/core/BlockPos;",false));
+                    publish.add(new MethodInsnNode(INVOKESTATIC,MAN,"changed","(L"+n.name+";Lnet/minecraft/core/BlockPos;)V",false));
+                    method.instructions.insertBefore(ins,publish);
+                }
+            }
+            if(hooks!=2)throw new java.io.IOException("Changed client model snapshot anchors");
         });
         ForgeAction53.install(plan,"net/minecraft/client/renderer/ScreenEffectRenderer",n->{
             var water=n.methods.stream().filter(m->m.name.equals("submitWater")).findFirst().orElseThrow();

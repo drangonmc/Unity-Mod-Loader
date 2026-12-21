@@ -1,0 +1,90 @@
+编号	范围	处置与可复查位置
+P0-1	实测	Placement 按初始槽和引用区分实手与替代物品，合并组件修改和耗用。Placement71 验证切槽、合成上下文、PASS 否决和回滚
+P0-2	实测	ForgeWriteJournal 与 BackingWrites 在异常时恢复可观测槽，TransferContract、TransferMachines 覆盖压缩、销毁和别名
+P0-3	实测	BulkItemTransfer 接入日志与脏标记。ExactContract、PrefixContract 和真实双向存取
+P0-4	实测	ItemTransfers 和 PlainItemTransactions 区分模拟与提交并限制数量。事务中观察未提交库存
+P0-5	代码	LivingFlow 将捕获掉落与完成、异常清理分离。Bukkit 对照测了普通死亡，未遍历所有重写 die 的实体
+P0-6	实测	PlayerLife 双向覆盖 keepInventory，合成玩家背包与地面合计七件
+P0-7	实测	BukkitProbe 清除 Lore、附魔、PDC 后检查 ItemMeta 和相似性
+P0-8	契约	BlockViews 区分可独立恢复数量的脱离栈和真实槽位，检查空栈相等及哈希
+P0-9	实测	ReloadChecks 覆盖 MutableHashedLinkedMap 头尾、原位及反复遍历
+P0-10	契约	同插件 Paper 与 Unity 冻结伤害均为基础 1 加 4，最终 5，剩余生命 15。未按报告假设叠乘
+P0-11	实测	Scheduler71 验证零延迟异步启动、同步回调、取消及关闭后的 future
+P0-12	代码	ActionAdapter 继承已有事件策略，Actions 保留硬拒绝
+P0-13	代码	ModernMaterials 限定指令种类与描述符，覆盖枚举字段和旧插件的调用变换
+P0-14	实测	BukkitMaterialPatch 与 ModMaterials 处理动态枚举，BukkitProbe 检查插件视图
+P0-15	实测	LoginSync 使用分连接的一次性查询，诊断在认领后解析。BootstrapNetwork 验证 64 路竞争、未请求和过期响应
+P0-16	实测	两平台 ClientCommandHandler 从对应源码编译，purity 与 ClientApiCheck 核验来源与建议重定向
+P0-17	部分	distribution.py 独立库、对应源码、类反查、运行包剔除 Sisu 和 Mixin 工具。未作法律结论
+H-B1	实测	OptionalLinkage 的显式异常终点，BootstrapChecks 验证冷分支与并行定义
+H-B2	实测	TypedListeners、SpawnPatches 按方法命中筛选，保留可选依赖所在方法的原始帧
+H-B3	代码	LifecyclePatches、ActionPatches 异常处理优先级，RouteAnchors 和客户端清理检查
+H-B4	实测	AccessTransforms 校验接口、构造器和抽象标志
+H-B5	代码	GameLoader 与 AccessTransforms 协调平台包的可变换边界
+H-B6	代码	Platforms 与 OptionalLinkage 使用经侧别处理的视图
+H-B7	代码	UnityMixinService 读取由 GameLoader 管理的原始 JAR，其他 URL 不使用进程全局缓存
+H-B8	实测	LazyHolder 统一延迟字段发布，TransferLazyAnchors 及并发附件测试
+H-C1	实测	InventoryRoutes 支持新发现坐标，同区块无关写入不撤销预约
+H-C2	实测	Transaction 与 PlainItemTransactions 防止结束期间重入及异常漏清。TransferContract 覆盖异常回调
+H-C3	代码	ProtectionHooks 检查取消时的菜单归属
+H-C4	代码	HopperTransfers、InventoryMoves 先检查可接收量
+H-C5	实测	ConfigurationNetwork 增加确认阶段，BootstrapNetwork 覆盖分片及旧协议
+H-C6	实测	Attachments 与 AuxiliaryLights 处理并发访问，TransferAttachments 验证 6400 次及未知能力保留
+H-C7	实测	CoreModScripts 检查来源、大小、变换结果与超时。只验证受控夹具
+H-C8	契约	保留 Forge 先派发工具事件的行为，去皮使用 withPropertiesOf
+H-C9	代码	PluginSession、Dedicated、ServerHooks 处理关闭次序、重复关闭和失败清理
+H-C10	代码	原版方块有 Forge 监听时采样经验，平台归属、掉落与注册表按会话发布和清理
+H-A1	实测	DataComponentFluidIngredient 延迟流体标签枚举
+H-A2	实测	DataMaps 与 ReloadTags 读取待发布标签，DataMapWire 大映射分片
+H-A3	实测	BlockApiCacheImpl 不强载区块，轻量服验证未命中、替换和移除
+H-A4	实测	CapabilityListenerHolder 失效通知允许监听器在回调中重新注册
+H-A5	契约	官方 Fabric 0.161.0 的 modifyAttached 返回替换前值，FabricApiCheck 核实并保留
+H-A6	代码	FluidStack 修复子标签、空流体和数据组件
+H-A7	实测	ConcatenatedListView 的空子表、反向索引及遍历
+H-A8	实测	ConditionContext、ConditionalData 读取本次重载标签
+H-A9	代码	BlockWrapper、FluidUtil 收紧模拟与容器回写
+H-A10	代码	PayloadRegistrar 用失败 future 表达同步异常
+H-A11	代码	NeoForge FluidUtil 通过注册流体容器处理通用桶
+H-A12	契约	FabricGameEvents 检查客户端路径，官方 interaction 模块参与字节码对照
+H-A13	代码	MenuData 按玩家及容器编号区分，并处理写入作用域
+H-A14	实测	可选载荷检查与 FabricFluids 组件、方向、缓存测试。未覆盖广域网混连
+H-P1	实测	区块、方块快照、离线玩家和档案的视图身份
+H-P2	实测	FacadeBuild 跳过非抽象默认方法，BukkitProbe 检查世界默认方法
+H-P3	代码	Views 和 BukkitViews 改善重载定位
+H-P4	实测	不可破坏装备仍保留 Damageable，元数据清理对照
+H-P5	代码	InventoryEvents 验证 SWAP 按键，MenuViews 清理旧视图
+H-P6	代码	PlayerEvents 处理移动取消与重定向的重入
+H-P7	部分	PluginFile、Host 支持双描述符回退、软依赖及失败回收，未对所有 JDBC 驱动实测
+H-P8	部分	命令来源、重定向、权限管理及异常隔离。未实测完整远程控制台与各第三方命令框架
+H-P9	代码	AsyncTasks、PlayerScheduler 清理取消态与上下文
+H-P10	部分	损伤来源、离线档案和统计适配有修改，未对全部重载逐一验证
+H-E1	实测	ClientApiCheck 对照客户端命令建议提供器及重定向
+H-E2	实测	模型数据快照查询验证，未作长时并发渲染压测
+H-E3	实测	ClientApiCheck 检查双平台动态模型入口描述符
+H-E4	部分	NeoHud、HudHealth 晚注册与空图层处理。未做全模式像素对照
+H-E5	实测	轻量 Fabric 网络接收者注册、覆盖、注销与会话清理
+H-E6	实测	保留独立多版本库，构建中间件读取当前 JDK 有效条目
+H-E7	实测	package_single 校验 071 结构及完整运行目录，脚本传参检查
+H-E8	部分	WorldEdit 在 Paper 与 Unity 进行选区、复制粘贴及撤销重做。未接入事件单独统计
+M-B1	代码	GameLoader 回滚归档及变换视图
+M-B2	实测	OptionalLinkage 并发定义用例
+M-B3	代码	父配置、描述符和侧别视图
+M-B4	代码	嵌套 Mixin 合成类查找
+M-B5	代码	MixinDeclarations 与 AccessTransforms 按平台读取声明
+M-B6	代码	NestedArchives 模块名、包装别名与内置模块
+M-B7	代码	GameLoader 发布与 HopperPatches 语义锚点
+M-B8	实测	InteractionExtensions62 不手填新分支帧，由 TransformPlan.emit 使用 JDK 25 生成
+M-C1	代码	客户端受限破坏继承初始拒绝与世界
+M-C2	代码	能力失效通知与能量方向
+M-C3	契约	NeoForge 自定义损耗回调保留原生顺序，未改变能量工具逻辑
+M-C4	契约	两平台的 REPLACE 优先级有独立对照，实体显示、区块读取和放置清理另按代码核对
+M-C5	代码	断连发送、炼药锅重读及客户端初始化失败回收
+M-A1	契约	保留官方 PlayerLookup 的 Vec3i 坐标与距离规则，轻量客户端验证边界
+M-A2	契约	保持固定 NeoForge SDK 的经验与工具能力语义，未将 Forge 专属工具名当成官方 NeoForge 常量
+M-A3	部分	LoaderView 生命周期与元数据修正，未承诺目录型加载全流程。Forge 原生 CancellableEventBusImpl 同样拒绝 false 重载
+M-A4	代码	流体来源、一次性容器与发射器
+M-A5	部分	破坏拒绝、双箱 54 格、条件与群系逻辑。未全量测试内联 Holder 和第三方修改器
+M-P1	实测	BlockDataFacade 直接使用原版状态，CraftBlock 实例避开动态代理
+M-P2	部分	预登录 hostname 与属性生效，保留认证 UUID 和姓名。未覆盖全部非玩家与注册表接口
+M-E1	部分	聊天层、按键分类、资源释放及配方同步改动，未逐一进行所有 HUD 组合的视觉验收
+M-E2	实测	安装器回退、下载长度、日志路径和行号，Windows 与 Git Bash 通过，原生 Linux 留给 CI

@@ -6,7 +6,7 @@ import java.io.IOException;
 final class WorldRegistryPatches {
     private static final ClassDesc CORE = ClassDesc.of("mc.unity.core.WorldRegistries");
     static void add(TransformPlan plan) {
-        plan.add("net/minecraft/core/registries/Registries", 145, "World registry directory", "registryDirPath",
+        plan.add("net/minecraft/core/registries/Registries", TransformPlan.Stage.GAMEPLAY, 15, "World registry directory", "registryDirPath",
                  (cf, m) -> {
                      int[] hits = {0};
                      var bytes = cf.transformClass(
@@ -25,7 +25,7 @@ final class WorldRegistryPatches {
                          throw new IOException("Missing registry directory anchor");
                      return bytes;
                  });
-        plan.add("net/minecraft/resources/RegistryDataLoader", 145, "World registry declarations",
+        plan.add("net/minecraft/resources/RegistryDataLoader", TransformPlan.Stage.GAMEPLAY, 15, "World registry declarations",
                  "codec lists", (cf, m) -> {
                      int[] hits = {0};
                      var bytes = cf.transformClass(
@@ -47,7 +47,7 @@ final class WorldRegistryPatches {
                      return bytes;
                  });
         plan.add(
-            "net/minecraft/core/RegistrySynchronization", 145, "World registry synchronization",
+            "net/minecraft/core/RegistrySynchronization", TransformPlan.Stage.GAMEPLAY, 15, "World registry synchronization",
             "network tags and empty maps", (cf, m) -> {
                 int[] hits = {0, 0};
                 String callback=MethodTarget.callback("packRegistry","accept").resolve(m);

@@ -58,8 +58,15 @@ final class DamageEvents {
             values.put(entry.getKey(),value);
             if(entry.getKey()!=BASE)running+=(float)value;
         }
-        var event = damager == null ? new EntityDamageEvent(target,cause,source,values,functions) :
-            new EntityDamageByEntityEvent(host.views.entity(damager),target,cause,source,values,functions);
+        EntityDamageEvent event;
+        if(damager!=null)event=new EntityDamageByEntityEvent(host.views.entity(damager),target,cause,source,values,functions);
+        else if(cause==DamageCause.CONTACT || cause==DamageCause.HOT_FLOOR || cause==DamageCause.LAVA ||
+                cause==DamageCause.FIRE || cause==DamageCause.BLOCK_EXPLOSION || cause==DamageCause.FREEZE){
+            var at=nativeSource.sourcePositionRaw();
+            var level=(ServerLevel)entity.level();
+            var block=at==null?null:host.views.blocks.block(level,net.minecraft.core.BlockPos.containing(at));
+            event=new EntityDamageByBlockEvent(block,block==null?null:block.getState(),target,cause,source,values,functions);
+        }else event=new EntityDamageEvent(target,cause,source,values,functions);
         host.fire(event);
         if(event.isCancelled()) {
             if(entity instanceof net.minecraft.server.level.ServerPlayer p && p.connection!=null) {
@@ -96,7 +103,7 @@ final class DamageEvents {
         if(position!=null){
             var delta=position.subtract(entity.position());
             var facing=Vec3.directionFromRotation(0,entity.getYHeadRot());
-            angle=Math.acos(new Vec3(delta.x,0,delta.z).normalize().dot(facing));
+            angle=Math.acos(Math.clamp(new Vec3(delta.x,0,delta.z).normalize().dot(facing),-1D,1D));
         }
         return blocks.resolveBlockedDamage(source,amount,angle);
     }

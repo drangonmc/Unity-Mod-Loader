@@ -1,0 +1,18 @@
+{
+  "paper-api-26.2.build.121-stable-sources.jar": {
+    "url": "https://artifactory.papermc.io/ui/api/v1/download/universe/io/papermc/paper/paper-api/26.2.build.121-stable/paper-api-26.2.build.121-stable-sources.jar",
+    "sha256": "288670a7bab8e306297687a1534c8c356fa3ce24132fa67af6220d058fad92c6"
+  },
+  "core-3.9.0-sources.jar": {
+    "url": "https://repo.maven.apache.org/maven2/com/electronwill/night-config/core/3.9.0/core-3.9.0-sources.jar",
+    "sha256": "f371d05e1732980b8c8d54c5a3ff09de5fecde1755cbaafc3f0a3e66411511c3"
+  },
+  "toml-3.9.0-sources.jar": {
+    "url": "https://repo.maven.apache.org/maven2/com/electronwill/night-config/toml/3.9.0/toml-3.9.0-sources.jar",
+    "sha256": "d7d638987b520273244103689985327cf4c7e72b0ba9f134d5da6f5d16bde892"
+  },
+  "nashorn-core-15.7-sources.jar": {
+    "url": "https://repo.maven.apache.org/maven2/org/openjdk/nashorn/nashorn-core/15.7/nashorn-core-15.7-sources.jar",
+    "sha256": "712190fd4458e47f8cae1c1596438746803bc431f550788c1187adef48306c00"
+  }
+}

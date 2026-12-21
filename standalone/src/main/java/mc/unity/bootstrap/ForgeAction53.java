@@ -12,9 +12,9 @@ final class ForgeAction53 {
         install(plan,owner,"gameplay hooks",edit);
     }
     static void install(TransformPlan plan,String owner,String anchor,Edit edit){
-        plan.addBytes(owner,187,"Platform gameplay",anchor,(cf,data)->{
+        plan.addBytes(owner,TransformPlan.Stage.EXTENSIONS, 37,"Platform gameplay",anchor,(cf,data)->{
             var reader=new ClassReader(data);var n=new ClassNode();reader.accept(n,ClassReader.EXPAND_FRAMES);edit.run(n);
-            var w=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);n.accept(w);return w.toByteArray();
+            return TransformPlan.emit(cf,reader,n);
         });
     }
     static void add(TransformPlan plan){
@@ -90,7 +90,7 @@ final class ForgeAction53 {
                 m.instructions.insert(i,a);hits++;
             }if(hits!=1)throw new IOException("Changed portal discovery");
         });
-        plan.add(BLOCK+"FarmlandBlock",187,"Forge trampling","veto before conversion",(cf,model)->{
+        plan.add(BLOCK+"FarmlandBlock",TransformPlan.Stage.EXTENSIONS, 37,"Forge trampling","veto before conversion",(cf,model)->{
             int[] hits={0};var bytes=cf.transformClass(model,java.lang.classfile.ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("fallOn"),(b,e)->{
                 if(e instanceof java.lang.classfile.instruction.InvokeInstruction i && i.name().equalsString("turnToDirt")){
                     var allow=b.newLabel();var end=b.newLabel();

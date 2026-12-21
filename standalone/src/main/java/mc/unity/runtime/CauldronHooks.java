@@ -36,13 +36,15 @@ public final class CauldronHooks {
         var hit=interaction==null?null:interaction.hit;
         if(host==null || !(player instanceof ServerPlayer p) || hit==null || (!host.observesBucket(fill) && !host.observesCauldron()))return null;
         var item=held.getItem();
+        var original=held.copy();
+        var before=level.getBlockState(pos);
         var chosen=host.bucket(p,pos,hit,hand,fill,result);
         var approved=chosen==null ? null : host.cauldron(p,pos,proposed,fill?"BUCKET_FILL":"BUCKET_EMPTY");
-        if(approved==null){
+        if(approved==null || level.getBlockState(pos)!=before || !ItemStack.matches(player.getItemInHand(hand),original)){
             Actions.resync(p,pos);
             return InteractionResult.SUCCESS;
         }
-        level.setBlockAndUpdate(pos,approved);
+        if(!level.setBlockAndUpdate(pos,approved)){Actions.resync(p,pos);return InteractionResult.SUCCESS;}
         player.setItemInHand(hand,ItemUtils.createFilledResult(held,player,chosen));
         player.awardStat(fill?Stats.USE_CAULDRON:Stats.FILL_CAULDRON);
         player.awardStat(Stats.ITEM_USED.get(item));

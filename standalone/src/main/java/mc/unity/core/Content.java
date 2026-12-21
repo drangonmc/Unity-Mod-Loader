@@ -149,9 +149,9 @@ public final class Content {
     }
     public static void attach(String owner, ResourceKey<?> type, Consumer<Registry<?>> reg) {
         checkOpen();
-        if (!type.isFor(BuiltInRegistries.REGISTRY.key()) ||
-            !BuiltInRegistries.REGISTRY.containsKey(type.identifier()) && ExtraRegistries.all().stream().noneMatch(registry -> registry.key().equals(type)))
-            throw new IllegalArgumentException("Unsupported registry " + type);
+        // NewRegistryEvent publishes mod-defined registries after the mod constructors.
+        if (!type.isFor(BuiltInRegistries.REGISTRY.key()))
+            throw new IllegalArgumentException("Invalid registry key " + type);
         if (groups.stream().anyMatch(g -> g.register == reg))
             throw new IllegalStateException("Duplicate register " + owner);
         networkOwners.add(owner);localResourcePacks.remove(owner);
@@ -169,7 +169,11 @@ public final class Content {
             net.minecraft.world.level.block.UnityBlockExperience.verifyRuntime();
             net.minecraft.world.item.UnityTabContents.verifyRuntime();
             Events.INIT.post(null);
-            for (Registry registry : registries()) {
+            var available=registries();
+            for(var group:groups)
+                if(available.stream().noneMatch(registry->registry.key().equals(group.type)))
+                    throw new IllegalArgumentException("Unregistered registry "+group.type+" requested by "+group.owner);
+            for (Registry registry : available) {
                 Events.REGISTRY.post(registry);
                 Iterable<Group> registrations = groups;
                 if (registry == BuiltInRegistries.RECIPE_SERIALIZER) {
@@ -192,6 +196,7 @@ public final class Content {
                     }
             }
             Attachments.register(PluginData.KEY);
+            Attachments.register(PluginData.DEATH_STATE);
             Attachments.register(mc.unity.runtime.ProtectionHooks.REFUNDS);
             Events.SERVER_TICK_POST.listen((server,time)->{
                 if(server.getTickCount()%20==0)for(var player:server.getPlayerList().getPlayers())mc.unity.runtime.ProtectionHooks.returnPending(player);

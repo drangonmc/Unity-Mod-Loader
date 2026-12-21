@@ -17,7 +17,7 @@ final class GameplayHooks60 {
 
     static void add(TransformPlan plan) {
         var snapshot=ClassDesc.of("mc.unity.adapter.neoforge.HandBreak");
-        plan.add("net/minecraft/world/item/ItemStack",192,"NeoForge item durability","hand stack consumed",(cf,model)->{
+        plan.add("net/minecraft/world/item/ItemStack",TransformPlan.Stage.EXTENSIONS, 42,"NeoForge item durability","hand stack consumed",(cf,model)->{
             int[] matches={0,0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(
                 m->m.methodName().equalsString("applyDamage") && m.methodTypeSymbol().equals(
@@ -76,7 +76,7 @@ final class GameplayHooks60 {
         var conditions=ClassDesc.of("net.minecraft.world.entity.ai.targeting.TargetingConditions");
         var selector=conditions.nested("Selector");
         var living=ClassDesc.of("net.minecraft.world.entity.LivingEntity");
-        plan.add(conditions.descriptorString().substring(1,conditions.descriptorString().length()-1),193,
+        plan.add(conditions.descriptorString().substring(1,conditions.descriptorString().length()-1),TransformPlan.Stage.EXTENSIONS, 43,
             "Entity griefing","selector actor",(cf,model)->{
                 int[] hits={0};
                 var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("test") &&
@@ -98,7 +98,7 @@ final class GameplayHooks60 {
     private static void scopeTargeting(TransformPlan plan,String ai){
         var conditions=ClassDesc.of("net.minecraft.world.entity.ai.targeting.TargetingConditions");
         var selector=conditions.nested("Selector");
-        plan.add(ai,193,"Entity griefing","attach selector actor",(cf,model)->{
+        plan.add(ai,TransformPlan.Stage.EXTENSIONS, 43,"Entity griefing","attach selector actor",(cf,model)->{
             int[] hits={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("<clinit>"),(b,e)->{
                 if(e instanceof InvokeInstruction call && call.owner().asSymbol().equals(conditions) && call.name().equalsString("selector")
@@ -111,7 +111,7 @@ final class GameplayHooks60 {
         });
     }
     private static void grief(TransformPlan plan,String target,String actor,int expected){
-        plan.add("net/minecraft/"+target,192,"NeoForge entity griefing","mobGriefing with entity context",(cf,model)->{
+        plan.add("net/minecraft/"+target,TransformPlan.Stage.EXTENSIONS, 42,"NeoForge entity griefing","mobGriefing with entity context",(cf,model)->{
             int[] matches={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethods(m->true,(method,element)->{
                 if(!(element instanceof CodeModel code)){method.with(element);return;}

@@ -16,13 +16,13 @@ final class ExtendedMenus {
         var provider=ClassDesc.of("net.minecraft.world.MenuProvider");
         var result=ClassDesc.of("java.util.OptionalInt");
         var packet=ClassDesc.of("net.minecraft.network.protocol.game.ClientboundOpenScreenPacket");
-        plan.add("net/minecraft/world/entity/player/Player",173,"NeoForge menus","extra open data",(cf,m)->
+        plan.add("net/minecraft/world/entity/player/Player",TransformPlan.Stage.EXTENSIONS, 23,"NeoForge menus","extra open data",(cf,m)->
             cf.transformClass(m,ClassTransform.endHandler(b->{
                 for(var arg:java.util.List.of(ClassDesc.of("java.util.function.Consumer"),ClassDesc.of("net.minecraft.core.BlockPos")))
                     b.withMethodBody("openMenu",MethodTypeDesc.of(result,provider,arg),ClassFile.ACC_PUBLIC,c->c.aload(0).aload(1).aload(2)
                         .invokestatic(helper,"open",MethodTypeDesc.of(result,player,provider,arg)).areturn());
             })));
-        plan.add("net/minecraft/world/inventory/MenuType",202,"NeoForge menus","factory dispatch",(cf,m)->{
+        plan.add("net/minecraft/world/inventory/MenuType",TransformPlan.Stage.PLUGIN_API, 2,"NeoForge menus","factory dispatch",(cf,m)->{
             int[] hits={0,0};
             var out=cf.transformClass(m,((ClassTransform)(b,element)->{
                 if(element instanceof MethodModel method && method.methodName().equalsString("<init>") && method.methodTypeSymbol().parameterType(0).equals(supplier)){
@@ -52,7 +52,7 @@ final class ExtendedMenus {
                 });
             })));if(hits[0]!=1 || hits[1]!=1)throw new IllegalStateException("Menu factory anchors");return out;
         });
-        plan.add("net/minecraft/server/level/ServerPlayer",173,"NeoForge menus","send before open screen",(cf,m)->{
+        plan.add("net/minecraft/server/level/ServerPlayer",TransformPlan.Stage.EXTENSIONS, 23,"NeoForge menus","send before open screen",(cf,m)->{
             int[] hits={0};var out=cf.transformClass(m,ClassTransform.transformingMethodBodies(
                 method->method.methodName().equalsString("openMenu")&&method.methodTypeSymbol().equals(MethodTypeDesc.of(result,provider)),(c,e)->{
                     c.with(e);if(e instanceof InvokeInstruction i && i.name().equalsString("<init>") && i.owner().asSymbol().equals(packet)){

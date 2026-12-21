@@ -1,4 +1,14 @@
-# Unity 0.7.0 Beta 开发候选
+# Unity 0.7.1 Beta 本地候选
+
+Minecraft 26.2，Java 25。支持经过验证的 Forge、NeoForge、Fabric 和 Bukkit/Paper 子集。此候选用于隔离测试，请先备份世界。完整官方 API 尚未通过行为验收，未创建正式标签。
+
+将 Standalone ZIP 整体解压。保留主程序旁的 `libraries/`、`sources/` 和脚本。Windows 运行 `Start-Unity.cmd`，其他系统可从 `Start-Unity.sh` 开始。默认实例目录为 `standalone-instance/`，服务端原包放 `standalone-instance/mods/`，插件放发行包根目录的 `plugins/`。首次开服需按提示处理 Minecraft 的 EULA。客户端使用 `Install-Unity-Client` 脚本并保留本地 26.2 原版环境。独立运行库不能只复制核心 JAR。
+
+本版主要改动包括库存写入与回滚、跨平台取消、插件预登录、重载标签、类变换校验和独立依赖分发。两个隐藏客户端、108 个服务端模组及 18 个原插件通过本地事务与重启用例。仍有 70 类未验证的插件事件和一条 Tiny Pipes 调试物品战利品表错误。
+
+[本版验收与边界](standalone/tests/reference/review71/AUDIT.md) · [审查处置表](standalone/tests/reference/review71/review-status.tsv) · [维护索引](MAINTENANCE.md)
+
+## 0.7.0 Beta 历史候选
 
 Minecraft 26.2，Java 25。新增 Forge 流体容器和通用工具、NeoForge 流体配方与条件、网络编解码及 Fabric 轻量查询接口。可观测的单向物品处理器能在跨机器事务失败时直接恢复实际槽位。常规服务器插件使用 `plugins/` 目录。
 

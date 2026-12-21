@@ -43,7 +43,7 @@ public abstract class CraftHumanEntity extends CraftEntity implements org.bukkit
     public Set<PermissionAttachmentInfo> getEffectivePermissions(){return perm.getEffectivePermissions();}
     public void clearSessionPermissions(){perm.clearPermissions();}
     @Override public int hashCode(){return identity.hashCode();}
-    @Override public boolean equals(Object other){return this==other || other instanceof Player p && identity.equals(p.getUniqueId());}
+    @Override public boolean equals(Object other){return this==other || other instanceof org.bukkit.OfflinePlayer p && identity.equals(p.getUniqueId());}
     @Override public String toString(){return view.toString();}
     public static Player create(Player delegate,ServerPlayer player) {
         try{return (Player)Class.forName("org.bukkit.craftbukkit.entity.CraftPlayer",true,CraftHumanEntity.class.getClassLoader())

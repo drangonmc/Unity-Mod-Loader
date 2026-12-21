@@ -131,4 +131,100 @@ final class GameplayEvents implements Actions.Adapter {
     private static int policy(Event.Result r) {
         return r == Event.Result.DENY ? -1 : r == Event.Result.ALLOW ? 1 : 0;
     }
+
+    private static final class Revive {
+        static final java.lang.invoke.VarHandle DEAD;
+        static {
+            try{
+                var type=net.minecraft.world.entity.LivingEntity.class;
+                DEAD=java.lang.invoke.MethodHandles.privateLookupIn(type,java.lang.invoke.MethodHandles.lookup()).findVarHandle(type,"dead",boolean.class);
+            }catch(ReflectiveOperationException failure){throw new ExceptionInInitializerError(failure);}
+        }
+    }
+    static boolean receivesMobDeaths(){
+        return org.bukkit.event.entity.EntityDeathEvent.getHandlerList().getRegisteredListeners().length!=0;
+    }
+    static void death(Host host,mc.unity.core.LivingFlow.Drops frame){
+        var actor=frame.entity;
+        if(!(host.views.entity(actor) instanceof org.bukkit.entity.LivingEntity target))return;
+        var drops=new java.util.ArrayList<org.bukkit.inventory.ItemStack>();
+        var originals=new java.util.IdentityHashMap<org.bukkit.inventory.ItemStack,net.minecraft.world.entity.item.ItemEntity>();
+        for(var item:frame.items){
+            if(item.isRemoved() || item.getItem().isEmpty())continue;
+            var value=new BlockViews.Stack(item.getItem());
+            drops.add(value);originals.put(value,item);
+        }
+        var event=new org.bukkit.event.entity.EntityDeathEvent(target,DamageEvents.source(host,actor,frame.source),drops,frame.experience);
+        event.setReviveHealth(actor.getMaxHealth());
+        host.fire(event);
+        if(event.isCancelled()){
+            frame.cancelled=true;frame.experience=0;
+            Revive.DEAD.set(actor,false);actor.deathTime=0;
+            var health=(float)event.getReviveHealth();
+            actor.setHealth(Float.isFinite(health) && health>0 ? Math.min(health,actor.getMaxHealth()) : actor.getMaxHealth());
+            if(actor.getPose()==net.minecraft.world.entity.Pose.DYING)actor.setPose(net.minecraft.world.entity.Pose.STANDING);
+            return;
+        }
+        frame.experience=Math.max(0,event.getDroppedExp());
+        var selected=new java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity>();
+        for(var value:event.getDrops()){
+            var stack=BlockViews.Stack.nativeCopy(value);
+            if(stack.isEmpty())continue;
+            var item=originals.remove(value);
+            if(item==null){
+                item=new net.minecraft.world.entity.item.ItemEntity(frame.level,actor.getX(),actor.getY(),actor.getZ(),stack);
+                item.setDefaultPickUpDelay();
+            }else item.setItem(stack);
+            selected.add(item);
+        }
+        frame.items.clear();frame.items.addAll(selected);
+    }
+    static boolean denyPickup(Host host,net.minecraft.world.entity.LivingEntity actor,net.minecraft.world.entity.item.ItemEntity item) {
+        if(org.bukkit.event.entity.EntityPickupItemEvent.getHandlerList().getRegisteredListeners().length==0)return false;
+        if(item.isRemoved() || item.getItem().isEmpty())return true;
+        var stack=item.getItem();
+        int remaining=stack.getCount();
+        if(actor instanceof ServerPlayer player){
+            var inventory=player.getInventory();
+            for(var existing:inventory.getNonEquipmentItems()){
+                if(!existing.isEmpty() && !net.minecraft.world.item.ItemStack.isSameItemSameComponents(existing,stack))continue;
+                remaining-=Math.max(0,inventory.getMaxStackSize(stack)-existing.getCount());
+                if(remaining<=0)break;
+            }
+            var off=player.getOffhandItem();
+            if(net.minecraft.world.item.ItemStack.isSameItemSameComponents(off,stack))
+                remaining-=Math.max(0,off.getMaxStackSize()-off.getCount());
+            if(remaining==stack.getCount())return false;
+        }else remaining-=actor.getEquipmentSlotForItem(stack).limit(stack.copy()).getCount();
+        if(!(host.views.entity(actor) instanceof org.bukkit.entity.LivingEntity entity) ||
+                !(host.views.entity(item) instanceof org.bukkit.entity.Item pickup))return false;
+        var event=new org.bukkit.event.entity.EntityPickupItemEvent(entity,pickup,Math.max(0,remaining));
+        host.fire(event);
+        return event.isCancelled() || item.isRemoved() || item.getItem()!=stack || stack.isEmpty();
+    }
+    private static final ThreadLocal<java.util.Set<net.minecraft.world.entity.Mob>> targeting=new ThreadLocal<>();
+    static net.minecraft.world.entity.LivingEntity target(Host host,net.minecraft.world.entity.Mob actor,net.minecraft.world.entity.LivingEntity next) {
+        if(org.bukkit.event.entity.EntityTargetEvent.getHandlerList().getRegisteredListeners().length==0)return next;
+        var previous=actor.getTarget();
+        if(previous==next)return next;
+        var active=targeting.get();
+        if(active==null){active=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());targeting.set(active);}
+        if(!active.add(actor))return next;
+        try{
+            var reason=next!=null?org.bukkit.event.entity.EntityTargetEvent.TargetReason.UNKNOWN:
+                previous!=null && !previous.isAlive()?org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_DIED:
+                    org.bukkit.event.entity.EntityTargetEvent.TargetReason.FORGOT_TARGET;
+            var target=next==null?null:(org.bukkit.entity.LivingEntity)host.views.entity(next);
+            var event=new org.bukkit.event.entity.EntityTargetLivingEntityEvent(host.views.entity(actor),target,reason);
+            host.fire(event);
+            if(event.isCancelled())return previous;
+            if(event.getTarget()==target)return next;
+            if(event.getTarget()==null)return null;
+            var raw=host.views.nativeEntity(event.getTarget());
+            if(!(raw instanceof net.minecraft.world.entity.LivingEntity living) || actor.level()!=living.level() || !living.isAlive())return previous;
+            return living;
+        }finally{
+            active.remove(actor);if(active.isEmpty())targeting.remove();
+        }
+    }
 }

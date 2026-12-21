@@ -16,7 +16,7 @@ final class WorldProtectionPatches {
     private static MethodTypeDesc mt(ClassDesc result,ClassDesc...args){return MethodTypeDesc.of(result,args);}
     private interface Hook {boolean apply(CodeBuilder b,MethodModel m,InvokeInstruction call);}
     private static void patch(TransformPlan plan,String owner,String label,Set<String> methods,int expected,Hook hook){
-        plan.add("net/minecraft/"+owner,305,"Bukkit protection",label,(cf,model)->{
+        plan.add("net/minecraft/"+owner,TransformPlan.Stage.CONNECTION, 5,"Bukkit protection",label,(cf,model)->{
             int[] hits={0};
             byte[] result=cf.transformClass(model,(out,element)->{
                 if(element instanceof MethodModel m && methods.contains(m.methodName().stringValue())){
@@ -35,7 +35,7 @@ final class WorldProtectionPatches {
             .filter(v->v.name().equalsString(name)).mapToInt(LocalVariable::slot).distinct().reduce((a,b)->{throw new IllegalStateException("Ambiguous local "+name);}).orElseThrow();
     }
     static void add(TransformPlan plan){
-        plan.add("net/minecraft/SystemReport",300,"Unity diagnostics","build identity",(cf,model)->{
+        plan.add("net/minecraft/SystemReport",TransformPlan.Stage.CONNECTION, 0,"Unity diagnostics","build identity",(cf,model)->{
             int[] hits={0};var report=mc("SystemReport");var out=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("<init>"),(b,ins)->{
                 if(ins instanceof ReturnInstruction){b.aload(0).ldc("Unity build").invokestatic(ClassDesc.of("mc.unity.bootstrap.Main"),"buildId",mt(CD_String)).invokevirtual(report,"setDetail",mt(CD_void,CD_String,CD_String));hits[0]++;}
                 b.with(ins);
@@ -96,6 +96,28 @@ final class WorldProtectionPatches {
             if(hit)b.iconst_1().ireturn();else b.return_();
             b.labelBinding(allow).with(call);return true;
         });
+        for(boolean menu : List.of(false,true)){
+            String owner=menu ? "world/inventory/AbstractContainerMenu" : "server/level/ServerPlayer";
+            var player=mc("world.entity.player.Player");var input=mc("world.inventory.ContainerInput");
+            var signature=menu ? mt(CD_void,CD_int,CD_int,input,player) : mt(CD_void,CD_boolean);
+            plan.add("net/minecraft/"+owner,TransformPlan.Stage.CONNECTION, 6,"Bukkit protection","return queue admission",(cf,model)->{
+                int[] hits={0};
+                var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(
+                    m->m.methodName().equalsString(menu?"doClick":"drop") && m.methodTypeSymbol().equals(signature),
+                    new CodeTransform(){
+                        public void atStart(CodeBuilder b){
+                            hits[0]++;var allowed=b.newLabel();
+                            if(menu)b.aload(4).iload(1).aload(3);
+                            else b.aload(0).iconst_m1().aconst_null();
+                            b.invokestatic(H,"blockedDrop",mt(CD_boolean,player,CD_int,input)).ifeq(allowed)
+                                .return_().labelBinding(allowed);
+                        }
+                        public void accept(CodeBuilder b,CodeElement e){b.with(e);}
+                    }));
+                if(hits[0]!=1)throw new IOException("Changed player drop entry "+owner);
+                return bytes;
+            });
+        }
         patch(plan,"world/inventory/AbstractContainerMenu","menu drop source",Set.of("doClick"),5,(code,method,call)->{
             if(!call.owner().asInternalName().equals("net/minecraft/world/entity/player/Player") || !call.name().equalsString("drop"))return false;
             var proceed=code.newLabel();

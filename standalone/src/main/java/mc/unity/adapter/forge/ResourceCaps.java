@@ -40,15 +40,22 @@ final class ResourceCaps {
             var h = provider.get();
             return h == null ? 0 : h.getCapacityAsInt();
         }
-        public boolean canExtract() { return extractEnergy(1, true) > 0; }
-        public boolean canReceive() { return receiveEnergy(1, true) > 0; }
+        public boolean canExtract() {
+            var h=provider.get();
+            return h!=null && h.getCapacityAsLong()>0 && (h.getAmountAsLong()==0 || extractEnergy(1,true)>0);
+        }
+        public boolean canReceive() {
+            var h=provider.get();
+            return h!=null && h.getCapacityAsLong()>0 &&
+                (h.getAmountAsLong()>=h.getCapacityAsLong() || receiveEnergy(1,true)>0);
+        }
     }
     record Fluids(Supplier<SidedFluids.Tanks> provider) implements IFluidHandler {
         private static SidedFluids.Variant variant(FluidStack s) {
-            return new SidedFluids.Variant(s.getFluid(), s.getTag());
+            return new SidedFluids.Variant(s.getFluid(), s.getTag(), s.unityExtraComponents());
         }
         private static FluidStack stack(SidedFluids.Variant v, int count) {
-            return v == null || count == 0 ? FluidStack.EMPTY : new FluidStack(v.fluid(), count, v.tag());
+            return v == null || count == 0 ? FluidStack.EMPTY : new FluidStack(v.fluid(), count, v.tag(), v.extra());
         }
         public int getTanks() {
             var s = provider.get();

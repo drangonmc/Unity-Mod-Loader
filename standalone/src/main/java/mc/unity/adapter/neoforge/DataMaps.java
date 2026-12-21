@@ -6,11 +6,9 @@ import java.io.*;
 import java.util.*;
 import mc.unity.core.*;
 import net.minecraft.core.*;
-import net.minecraft.network.*;
-import net.minecraft.network.codec.StreamCodec;
+import mc.unity.adapter.neoforge.DataMapWire.Frame;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.*;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -24,14 +22,11 @@ public final class DataMaps {
     private static volatile Map<DataMapType<?, ?>, Map<ResourceKey<?>, Object>> serverValues = Map.of(), clientValues = Map.of();
     private static volatile MinecraftServer currentServer;
     private static ResourceManager resources;
-    private static Packet snapshot;
-    private record Staged(Map<DataMapType<?,?>,Map<ResourceKey<?>,Object>> values,Packet packet){}
+    private static volatile List<Frame> snapshot = List.of();
+    private static final DataMapWire.Receiver receiver = new DataMapWire.Receiver();
+    private record Staged(Map<DataMapType<?,?>,Map<ResourceKey<?>,Object>> values,List<Frame> packets){}
     private static final Map<ResourceManager,Staged> pending=Collections.synchronizedMap(new WeakHashMap<>());
 
-    private record Packet(String json) implements CustomPacketPayload {
-        static final Type<Packet> ID = new Type<>(Identifier.parse("unity:registry_data_maps"));
-        public Type<Packet> type() { return ID; }
-    }
     public static void register(DataMapType<?, ?> type) {
         Id id = new Id(type.registryKey().identifier(), type.id());
         if (types.putIfAbsent(id, type) != null)
@@ -69,26 +64,20 @@ public final class DataMaps {
                              .sorted()
                              .toList()
                              .toString();
-        var codec = new StreamCodec<RegistryFriendlyByteBuf, Packet>() {
-            public void encode(RegistryFriendlyByteBuf buf, Packet p) { buf.writeUtf(p.json, 262144); }
-            public Packet decode(RegistryFriendlyByteBuf buf) { return new Packet(buf.readUtf(262144)); }
-        };
-        if(optional)PlayNetwork.registerOptionalService(Packet.ID.id(),version,PacketFlow.CLIENTBOUND,Packet.ID,codec,(p,context)->receive(p,PlayNetwork.localPlayer().registryAccess()),true);
-        else PlayNetwork.register(Packet.ID.id(), version, PacketFlow.CLIENTBOUND, Packet.ID, codec,
-                             (p, context) -> receive(p, PlayNetwork.localPlayer().registryAccess()), true);
-        Events.PLAYER_LOGIN.listen(p -> {
-            if (snapshot!=null && (!optional || ((PlayNetwork.Peer)p.connection).hasChannel(Packet.ID)))
-                p.connection.send(new ClientboundCustomPayloadPacket(snapshot));
-        });
+        if(optional)PlayNetwork.registerOptionalService(Frame.ID.id(),version,PacketFlow.CLIENTBOUND,Frame.ID,DataMapWire.CODEC,DataMaps::receive,true);
+        else PlayNetwork.register(Frame.ID.id(),version,PacketFlow.CLIENTBOUND,Frame.ID,DataMapWire.CODEC,DataMaps::receive,true);
+        Events.PLAYER_LOGIN.listen(player -> send(player,!optional));
+    }
+    private static void send(net.minecraft.server.level.ServerPlayer player, boolean mandatory) {
+        if(mandatory || ((PlayNetwork.Peer)player.connection).hasChannel(Frame.ID))
+            for(var frame:snapshot)player.connection.send(new ClientboundCustomPayloadPacket(frame));
     }
     private static Staged readMaps(ResourceManager manager,RegistryAccess access){
         Map<DataMapType<?,?>, Map<ResourceKey<?>,Object>> result=new HashMap<>();
         JsonArray wire=new JsonArray();
-        for(var type:types.values())load(type,access,manager,result,wire);
-        String text=wire.toString();
-        if(text.length()>262144 || text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>262144*3)
-            throw new IllegalArgumentException("Data-map snapshot exceeds network limit");
-        return new Staged(Map.copyOf(result),new Packet(text));
+        var tags=ConditionalData.tags(manager,access);
+        for(var type:types.values())load(type,access,manager,tags,result,wire);
+        return new Staged(Map.copyOf(result),DataMapWire.encode(wire));
     }
     private static void publish(MinecraftServer server){
         var manager=server.getResourceManager();
@@ -96,13 +85,11 @@ public final class DataMaps {
         resources=manager;
         if(staged==null)return;
         serverValues=staged.values;
-        snapshot=staged.packet;
+        snapshot=staged.packets;
         boolean mandatory=types.values().stream().anyMatch(DataMapType::mandatorySync);
-        for(var p:server.getPlayerList().getPlayers())
-            if(mandatory || ((PlayNetwork.Peer)p.connection).hasChannel(Packet.ID))
-                p.connection.send(new ClientboundCustomPayloadPacket(snapshot));
+        for(var player:server.getPlayerList().getPlayers())send(player,mandatory);
     }
-    private static <R, T> void load(DataMapType<R, T> type, RegistryAccess access, ResourceManager manager,
+    private static <R, T> void load(DataMapType<R, T> type, RegistryAccess access, ResourceManager manager, ConditionalData.Tags tags,
                                     Map<DataMapType<?, ?>, Map<ResourceKey<?>, Object>> result,
                                     JsonArray wire) {
         var registry = access.lookupOrThrow(type.registryKey());
@@ -117,6 +104,8 @@ public final class DataMaps {
             try (var reader = resource.openAsReader()) {
                 var doc = JsonParser.parseReader(reader).getAsJsonObject();
                 if (!ConditionalData.allows(doc,manager,"neoforge:conditions","forge:conditions","conditions"))continue;
+                if (doc.has("replace") && !(doc.get("replace").isJsonPrimitive() && doc.getAsJsonPrimitive("replace").isBoolean()))
+                    throw new JsonParseException("Expected boolean data map replace");
                 if (doc.has("replace") && doc.get("replace").getAsBoolean())
                     data.clear();
                 for (var e : (doc.has("values") ? doc.getAsJsonObject("values") : new com.google.gson.JsonObject()).entrySet()) {
@@ -128,13 +117,21 @@ public final class DataMaps {
                     if(decoded.error().isPresent() && v.isJsonObject() && v.getAsJsonObject().has("value"))
                         decoded=type.codec().parse(ops,v);
                     T parsed=decoded.getOrThrow();
-                    for (var key : keys(registry, e.getKey()))
+                    for (var key : keys(registry, tags, e.getKey()))
                         data.put(key, parsed);
                 }
-                if (doc.has("remove"))
-                    for (var e : doc.getAsJsonArray("remove"))
-                        for (var key : keys(registry, e.getAsString()))
-                            data.remove(key);
+                if (doc.has("remove")) {
+                    for (var entry : doc.getAsJsonArray("remove")) {
+                        JsonElement key = entry;
+                        if (entry.isJsonObject()) {
+                            var removal = entry.getAsJsonObject();
+                            if (!ConditionalData.allows(removal, manager,"neoforge:conditions","forge:conditions","conditions")) continue;
+                            if (removal.has("remover")) throw new JsonParseException("Unsupported advanced data map remover");
+                            key = removal.has("key") ? removal.get("key") : removal.get("value");
+                        }
+                        for (var member : keys(registry, tags, ConditionalData.string(key,"remove key"))) data.remove(member);
+                    }
+                }
             } catch (IOException | RuntimeException e) {
                 throw new IllegalArgumentException("Data map " + file+" in "+resource.sourcePackId(), e);
             }
@@ -153,20 +150,21 @@ public final class DataMaps {
             wire.add(row);
         }
     }
-    private static <R> List<ResourceKey<R>> keys(Registry<R> registry, String name) {
+    private static <R> List<ResourceKey<R>> keys(Registry<R> registry, ConditionalData.Tags tags, String name) {
         if (name.startsWith("#"))
-            return registry.get(TagKey.create(registry.key(), Identifier.parse(name.substring(1))))
-                .stream()
-                .flatMap(HolderSet::stream)
+            return tags.getTag(TagKey.create(registry.key(), Identifier.parse(name.substring(1)))).stream()
                 .flatMap(h -> h.unwrapKey().stream())
                 .toList();
         var key = ResourceKey.create(registry.key(), Identifier.parse(name));
         return registry.get(key).isPresent() ? List.of(key) : List.of();
     }
-    private static void receive(Packet packet, RegistryAccess access) {
+    private static synchronized void receive(Frame frame, PlayNetwork.Context context) {
+        var rows=receiver.accept(frame);
+        if(rows==null)return;
+        var access=PlayNetwork.localPlayer().registryAccess();
         Map<DataMapType<?, ?>, Map<ResourceKey<?>, Object>> result = new HashMap<>();
         var ops = access.createSerializationContext(JsonOps.INSTANCE);
-        for (var el : JsonParser.parseString(packet.json).getAsJsonArray()) {
+        for (var el : rows) {
             var row = el.getAsJsonObject();
             var id = new Id(Identifier.parse(row.get("registry").getAsString()),
                             Identifier.parse(row.get("id").getAsString()));
@@ -250,12 +248,12 @@ public final class DataMaps {
         synchronized(DataMaps.class){reverse.clear();}
         clearWorld();clearClient();
     }
-    public static void clearClient(){clientValues=Map.of();}
+    public static synchronized void clearClient(){receiver.reset();clientValues=Map.of();}
     private static void clearWorld() {
         currentServer=null;
         serverValues = Map.of();
         pending.clear();
         resources = null;
-        snapshot = null;
+        snapshot = List.of();
     }
 }

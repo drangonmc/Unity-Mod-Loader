@@ -11,7 +11,7 @@ public final class MixinDeclarations {
         var choice = PlatformChoice.read(jar);
         if (!client && choice.kind()==mc.unity.adapter.Entry.Kind.FORGE && FmlDescriptor.clientSideOnly(jar)) return null;
         var mf = jar.getManifest();
-        if (mf != null && (!choice.multiple() || choice.kind() == mc.unity.adapter.Entry.Kind.FORGE)) {
+        if (mf != null && choice.kind() == mc.unity.adapter.Entry.Kind.FORGE) {
             String value = mf.getMainAttributes().getValue("MixinConfigs");
             if (value != null)
                 for (String n : value.split(","))

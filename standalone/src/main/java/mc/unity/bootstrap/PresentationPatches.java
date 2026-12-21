@@ -10,7 +10,7 @@ final class PresentationPatches {
         String storage="net/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess";
         for(boolean opening:new boolean[]{true,false}){
             String method=opening?"<init>":"close";
-            plan.add(storage,218,"Bukkit world identity",method,(cf,model)->{
+            plan.add(storage,TransformPlan.Stage.PLUGIN_API, 18,"Bukkit world identity",method,(cf,model)->{
                 int[] hits={0};
                 byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString(method),(b,e)->{
                     if(e instanceof java.lang.classfile.instruction.ReturnInstruction){
@@ -27,7 +27,7 @@ final class PresentationPatches {
             boolean visibility=name.equals("broadcastToPlayer");
             String desc=visibility?"(Lnet/minecraft/server/level/ServerPlayer;)Z":
                 name.equals("shouldBeSaved")?"()Z":"(Lnet/minecraft/world/level/storage/ValueOutput;)Z";
-            plan.add(entity,218,"Bukkit entity presentation",name,(cf,model)->{
+            plan.add(entity,TransformPlan.Stage.PLUGIN_API, 18,"Bukkit entity presentation",name,(cf,model)->{
                 int[] hit={0};
                 byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethods(m->m.methodName().equalsString(name) && m.methodType().equalsString(desc),
                     MethodTransform.transformingCode(new CodeTransform(){

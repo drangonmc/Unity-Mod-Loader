@@ -39,6 +39,7 @@ class FacadeBuild {
                 c.return_();
             });
             for(var m:all.values()){
+                if(!m.flags().has(java.lang.reflect.AccessFlag.ABSTRACT))continue;
                 var name=m.methodName().stringValue();var desc=m.methodTypeSymbol();
                 b.withMethodBody(name,desc,ClassFile.ACC_PUBLIC,c->{
                     c.aload(0).getfield(base,"view",api);
@@ -72,6 +73,7 @@ class FacadeBuild {
                 if(root)b.withMethodBody("createData",MethodTypeDesc.of(craft,state),ClassFile.ACC_PUBLIC|ClassFile.ACC_STATIC,
                     c->c.aload(0).invokestatic(parent,"create",MethodTypeDesc.of(api,state)).checkcast(craft).areturn());
                 for(var method:methods.values()){
+                    if(!method.flags().has(java.lang.reflect.AccessFlag.ABSTRACT))continue;
                     var name=method.methodName().stringValue();var desc=method.methodTypeSymbol();
                     b.withMethodBody(name,desc,ClassFile.ACC_PUBLIC,c->{
                         c.aload(0).getfield(parent,"view",api).checkcast(iface);
@@ -84,10 +86,35 @@ class FacadeBuild {
             Files.createDirectories(out.getParent());Files.write(out,bytes);
         }
     }
+    static void liveBlock(Path classes,ClassLoader files)throws IOException {
+        var api=ClassDesc.of("org.bukkit.block.Block");
+        var base=ClassDesc.of("mc.unity.plugins.BlockFacade");
+        var target=ClassDesc.of("org.bukkit.craftbukkit.block.CraftBlock");
+        var ct=MethodTypeDesc.of(CD_void,ClassDesc.of("mc.unity.plugins.BlockViews"),
+            ClassDesc.of("net.minecraft.server.level.ServerLevel"),ClassDesc.of("net.minecraft.core.BlockPos"));
+        var missing=new TreeMap<String,MethodModel>();
+        methods(files,api,missing,new HashSet<>());
+        for(var m:model(files,base).methods())missing.remove(m.methodName().stringValue()+m.methodType().stringValue());
+        var bytes=CF.build(target,b->{
+            b.withFlags(ClassFile.ACC_PUBLIC|ClassFile.ACC_FINAL|ClassFile.ACC_SUPER).withSuperclass(base);
+            b.withMethodBody("<init>",ct,ClassFile.ACC_PUBLIC,c->c.aload(0).aload(1).aload(2).aload(3)
+                .invokespecial(base,"<init>",ct).return_());
+            for(var method:missing.values()){
+                if(!method.flags().has(java.lang.reflect.AccessFlag.ABSTRACT))continue;
+                String name=method.methodName().stringValue();
+                b.withMethodBody(name,method.methodTypeSymbol(),ClassFile.ACC_PUBLIC,c->c.ldc("Block").ldc(name)
+                    .invokestatic(ClassDesc.of("mc.unity.plugins.Views"),"unsupported",
+                        MethodTypeDesc.of(ClassDesc.of("java.lang.UnsupportedOperationException"),CD_String,CD_String)).athrow());
+            }
+        });
+        var file=classes.resolve("org/bukkit/craftbukkit/block/CraftBlock.class");
+        Files.createDirectories(file.getParent());Files.write(file,bytes);
+    }
     public static void main(String[] args)throws Exception{
         Path classes=Path.of(args[0]);var urls=new ArrayList<URL>();urls.add(classes.toUri().toURL());
         for(var s:Files.readAllLines(Path.of(args[1])))urls.add(Path.of(s).toUri().toURL());
         try(var files=new URLClassLoader(urls.toArray(URL[]::new),ClassLoader.getPlatformClassLoader())){
+            liveBlock(classes,files);
             blockData(classes,files);
             build(classes,files,"org.bukkit.craftbukkit.CraftWorld","mc.unity.plugins.WorldFacade","mc.unity.plugins.NativeWorldView","net.minecraft.server.level.ServerLevel");
             build(classes,files,"org.bukkit.craftbukkit.CraftServer","mc.unity.plugins.ServerFacade","org.bukkit.Server","net.minecraft.server.MinecraftServer");

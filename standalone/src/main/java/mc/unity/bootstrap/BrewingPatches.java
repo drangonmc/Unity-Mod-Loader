@@ -15,16 +15,13 @@ final class BrewingPatches {
     private static MethodTypeDesc mt(ClassDesc result,ClassDesc... args){return MethodTypeDesc.of(result,args);}
     static void add(TransformPlan plan,boolean client){
         ContainerDataPatches.add(plan);
-        plan.add("net/minecraft/world/item/alchemy/PotionBrewing$Mix",183,"NeoForge brewing","public brewing mix",(cf,m)->cf.transformClass(m,(b,x)->{
-            if(x instanceof AccessFlags a)b.withFlags((a.flagsMask()&~(ClassFile.ACC_PRIVATE|ClassFile.ACC_PROTECTED))|ClassFile.ACC_PUBLIC);
-            else b.with(x);
-        }));
-        plan.add("net/minecraft/world/item/alchemy/PotionBrewing",183,"NeoForge brewing","recipe source lists",(cf,m)->cf.transformClass(m,(b,x)->{
+        plan.exposeNested("net/minecraft/world/item/alchemy/PotionBrewing$Mix","NeoForge brewing");
+        plan.add("net/minecraft/world/item/alchemy/PotionBrewing",TransformPlan.Stage.EXTENSIONS, 33,"NeoForge brewing","recipe source lists",(cf,m)->cf.transformClass(m,(b,x)->{
             if(x instanceof FieldModel f && Set.of("potionMixes","containerMixes","containers").contains(f.fieldName().stringValue()))
                 b.transformField(f,(field,element)->{if(element instanceof AccessFlags flags)field.withFlags((flags.flagsMask()&~ClassFile.ACC_PRIVATE)|ClassFile.ACC_PUBLIC);else field.with(element);});
             else b.with(x);
         }));
-        plan.add("net/minecraft/world/item/alchemy/PotionBrewing$Builder",184,"NeoForge brewing","custom recipe builder",(cf,m)->cf.transformClass(m,
+        plan.add("net/minecraft/world/item/alchemy/PotionBrewing$Builder",TransformPlan.Stage.EXTENSIONS, 34,"NeoForge brewing","custom recipe builder",(cf,m)->cf.transformClass(m,
             ClassTransform.transformingMethods(md->md.methodName().equalsString("build")||md.methodName().equalsString("<init>"),(out,el)->{
                 if(!(el instanceof CodeModel body)){out.with(el);return;}
                 boolean build=body.parent().orElseThrow().methodName().equalsString("build");
@@ -39,7 +36,7 @@ final class BrewingPatches {
                 b.withMethodBody("addRecipe",mt(CD_void,RECIPE),ClassFile.ACC_PUBLIC,c->c.aload(0).getfield(BUILDER,"unityRecipes",LIST).aload(1).invokeinterface(LIST,"add",mt(CD_boolean,CD_Object)).pop().return_());
                 b.withMethodBody("addRecipe",mt(CD_void,ING,ING,STACK),ClassFile.ACC_PUBLIC,c->c.aload(0).new_(SIMPLE).dup().aload(1).aload(2).aload(3).invokespecial(SIMPLE,"<init>",mt(CD_void,ING,ING,STACK)).invokevirtual(BUILDER,"addRecipe",mt(CD_void,RECIPE)).return_());
             }))));
-        plan.add("net/minecraft/world/item/alchemy/PotionBrewing",184,"NeoForge brewing","registry and event",(cf,m)->{
+        plan.add("net/minecraft/world/item/alchemy/PotionBrewing",TransformPlan.Stage.EXTENSIONS, 34,"NeoForge brewing","registry and event",(cf,m)->{
             int[] hit={0};
             var result=cf.transformClass(m,ClassTransform.transformingMethods(md->true,(out,e)->{
                 if(!(e instanceof CodeModel code)){out.with(e);return;}
@@ -75,7 +72,7 @@ final class BrewingPatches {
             if(hit[0]!=1)throw new IOException("Changed brewing bootstrap");return result;
         });
         for(String owner:client?List.of("net/minecraft/server/MinecraftServer","net/minecraft/client/multiplayer/ClientPacketListener"):List.of("net/minecraft/server/MinecraftServer")){
-            plan.add(owner,184,"NeoForge brewing","world registry context",(cf,m)->{
+            plan.add(owner,TransformPlan.Stage.EXTENSIONS, 34,"NeoForge brewing","world registry context",(cf,m)->{
                 int[] count={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies((b,x)->{
                     if(x instanceof InvokeInstruction i&&i.owner().asSymbol().equals(BREW)&&i.name().equalsString("bootstrap")){
                         count[0]++;b.aload(0).invokevirtual(ClassDesc.ofInternalName(owner),"registryAccess",mt(ACCESS.nested("Frozen"))).invokestatic(BREW,"bootstrap",mt(BREW,FLAGS,ACCESS));

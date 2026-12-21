@@ -48,6 +48,16 @@ public final class FluidUtil {
         var handler=Capabilities.Fluid.BLOCK.getCapability(level,pos,null,null,side);
         if(handler==null)return false;
         var held=player.getItemInHand(hand);
+        var container=ItemAccess.forPlayerInteraction(player,hand).oneByOne().getCapability(Capabilities.Fluid.ITEM);
+        if (container!=null) {
+            try (var tx=Transaction.open(Transaction.getCurrentOpenedTransaction())) {
+                int moved=net.neoforged.neoforge.transfer.ResourceHandlerUtil.move(container,handler,r->true,Integer.MAX_VALUE,tx);
+                if(moved==0)moved=net.neoforged.neoforge.transfer.ResourceHandlerUtil.move(handler,container,r->true,Integer.MAX_VALUE,tx);
+                if(moved==0)return false;
+                if(!level.isClientSide())tx.commit();
+                return true;
+            }
+        }
         try(var tx=Transaction.open(Transaction.getCurrentOpenedTransaction())) {
             Item result=null;
             if(held.is(Items.BUCKET)) {
@@ -62,8 +72,10 @@ public final class FluidUtil {
                     }
                 }
             }else{
-                Fluid liquid=held.is(Items.WATER_BUCKET)?Fluids.WATER:held.is(Items.LAVA_BUCKET)?Fluids.LAVA:null;
-                if(liquid!=null && handler.insert(FluidResource.of(liquid),1000,tx)==1000)result=Items.BUCKET;
+                if (held.getItem() instanceof BucketItem bucket && (Object)bucket instanceof BucketContents contents) {
+                    Fluid liquid=contents.unityContainedFluid();
+                    if(liquid!=Fluids.EMPTY && handler.insert(FluidResource.of(liquid),1000,tx)==1000)result=Items.BUCKET;
+                }
             }
             if(result==null)return false;
             if(!level.isClientSide()) {

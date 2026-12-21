@@ -13,9 +13,9 @@ final class Expansion52Patches {
     private static final String WEIGHT="net/minecraft/util/random/WeightedList$Builder", LIST="Ljava/util/List;";
     interface Change {void apply(ClassNode node) throws Exception;}
     private static void patch(TransformPlan plan,String type,String label,Change change){
-        plan.addBytes(type,182,"NeoForge ecology",label,(cf,bytes)->{
+        plan.addBytes(type,TransformPlan.Stage.EXTENSIONS, 32,"NeoForge ecology",label,(cf,bytes)->{
             var reader=new ClassReader(bytes);var node=new ClassNode();reader.accept(node,0);change.apply(node);
-            var writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);node.accept(writer);return writer.toByteArray();
+            return TransformPlan.emit(cf,reader,node);
         });
     }
     private static void require(boolean ok,String what)throws IOException{if(!ok)throw new IOException("Changed MC 26.2 "+what);}

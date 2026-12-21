@@ -18,7 +18,7 @@ final class TooltipPatches {
     private static MethodTypeDesc mt(String value){return MethodTypeDesc.ofDescriptor(value);}
 
     static void add(TransformPlan plan){
-        plan.add(BASE+"ClientTooltipComponent",176,"NeoForge tooltip","component factories",(cf,model)->{
+        plan.add(BASE+"ClientTooltipComponent",TransformPlan.Stage.EXTENSIONS, 26,"NeoForge tooltip","component factories",(cf,model)->{
             int[] count={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("create")&&m.methodType().equalsString("("+SOURCE+")"+COMPONENT),
                 CodeTransform.ofStateful(()->new CodeTransform(){
@@ -28,7 +28,7 @@ final class TooltipPatches {
                 })));
             if(count[0]!=1)throw new IOException("Changed native tooltip factory");return bytes;
         });
-        plan.add(G,176,"NeoForge tooltip","scheduling, layout and background",(cf,model)->{
+        plan.add(G,TransformPlan.Stage.EXTENSIONS, 26,"NeoForge tooltip","scheduling, layout and background",(cf,model)->{
             int[] hits=new int[6];
             var result=cf.transformClass(model,ClassTransform.transformingMethods(m->true,(method,el)->{
                 if(!(el instanceof CodeModel body)){method.with(el);return;}

@@ -17,7 +17,7 @@ final class NeighborPatches {
     private static final MethodTypeDesc SELECTED=NATIVE.insertParameterTypes(NATIVE.parameterCount(),ORDER);
     static void add(TransformPlan plan){
         // The native queue owns recursion order, orientation, update limits and exception handling.
-        plan.add(RED+"CollectingNeighborUpdater$MultiNeighborUpdate",175,"Unity neighbors","task iteration order",(cf,m)->{
+        plan.add(RED+"CollectingNeighborUpdater$MultiNeighborUpdate",TransformPlan.Stage.EXTENSIONS, 25,"Unity neighbors","task iteration order",(cf,m)->{
             int[] hits={0,0};
             byte[] first=cf.transformClass(m,ClassTransform.transformingMethods(md->true,(builder,e)->{
                 if(!(e instanceof CodeModel body)){builder.with(e);return;}
@@ -34,7 +34,7 @@ final class NeighborPatches {
             if(hits[0]!=1 || hits[1]<2)throw new IOException("Changed native neighbor iteration "+Arrays.toString(hits));
             return cf.transformClass(cf.parse(first),ClassTransform.endHandler(b->b.withField("unityOrder",ORDER,ClassFile.ACC_PRIVATE)));
         });
-        plan.add(RED+"CollectingNeighborUpdater",175,"Unity neighbors","enqueue filtered task",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(builder->
+        plan.add(RED+"CollectingNeighborUpdater",TransformPlan.Stage.EXTENSIONS, 25,"Unity neighbors","enqueue filtered task",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(builder->
             builder.withMethodBody("unityNotify",SELECTED,ClassFile.ACC_PUBLIC,b->{
                 var partial=b.newLabel();b.aload(5).ifnonnull(partial)
                     .aload(0).aload(1).aload(2).aload(3).aload(4).invokevirtual(QUEUE,"updateNeighborsAtExceptFromFacing",NATIVE).return_()
@@ -44,7 +44,7 @@ final class NeighborPatches {
             }))));
         for(var owner:List.of(BASE+"Level","net/minecraft/server/level/ServerLevel")){
             boolean server=owner.endsWith("/ServerLevel");
-            plan.add(owner,175,"NeoForge neighbors","cancel or filter propagation",(cf,m)->{
+            plan.add(owner,TransformPlan.Stage.EXTENSIONS, 25,"NeoForge neighbors","cancel or filter propagation",(cf,m)->{
                 int[] entries={0,0},calls={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethods(md->true,(builder,e)->{
                     if(!(e instanceof CodeModel body)){builder.with(e);return;}
                     var md=body.parent().orElseThrow();boolean except=md.methodName().equalsString("updateNeighborsAtExceptFromFacing") && md.methodTypeSymbol().equals(NATIVE);

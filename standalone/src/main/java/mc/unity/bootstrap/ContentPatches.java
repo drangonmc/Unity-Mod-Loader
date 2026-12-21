@@ -94,9 +94,9 @@ final class ContentPatches {
         }
         for (var slot : rules.entrySet()) {
             String name = slot.getKey();
-            int priority = 100;
+            int priority = 35;
             for (var rule : slot.getValue()) {
-                plan.add(name, priority++, "Unity core", rule.method + rule.descriptor, (cf, model) -> {
+                plan.add(name, TransformPlan.Stage.CONTENT, priority++, "Unity core", rule.method + rule.descriptor, (cf, model) -> {
                     int[] hits = {0};
                     var bytes =
                         cf.transformClass(model, ClassTransform.transformingMethodBodies(

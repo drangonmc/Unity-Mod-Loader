@@ -27,6 +27,7 @@ public final class ListenerTypes {
             synchronized (types) {
                 drain();
                 types.put(new Key(listener), type);
+                net.jodah.typetools.TypeResolver.captureConsumer(listener.getClass(),type);
             }
     }
     public static void clear() {

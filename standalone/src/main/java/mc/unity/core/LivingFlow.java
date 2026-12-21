@@ -110,7 +110,8 @@ public final class LivingFlow {
         public final ServerLevel level;
         public final List<ItemEntity> items = new ArrayList<>();
         public boolean recentlyHit, cancelled;
-        private boolean complete;
+        private boolean complete, pluginDeath;
+        public int experience;
         private final Drops parent;
         private Drops(LivingEntity entity, ServerLevel level, DamageSource source, Drops parent) {
             this.entity=entity; this.level=level; this.source=source; this.parent=parent;
@@ -120,10 +121,14 @@ public final class LivingFlow {
     private static final ThreadLocal<Drops> capture = new ThreadLocal<>();
 
     public static Drops openDeath(LivingEntity entity, DamageSource source) {
-        if (DROPS.empty() || !(entity.level() instanceof ServerLevel level)) return null;
+        if (!(entity.level() instanceof ServerLevel level)) return null;
+        var host=mc.unity.runtime.ServerHooks.pluginHost();
+        boolean plugin=host!=null && !(entity instanceof net.minecraft.world.entity.player.Player) && host.receivesMobDeaths();
+        if(DROPS.empty() && !plugin)return null;
         var parent=capture.get();
         if (parent!=null && parent.entity==entity && parent.source==source) return null;
         var frame=new Drops(entity,level,source,parent);
+        frame.pluginDeath=plugin;
         capture.set(frame);
         return frame;
     }
@@ -133,7 +138,8 @@ public final class LivingFlow {
         try {
             entity.die(source);
         } catch (Throwable failure) {
-            finishDeath(frame,false);
+            try {finishDeath(frame,false);}
+            catch(Throwable cleanup){if(cleanup!=failure)failure.addSuppressed(cleanup);}
             throw failure;
         }
         finishDeath(frame,true);
@@ -158,13 +164,43 @@ public final class LivingFlow {
         if (frame!=null) frame.complete=success;
         finishDeath(owned,success);
     }
+    public static void deathExperience(ServerLevel level,net.minecraft.world.phys.Vec3 position,int amount,LivingEntity entity){
+        var frame=capture.get();
+        if(frame!=null && frame.entity==entity && frame.pluginDeath){
+            frame.experience+=amount;
+            return;
+        }
+        ExperienceOrb.award(level,position,amount);
+    }
     public static void finishDeath(Drops frame, boolean success) {
         if (frame==null || capture.get()!=frame) return;
         if (frame.parent==null) capture.remove(); else capture.set(frame.parent);
-        if (!success || !frame.complete) return;
-        DROPS.post(frame);
-        if (!frame.cancelled) for (var drop:frame.items) {
-            if (drop.level()==frame.level && !drop.isRemoved()) frame.level.addFreshEntity(drop);
+        if(!frame.complete && frame.items.isEmpty() && !frame.pluginDeath)return;
+        var captured=java.util.List.copyOf(frame.items);
+        if(success){
+            try{
+                DROPS.post(frame);
+                if(frame.pluginDeath && !frame.cancelled && frame.entity.isDeadOrDying()){
+                    var host=mc.unity.runtime.ServerHooks.pluginHost();
+                    if(host!=null)host.mobDeath(frame);
+                }
+            }
+            catch(RuntimeException | Error failure){
+                releaseDrops(frame,captured,failure);
+                throw failure;
+            }
+        }
+        if(!success || !frame.cancelled)releaseDrops(frame,frame.items,null);
+        if(frame.experience>0)ExperienceOrb.award(frame.level,frame.entity.position(),frame.experience);
+    }
+    private static void releaseDrops(Drops frame,Iterable<ItemEntity> items,Throwable failure) {
+        for(var drop:items){
+            if(drop.isRemoved() || drop.level()!=frame.level || frame.level.getEntity(drop.getUUID())!=null)continue;
+            try{frame.level.addFreshEntity(drop);}
+            catch(RuntimeException | Error error){
+                if(failure==null)throw error;
+                if(error!=failure)failure.addSuppressed(error);
+            }
         }
     }
     public static void clear(){factory=null;DEATH.clear();DROPS.clear();current.remove();capture.remove();}

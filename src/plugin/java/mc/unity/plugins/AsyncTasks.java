@@ -28,19 +28,37 @@ final class AsyncTasks implements AsyncScheduler,AutoCloseable {
             if(future!=null)future.cancel(false);jobs.remove(this);return state==ExecutionState.CANCELLED_RUNNING?CancelledState.NEXT_RUNS_CANCELLED:CancelledState.CANCELLED_BY_CALLER;
         }
         public void run(){
-            synchronized(this){if(state!=ExecutionState.IDLE)return;state=ExecutionState.RUNNING;}
-            try{if(plugin.isEnabled())action.accept(this);}
+            synchronized(this){
+                if(state!=ExecutionState.IDLE)return;
+                if(!plugin.isEnabled()){cancel();return;}
+                state=ExecutionState.RUNNING;
+            }
+            var thread=Thread.currentThread();
+            var previous=thread.getContextClassLoader();
+            try{
+                thread.setContextClassLoader(plugin.getClass().getClassLoader());
+                action.accept(this);
+            }
             catch(VirtualMachineError|ThreadDeath fatal){throw fatal;}
             catch(Throwable failure){plugin.getLogger().log(Level.SEVERE,"Async plugin task failed",failure);}
-            finally{synchronized(this){if(state==ExecutionState.CANCELLED_RUNNING)state=ExecutionState.CANCELLED;else state=repeating?ExecutionState.IDLE:ExecutionState.FINISHED;
-                if(state!=ExecutionState.IDLE)jobs.remove(this);}}
+            finally{
+                thread.setContextClassLoader(previous);
+                synchronized(this){
+                    if(repeating && !plugin.isEnabled())cancel();
+                    if(state==ExecutionState.CANCELLED_RUNNING)state=ExecutionState.CANCELLED;
+                    else state=repeating?ExecutionState.IDLE:ExecutionState.FINISHED;
+                    if(state!=ExecutionState.IDLE)jobs.remove(this);
+                }
+            }
         }
     }
     private ScheduledTask enqueue(Plugin plugin,Consumer<ScheduledTask> action,long delay,long period,TimeUnit unit){
         if(!plugin.isEnabled() || pool.isShutdown())throw new IllegalStateException("Inactive plugin scheduler");
         if(delay<0 || period<0)throw new IllegalArgumentException("Invalid delay or period");
         var job=new Job(plugin,Objects.requireNonNull(action),period>0);
-        synchronized(job){jobs.add(job);try{job.future=period==0?pool.schedule(job,delay,unit):pool.scheduleAtFixedRate(job,delay,period,unit);}
+        synchronized(job){jobs.add(job);try{
+                if(!plugin.isEnabled())throw new IllegalStateException("Inactive plugin scheduler");
+                job.future=period==0?pool.schedule(job,delay,unit):pool.scheduleAtFixedRate(job,delay,period,unit);}
             catch(RuntimeException failure){jobs.remove(job);throw failure;}}
         return job;
     }

@@ -251,13 +251,17 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         for (var e : entries) {
             String name = e.id();
             com.google.gson.JsonObject metadata = null;
-            if (e.kind() == Entry.Kind.FABRIC)
-                try (var jar = new java.util.jar.JarFile(e.file().toFile(), true)) {
-                    var meta = mc.unity.adapter.common.NestedArchives.json(jar, "fabric.mod.json");
-                    metadata = meta;
-                    if (meta != null && meta.has("name"))
-                        name = meta.get("name").getAsString();
+            if (e.kind() == Entry.Kind.FABRIC) {
+                if (Files.isDirectory(e.file())) {
+                    Path descriptor=e.file().resolve("fabric.mod.json");
+                    try (var reader=Files.newBufferedReader(descriptor)) {
+                        metadata=com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                    }
+                } else try (var jar = new java.util.jar.JarFile(e.file().toFile(), true)) {
+                    metadata=mc.unity.adapter.common.NestedArchives.json(jar, "fabric.mod.json");
                 }
+                if (metadata!=null && metadata.has("name")) name=metadata.get("name").getAsString();
+            }
             var early = mods.get(e.id());
             var v = early != null && early.entry.file().equals(e.file()) ? early : new View(e, name);
             if (metadata != null)
@@ -314,7 +318,13 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         }
         var provided=new HashMap<String,View>();
         for(var entry:entries)for(String id:entry.provides())provided.putIfAbsent(id,map.get(entry.id()));
+        var previous=mods;
         aliases=Map.copyOf(provided);adapters=Map.copyOf(providers);mods=Collections.unmodifiableMap(map);
+        IOException failure=null;
+        for(var old:previous.values())if(map.get(old.getId())!=old){
+            try{old.close();}catch(IOException ex){if(failure==null)failure=ex;else failure.addSuppressed(ex);}
+        }
+        if(failure!=null)throw failure;
     }
     public MappingResolver getMappingResolver() {
         return Names.INSTANCE;
@@ -540,7 +550,7 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         }
     }
     public boolean isModLoaded(String id) {
-        return aliases.containsKey(id) || mods.containsKey(id.equals("fabric")?"fabric-api":id) || mc.unity.runtime.Platforms.present(id);
+        return getModContainer(id).isPresent();
     }
     public Optional<ModContainer> getModContainer(String id) {
         return Optional.ofNullable(mods.getOrDefault(id.equals("fabric")?"fabric-api":id,aliases.get(id)));

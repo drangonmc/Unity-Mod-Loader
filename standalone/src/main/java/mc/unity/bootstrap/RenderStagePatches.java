@@ -7,7 +7,7 @@ import static org.objectweb.asm.Opcodes.*;
 final class RenderStagePatches {
     private static final String LEVEL="net/minecraft/client/renderer/LevelRenderer", HOOK="mc/unity/client/RenderStages";
     static void add(TransformPlan plan){
-        plan.addBytes(LEVEL,184,"NeoForge rendering","world render passes",(cf,data)->{
+        plan.addBytes(LEVEL,TransformPlan.Stage.EXTENSIONS, 34,"NeoForge rendering","world render passes",(cf,data)->{
             var reader=new ClassReader(data);var n=new ClassNode();reader.accept(n,0);
             n.interfaces.add(HOOK+"$Frame");n.fields.add(new FieldNode(ACC_PRIVATE,"unityFrameView","Lorg/joml/Matrix4fc;",null,null));
             var f=new MethodNode(ACC_PUBLIC,"unityView","()Lorg/joml/Matrix4fc;",null,null);n.methods.add(f);
@@ -36,9 +36,9 @@ final class RenderStagePatches {
                 if(sky)for(var x:m.instructions.toArray())if(x.getOpcode()==RETURN){m.instructions.insertBefore(x,post(0));hits[0]++;}
             }
             if(!Arrays.equals(hits,new int[]{2,1,1,1,1,1,1,1}))throw new IOException("Changed world render stages "+Arrays.toString(hits));
-            var writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);n.accept(writer);return writer.toByteArray();
+            return TransformPlan.emit(cf,reader,n);
         });
-        plan.addBytes("net/minecraft/client/renderer/GameRenderer",184,"NeoForge rendering","after level",(cf,data)->{
+        plan.addBytes("net/minecraft/client/renderer/GameRenderer",TransformPlan.Stage.EXTENSIONS, 34,"NeoForge rendering","after level",(cf,data)->{
             var reader=new ClassReader(data);var node=new ClassNode();reader.accept(node,0);int hits=0;
             for(var m:node.methods)if(m.name.equals("renderLevel"))for(var x:m.instructions.toArray())if(x instanceof MethodInsnNode call && call.owner.equals(LEVEL)&&call.name.equals("render")){
                 m.instructions.insert(x,new MethodInsnNode(INVOKESTATIC,HOOK,"end","()V"));hits++;

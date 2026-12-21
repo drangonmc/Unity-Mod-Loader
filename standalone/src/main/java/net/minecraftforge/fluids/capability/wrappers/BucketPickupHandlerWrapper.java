@@ -48,7 +48,7 @@ public class BucketPickupHandlerWrapper implements IFluidHandler
         {
             //Best guess at stored fluid
             FluidState fluidState = world.getFluidState(blockPos);
-            if (!fluidState.isEmpty())
+            if (fluidState.isSource())
             {
                 return new FluidStack(fluidState.getType(), FluidType.BUCKET_VOLUME);
             }
@@ -81,7 +81,7 @@ public class BucketPickupHandlerWrapper implements IFluidHandler
         if (!resource.isEmpty() && FluidType.BUCKET_VOLUME <= resource.getAmount())
         {
             FluidState fluidState = world.getFluidState(blockPos);
-            if (!fluidState.isEmpty() && resource.getFluid() == fluidState.getType())
+            if (fluidState.isSource() && resource.getFluid() == fluidState.getType())
             {
                 if (action.execute())
                 {
@@ -120,7 +120,7 @@ public class BucketPickupHandlerWrapper implements IFluidHandler
         if (FluidType.BUCKET_VOLUME <= maxDrain)
         {
             FluidState fluidState = world.getFluidState(blockPos);
-            if (!fluidState.isEmpty())
+            if (fluidState.isSource())
             {
                 if (action.simulate())
                 {

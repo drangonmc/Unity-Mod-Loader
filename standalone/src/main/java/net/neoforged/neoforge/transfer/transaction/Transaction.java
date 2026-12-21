@@ -229,30 +229,55 @@ public final class Transaction implements AutoCloseable, TransactionContext {
                 wasAborted = true;
                 preparationError = failure;
             } finally { preparingInventory=false; }
-        }
-
-        open = false;
-        // Undo in reverse enlistment order when participants refer to the same underlying storage.
-        for (SnapshotJournal<?> journal : wasAborted ? journalsToClose.reversed() : journalsToClose) {
-            try {
-                journal.onClose(this, wasAborted);
-            } catch (Exception exception) {
-                if (closeException == null) {
-                    closeException = new RuntimeException("Encountered an exception while invoking a transaction close callback.", exception);
-                } else {
-                    closeException.addSuppressed(exception);
+            while (manager.currentDepth > depth) {
+                if (!wasAborted) {
+                    wasAborted = true;
+                    closeException = new IllegalStateException("Inventory preparation leaked a child transaction");
+                }
+                try {
+                    manager.getOpenTransaction(manager.currentDepth).close(true);
+                } catch (RuntimeException failure) {
+                    if (closeException == null) closeException = failure;
+                    else if (failure != closeException) closeException.addSuppressed(failure);
+                } catch (Error failure) {
+                    if (preparationError == null) preparationError = failure;
+                    else if (failure != preparationError) preparationError.addSuppressed(failure);
                 }
             }
         }
 
-        journalsToClose.clear();
+        open = false;
+        try {
+            for (SnapshotJournal<?> journal : wasAborted ? journalsToClose.reversed() : journalsToClose) {
+                try {
+                    journal.onClose(this, wasAborted);
+                } catch (Exception exception) {
+                    if (closeException == null)
+                        closeException = new RuntimeException("Encountered an exception while invoking a transaction close callback.", exception);
+                    else if (exception != closeException) closeException.addSuppressed(exception);
+                } catch (Error failure) {
+                    if (preparationError == null) preparationError = failure;
+                    else if (failure != preparationError) preparationError.addSuppressed(failure);
+                }
+            }
+        } finally {
+            journalsToClose.clear();
+            manager.currentDepth--;
+        }
 
-        // After this decrement, transactions can again be opened
-        manager.currentDepth--;
-
-        // Root transaction: process all onRootCommit callbacks.
-        if (manager.currentDepth == -1) {
-            closeException = manager.processRootCommitQueue(closeException);
+        if (manager.currentDepth == -1 && !manager.processingRootCommitQueue) {
+            // Upstream catches Exception, not Error. Always release queue ownership and
+            // drain the remaining committed callbacks before propagating a failing one.
+            do {
+                try {
+                    closeException = manager.processRootCommitQueue(closeException);
+                } catch (Error failure) {
+                    if (preparationError == null) preparationError = failure;
+                    else if (failure != preparationError) preparationError.addSuppressed(failure);
+                } finally {
+                    manager.processingRootCommitQueue = false;
+                }
+            } while (!manager.rootCommitQueue.isEmpty());
         }
 
         if (preparationError != null) {

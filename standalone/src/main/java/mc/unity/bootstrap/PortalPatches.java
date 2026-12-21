@@ -9,7 +9,7 @@ final class PortalPatches {
         E="Lnet/minecraft/world/entity/Entity;", BORDER="Lnet/minecraft/world/level/border/WorldBorder;",F="Lnet/minecraft/world/level/portal/PortalForcer;",T="Lnet/minecraft/world/level/portal/TeleportTransition;";
     private static MethodTypeDesc sig(String v){return MethodTypeDesc.ofDescriptor(v);}
     static void add(TransformPlan plan){
-        plan.add("net/minecraft/world/level/block/NetherPortalBlock",269,"Unity portal search","getExitPortal",(cf,model)->{
+        plan.add("net/minecraft/world/level/block/NetherPortalBlock",TransformPlan.Stage.WORLD, 29,"Unity portal search","getExitPortal",(cf,model)->{
             int[] hits={0,0,0};var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("getExitPortal") &&
                 m.methodType().equalsString("("+W+E+B+B+"Z"+BORDER+")"+T),new CodeTransform(){
                 int slot;
@@ -22,12 +22,12 @@ final class PortalPatches {
                 }
                 public void accept(CodeBuilder b,CodeElement e){
                     if(e instanceof InvokeInstruction i && i.name().equalsString("findClosestPortalPosition")){hits[1]++;b.aload(slot).invokestatic(H,"find",sig("("+F+B+"Z"+BORDER+P+")Ljava/util/Optional;"));}
-                    else if(e instanceof InvokeInstruction i && i.name().equalsString("createPortal")){hits[2]++;b.aload(slot).invokestatic(H,"create",sig("("+F+B+"Lnet/minecraft/core/Direction$Axis;"+P+")Ljava/util/Optional;"));}
+                    else if(e instanceof InvokeInstruction i && i.name().equalsString("createPortal")){hits[2]++;b.aload(slot).aload(2).invokestatic(H,"create",sig("("+F+B+"Lnet/minecraft/core/Direction$Axis;"+P+E+")Ljava/util/Optional;"));}
                     else b.with(e);
                 }
             }));if(!java.util.Arrays.equals(hits,new int[]{1,1,1}))throw new IOException("Nether portal anchors");return bytes;
         });
-        plan.add("net/minecraft/world/level/portal/PortalForcer",269,"Unity portal search","radii",(cf,model)->{
+        plan.add("net/minecraft/world/level/portal/PortalForcer",TransformPlan.Stage.WORLD, 29,"Unity portal search","radii",(cf,model)->{
             int[] hits={0,0};var bytes=cf.transformClass(model,ClassTransform.transformingMethods(m->m.methodName().equalsString("createPortal") || m.methodName().equalsString("findClosestPortalPosition"),(mb,element)->{
                 if(!(element instanceof CodeModel code)){mb.with(element);return;}
                 boolean create=code.parent().orElseThrow().methodName().equalsString("createPortal");
@@ -36,7 +36,7 @@ final class PortalPatches {
                 }});
             }));if(!java.util.Arrays.equals(hits,new int[]{2,1}))throw new IOException("Portal radius anchors");return bytes;
         });
-        plan.add("net/minecraft/world/level/block/EndPortalBlock",269,"Unity portal search","end destination",(cf,model)->{
+        plan.add("net/minecraft/world/level/block/EndPortalBlock",TransformPlan.Stage.WORLD, 29,"Unity portal search","end destination",(cf,model)->{
             int[] hits={0,0};
             byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("getPortalDestination"),new CodeTransform(){
                 int pos,drop;

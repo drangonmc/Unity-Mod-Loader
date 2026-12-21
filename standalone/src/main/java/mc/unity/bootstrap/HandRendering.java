@@ -8,7 +8,7 @@ final class HandRendering {
     static void add(TransformPlan plan){
         String leaf="(Lnet/minecraft/client/player/AbstractClientPlayer;FFLnet/minecraft/world/InteractionHand;FLnet/minecraft/world/item/ItemStack;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V";
         var event=MethodTypeDesc.ofDescriptor("(Lnet/minecraft/world/InteractionHand;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IFFFFLnet/minecraft/world/item/ItemStack;)Z");
-        plan.add("net/minecraft/client/renderer/ItemInHandRenderer",221,"Forge first-person hand","submitArmWithItem",(cf,model)->{
+        plan.add("net/minecraft/client/renderer/ItemInHandRenderer",TransformPlan.Stage.PLUGIN_API, 21,"Forge first-person hand","submitArmWithItem",(cf,model)->{
             int[] found={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(
                 m->m.methodName().equalsString("submitArmWithItem") && m.methodType().equalsString(leaf),

@@ -34,8 +34,11 @@ final class InventoryMoves {
             default -> throw Views.unsupported("Inventory holder",m);
         });
         self[0]=Views.of(Inventory.class,"transfer inventory",be==null?raw:be,(m,a)->switch(m){
-            case "getType"->type;case "getHolder"->raw instanceof net.minecraft.world.entity.Entity e?
-                (org.bukkit.inventory.InventoryHolder)host.views.entity(e):holder;case "getLocation"->location.clone();
+            case "getType"->type;case "getHolder"->{
+                if (raw instanceof net.minecraft.world.entity.Entity e)
+                    yield host.views.entity(e) instanceof InventoryHolder owner ? owner : null;
+                yield holder;
+            }case "getLocation"->location.clone();
             case "getSize"->raw==null?inv.size():raw.getContainerSize();
             case "getMaxStackSize"->raw==null?64:raw.getMaxStackSize();
             case "getItem"->{int i=(int)a[0];if(i<0 || i>=self[0].getSize())yield null;

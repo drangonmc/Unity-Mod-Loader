@@ -7,7 +7,7 @@ final class CreativePagesPatch {
     static void add(TransformPlan plan) {
         String screen = "net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen",
                tab = "net/minecraft/world/item/CreativeModeTab", key = "net/minecraft/client/input/KeyEvent";
-        plan.add("net/minecraft/world/item/ItemStack", 156, "Item tooltip", "getTooltipLines", (cf, model) -> {
+        plan.add("net/minecraft/world/item/ItemStack", TransformPlan.Stage.EXTENSIONS, 6, "Item tooltip", "getTooltipLines", (cf, model) -> {
             String item = "Lnet/minecraft/world/item/";
             String signature = "(" + item + "Item$TooltipContext;Lnet/minecraft/world/entity/player/Player;" + item + "TooltipFlag;)Ljava/util/List;";
             int[] hits = {0};
@@ -27,7 +27,7 @@ final class CreativePagesPatch {
         var pages = ClassDesc.of("mc.unity.core.TabPages");
         var ct = ClassDesc.ofInternalName(tab);
         var cs = ClassDesc.ofInternalName(screen);
-        plan.add(screen, 155, "Unity creative tabs", "visible pages", (cf, model) -> {
+        plan.add(screen, TransformPlan.Stage.EXTENSIONS, 5, "Unity creative tabs", "visible pages", (cf, model) -> {
             int[] matches = new int[4];
             var bytes = cf.transformClass(model, (builder, el) -> {
                 if (!(el instanceof MethodModel method)) {

@@ -58,7 +58,7 @@ final class ActionPatches {
         patch(plan,cls,MethodTarget.named(method),sig,expected,edit);
     }
     private static void patch(TransformPlan plan,String cls,MethodTarget target,String sig,int expected,Edit edit) {
-        plan.add(cls, 135, "Unity gameplay", target.origin() + sig, (cf, model) -> {
+        plan.add(cls, TransformPlan.Stage.GAMEPLAY, 5, "Unity gameplay", target.origin() + sig, (cf, model) -> {
             String method=target.resolve(model);
             int[] hits = {0}, state = {-1, 0, 0, 0};
             var bytes = cf.transformClass(
@@ -196,7 +196,7 @@ final class ActionPatches {
             });
             emptyHandUse(plan, mc);
             plan.add(
-                CLIENT, 134, "Unity gameplay", "mining prediction policy",
+                CLIENT, TransformPlan.Stage.GAMEPLAY, 4, "Unity gameplay", "mining prediction policy",
                 (cf, m)
                     -> cf.transformClass(
                         m,
@@ -289,23 +289,32 @@ final class ActionPatches {
                       return false;
                   });
         }
-        patch(plan, STACK, "useOn", "(" + t(CTX) + ")" + t(RESULT), 1, (b, e, k) -> {
-            if (invoke(e, "useOn")) {
-                String use = t(PLACE + "$Use");
-                int slot = b.allocateLocal(TypeKind.REFERENCE);
-                var start = b.newLabel();
-                var end = b.newLabel();
-                var fail = b.newLabel();
-                var done = b.newLabel();
-                call(b.dup2(), PLACE, "begin", "(" + t(ITEM) + t(CTX) + ")" + use);
-                b.astore(slot).labelBinding(start).with(e).labelBinding(end).aload(slot);
-                call(b, PLACE, "finish", "(" + t(RESULT) + use + ")" + t(RESULT));
-                b.goto_(done).labelBinding(fail).aload(slot);
-                call(b, PLACE, "abortUse", "(" + use + ")V");
-                b.athrow().labelBinding(done).exceptionCatchAll(start, end, fail);
-                return true;
-            }
-            return false;
+        plan.add(STACK,TransformPlan.Stage.GAMEPLAY, 5,"Unity gameplay","scoped placement",(cf,model)->{
+            int[] hits={0};
+            var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(
+                method->method.methodName().equalsString("useOn") && method.methodType().equalsString("("+t(CTX)+")"+t(RESULT)),
+                CodeTransform.ofStateful(()->new CodeTransform(){
+                    private Label start,end,fail;
+                    public void atStart(CodeBuilder b){
+                        start=b.newLabel();end=b.newLabel();fail=b.newLabel();
+                        b.exceptionCatchAll(start,end,fail);
+                    }
+                    public void accept(CodeBuilder b,CodeElement e){
+                        if(!invoke(e,"useOn")){b.with(e);return;}
+                        hits[0]++;
+                        String use=t(PLACE+"$Use");
+                        int slot=b.allocateLocal(TypeKind.REFERENCE);
+                        var done=b.newLabel();
+                        call(b.dup2(),PLACE,"begin","("+t(ITEM)+t(CTX)+")"+use);
+                        b.astore(slot).labelBinding(start).with(e).labelBinding(end).aload(slot);
+                        call(b,PLACE,"finish","("+t(RESULT)+use+")"+t(RESULT));
+                        b.goto_(done).labelBinding(fail).aload(slot);
+                        call(b,PLACE,"abortUse","("+use+")V");
+                        b.athrow().labelBinding(done);
+                    }
+                })));
+            if(hits[0]!=1)throw new IOException("Placement useOn anchors: "+hits[0]);
+            return bytes;
         });
         patch(plan, L, "setBlock", "(" + t(POS) + t(S) + "II)Z", 1, (b, e, k) -> {
             if (!invoke(e, "setBlockState"))
@@ -334,7 +343,7 @@ final class ActionPatches {
         });
     }
     private static void emptyHandUse(TransformPlan plan, String owner) {
-        plan.add(owner, 135, "Unity gameplay", "startUseItem()V", (cf, model) -> {
+        plan.add(owner, TransformPlan.Stage.GAMEPLAY, 5, "Unity gameplay", "startUseItem()V", (cf, model) -> {
             var method = model.methods()
                              .stream()
                              .filter(m

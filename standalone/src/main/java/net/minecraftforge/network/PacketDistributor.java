@@ -1,7 +1,6 @@
 package net.minecraftforge.network;
 import java.util.function.*;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.network.protocol.common.*;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.*;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -9,22 +8,17 @@ public final class PacketDistributor<T> {
     public static final PacketDistributor<Void> SERVER = new PacketDistributor<>(
         PacketFlow.SERVERBOUND, unused -> mc.unity.core.PlayNetwork::sendToServer, true);
     public static final PacketDistributor<ServerPlayer> PLAYER = new PacketDistributor<>(PacketFlow.CLIENTBOUND,
-        p -> payload -> p.connection.send(new ClientboundCustomPayloadPacket(payload)), false);
+        player -> payload -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload), false);
     public static final PacketDistributor<Void> ALL = new PacketDistributor<>(PacketFlow.CLIENTBOUND,
-        unused
-        -> payload
-        -> mc.unity.adapter.forge.GameEvents.server().getPlayerList().broadcastAll(
-            new ClientboundCustomPayloadPacket(payload)),
-        true);
+        unused -> net.neoforged.neoforge.network.PacketDistributor::sendToAllPlayers, true);
     public static final PacketDistributor<LevelChunk> TRACKING_CHUNK =
-        new PacketDistributor<>(PacketFlow.CLIENTBOUND, chunk -> payload -> {
-            var level = (ServerLevel) chunk.getLevel();
-            var packet = new ClientboundCustomPayloadPacket(payload);
-            for (var player : level.getChunkSource().chunkMap.getPlayers(chunk.getPos(), false))
-                player.connection.send(packet);
-        }, false);
-    public static final PacketDistributor<net.minecraft.world.entity.Entity> TRACKING_ENTITY_AND_SELF=new PacketDistributor<>(PacketFlow.CLIENTBOUND,
-        e->payload->((ServerLevel)e.level()).getChunkSource().sendToTrackingPlayersAndSelf(e,new ClientboundCustomPayloadPacket(payload)),false);
+        new PacketDistributor<>(PacketFlow.CLIENTBOUND,
+            chunk -> payload -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk(
+                (ServerLevel)chunk.getLevel(), chunk.getPos(), payload), false);
+    public static final PacketDistributor<net.minecraft.world.entity.Entity> TRACKING_ENTITY_AND_SELF =
+        new PacketDistributor<>(PacketFlow.CLIENTBOUND,
+            entity -> payload -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(
+                entity, payload), false);
     public record TargetPoint(ServerPlayer excluded, double x, double y, double z, double r2,
                               net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim) {
         public TargetPoint(double x,double y,double z,double radius,

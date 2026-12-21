@@ -1,6 +1,7 @@
 package mc.unity.core;
 
 import java.util.*;
+import java.io.ByteArrayOutputStream;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.*;
 import io.netty.channel.ChannelFutureListener;
@@ -52,26 +53,34 @@ public final class ConfigurationNetwork {
                                             CLIENT_READY = new Events.Signal<>(),
                                             CLIENT_COMPLETE = new Events.Signal<>(),
                                             CLIENT_END = new Events.Signal<>();
-    private static volatile Peer client;
+    private static volatile java.lang.ref.WeakReference<Peer> client = new java.lang.ref.WeakReference<>(null);
     private static final int MAX_CHANNELS = 256;
+    private static final int SERVER_LIMIT = 32767;
+    private static final int CONTROL_LIMIT = 1048576;
+    private static final int FRAGMENT = 5;
+    private static final int CHUNK_SIZE = 32_700; // Leave room for the control ID and two VarInts.
     private static final Identifier CONTROL = Identifier.parse("unity:configuration_channels");
     private static final ConfigurationTask.Type HELLO =
         new ConfigurationTask.Type("unity:configuration_handshake");
     private static final ConfigurationTask.Type SETUP =
         new ConfigurationTask.Type("unity:configuration_callbacks");
-    private enum Stage { NEW, WAITING, READY, COMPLETING, CLOSED }
+    private enum Stage { NEW, WAITING, CONFIRMING, READY, COMPLETING, CLOSED }
     public static final class State {
         private volatile Stage stage = Stage.NEW;
+        private Assembly assembly;
+        private long updateWindow;
+        private int updateCount;
         private Thread completingThread;
         boolean canUse() {
-            return stage == Stage.READY ||
+            return stage == Stage.READY || stage == Stage.CONFIRMING && Thread.currentThread()==completingThread ||
                 stage == Stage.COMPLETING && completingThread == Thread.currentThread();
         }
         private volatile Map<Identifier, String> remote = Map.of(), remoteCodecs = Map.of();
         private volatile Map<Key, Handler> receivers = Map.of();
         // Terminal ownership and all protocol transitions are guarded by this State.
         // Registry operations acquire ConfigurationNetwork.class before State, never in reverse.
-        private boolean terminal, confirmed, begun, collected, draining;
+        private volatile boolean terminal;
+        private boolean confirmed, begun, collected, draining;
         private final ArrayDeque<Channels> notices = new ArrayDeque<>();
         private volatile long handshakeStart;
         private List<ConfigurationTask> staging;
@@ -199,7 +208,7 @@ public final class ConfigurationNetwork {
         }
     }
     public static Peer client() {
-        return Objects.requireNonNull(client, "No configuration client");
+        return Objects.requireNonNull(client.get(), "No configuration client");
     }
     private static Handler handler(Peer p, Key key) {
         return p.unity$state().receivers.get(key);
@@ -272,6 +281,89 @@ public final class ConfigurationNetwork {
             return TYPE;
         }
     }
+    private record Fragment(int total, int offset, byte[] bytes) implements CustomPacketPayload {
+        static final Type<Fragment> TYPE=new Type<>(CONTROL);
+        @Override public Type<Fragment> type(){return TYPE;}
+    }
+
+    private static final class Assembly {
+        final int total;
+        final Stage stage;
+        final long started=System.nanoTime();
+        final ByteArrayOutputStream bytes=new ByteArrayOutputStream(CHUNK_SIZE);
+        Assembly(int total,Stage stage){this.total=total;this.stage=stage;}
+    }
+    private static Channels readNotice(FriendlyByteBuf input,int action) {
+        if(action<0 || action>4)throw new IllegalArgumentException("Invalid configuration advertisement");
+        return new Channels(action,readChannels(input),readChannels(input));
+    }
+    private static void writeNotice(FriendlyByteBuf body,Channels message) {
+        body.writeByte(message.action);
+        writeChannels(body,message.entries);
+        writeChannels(body,message.sends);
+    }
+
+    // Small control messages retain the 0.7.0 encoding. Only serverbound messages
+    // above the protocol limit need splitting. No fragment can be delivered to a mod.
+    private static List<CustomPacketPayload> parts(PacketFlow flow,Channels message) {
+        if(flow!=PacketFlow.SERVERBOUND)return List.of(message);
+        var body=new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer(256,CONTROL_LIMIT));
+        try{
+            writeNotice(body,message);
+            int length=body.readableBytes();
+            if(length<=SERVER_LIMIT)return List.of(message);
+            var parts=new ArrayList<CustomPacketPayload>((length+CHUNK_SIZE-1)/CHUNK_SIZE);
+            for(int offset=0;offset<length;offset+=CHUNK_SIZE){
+                byte[] bytes=new byte[Math.min(CHUNK_SIZE,length-offset)];
+                body.readBytes(bytes);
+                parts.add(new Fragment(length,offset,bytes));
+            }
+            return parts;
+        }catch(IndexOutOfBoundsException overflow){
+            throw new IllegalArgumentException("Configuration advertisement exceeds "+CONTROL_LIMIT+" bytes",overflow);
+        }finally{body.release();}
+    }
+    private static void checkFragment(int total,int offset,int size){
+        if(total<=SERVER_LIMIT || total>CONTROL_LIMIT || offset<0 || offset>=total ||
+            offset%CHUNK_SIZE!=0 || size!=Math.min(CHUNK_SIZE,total-offset))
+            throw new IllegalArgumentException("Invalid configuration fragment bounds");
+    }
+    private static Channels assemble(State state,Fragment part){
+        synchronized(state){
+            if(state.terminal)return null;
+            try{
+                checkFragment(part.total,part.offset,part.bytes.length);
+                if(state.assembly==null){
+                    if(part.offset!=0)throw new IllegalStateException("Missing configuration fragment");
+                    int action=Byte.toUnsignedInt(part.bytes[0]);
+                    boolean allowed=switch(action){
+                        case 1 -> state.stage==Stage.WAITING;
+                        case 2 -> state.stage==Stage.READY;
+                        case 4 -> state.stage==Stage.READY && !state.confirmed;
+                        default -> false;
+                    };
+                    if(!allowed)throw new IllegalStateException("Unexpected fragmented configuration advertisement");
+                    state.assembly=new Assembly(part.total,state.stage);
+                }
+                var assembly=state.assembly;
+                if(assembly.total!=part.total || assembly.bytes.size()!=part.offset || assembly.stage!=state.stage ||
+                    System.nanoTime()-assembly.started>java.util.concurrent.TimeUnit.SECONDS.toNanos(15))
+                    throw new IllegalStateException("Configuration fragments out of order or expired");
+                assembly.bytes.writeBytes(part.bytes);
+                if(assembly.bytes.size()<assembly.total)return null;
+                state.assembly=null;
+                var input=new FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(assembly.bytes.toByteArray()));
+                try{
+                    var result=readNotice(input,input.readUnsignedByte());
+                    if(input.isReadable())throw new IllegalArgumentException("Trailing configuration data");
+                    return result;
+                }finally{input.release();}
+            }catch(RuntimeException failure){
+                state.assembly=null;
+                throw failure;
+            }
+        }
+    }
     private static void advertise(Peer p, int action) {
         var s = p.unity$state();
         var flow = p.flow();
@@ -305,7 +397,14 @@ public final class ConfigurationNetwork {
                         return;
                     }
                 }
-                p.unity$connection().send(packet(flow.getOpposite(), next));
+                if(next.action==3)synchronized(s){
+                    if(s.terminal || s.stage!=Stage.CONFIRMING)return;
+                    s.stage=Stage.READY;
+                }
+                for(var part:parts(flow.getOpposite(),next)){
+                    if(s.terminal)break;
+                    p.unity$connection().send(packet(flow.getOpposite(),part));
+                }
             }
         } catch (RuntimeException | Error failure) {
             synchronized (s) {
@@ -336,6 +435,10 @@ public final class ConfigurationNetwork {
         synchronized (s) {
             if (s.terminal)
                 return;
+            if(s.assembly!=null){
+                s.assembly=null;
+                throw new IllegalStateException("Interrupted configuration advertisement");
+            }
             boolean allowed = switch (message.action) {
                 case 0 -> flow == PacketFlow.CLIENTBOUND &&s.stage == Stage.NEW;
                 case 1 -> peer instanceof ServerPeer &&s.stage == Stage.WAITING;
@@ -346,8 +449,13 @@ public final class ConfigurationNetwork {
             };
             if (!allowed)
                 throw new IllegalStateException("Unexpected configuration channel advertisement");
+            if(message.action==2){
+                long now=System.nanoTime();
+                if(now-s.updateWindow>=1_000_000_000L){s.updateWindow=now;s.updateCount=0;}
+                if(++s.updateCount>MAX_CHANNELS)throw new IllegalStateException("Configuration update rate exceeded");
+            }
             intersect(peer, message);
-            s.stage = Stage.READY;
+            s.stage = message.action==1 ? Stage.CONFIRMING : Stage.READY;
             if (message.action >= 3)
                 s.confirmed = true;
         }
@@ -355,7 +463,12 @@ public final class ConfigurationNetwork {
         case 0 -> advertise(peer, 1);
         case 1 ->
             onOwner(peer, () -> {
-                collect((ServerPeer)peer, BEFORE);
+                synchronized(s){
+                    if(s.stage!=Stage.CONFIRMING || s.terminal)return;
+                    s.completingThread=Thread.currentThread();
+                }
+                try{collect((ServerPeer)peer, BEFORE);}
+                finally{synchronized(s){s.completingThread=null;}}
                 advertise(peer, 3);
             });
         case 3 ->
@@ -393,7 +506,7 @@ public final class ConfigurationNetwork {
                 state.receivers = globals;
                 opened = true;
                 if (localClient)
-                    client = p;
+                    client = new java.lang.ref.WeakReference<>(p);
             }
         }
         if (localClient) {
@@ -546,8 +659,8 @@ public final class ConfigurationNetwork {
                     active.remove(p);
                     if (disconnect)
                         negotiated.remove(p.unity$connection());
-                    if (client == p)
-                        client = null;
+                    if (client.get() == p)
+                        client.clear();
                 }
             }
         }
@@ -564,7 +677,7 @@ public final class ConfigurationNetwork {
             return false;
         var id = payload.type().id();
         var key = new Key(p.flow(), id);
-        if (!(payload instanceof Channels) && !types.containsKey(key))
+        if (!(payload instanceof Channels || payload instanceof Fragment) && !types.containsKey(key))
             return false;
         var s = p.unity$state();
         Handler h;
@@ -577,19 +690,28 @@ public final class ConfigurationNetwork {
             if (!live(p))
                 return;
             try {
-                if (payload instanceof Channels c)
+                if (payload instanceof Channels c) {
                     channels(p, c);
-                else {
+                } else if(payload instanceof Fragment fragment) {
+                    if(!(p instanceof ServerPeer) || !supported(p.unity$connection()))
+                        throw new IllegalStateException("Unnegotiated configuration fragments");
+                    var message=assemble(s,fragment);
+                    if(message!=null)channels(p,message);
+                } else {
+                    Handler current;
                     synchronized (s) {
-                        if (s.terminal)
-                            return;
-                        if(s.receivers.get(key)!=h)return;
+                        if (s.terminal)return;
+                        current=s.receivers.get(key);
                         var binding = types.get(key);
-                        if (s.stage != Stage.READY || h == null || binding == null ||
+                        if (s.stage != Stage.READY || current == null || binding == null ||
                             !binding.version.equals(s.remoteCodecs.get(id)))
                             throw new IllegalStateException("Unexpected configuration payload " + id);
                     }
-                    ((Receiver)h.receiver).receive(payload, p);
+                    if(current.main && !p.unity$executor().isSameThread()){
+                        p.unity$executor().execute(()->dispatch(p,payload));
+                        return;
+                    }
+                    ((Receiver)current.receiver).receive(payload, p);
                 }
             } catch (RuntimeException e) {
                 p.unity$connection().disconnect(
@@ -598,7 +720,7 @@ public final class ConfigurationNetwork {
         };
         // Capability state follows wire order. Only game callbacks and task queue changes move to the owning
         // thread.
-        if (!(payload instanceof Channels) && (h == null || h.main) && !p.unity$executor().isSameThread())
+        if (!(payload instanceof Channels || payload instanceof Fragment) && (h == null || h.main) && !p.unity$executor().isSameThread())
             p.unity$executor().execute(run);
         else
             run.run();
@@ -614,6 +736,7 @@ public final class ConfigurationNetwork {
         s.remoteCodecs = Map.of();
         s.receivers = Map.of();
         s.notices.clear();
+        s.assembly = null;
         s.staging = null;
         s.owned.clear();
         s.tasks.clear();
@@ -632,7 +755,7 @@ public final class ConfigurationNetwork {
             }
         }
         active.clear();
-        client = null;
+        client.clear();
         BEFORE.clear();
         CONFIGURE.clear();
         SERVER_END.clear();
@@ -666,7 +789,7 @@ public final class ConfigurationNetwork {
     }
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static StreamCodec<FriendlyByteBuf, Object> wrap(StreamCodec fallback, PacketFlow flow) {
-        int limit = flow == PacketFlow.SERVERBOUND ? 32767 : 1048576;
+        int limit = flow == PacketFlow.SERVERBOUND ? SERVER_LIMIT : CONTROL_LIMIT;
         return new StreamCodec<>() {
             public Object decode(FriendlyByteBuf b) {
                 if (b instanceof RegistryFriendlyByteBuf || types.isEmpty())
@@ -685,9 +808,13 @@ public final class ConfigurationNetwork {
                 CustomPacketPayload value;
                 if (id.equals(CONTROL)) {
                     int action = b.readUnsignedByte();
-                    if (action > 4)
-                        throw new IllegalArgumentException("Invalid configuration advertisement");
-                    value = new Channels(action, readChannels(b), readChannels(b));
+                    if(action==FRAGMENT && flow==PacketFlow.SERVERBOUND){
+                        int total=b.readVarInt(),offset=b.readVarInt();
+                        checkFragment(total,offset,b.readableBytes());
+                        byte[] bytes=new byte[b.readableBytes()];
+                        b.readBytes(bytes);
+                        value=new Fragment(total,offset,bytes);
+                    }else value=readNotice(b,action);
                 } else
                     value = binding.codec.decode(b);
                 if (!id.equals(value.type().id()) || b.isReadable())
@@ -704,7 +831,7 @@ public final class ConfigurationNetwork {
                                   : ((ClientboundCustomPayloadPacket)packet).payload();
                 var id = payload.type().id();
                 Binding binding = types.get(new Key(flow, id));
-                if (binding == null && !(payload instanceof Channels)) {
+                if (binding == null && !(payload instanceof Channels || payload instanceof Fragment)) {
                     if (types.containsKey(new Key(flow.getOpposite(), id)))
                         throw new IllegalArgumentException("Wrong configuration packet direction " + id);
                     fallback.encode(b, packet);
@@ -712,9 +839,14 @@ public final class ConfigurationNetwork {
                 }
                 PayloadBuffers.write(b, id, limit, body -> {
                     if (payload instanceof Channels c) {
-                        body.writeByte(c.action);
-                        writeChannels(body, c.entries);
-                        writeChannels(body, c.sends);
+                        writeNotice(body,c);
+                    } else if(payload instanceof Fragment part) {
+                        if(flow!=PacketFlow.SERVERBOUND)throw new IllegalArgumentException("Wrong fragment direction");
+                        checkFragment(part.total,part.offset,part.bytes.length);
+                        body.writeByte(FRAGMENT);
+                        body.writeVarInt(part.total);
+                        body.writeVarInt(part.offset);
+                        body.writeBytes(part.bytes);
                     } else
                         binding.codec.encode(body, payload);
                 });

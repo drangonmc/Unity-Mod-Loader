@@ -17,6 +17,7 @@ public final class ClientEntry {
             args);
     }
     static void launch(Path root, String[] args) throws Throwable {
+        RuntimeLibraries.verify();
         root = root.toAbsolutePath().normalize();
         var urls = new ArrayList<URL>();
         urls.add(ClientEntry.class.getProtectionDomain().getCodeSource().getLocation());
@@ -39,17 +40,17 @@ public final class ClientEntry {
                 throw failure;
             }
             System.out.println("[Unity] " + Main.VERSION + " build " + Main.buildId() + " standalone client | Minecraft 26.2");
-            try {
-                Class.forName("mc.unity.runtime.ClientHooks", true, loader)
+            var hooks=Class.forName("mc.unity.runtime.ClientHooks", true, loader);
+            try (AutoCloseable session = () -> hooks.getMethod("finish").invoke(null)) {
+                hooks
                     .getMethod("initialize", Path.class)
                     .invoke(null, game.toAbsolutePath().normalize());
                 Class.forName("net.minecraft.client.main.Main", true, loader)
                     .getMethod("main", String[].class)
                     .invoke(null, (Object) args);
             } catch (InvocationTargetException e) {
+                for(var suppressed:e.getSuppressed())e.getCause().addSuppressed(suppressed);
                 throw e.getCause();
-            } finally {
-                Class.forName("mc.unity.runtime.ClientHooks", true, loader).getMethod("finish").invoke(null);
             }
         } finally {
             Thread.currentThread().setContextClassLoader(previous);
@@ -62,6 +63,7 @@ public final class ClientEntry {
         String rel = "mc/unity/unity-loader/" + Main.VERSION + "/" + file;
         Path lib = root.resolve("libraries").resolve(rel);
         Files.createDirectories(lib.getParent());
+        RuntimeLibraries.install(lib.getParent());
         if (!Files.exists(lib) || !VanillaBundle.hash(source).equals(VanillaBundle.hash(lib))) {
             Path temp = Files.createTempFile(lib.getParent(), ".unity-", ".part");
             try {

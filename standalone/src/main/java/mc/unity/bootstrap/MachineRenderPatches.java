@@ -19,7 +19,7 @@ final class MachineRenderPatches {
         var mapper=t("util.ExtraCodecs$LateBoundIdMapper");
         for(boolean special:new boolean[]{false,true}){
             String target="net/minecraft/client/renderer/"+(special?"special/SpecialModelRenderers":"item/ItemModels");
-            plan.add(target,205,"NeoForge client","model codec registration",(cf,m)->{
+            plan.add(target,TransformPlan.Stage.PLUGIN_API, 5,"NeoForge client","model codec registration",(cf,m)->{
                 int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(
                     method->method.methodName().equalsString("bootstrap") && method.methodType().equalsString("()V"),(c,e)->{
                         if(e instanceof ReturnInstruction){hits[0]++;c.getstatic(ClassDesc.ofInternalName(target),"ID_MAPPER",mapper)
@@ -34,7 +34,7 @@ final class MachineRenderPatches {
         var list=ClassDesc.of("java.util.List");
         var outline=MethodTypeDesc.of(list,extractor,level,t("core.BlockPos"),t("world.level.block.state.BlockState"),
             t("world.phys.BlockHitResult"),t("world.phys.shapes.CollisionContext"),CD_boolean,CD_boolean,camera,state);
-        plan.add("net/minecraft/client/renderer/extract/LevelExtractor",205,"NeoForge client","block outline",(cf,model)->{
+        plan.add("net/minecraft/client/renderer/extract/LevelExtractor",TransformPlan.Stage.PLUGIN_API, 5,"NeoForge client","block outline",(cf,model)->{
             int[] hits={0,0};var bytes=cf.transformClass(model,(b,e)->{
                 if(e instanceof MethodModel m && m.methodName().equalsString("extractBlockOutline")){
                     int ctx=slot(m,"context"),pos=slot(m,"pos"),block=slot(m,"state"),hit=slot(m,"blockHitResult"),
@@ -58,7 +58,7 @@ final class MachineRenderPatches {
             });if(hits[0]!=1 || hits[1]!=2)throw new IllegalStateException("26.2 block outline anchor "+Arrays.toString(hits));return bytes;
         });
         var renderer=t("client.renderer.LevelRenderer");
-        plan.add("net/minecraft/client/renderer/LevelRenderer",205,"NeoForge client","custom geometry",(cf,model)->{
+        plan.add("net/minecraft/client/renderer/LevelRenderer",TransformPlan.Stage.PLUGIN_API, 5,"NeoForge client","custom geometry",(cf,model)->{
             int[] hits={0};var bytes=cf.transformClass(model,(b,e)->{
                 if(e instanceof MethodModel m && m.methodName().equalsString("submitFeatures")){
                     int pose=slot(m,"poseStack");b.transformMethod(m,MethodTransform.transformingCode((c,ins)->{

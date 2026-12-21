@@ -281,10 +281,6 @@ public final class ResourceHandlerUtil {
         TransferPreconditions.checkNonNegative(amount);
         if (from == null || to == null || amount == 0) return 0;
 
-        if (transaction == null) {
-            int moved = mc.unity.adapter.forge.BulkItemTransfer.moveNow(from, to, filter, amount, stacking);
-            if (moved >= 0) return moved;
-        }
         try (Transaction subTransaction = Transaction.open(transaction)) {
             int totalMoved = 0;
             int size = from.size();

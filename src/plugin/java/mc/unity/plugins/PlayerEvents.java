@@ -42,13 +42,13 @@ final class PlayerEvents implements AutoCloseable {
     }
     void forget(UUID id){lastMove.remove(id);}
     boolean move(ServerPlayer raw,double x,double y,double z,float yaw,float pitch,double ox,double oy,double oz,float oldYaw,float oldPitch){
-        if(PlayerMoveEvent.getHandlerList().getRegisteredListeners().length==0)return true;
+        if(mc.unity.api.MachineActors.isMachine(raw) || PlayerMoveEvent.getHandlerList().getRegisteredListeners().length==0)return true;
         var world=host.views.world(raw.level());
         var before=new Location(world,ox,oy,oz,oldYaw,oldPitch);
         var from=lastMove.getOrDefault(raw.getUUID(),before);
-        if(from.getWorld()!=world)from=before;
+        if(!Objects.equals(from.getWorld(),world))from=before;
         var to=new Location(world,x,y,z,yaw,pitch);
-        if(from.getWorld()==world && from.distanceSquared(to)<=1d/256 &&
+        if(Objects.equals(from.getWorld(),world) && from.distanceSquared(to)<=1d/256 &&
                 net.minecraft.util.Mth.degreesDifferenceAbs(from.getYaw(),yaw)+Math.abs(from.getPitch()-pitch)<=10)return true;
         raw.absSnapTo(ox,oy,oz,before.getYaw(),before.getPitch());
         var player=host.views.player(raw);
@@ -59,7 +59,15 @@ final class PlayerEvents implements AutoCloseable {
             raw.connection.teleport(from.getX(),from.getY(),from.getZ(),from.getYaw(),from.getPitch());
             lastMove.put(raw.getUUID(),from);return false;
         }
-        if(!to.equals(event.getTo())){if(!player.teleport(event.getTo()))raw.connection.teleport(ox,oy,oz,before.getYaw(),before.getPitch());return false;}
+        if(!to.equals(event.getTo())){
+            var destination=event.getTo();
+            destination.checkFinite();
+            if(Objects.equals(destination.getWorld(),world)){
+                raw.connection.teleport(destination.getX(),destination.getY(),destination.getZ(),destination.getYaw(),destination.getPitch());
+                lastMove.put(raw.getUUID(),destination.clone());
+            }else if(!player.teleport(destination))raw.connection.teleport(ox,oy,oz,before.getYaw(),before.getPitch());
+            return false;
+        }
         lastMove.put(raw.getUUID(),to);return true;
     }
     TeleportTransition teleport(ServerPlayer raw,TeleportTransition t,String reason){
@@ -93,7 +101,8 @@ final class PlayerEvents implements AutoCloseable {
             var prev=chats.getOrDefault(id,CompletableFuture.completedFuture(null));
             var next=prev.handleAsync((v,f)-> closed?null:prepare(sender,wire,original,recipients,console),workers)
                 .thenCompose(delivery->delivery==null?CompletableFuture.completedFuture(null):host.game.submit(()->{
-                    if(!closed && host.game.getPlayerList().getPlayer(id)==raw)delivery.run(raw,bound);
+                    var current=host.game.getPlayerList().getPlayer(id);
+                    if(!closed && current!=null && current.connection==raw.connection)delivery.run(current,bound);
                 }));
             chats.put(id,next);next.whenComplete((ok,failure)->{
                 synchronized(chats){chats.remove(id,next);}

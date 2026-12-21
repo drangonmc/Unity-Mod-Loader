@@ -29,36 +29,93 @@ public final class PlayNetwork {
     private record Key(Identifier id, PacketFlow flow) {}
     /** A codec may be present on both sides while only one side installs a receiver. */
     public static final class Endpoint<T extends CustomPacketPayload> implements BiConsumer<T, Context> {
-        private volatile BiConsumer<T, Context> receiver;
-        private Object original;
-        private boolean advertised;
-        public synchronized boolean bind(Object identity, BiConsumer<T, Context> handler) {
-            if (original != null)
-                return false;
-            if (advertised)
-                throw new IllegalStateException("Play receiver registration after login");
-            original = Objects.requireNonNull(identity);
-            receiver = Objects.requireNonNull(handler);
+        private record Receiver<T>(Object identity, BiConsumer<T, Context> callback) {}
+        private volatile Receiver<T> receiver;
+        private final Map<Connection,Receiver<T>> overrides = new WeakHashMap<>();
+        private final Key key;
+        private Endpoint(Key key) {this.key=key;}
+
+        public boolean bind(Object identity, BiConsumer<T, Context> handler) {
+            synchronized (this) {
+                if (receiver != null) return false;
+                receiver = new Receiver<>(Objects.requireNonNull(identity),Objects.requireNonNull(handler));
+            }
+            announceGlobal();
             return true;
         }
-        public synchronized Object unbind() {
-            if (advertised)
-                throw new IllegalStateException("Play receiver removal after login");
-            Object old = original;
-            original = null;
-            receiver = null;
-            return old;
+        public Object unbind() {
+            Receiver<T> old;
+            synchronized (this) {
+                old=receiver;
+                if (old==null) return null;
+                receiver=null;
+            }
+            announceGlobal();
+            return old.identity();
         }
-        private synchronized boolean offer() {
-            advertised = true;
-            return receiver != null;
+        public boolean bind(Connection connection,Object identity,BiConsumer<T,Context> handler) {
+            Objects.requireNonNull(connection);
+            synchronized (this) {
+                if (active(connection)!=null) return false;
+                overrides.put(connection,new Receiver<>(Objects.requireNonNull(identity),Objects.requireNonNull(handler)));
+            }
+            announce(connection);
+            return true;
         }
+        public Object unbind(Connection connection) {
+            Objects.requireNonNull(connection);
+            Receiver<T> old;
+            synchronized (this) {
+                old=active(connection);
+                if(old==null)return null;
+                // Removing an inherited global receiver only masks it on this connection.
+                overrides.put(connection,null);
+            }
+            announce(connection);
+            return old.identity();
+        }
+        private void announceGlobal() {
+            List<Connection> clients;
+            synchronized(agreed){clients=new ArrayList<>(agreed.keySet());}
+            for(var connection:clients)if(connection!=null && connection.getReceiving()==key.flow)announce(connection);
+        }
+        private void announce(Connection connection) {
+            var listener=connection.getPacketListener();
+            if(listener==null || listener.protocol()!=ConnectionProtocol.PLAY || !connection.isConnected())return;
+            var delta=new ChannelUpdate(key.id,active(connection)!=null);
+            if(update(connection,key,delta.enabled()) && !connection.isMemoryConnection()){
+                if(connection.getSending()==PacketFlow.SERVERBOUND)connection.send(new ServerboundCustomPayloadPacket(delta));
+                else connection.send(new ClientboundCustomPayloadPacket(delta));
+            }
+        }
+        private synchronized Receiver<T> active(Connection c){return overrides.getOrDefault(c,receiver);}
+        private synchronized void forget(Connection c){overrides.remove(c);}
         public void accept(T value, Context context) {
-            var registered = receiver;
-            if (registered == null)
-                throw new IllegalArgumentException("No Play receiver for " + value.type().id());
-            registered.accept(value, context);
+            var registered=active(context.connection());
+            if(registered!=null)registered.callback().accept(value,context);
         }
+    }
+    private record ChannelUpdate(Identifier id,boolean enabled) implements CustomPacketPayload {
+        private static final Type<ChannelUpdate> TYPE = new Type<>(Identifier.parse("unity:play_receivers"));
+        private static final Key KEY = new Key(TYPE.id(),null);
+        public Type<ChannelUpdate> type(){return TYPE;}
+    }
+    private static boolean update(Connection connection,Key channel,boolean enabled){
+        var binding=entries.get(channel);
+        if(binding==null || !(binding.handler instanceof Endpoint<?>))return false;
+        synchronized (agreed) {
+            var peer=agreed.get(connection);
+            if(peer==null || !peer.contains(ChannelUpdate.KEY))return false;
+            var next=new HashSet<>(peer);
+            if(enabled)next.add(channel);else next.remove(channel);
+            agreed.put(connection,Set.copyOf(next));
+            return true;
+        }
+    }
+    public static void forget(Connection connection) {
+        if(connection==null)return;
+        agreed.remove(connection);
+        for(var binding:entries.values())if(binding.handler instanceof Endpoint<?> ep)ep.forget(connection);
     }
     private record Binding<T extends CustomPacketPayload>(Identifier channel, String version, PacketFlow flow,
                                                           CustomPacketPayload.Type<T> type,
@@ -103,7 +160,7 @@ public final class PlayNetwork {
         var transport = client;
         if (transport == null)
             throw new IllegalStateException("No client transport");
-        var connection = transport.get();
+        var connection = Objects.requireNonNull(transport.get(), "No active Play connection");
         var binding = lookup(payload.type().id(), PacketFlow.SERVERBOUND);
         if (binding != null && binding.optional && !allowed(connection, binding))
             throw new IllegalStateException("Server did not advertise optional payload " +
@@ -146,10 +203,17 @@ public final class PlayNetwork {
         var match = view.get(new Key(id, flow));
         return match == null ? view.get(new Key(id, null)) : match;
     }
-    public static <T extends CustomPacketPayload> void
+    public static synchronized <T extends CustomPacketPayload> void
     endpoint(PacketFlow flow, CustomPacketPayload.Type<T> type,
              StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
-        put(new Binding<>(type.id(), "fabric/1", flow, type, codec.cast(), new Endpoint<T>(), true, true));
+        if (!registrations.containsKey(ChannelUpdate.KEY)) {
+            StreamCodec<RegistryFriendlyByteBuf,ChannelUpdate> updates=StreamCodec.of(
+                (buf,d)->{buf.writeIdentifier(d.id());buf.writeBoolean(d.enabled());},
+                buf->new ChannelUpdate(buf.readIdentifier(),buf.readBoolean()));
+            registerOptionalService(ChannelUpdate.TYPE.id(),"1",null,ChannelUpdate.TYPE,updates,
+                (d,ctx)->update(ctx.connection(),new Key(d.id(),ctx.connection().getSending()),d.enabled()),true);
+        }
+        put(new Binding<>(type.id(), "fabric/1", flow, type, codec.cast(), new Endpoint<T>(new Key(type.id(),flow)), true, true));
     }
     @SuppressWarnings("unchecked")
     public static synchronized<T extends CustomPacketPayload> Endpoint<T>
@@ -164,6 +228,14 @@ public final class PlayNetwork {
         registrations.forEach((k, b) -> {
             if (k.flow == flow && b.handler instanceof Endpoint<?> endpoint && endpoint.receiver != null)
                 ids.add(k.id);
+        });
+        return Set.copyOf(ids);
+    }
+    public static Set<Identifier> received(Connection connection,PacketFlow flow) {
+        Objects.requireNonNull(connection);
+        var ids=new HashSet<Identifier>();
+        entries.forEach((key,binding)->{
+            if (key.flow==flow && binding.handler instanceof Endpoint<?> ep && ep.active(connection)!=null)ids.add(key.id);
         });
         return Set.copyOf(ids);
     }
@@ -223,7 +295,7 @@ public final class PlayNetwork {
     static Set<String> offers(PacketFlow incoming) {
         var tokens = new HashSet<String>();
         optionalTokens.forEach((token, key) -> {
-            if (key.flow != incoming || !(entries.get(key).handler instanceof Endpoint<?> e) || e.offer())
+            if (key.flow != incoming || !(entries.get(key).handler instanceof Endpoint<?> e) || e.receiver!=null)
                 tokens.add(token);
         });
         return Set.copyOf(tokens);
@@ -247,10 +319,11 @@ public final class PlayNetwork {
         return binding != null && allowed(c, binding);
     }
     private static boolean allowed(Connection c, Binding<?> b) {
+        if (c==null) return false;
         if (!b.optional)
             return true;
         if (c.isMemoryConnection())
-            return !(b.handler instanceof Endpoint<?> e) || e.receiver != null;
+            return !(b.handler instanceof Endpoint<?> e) || e.active(c) != null;
         return agreed.getOrDefault(c, Set.of()).contains(new Key(b.type.id(), b.flow));
     }
     public static boolean canSend(Connection connection, PacketFlow direction, Identifier id) {

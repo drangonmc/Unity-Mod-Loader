@@ -11,7 +11,7 @@ final class HopperPatches {
     static void slots(TransformPlan plan){
         String name="net/minecraft/world/inventory/Slot";var slot=ClassDesc.ofInternalName(name);
         var id=ClassDesc.of("net.minecraft.resources.Identifier");var inv=ClassDesc.of("net.minecraft.world.Container");
-        plan.add(name,260,"Transfer menus","inventory index and background",(cf,model)->{
+        plan.add(name,TransformPlan.Stage.WORLD, 20,"Transfer menus","inventory index and background",(cf,model)->{
             int[] hits={0};
             byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("getNoItemIcon") &&
                     m.methodTypeSymbol().equals(MethodTypeDesc.of(id)),(code,element)->{
@@ -50,10 +50,11 @@ final class HopperPatches {
                         c.with(ins);
                         if(ins instanceof InvokeInstruction call && call.name().equalsString(push?"getAttachedContainer":"getSourceContainer")){
                             counts[push?0:1]++;
-                            c.dup().aload(0).aload(push?1:2).aload(push?2:1);
+                            c.dup().aload(0).aload(1);
+                            if(push)c.aload(2);
                             var original=c.newLabel();
                             c.invokestatic(core,push?"push":"pull",MethodTypeDesc.ofDescriptor(
-                                "(Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/"+
+                                "(Lnet/minecraft/world/Container;Lnet/minecraft/world/level/Level;"+(push?"Lnet/minecraft/core/BlockPos;":"")+"Lnet/minecraft/world/level/block/entity/"+
                                 (push?"HopperBlockEntity":"Hopper")+";)I")).dup().iflt(original).swap().pop().ireturn().labelBinding(original).pop();
                         }
                     }));

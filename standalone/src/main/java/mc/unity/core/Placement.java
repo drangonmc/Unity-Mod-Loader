@@ -45,6 +45,7 @@ public final class Placement {
         final List<net.minecraft.world.entity.Entity> spawned=new ArrayList<>();
         Change writing;
         void defer(Runnable effect) {
+            if(writing==null){effect.run();return;}
             effects.computeIfAbsent(writing.pos, k -> new ArrayList<>()).add(new Removal(writing, effect));
         }
         Capture(Level level) {
@@ -134,6 +135,8 @@ public final class Placement {
     }
     public static final class Use {
         final UseOnContext context;
+        final int initialSlot;
+        final boolean realHand;
         final ItemStack before;
         final Capture capture;
         final List<ItemStack> inventory;
@@ -161,6 +164,8 @@ public final class Placement {
             this.context = context;
             before = context.getItemInHand().copy();
             var bag=context.getPlayer().getInventory();
+            initialSlot=context.getHand()==InteractionHand.MAIN_HAND ? bag.getSelectedSlot() : Inventory.SLOT_OFFHAND;
+            realHand=bag.getItem(initialSlot)==context.getItemInHand();
             inventory=new ArrayList<>(bag.getContainerSize());
             for(int i=0;i<bag.getContainerSize();i++)inventory.add(bag.getItem(i).copy());
             menu=context.getPlayer().containerMenu;cursor=menu.getCarried().copy();
@@ -204,8 +209,9 @@ public final class Placement {
                 accepted = true;
                 return result;
             }
-            var after = player.getItemInHand(hand);
-            player.setItemInHand(hand, before);
+            var bag = player.getInventory();
+            var after = bag.getItem(use.initialSlot);
+            if(use.realHand)bag.setItem(use.initialSlot,before);
             // PASS permits the next interaction handler. A mod can already have written a block.
             // Validate those writes through the same protection event as a consuming interaction.
             if (result == InteractionResult.FAIL)
@@ -224,10 +230,15 @@ public final class Placement {
                 if (Actions.post(event).cancelled)
                     return InteractionResult.FAIL;
             }
-            // Paper commits the simulated hand only when a listener did not supply its own replacement.
-            if (player.getItemInHand(hand) == before && ItemStack.matches(before,use.inventory.get(
-                    hand==InteractionHand.MAIN_HAND?player.getInventory().getSelectedSlot():Inventory.SLOT_OFFHAND)))
-                player.setItemInHand(hand, after);
+            // The event sees the initial stack. Preserve an explicit replacement and
+            // merge in-place metadata edits with the quantity consumed by vanilla.
+            if (use.realHand && bag.getItem(use.initialSlot)==before) {
+                var original=use.inventory.get(use.initialSlot);
+                if (!ItemStack.matches(before,original) && ItemStack.isSameItem(original,after)) {
+                    int quantity=Math.max(0,before.getCount()-(original.getCount()-after.getCount()));
+                    bag.setItem(use.initialSlot,before.copyWithCount(quantity));
+                } else bag.setItem(use.initialSlot,after);
+            }
             for (var transition : net)
                 if (transition.start.old == transition.end && transition.start.data != null &&
                     capture.originalEntities.get(transition.start.pos) !=

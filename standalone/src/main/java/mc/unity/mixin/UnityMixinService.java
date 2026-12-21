@@ -18,6 +18,23 @@ public final class UnityMixinService
 
     // A common config may list a renderer or data-generator mixin. Omit it only if every target is
     // unavailable in this runtime and belongs to the corresponding side-specific namespace.
+    private String inheritedPackage(com.google.gson.JsonObject config,Set<String> chain)throws IOException{
+        if(config.has("package"))return config.get("package").getAsString();
+        if(!config.has("parent"))return "";
+        String parent=config.get("parent").getAsString();
+        if(parent.startsWith("/") || parent.contains("..") || parent.contains("\\") || !chain.add(parent) || chain.size()>64)
+            throw new IOException("Invalid or cyclic mixin parent "+parent);
+        try(var stream=getResourceAsStream(parent)){
+            if(stream==null)throw new FileNotFoundException(parent);
+            var next=com.google.gson.JsonParser.parseReader(new InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            return inheritedPackage(next,chain);
+        }
+    }
+    private static String targetName(Object target){
+        if(target instanceof Type type)return type.getInternalName();
+        var text=target.toString().replace('.','/');
+        return text.startsWith("L") && text.endsWith(";") ? text.substring(1,text.length()-1) : text;
+    }
     private void prepareSideConfigs(List<String> names, boolean client) throws IOException, ClassNotFoundException {
         var overrides = new HashMap<String, byte[]>();
         for (String name : names) {
@@ -26,11 +43,11 @@ public final class UnityMixinService
                 var config = com.google.gson.JsonParser.parseReader(new InputStreamReader(in,
                     java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
 
+                String prefix=inheritedPackage(config,new HashSet<>(Set.of(name)));
                 boolean changed = false;
                 for(String section:List.of("mixins",client?"client":"server")){
                     var list=config.getAsJsonArray(section);if(list==null)continue;
                     for (var iterator = list.iterator(); iterator.hasNext();) {
-                    String prefix = config.has("package") ? config.get("package").getAsString() : "";
                     var mixinName = (prefix.isEmpty() ? "" : prefix + ".") + iterator.next().getAsString();
                     var node = getClassNode(mixinName, false, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG);
                     if (node.invisibleAnnotations == null) continue;
@@ -41,7 +58,7 @@ public final class UnityMixinService
                             var key = ann.values.get(i);
                             if (key.equals("value") || key.equals("targets"))
                                 for (var t : (List<?>) ann.values.get(i+1))
-                                    targets.add(t instanceof Type type ? type.getInternalName() : t.toString().replace('.', '/'));
+                                    targets.add(targetName(t));
                         }
                         boolean optional=onlyOptionalInjections(node);
                         if (!targets.isEmpty() && targets.stream().allMatch(t ->
@@ -98,7 +115,9 @@ public final class UnityMixinService
     }
     private final ClassLoader domain=getClass().getClassLoader();
     private final Set<String> excluded=java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final java.lang.invoke.MethodHandle raw=operation("rawMixinInput",byte[].class,String.class);
     private final java.lang.invoke.MethodHandle before=operation("beforeMixins",byte[].class,String.class,byte[].class);
+    private final java.lang.invoke.MethodHandle sided=operation("sideView",byte[].class,String.class,byte[].class);
     private final java.lang.invoke.MethodHandle loaded=operation("alreadyDefined",boolean.class,String.class);
     private final java.lang.invoke.MethodHandle invalid=operation("invalidMixin",void.class,String.class);
     private java.lang.invoke.MethodHandle operation(String name,Class<?> result,Class<?>... params) {
@@ -165,16 +184,16 @@ public final class UnityMixinService
     }
     public ClassNode getClassNode(String name, boolean transform, int flags)
         throws IOException, ClassNotFoundException {
-        var resource = domain.getResource(name.replace('.', '/') + ".class");
-        try (var input = resource==null?null:resource.openStream()) {
-            if (input == null)
-                throw new ClassNotFoundException(name);
-            var node = new ClassNode();
-            byte[] bytes=input.readAllBytes();
-            if(transform && !excluded.contains(unity.getName())) bytes=unity.transformClassBytes(name,name,bytes);
-            new ClassReader(bytes).accept(node, flags);
+        try {
+            byte[] bytes=(byte[])raw.invokeExact(name);
+            if(bytes==null)throw new ClassNotFoundException(name);
+            if(transform && !excluded.contains(unity.getName()))bytes=unity.transformClassBytes(name,name,bytes);
+            else bytes=(byte[])sided.invokeExact(name,bytes);
+            var node=new ClassNode();
+            new ClassReader(bytes).accept(node,flags);
             return node;
-        }
+        } catch(RuntimeException|Error|ClassNotFoundException|IOException e){throw e;}
+        catch(Throwable e){throw new IOException(name,e);}
     }
     public static void finish() {
         if (org.spongepowered.asm.service.MixinService.getGlobalPropertyService()

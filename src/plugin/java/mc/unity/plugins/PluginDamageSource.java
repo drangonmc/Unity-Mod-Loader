@@ -10,7 +10,7 @@ record PluginDamageSource(DamageType getDamageType, Entity getCausingEntity, Ent
                           Location position, Pointers getDamageContext) implements DamageSource {
     public Location getDamageLocation(){return position==null?null:position.clone();}
     public Location getSourceLocation(){return position!=null?position.clone():getCausingEntity!=null?getCausingEntity.getLocation():null;}
-    public boolean isIndirect(){return getCausingEntity!=getDirectEntity;}
+    public boolean isIndirect(){return !Objects.equals(getCausingEntity,getDirectEntity);}
     public float getFoodExhaustion(){return getDamageType.getExhaustion();}
     public boolean scalesWithDifficulty(){return switch(getDamageType.getDamageScaling()){
         case ALWAYS -> true;

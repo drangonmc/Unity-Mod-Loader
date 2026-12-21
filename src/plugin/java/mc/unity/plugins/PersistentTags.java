@@ -25,10 +25,17 @@ final class PersistentTags implements PersistentDataContainer {
     }
     static PersistentTags item(ItemStack stack) {
         return new PersistentTags(()->stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag()
-            .getCompound("PublicBukkitValues").orElseGet(CompoundTag::new),tag->CustomData.update(DataComponents.CUSTOM_DATA,stack,root->{
+            .getCompound("PublicBukkitValues").orElseGet(CompoundTag::new),tag->{
+                var root=stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag();
                 if(tag.isEmpty())root.remove("PublicBukkitValues");else root.put("PublicBukkitValues",tag);
-            }));
+                if(root.isEmpty())stack.copyFrom(DataComponents.CUSTOM_DATA,stack.getPrototype());
+                else stack.set(DataComponents.CUSTOM_DATA,CustomData.of(root));
+            });
     }
+    @Override public boolean equals(Object other){
+        return this==other || other instanceof PersistentTags that && read.get().equals(that.read.get());
+    }
+    @Override public int hashCode(){return read.get().hashCode();}
     static PersistentTags entity(net.minecraft.world.entity.Entity entity) {
         var owner=(mc.unity.core.Attachments.Owner)entity;
         var key=mc.unity.core.PluginData.KEY;

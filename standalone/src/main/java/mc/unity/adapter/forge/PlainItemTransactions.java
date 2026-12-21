@@ -113,7 +113,7 @@ public final class PlainItemTransactions {
                             boolean insert,ItemStack before) {
         if (!ItemStack.matches(before,handler.getStackInSlot(index)))throw conflict();
         var journal = new ForgeWriteJournal();
-        try { journal.apply(handler,index,item,count,insert); }
+        try { journal.terminal(handler,index,item,count,insert,false); }
         catch (RuntimeException | Error failure) {
             journal.rollback(failure);
             throw failure;
@@ -280,26 +280,24 @@ public final class PlainItemTransactions {
         return quote;
     }
 
-    private static void commitForge(List<Change> changes) {
+    private static void commitForge(List<Change> changes,Transaction root) {
         var writes=changes.stream().filter(change->change.slot.port.forge).toList();
         if(writes.isEmpty())return;
-        if(writes.size()==1){
-            var change=writes.getFirst();
-            var handler=change.checkedForge();
-            var receipt=counted.get();
-            if(receipt!=null && receipt.authorized==change)
-                receipt.settled=move(handler,change.slot.index,change.item,change.count,change.insert,false);
-            else settleExact(handler,change.slot.index,change.item,change.count,change.insert,change.before);
-            return;
-        }
-
-        // Check the entire batch before the first ordinary write. Resolve again before each
-        // write because an earlier handler may alias a later port or change its routing.
+        // Validate the batch before writing, then re-resolve each route in case a
+        // previous operation aliased another port or changed its routing.
         writes.forEach(Change::checkedForge);
         var journal=new ForgeWriteJournal();
         try {
             for(var change:writes) {
-                journal.apply(change.checkedForge(),change.slot.index,change.item,change.count,change.insert);
+                var handler=change.checkedForge();
+                if(writes.size()==1){
+                    var receipt=counted.get();
+                    boolean partial=receipt!=null && receipt.authorized==change;
+                    int actual=journal.terminal(handler,change.slot.index,change.item,change.count,change.insert,partial);
+                    if(partial)receipt.settled=actual;
+                }else journal.apply(handler,change.slot.index,change.item,change.count,change.insert);
+                if(Transaction.getCurrentOpenedTransaction()!=root)
+                    throw new IllegalStateException("Forge provider leaked a nested transaction");
             }
         } catch(RuntimeException | Error failure) {
             journal.rollback(failure);
@@ -326,10 +324,12 @@ public final class PlainItemTransactions {
                 }
             } finally { b.resolvingNative=false; }
             b.changes.forEach(Change::validateRoute);
-            commitForge(b.changes);
+            if(Transaction.getCurrentOpenedTransaction()!=root)
+                throw new IllegalStateException("Native provider leaked a nested transaction");
+            commitForge(b.changes,root);
         } finally {
             // The manager permits a new root from an onRootCommit callback.
-            current.remove();counted.remove();ItemTransfers.endRoot();
+            current.remove();counted.remove();
         }
     }
 }

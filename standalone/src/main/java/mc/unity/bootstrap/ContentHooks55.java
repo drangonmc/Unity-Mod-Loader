@@ -12,13 +12,13 @@ final class ContentHooks55 {
         var callback=ClassDesc.of("net.neoforged.neoforge.registries.callback.RegistryCallback");
         var key=ClassDesc.of("net.minecraft.resources.ResourceKey");
         var hooks=ClassDesc.of("mc.unity.adapter.neoforge.RegistryCallbacks");
-        plan.add("net/minecraft/core/Registry",188,"NeoForge registry callbacks","registration",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
+        plan.add("net/minecraft/core/Registry",TransformPlan.Stage.EXTENSIONS, 38,"NeoForge registry callbacks","registration",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
             b.withMethodBody("addCallback",MethodTypeDesc.of(CD_void,callback),ClassFile.ACC_PUBLIC,c->c.aload(0).aload(1)
                 .invokestatic(hooks,"add",MethodTypeDesc.of(CD_void,registry,callback)).return_());
             b.withMethodBody("addCallback",MethodTypeDesc.of(CD_void,CD_Class,callback),ClassFile.ACC_PUBLIC,c->c.aload(0).aload(1).aload(2)
                 .invokestatic(hooks,"add",MethodTypeDesc.of(CD_void,registry,CD_Class,callback)).return_());
         })));
-        plan.add("net/minecraft/core/MappedRegistry",188,"NeoForge registry callbacks","add and bake",(cf,m)->{
+        plan.add("net/minecraft/core/MappedRegistry",TransformPlan.Stage.EXTENSIONS, 38,"NeoForge registry callbacks","add and bake",(cf,m)->{
             int[] hits={0,0};var data=cf.transformClass(m,ClassTransform.transformingMethods(md->true,(method,element)->{
                 if(!(element instanceof CodeModel code)){method.with(element);return;}
                 var md=code.parent().orElseThrow();var name=md.methodName().stringValue();
@@ -35,7 +35,7 @@ final class ContentHooks55 {
             }));if(hits[0]!=1 || hits[1]!=1)throw new IOException("Changed registry lifecycle");return data;
         });
         var provider=ClassDesc.of("net.minecraft.core.HolderLookup$Provider");var map=ClassDesc.of("java.util.Map");
-        plan.add("net/minecraft/core/component/DataComponentInitializers",188,"NeoForge item defaults","initializer output",(cf,model)->{
+        plan.add("net/minecraft/core/component/DataComponentInitializers",TransformPlan.Stage.EXTENSIONS, 38,"NeoForge item defaults","initializer output",(cf,model)->{
             int[] hits={0};
             var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("runInitializers") &&
                     m.methodTypeSymbol().equals(MethodTypeDesc.of(map,provider)),(b,e)->{
@@ -45,7 +45,7 @@ final class ContentHooks55 {
         });
         var builder=ClassDesc.of("net.minecraft.world.entity.ai.attributes.AttributeSupplier$Builder");
         var immutable=ClassDesc.of("com.google.common.collect.ImmutableMap");var accumulator=immutable.nested("Builder");
-        plan.add(builder.descriptorString().substring(1,builder.descriptorString().length()-1),188,"NeoForge attribute builder","query and merge",(cf,m)->{
+        plan.add(builder.descriptorString().substring(1,builder.descriptorString().length()-1),TransformPlan.Stage.EXTENSIONS, 38,"NeoForge attribute builder","query and merge",(cf,m)->{
             int[] builds={0};
             var methods=ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("build"),(b,e)->{
                 if(e instanceof InvokeInstruction call && call.owner().asSymbol().equals(accumulator) && call.typeSymbol().equals(MethodTypeDesc.of(immutable))){

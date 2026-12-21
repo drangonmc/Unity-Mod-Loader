@@ -25,6 +25,16 @@ public final class HopperTransfers {
         return face!=null && inv instanceof WorldlyContainer sided ? new WorldlyContainerWrapper(sided,face) : VanillaContainerWrapper.of(inv);
     }
     private static int move(Level level,BlockPos pos,Hopper hopper,Container found,boolean push){
+        try {
+            return transfer(level,pos,hopper,found,push);
+        } catch (java.util.ConcurrentModificationException conflict) {
+            if(conflict.getSuppressed().length!=0)
+                System.getLogger(HopperTransfers.class.getName()).log(System.Logger.Level.ERROR,
+                    "Hopper transfer compensation failed at "+pos,conflict);
+            return 0;
+        }
+    }
+    private static int transfer(Level level,BlockPos pos,Hopper hopper,Container found,boolean push){
         if(!(level instanceof ServerLevel world) || !world.isLoaded(pos))return -1;
         BlockEntity machine=world.getBlockEntity(pos);
         Direction face=push?world.getBlockState(((BlockEntity)hopper).getBlockPos()).getValue(HopperBlock.FACING).getOpposite():Direction.DOWN;
@@ -42,15 +52,19 @@ public final class HopperTransfers {
         var source=push?self:other;var dest=push?other:self;
         boolean empty=dest.container instanceof HopperBlockEntity h && h.isEmpty();
         var from=source.storage;var to=dest.storage;
+        int[] accessible = !push && custom==null && found instanceof WorldlyContainer sided
+            ? sided.getSlotsForFace(face).clone() : null;
         for(int i=0;i<from.size();i++){
             var value=from.getResource(i);
             if(value.isEmpty())continue;
             if(!push && custom==null && found!=null){
-                int nativeSlot=found instanceof WorldlyContainer sided?sided.getSlotsForFace(face)[i]:i;
+                if (accessible!=null && i>=accessible.length) continue;
+                int nativeSlot=accessible==null ? i : accessible[i];
+                if (nativeSlot<0 || nativeSlot>=found.getContainerSize()) continue;
                 if(!found.canTakeItem(hopper,nativeSlot,found.getItem(nativeSlot)))continue;
             }
             try(var simulation=Transaction.open(Transaction.getCurrentOpenedTransaction())){
-                if(from.extract(i,value,1,simulation)!=1)continue;
+                if(from.extract(i,value,1,simulation)!=1 || to.insert(value,1,simulation)!=1)continue;
             }
             var item=value.toStack(1);
             if(listening){
@@ -82,6 +96,9 @@ public final class HopperTransfers {
     }
     public static int push(Container found,Level level,BlockPos pos,HopperBlockEntity hopper){
         return move(level,pos.relative(hopper.getBlockState().getValue(HopperBlock.FACING)),hopper,found,true);
+    }
+    public static int pull(Container found,Level level,Hopper hopper){
+        return pull(found,level,BlockPos.containing(hopper.getLevelX(),hopper.getLevelY()+1,hopper.getLevelZ()),hopper);
     }
     public static int pull(Container found,Level level,BlockPos above,Hopper hopper){return move(level,above,hopper,found,false);}
 }

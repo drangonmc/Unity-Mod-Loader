@@ -29,8 +29,8 @@ public interface BusGroup {
                     continue;
                 boolean monitor = m.getParameterCount() == 2
                     && m.getParameterTypes()[1] == boolean.class && sub.priority() == Byte.MIN_VALUE;
-                if ((instance == null) != Modifier.isStatic(m.getModifiers())
-                    || (!monitor && m.getParameterCount() != 1))
+                if ((instance == null) != Modifier.isStatic(m.getModifiers()))continue;
+                if (!monitor && m.getParameterCount() != 1)
                     throw new IllegalArgumentException("Invalid event handler " + m);
                 var handle = lookup.unreflect(m);
                 final var bound = instance == null ? handle : handle.bindTo(instance);
@@ -45,7 +45,17 @@ public interface BusGroup {
                 }
                 if (getter == null)
                     evt.getField("BUS"); // Unknown event types fail even for a BOTH registration.
-                if ((getter == null) != (this == DEFAULT)) {
+                // Forge 65 exposes a shared BUS for these lifecycle events. A BOTH
+                // subscriber is added only by the default pass.
+                boolean sharedLifecycle = switch(evt.getName()) {
+                    case "net.minecraftforge.event.entity.EntityAttributeCreationEvent",
+                         "net.minecraftforge.event.entity.SpawnPlacementRegisterEvent",
+                         "net.minecraftforge.registries.NewRegistryEvent",
+                         "net.minecraftforge.registries.DataPackRegistryEvent$NewRegistry",
+                         "net.minecraftforge.event.AddPackFindersEvent" -> true;
+                    default -> false;
+                };
+                if ((getter == null) != (this == DEFAULT) && !(sharedLifecycle && !skipOther)) {
                     if (skipOther)
                         continue;
                     throw new IllegalArgumentException("Wrong bus for " + evt.getName() + " on " + name());

@@ -28,16 +28,17 @@ public final class VanillaBundle {
                 supplied == null ? cache.resolve("mojang-server-26.2.jar") : supplied.toAbsolutePath();
             if (supplied == null && !Files.isRegularFile(bundle)) {
                 System.out.println("[Unity] Downloading Minecraft Java 26.2 from Mojang.");
-                var http = HttpClient.newBuilder()
+                try (var http = HttpClient.newBuilder()
                                .connectTimeout(Duration.ofSeconds(30))
                                .followRedirects(HttpClient.Redirect.NORMAL)
-                               .build();
+                               .build()) {
                 var request = HttpRequest.newBuilder(DOWNLOAD).timeout(Duration.ofMinutes(5)).GET().build();
                 var response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
                 try (var in = response.body()) {
                     if (response.statusCode() != 200)
                         throw new IOException("Mojang HTTP " + response.statusCode());
                     writeVerified(bundle, in, SHA256);
+                }
                 }
             }
             if (!hash(bundle).equals(SHA256))

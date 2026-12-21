@@ -15,7 +15,7 @@ final class CapabilityAttachmentPatches {
                 "world/level/Level","world/level/chunk/LevelChunk")){
             String target="net/minecraft/"+key;
             var game=ClassDesc.ofInternalName(target);
-            plan.add(target,197,"Forge capabilities","attach and invalidate",(cf,model)->{int[] matched={0,0,0};var bytes=cf.transformClass(model,((ClassTransform)(out,element)->{
+            plan.add(target,TransformPlan.Stage.EXTENSIONS, 47,"Forge capabilities","attach and invalidate",(cf,model)->{int[] matched={0,0,0};var bytes=cf.transformClass(model,((ClassTransform)(out,element)->{
                 if(element instanceof Interfaces old){
                     var faces=new ArrayList<ClassDesc>();old.interfaces().forEach(face->faces.add(face.asSymbol()));
                     faces.add(owner);out.withInterfaceSymbols(faces);
@@ -54,11 +54,26 @@ final class CapabilityAttachmentPatches {
                 return bytes;
             });
         }
+        String dedicatedLevel="net/minecraft/server/level/ServerLevel";
+        plan.add(dedicatedLevel,TransformPlan.Stage.EXTENSIONS, 48,"Forge capabilities","dimension persistence",(cf,model)->{
+            int[] hits={0};
+            var patched=cf.transformClass(model,ClassTransform.transformingMethodBodies(method->
+                method.methodName().equalsString("saveLevelData") && method.methodType().equalsString("(Z)V"),
+                new CodeTransform(){
+                    public void atStart(CodeBuilder code){
+                        hits[0]++;
+                        code.aload(0).invokestatic(state,"saveLevel",MethodTypeDesc.of(CD_void,ClassDesc.ofInternalName(dedicatedLevel)));
+                    }
+                    public void accept(CodeBuilder code,CodeElement element){code.with(element);}
+                }));
+            if(hits[0]!=1)throw new java.io.IOException("Changed level persistence anchor");
+            return patched;
+        });
         for(String target:client?List.of("net/minecraft/server/level/ServerLevel","net/minecraft/client/multiplayer/ClientLevel"):List.of("net/minecraft/server/level/ServerLevel")){
-            plan.add(target,197,"Forge capabilities","initialized level",(cf,model)->{
+            plan.add(target,TransformPlan.Stage.EXTENSIONS, 47,"Forge capabilities","initialized level",(cf,model)->{
                 int[] hits={0};
                 var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("<init>"),(code,element)->{
-                    if(element instanceof ReturnInstruction){hits[0]++;code.aload(0).invokestatic(state,"gather",MethodTypeDesc.of(CD_void,owner));}
+                    if(element instanceof ReturnInstruction){hits[0]++;code.aload(0).invokestatic(state,"levelReady",MethodTypeDesc.of(CD_void,owner));}
                     code.with(element);
                 }));
                 if(hits[0]==0)throw new java.io.IOException("Missing level constructor "+target);

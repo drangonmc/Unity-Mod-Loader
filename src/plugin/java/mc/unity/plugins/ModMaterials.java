@@ -63,6 +63,13 @@ public final class ModMaterials {
         return result;
     }
 
+    /** Recover the ordinal space used to compile Paper's legacy transparency switch. */
+    public static int transparencyOrdinal(Material material) {
+        if(material.isLegacy())return material.ordinal()-RegistryIds.ALL.size();
+        if(material.ordinal()<Material.LEGACY_AIR.ordinal()-RegistryIds.ALL.size())return material.ordinal();
+        var block=BuiltInRegistries.BLOCK.getOptional(net.minecraft.resources.Identifier.parse(material.getKey().toString()));
+        return block.isPresent() && block.get().defaultBlockState().propagatesSkylightDown() ? Material.GLASS.ordinal() : Material.STONE.ordinal();
+    }
     public static Material namespaced(String id) {
         return id != null && id.indexOf(':')>=0 ? byKey.get(id.toLowerCase(Locale.ROOT)) : null;
     }

@@ -9,11 +9,11 @@ import static java.lang.constant.ConstantDescs.*;
 final class PlatformEvents60 {
     static void add(TransformPlan plan,boolean client){
         var server=ClassDesc.of("net.minecraft.server.MinecraftServer");
-        plan.add("net/minecraft/server/MinecraftServer",194,"CraftBukkit server access","static server lookup",(cf,model)->
+        plan.add("net/minecraft/server/MinecraftServer",TransformPlan.Stage.EXTENSIONS, 44,"CraftBukkit server access","static server lookup",(cf,model)->
             cf.transformClass(model,ClassTransform.endHandler(b->b.withMethodBody("getServer",MethodTypeDesc.of(server),
                 ClassFile.ACC_PUBLIC|ClassFile.ACC_STATIC,c->c.invokestatic(ClassDesc.of("mc.unity.runtime.ServerHooks"),"currentServer",MethodTypeDesc.of(server)).areturn()))));
         var parsed=ClassDesc.of("com.mojang.brigadier.ParseResults");
-        plan.add("net/minecraft/commands/Commands",193,"NeoForge command event","after original sender capture",(cf,model)->{
+        plan.add("net/minecraft/commands/Commands",TransformPlan.Stage.EXTENSIONS, 43,"NeoForge command event","after original sender capture",(cf,model)->{
             int[] hits={0};
             boolean[] capturedSource={false};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("performCommand")
@@ -32,7 +32,7 @@ final class PlatformEvents60 {
             return bytes;
         });
         var mob=ClassDesc.of("net.minecraft.world.entity.Mob");
-        plan.add("net/minecraft/world/entity/Mob",194,"Entity conversion","successful conversion result",(cf,model)->{
+        plan.add("net/minecraft/world/entity/Mob",TransformPlan.Stage.EXTENSIONS, 44,"Entity conversion","successful conversion result",(cf,model)->{
             int[] hits={0};
             var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("convertTo") &&
                 m.methodTypeSymbol().parameterCount()==4 && m.methodType().stringValue().contains("ConversionParams$AfterConversion;"),(b,e)->{
@@ -45,7 +45,7 @@ final class PlatformEvents60 {
             return result;
         });
         if(!client)return;
-        plan.add("net/minecraft/client/Minecraft",194,"Game shutdown","physical client stopping",(cf,model)->{
+        plan.add("net/minecraft/client/Minecraft",TransformPlan.Stage.EXTENSIONS, 44,"Game shutdown","physical client stopping",(cf,model)->{
             int[] hits={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("stop") && m.methodType().equalsString("()V"),new CodeTransform(){
                 public void atStart(CodeBuilder b){
@@ -61,7 +61,7 @@ final class PlatformEvents60 {
         var atlas=ClassDesc.of("net.minecraft.client.renderer.texture.TextureAtlas");
         var map=ClassDesc.of("java.util.Map");
         var event=ClassDesc.of("net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent");
-        plan.add("net/minecraft/client/renderer/texture/TextureAtlas",193,"NeoForge stitched texture atlas","completed upload",(cf,model)->{
+        plan.add("net/minecraft/client/renderer/texture/TextureAtlas",TransformPlan.Stage.EXTENSIONS, 43,"NeoForge stitched texture atlas","completed upload",(cf,model)->{
             int[] hits={0};
             var upload=ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("upload") && m.methodTypeSymbol().equals(
                     MethodTypeDesc.of(CD_void,ClassDesc.of("net.minecraft.client.renderer.texture.SpriteLoader$Preparations"))),(b,e)->{

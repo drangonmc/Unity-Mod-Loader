@@ -20,7 +20,7 @@ final class OutlineStatePatches {
     private static final String FIELD="customRenderers";
 
     static void add(TransformPlan plan){
-        plan.addBytes(STATE,205,"NeoForge client","outline record components",(cf,bytes)->{
+        plan.addBytes(STATE,TransformPlan.Stage.PLUGIN_API, 5,"NeoForge client","outline record components",(cf,bytes)->{
             var reader=new ClassReader(bytes);
             var model=new ClassNode();reader.accept(model,0);
             var components=model.recordComponents;
@@ -62,12 +62,12 @@ final class OutlineStatePatches {
                 ctor.visitVarInsn(ALOAD,0);ctor.visitVarInsn(ALOAD,baseLength+1);
                 ctor.visitFieldInsn(PUTFIELD,STATE,FIELD,LIST);ctor.visitInsn(RETURN);model.methods.add(ctor);
             }
-            var writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);model.accept(writer);return writer.toByteArray();
+            return TransformPlan.emit(cf,reader,model);
         });
         var hook=ClassDesc.of("mc.unity.client.MachineModels");
         var desc=MethodTypeDesc.of(CD_boolean,ClassDesc.of("com.mojang.blaze3d.vertex.PoseStack"),
             ClassDesc.of("net.minecraft.client.renderer.SubmitNodeCollector"),ClassDesc.of("net.minecraft.client.renderer.state.level.LevelRenderState"));
-        plan.add("net/minecraft/client/renderer/LevelRenderer",205,"NeoForge client","submit custom block outlines",(cf,model)->{
+        plan.add("net/minecraft/client/renderer/LevelRenderer",TransformPlan.Stage.PLUGIN_API, 5,"NeoForge client","submit custom block outlines",(cf,model)->{
             int[] hits={0};
             var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("submitBlockOutline") &&
                 m.methodTypeSymbol().equals(desc.changeReturnType(java.lang.constant.ConstantDescs.CD_void)),new CodeTransform(){

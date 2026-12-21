@@ -57,12 +57,12 @@ public class SimpleFluidIngredient extends FluidIngredient {
 
     @Override
     public boolean test(FluidStack fluidStack) {
-        return values.contains(fluidStack.typeHolder());
+        return !fluidStack.isEmpty() && mc.unity.core.ReloadTags.contains(values, fluidStack.typeHolder());
     }
 
     @Override
     protected Stream<Holder<Fluid>> generateFluids() {
-        return values.stream();
+        return mc.unity.core.ReloadTags.stream(values);
     }
 
     @Override

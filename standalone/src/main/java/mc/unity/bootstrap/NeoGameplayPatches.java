@@ -11,7 +11,7 @@ final class NeoGameplayPatches {
         var pack=ClassDesc.of("net.minecraft.server.packs.repository.Pack");
         var meta=ClassDesc.of("net.minecraft.server.packs.repository.Pack$Metadata");
         var four=MethodTypeDesc.ofDescriptor("(Lnet/minecraft/network/chat/Component;Lnet/minecraft/server/packs/repository/PackCompatibility;Lnet/minecraft/world/flag/FeatureFlagSet;Ljava/util/List;)V");
-        plan.add(meta.descriptorString().substring(1,meta.descriptorString().length()-1),147,"Pack metadata","hidden",
+        plan.add(meta.descriptorString().substring(1,meta.descriptorString().length()-1),TransformPlan.Stage.GAMEPLAY, 17,"Pack metadata","hidden",
             (cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
                 b.withField("hidden",CD_boolean,PRIVATE);
                 b.withMethodBody("isHidden",MethodTypeDesc.of(CD_boolean),PUBLIC,c->c.aload(0).getfield(meta,"hidden",CD_boolean).ireturn());
@@ -19,7 +19,7 @@ final class NeoGameplayPatches {
                     c.aload(0).aload(1).aload(2).aload(3).aload(4).invokespecial(meta,"<init>",four)
                      .aload(0).iload(5).putfield(meta,"hidden",CD_boolean).return_());
             })));
-        plan.add("net/minecraft/server/packs/repository/Pack",147,"Pack visibility","hidden",
+        plan.add("net/minecraft/server/packs/repository/Pack",TransformPlan.Stage.GAMEPLAY, 17,"Pack visibility","hidden",
             (cf,m)->cf.transformClass(m,ClassTransform.transformingMethodBodies(method->method.methodName().equalsString("<init>"),(b,e)->{
                 if(e instanceof ReturnInstruction)
                     b.aload(0).aload(3).invokevirtual(meta,"isHidden",MethodTypeDesc.of(CD_boolean)).putfield(pack,"hidden",CD_boolean);
@@ -28,7 +28,7 @@ final class NeoGameplayPatches {
                 b.withField("hidden",CD_boolean,PRIVATE);
                 b.withMethodBody("isHidden",MethodTypeDesc.of(CD_boolean),PUBLIC,c->c.aload(0).getfield(pack,"hidden",CD_boolean).ireturn());
             }))));
-        if(client) plan.add("net/minecraft/client/Options",147,"Client key mappings","keyMappings assignment",(cf,m)-> {
+        if(client) plan.add("net/minecraft/client/Options",TransformPlan.Stage.GAMEPLAY, 17,"Client key mappings","keyMappings assignment",(cf,m)-> {
             var keyArray=ClassDesc.of("net.minecraft.client.KeyMapping").arrayType();
             var options=ClassDesc.of("net.minecraft.client.Options");
             int[] hits={0};
@@ -59,7 +59,7 @@ final class NeoGameplayPatches {
         String target=client ? "net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl" : "net/minecraft/server/network/ServerCommonPacketListenerImpl";
         var conn=ClassDesc.of("net.minecraft.network.Connection");
         var type=ClassDesc.of("net.minecraft.network.protocol.common.custom.CustomPacketPayload$Type");
-        plan.add(target,147,"Negotiated payloads","hasChannel",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
+        plan.add(target,TransformPlan.Stage.GAMEPLAY, 17,"Negotiated payloads","hasChannel",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
             var interfaces=new java.util.ArrayList<ClassDesc>();
             for(var i:m.interfaces()) interfaces.add(i.asSymbol());
             interfaces.add(ClassDesc.of("mc.unity.core.PlayNetwork$Peer"));

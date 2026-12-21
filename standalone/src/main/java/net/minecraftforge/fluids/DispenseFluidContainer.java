@@ -52,13 +52,13 @@ public class DispenseFluidContainer extends DefaultDispenseItemBehavior {
         FluidActionResult actionResult = FluidUtil.tryPickUpFluid(stack, null, level, blockpos, dispenserFacing.getOpposite());
         ItemStack resultStack = actionResult.getResult();
 
-        if (!actionResult.isSuccess() || resultStack.isEmpty())
+        if (!actionResult.isSuccess())
             return super.execute(source, stack);
 
         if (stack.getCount() == 1)
             return resultStack;
 
-        source.blockEntity().insertItem(resultStack);
+        if (!resultStack.isEmpty()) source.blockEntity().insertItem(resultStack);
 
         if (!resultStack.isEmpty())
             this.dispenseBehavior.dispense(source, resultStack);
@@ -99,7 +99,7 @@ public class DispenseFluidContainer extends DefaultDispenseItemBehavior {
             stackCopy.shrink(1);
             return stackCopy;
         } else {
-            return this.dispenseBehavior.dispense(source, stack);
+            return super.execute(source, stack);
         }
     }
 }

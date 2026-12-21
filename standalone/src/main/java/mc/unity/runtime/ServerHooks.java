@@ -45,19 +45,10 @@ public final class ServerHooks {
         nativeMods = NativeLoader.open(instance,"server",new NativeLoader.Loaded("world-marker",new WorldMarker()));
         try {
             forge = Platforms.open(instance, names());
-            try {
-                plugins = PluginSession.open(instance);
-            } catch (Exception | Error failure) {
-                try {
-                    forge.close();
-                } catch (Exception suppressed) {
-                    failure.addSuppressed(suppressed);
-                }
-                throw failure;
-            }
-        } catch (Exception | LinkageError e) {
-            nativeMods.close();
-            throw e;
+            plugins = PluginSession.open(instance);
+        } catch (Exception | Error failure) {
+            try{closeDedicated();}catch(Exception | Error cleanup){failure.addSuppressed(cleanup);}
+            throw failure;
         }
         ticking = nativeMods.mods()
                       .stream()
@@ -127,20 +118,50 @@ public final class ServerHooks {
         if (plugins!=null && entity.isRemoved() && !(entity instanceof net.minecraft.server.level.ServerPlayer))
             plugins.host().entityUntracked(entity);
     }
-    private static final java.util.concurrent.CompletableFuture<Component> LOGIN_ALLOWED =
-        java.util.concurrent.CompletableFuture.completedFuture(null);
-    public static java.util.concurrent.CompletableFuture<Component> beginPluginLogin(net.minecraft.network.Connection c,com.mojang.authlib.GameProfile p) {
-        var session=plugins;
-        if(session==null || !(c.getRemoteAddress() instanceof java.net.InetSocketAddress remote))return LOGIN_ALLOWED;
-        var future=new java.util.concurrent.CompletableFuture<Component>();
-        Thread.startVirtualThread(()->{
-            try{future.complete(session.host().preLogin(p,remote.getAddress()));}
-            catch(Throwable e){future.completeExceptionally(e);}
-        });
-        return future;
+    private static final Map<net.minecraft.network.Connection,String> hostnames=Collections.synchronizedMap(new WeakHashMap<>());
+    public static void handshakeHost(net.minecraft.network.Connection connection,
+            net.minecraft.network.protocol.handshake.ClientIntentionPacket packet){
+        String host=packet.hostName();
+        int end=host.indexOf(0);
+        if(end>=0)host=host.substring(0,end);
+        hostnames.put(connection,host+":"+packet.port());
     }
-    public static boolean allowPluginLogin(java.util.concurrent.CompletableFuture<Component> future,net.minecraft.network.Connection c){
-        if(!future.isDone())return false;
+    /** Server-thread state per login listener. Both vanilla polling and completion may wake it. */
+    public static final class LoginGate {
+        final java.util.concurrent.CompletableFuture<Component> decision;
+        boolean scheduled, consumed;
+        final java.util.concurrent.atomic.AtomicReference<com.mojang.authlib.GameProfile> profile;
+        LoginGate(java.util.concurrent.CompletableFuture<Component> decision,
+                  java.util.concurrent.atomic.AtomicReference<com.mojang.authlib.GameProfile> profile){
+            this.decision=decision;this.profile=profile;
+        }
+        public com.mojang.authlib.GameProfile profile(){return profile.get();}
+    }
+    public static LoginGate beginPluginLogin(net.minecraft.network.Connection c,com.mojang.authlib.GameProfile p) {
+        var session=plugins;
+        var profile=new java.util.concurrent.atomic.AtomicReference<>(p);
+        String host=hostnames.remove(c);
+        return new LoginGate(session!=null && c.getRemoteAddress() instanceof java.net.InetSocketAddress remote
+            ? session.preLogin(p,remote.getAddress(),host==null?"":host,profile::set)
+            : java.util.concurrent.CompletableFuture.completedFuture(null),profile);
+    }
+    public static boolean allowPluginLogin(LoginGate gate,net.minecraft.network.Connection c,MinecraftServer server,
+                                            mc.unity.core.LoginSync.Resume listener){
+        if(gate.consumed || !c.isConnected())return false;
+        var future=gate.decision;
+        if(!future.isDone()){
+            if(!gate.scheduled){
+                gate.scheduled=true;
+                // Third-party login state machines may call vanilla verification only once.
+                future.whenComplete((ignored,failure)->server.execute(()->{
+                    if(!gate.consumed && c.isConnected() && c.getPacketListener()==listener)
+                        listener.unity$resume();
+                }));
+            }
+            return false;
+        }
+        gate.consumed=true;
+        if(Boolean.getBoolean("mc.unity.registryQA"))System.out.println("[Unity] Resuming verified plugin login");
         Component denial;
         try{denial=future.join();}catch(java.util.concurrent.CompletionException e){
             System.getLogger("mc.unity").log(System.Logger.Level.ERROR,"Plugin pre-login failed",e);
@@ -153,17 +174,29 @@ public final class ServerHooks {
     private static final java.util.Map<net.minecraft.network.Connection,net.minecraft.server.level.ServerPlayer> pendingLogins=java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
     public static void pluginDisconnected(net.minecraft.network.Connection connection){
         if(connection.isConnected())return;
+        hostnames.remove(connection);
         var player=pendingLogins.remove(connection);
         var session=plugins;
         var host=session==null?null:session.host();
         if(player!=null && host!=null)player.level().getServer().execute(()->host.forgetLogin(player));
     }
     public static boolean allowPluginPlacement(net.minecraft.network.Connection c,net.minecraft.server.level.ServerPlayer p){
-        if(plugins==null || !(c.getRemoteAddress() instanceof java.net.InetSocketAddress remote))return true;
+        var session=plugins;
+        if(session==null || !(c.getRemoteAddress() instanceof java.net.InetSocketAddress remote))return true;
+        var host=session.host();
         pendingLogins.put(c,p);
-        var denial=plugins.host().login(p,remote.getAddress());
-        if(denial==null)return true;
-        pendingLogins.remove(c);c.disconnect(denial);return false;
+        boolean allowed=false;
+        try {
+            var denial=host.login(p,remote.getAddress());
+            if(denial==null && c.isConnected() && plugins==session){
+                allowed=true;
+                return true;
+            }
+            if(denial!=null)c.disconnect(denial);
+            return false;
+        } finally {
+            if(!allowed && pendingLogins.remove(c,p)) host.forgetLogin(p);
+        }
     }
     public static void worldSave(net.minecraft.server.level.ServerLevel level) {
         if (plugins != null)
@@ -239,7 +272,7 @@ public final class ServerHooks {
     }
     public static void stopped(MinecraftServer server) {
         for(var level:server.getAllLevels())net.neoforged.neoforge.common.util.FakePlayerFactory.unloadLevel(level);
-        pendingLogins.clear();
+        hostnames.clear();pendingLogins.clear();
         if (nativeMods == null || (sharedClientSession && server!=running && server!=preparing) || (running != null && server != running))
             return;
         running = null; preparing=null;
@@ -249,33 +282,29 @@ public final class ServerHooks {
             System.out.println("[Unity] Integrated stopped");
             return;
         }
-        ticking = List.of();
         try {
-            try {
-                try {
-                    mc.unity.core.Events.stopped(server);
-                } finally {
-                    nativeMods.close();
-                }
-            } finally {
-                try {
-                    if (plugins != null)
-                        plugins.close();
-                } finally {
-                    plugins = null;
-                    forge.close();
-                }
-            }
-        } catch (java.io.IOException e) {
-            System.getLogger("mc.unity").log(System.Logger.Level.ERROR, "Closing mod jars", e);
+            mc.unity.core.Events.stopped(server);
+        } finally {
+            try {closeDedicated();}
+            catch(java.io.IOException e){System.getLogger("mc.unity").log(System.Logger.Level.ERROR,"Closing mod jars",e);}
         }
-        nativeMods = null;
-        forge = null;
         if(Boolean.getBoolean("mc.unity.shutdownDiagnostics")){
             Thread.getAllStackTraces().keySet().stream().filter(t->t.isAlive() && !t.isDaemon())
                 .map(Thread::getName).sorted().forEach(n->System.out.println("[Unity] shutdown thread "+n));
         }
         if(PROFILE_EXIT && stoppingSince!=0L)System.out.println("[Unity timings] shutdown callbacks and vanilla save "+((System.nanoTime()-stoppingSince)/1_000_000)+" ms");
         System.out.println("[Unity] Standalone stopped");
+    }
+    static void discardPlugins(PluginSession session) {
+        if(plugins==session)plugins=null;
+    }
+    static void closeDedicated() throws java.io.IOException {
+        if(sharedClientSession)return;
+        var mods=nativeMods;var platforms=forge;var session=plugins;
+        nativeMods=null;forge=null;plugins=null;
+        hostnames.clear();pendingLogins.clear();ticking=List.of();running=null;preparing=null;stopping=false;
+        try(platforms;session;mods) {
+            // Close in reverse dependency order. Preserve every suppressed shutdown error.
+        }
     }
 }

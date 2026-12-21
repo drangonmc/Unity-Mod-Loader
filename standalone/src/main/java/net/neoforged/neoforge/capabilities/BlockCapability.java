@@ -53,6 +53,16 @@ public final class BlockCapability<T, C> extends BaseCapability<T, C> {
         }
         if (this == Capabilities.Item.BLOCK && be instanceof net.minecraft.world.Container container &&
                 !be.isRemoved() && level instanceof net.minecraft.server.level.ServerLevel server && server.getServer().isSameThread()) {
+            if (be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity &&
+                state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock chest &&
+                state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE)!=net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
+                var other=pos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(state));
+                // Do not pull in an unloaded neighbour as a side effect of a capability lookup.
+                if (!server.hasChunkAt(other))return null;
+                var pair=net.minecraft.world.level.block.ChestBlock.getContainer(chest,state,server,pos,true);
+                if (!(pair instanceof net.minecraft.world.CompoundContainer))return null;
+                return (T)net.neoforged.neoforge.transfer.item.VanillaContainerWrapper.of(pair);
+            }
             if (container instanceof net.minecraft.world.WorldlyContainer sided && context instanceof Direction face)
                 return (T)new net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper(sided,face);
             return (T)net.neoforged.neoforge.transfer.item.VanillaContainerWrapper.of(container);

@@ -64,6 +64,7 @@ public final class IntersectionFluidIngredient extends FluidIngredient {
     public Stream<Holder<Fluid>> generateFluids() {
         return children.stream()
                 .flatMap(child -> child.fluids().stream())
+                .distinct()
                 .filter(fluid -> test(new FluidStack(fluid, FluidType.BUCKET_VOLUME)));
     }
 

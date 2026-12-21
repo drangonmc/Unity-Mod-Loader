@@ -19,14 +19,12 @@ final class InteractionExtensions62 {
                         T = "L" + STACK + ";", L = "L" + WORLD + "Level;", E = "L" + ENTITY + "Entity;",
                         H = "Lnet/minecraft/core/Holder;", TEMPLATE = "L" + ITEM + "ItemStackTemplate;";
     static void patch(TransformPlan plan, String owner, String label, Consumer<ClassNode> action) {
-        plan.addBytes(owner, 202, "Block and item extensions", label, (cf, bytes) -> {
+        plan.addBytes(owner, TransformPlan.Stage.PLUGIN_API, 2, "Block and item extensions", label, (cf, bytes) -> {
             var reader = new ClassReader(bytes);
             var node = new ClassNode();
             reader.accept(node, ClassReader.EXPAND_FRAMES);
             action.accept(node);
-            var writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
-            node.accept(writer);
-            return writer.toByteArray();
+            return TransformPlan.emit(cf,reader,node);
         });
     }
     static MethodInsnNode hook(String name, String desc) {
@@ -64,7 +62,7 @@ final class InteractionExtensions62 {
         n.methods.add(m);
         return m;
     }
-    static byte[] finishShelfCalculation(byte[] bytes) throws IOException {
+    static byte[] finishShelfCalculation(byte[] bytes,ClassLoader domain) throws IOException {
         var reader = new ClassReader(bytes);
         var node = new ClassNode();
         reader.accept(node, ClassReader.EXPAND_FRAMES);
@@ -86,9 +84,9 @@ final class InteractionExtensions62 {
         }
         if (hits != 1)
             throw new IOException("Changed full Fabric shelf-power normalization (" + hits + ")");
-        var writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
-        node.accept(writer);
-        return writer.toByteArray();
+        var cf=java.lang.classfile.ClassFile.of(java.lang.classfile.ClassFile.ClassHierarchyResolverOption.of(
+            java.lang.classfile.ClassHierarchyResolver.ofResourceParsing(domain).cached()));
+        return TransformPlan.emit(cf,reader,node);
     }
     static void add(TransformPlan p) {
         patch(p, ITEM + "Item", "stack-sensitive remainder", n -> {
@@ -126,9 +124,6 @@ final class InteractionExtensions62 {
                                 head.add(new JumpInsnNode(IFEQ, pass));
                                 head.add(new InsnNode(RETURN));
                                 head.add(pass);
-                                head.add(new FrameNode(F_NEW, 2,
-                                                       new Object[] {"net/minecraft/core/NonNullList", STACK},
-                                                       0, null));
                                 m.instructions.insertBefore(m.instructions.getFirst(), head);
                                 hits++;
                                 continue;
@@ -277,12 +272,6 @@ final class InteractionExtensions62 {
                                   a.add(new InsnNode(ICONST_0));
                                   a.add(new InsnNode(IRETURN));
                                   a.add(forward);
-                                  a.add(new FrameNode(
-                                      F_NEW, 6,
-                                      new Object[] {"net/minecraft/core/dispenser/BlockSource", STACK, POS,
-                                                    "java/util/List", ENTITY + "LivingEntity",
-                                                    ENTITY + "EquipmentSlot"},
-                                      0, null));
                                   m.instructions.insert(store, a);
                                   hits++;
                               }

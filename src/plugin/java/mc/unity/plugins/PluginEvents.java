@@ -108,10 +108,11 @@ final class PluginEvents {
                 thread.setContextClassLoader(plugin.getClass().getClassLoader());
                 registration.callEvent(event);
             } catch (Throwable failure) {
-                if (failure instanceof VirtualMachineError e)
-                    throw e;
-                if (failure instanceof ThreadDeath e)
-                    throw e;
+                var seen=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Throwable,Boolean>());
+                for(var cause=failure;cause!=null && seen.add(cause);cause=cause.getCause()){
+                    if(cause instanceof VirtualMachineError fatal)throw fatal;
+                    if(cause instanceof ThreadDeath fatal)throw fatal;
+                }
                 if (event instanceof Cancellable cancellable && Views.capabilityFailure(failure)) {
                     capabilityFailed = true;
                     cancellable.setCancelled(true);

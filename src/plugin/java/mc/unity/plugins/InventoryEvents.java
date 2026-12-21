@@ -25,6 +25,10 @@ final class InventoryEvents {
     static boolean input(Host host, ServerPlayer player, ServerboundContainerClickPacket packet) {
         var menu = player.containerMenu;
         int raw = packet.slotNum(), button = packet.buttonNum();
+        if(packet.containerInput()==ContainerInput.SWAP && button!=40 && (button<0 || button>8)){
+            menu.sendAllDataToRemote();
+            return true;
+        }
         if (packet.containerInput() == ContainerInput.QUICK_CRAFT) {
             if (AbstractContainerMenu.getQuickcraftHeader(button) != 2 ||
                 InventoryDragEvent.getHandlerList().getRegisteredListeners().length == 0 ||
@@ -47,7 +51,11 @@ final class InventoryEvents {
         var event = new InventoryClickEvent(views.view, views.slotType(raw), raw, click, action,
                                             click == ClickType.NUMBER_KEY ? button : -1);
         host.fire(event);
-        return event.isCancelled() || player.containerMenu != menu;
+        if(event.isCancelled() || player.containerMenu!=menu){
+            player.containerMenu.sendAllDataToRemote();
+            return true;
+        }
+        return false;
     }
     private static InventoryAction action(ServerPlayer p,ItemStack cursor,Slot slot,int raw,ClickType click) {
         if (slot == null) {
@@ -83,6 +91,7 @@ final class InventoryEvents {
         if (!AbstractContainerMenu.isValidQuickcraftType(type, player)) return false;
         int left = old.getCount(), count = selected.size();
         var changes = new LinkedHashMap<Slot,ItemStack>();
+        var previous = new LinkedHashMap<Slot,ItemStack>();
         var proposed = new LinkedHashMap<Integer,org.bukkit.inventory.ItemStack>();
         for (var slot : selected) {
             if (!AbstractContainerMenu.canItemQuickReplace(slot,old,true) || !slot.mayPlace(old) ||
@@ -92,19 +101,27 @@ final class InventoryEvents {
                                  before + AbstractContainerMenu.getQuickCraftPlaceCount(count,type,old));
             if (after <= before) continue;
             var next = old.copyWithCount(after);
+            previous.put(slot,slot.getItem().copy());
             changes.put(slot,next);
             proposed.put(slot.index,new BlockViews.Stack(next));
-            left -= after-before;
+            if(type!=2)left -= after-before;
         }
         try { RESET.invokeExact(menu); } catch (Throwable e) {throw new IllegalStateException(e);}
         if (changes.isEmpty()) return true;
         var event = new InventoryDragEvent(new MenuViews(host,player).view,
             MenuViews.item(old.copyWithCount(Math.max(0,left))),new BlockViews.Stack(old),type == 1, proposed);
         host.fire(event);
-        if (!event.isCancelled() && player.containerMenu == menu) {
-            changes.forEach(Slot::setByPlayer);
-            menu.setCarried(MenuViews.nativeItem(event.getCursor()));
+        boolean unchanged=player.containerMenu==menu && ItemStack.matches(menu.getCarried(),old) &&
+            previous.entrySet().stream().allMatch(e->ItemStack.matches(e.getKey().getItem(),e.getValue()));
+        if(!event.isCancelled() && unchanged){
+            var cursor=MenuViews.nativeItem(event.getCursor());
+            boolean duplicates=type!=2 && !cursor.isEmpty() && ItemStack.isSameItemSameComponents(old,cursor) && cursor.getCount()>left;
+            if(!duplicates){
+                changes.forEach(Slot::setByPlayer);
+                menu.setCarried(cursor);
+            }
         }
+        player.containerMenu.sendAllDataToRemote();
         return true;
     }
 }

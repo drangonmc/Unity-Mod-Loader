@@ -15,7 +15,7 @@ public final class StackMeta implements InvocationHandler {
 
     static ItemMeta of(ItemStack stack) {
         var type=stack.has(DataComponents.POTION_CONTENTS) || stack.is(net.minecraft.world.item.Items.POTION) || stack.is(net.minecraft.world.item.Items.SPLASH_POTION) || stack.is(net.minecraft.world.item.Items.LINGERING_POTION) || stack.is(net.minecraft.world.item.Items.TIPPED_ARROW)?org.bukkit.inventory.meta.PotionMeta.class:
-            stack.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)?org.bukkit.inventory.meta.EnchantmentStorageMeta.class:stack.is(net.minecraft.world.item.Items.PLAYER_HEAD)?org.bukkit.inventory.meta.SkullMeta.class:stack.isDamageableItem() ? Damageable.class : ItemMeta.class;
+            stack.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)?org.bukkit.inventory.meta.EnchantmentStorageMeta.class:stack.is(net.minecraft.world.item.Items.PLAYER_HEAD)?org.bukkit.inventory.meta.SkullMeta.class:stack.has(DataComponents.MAX_DAMAGE) ? Damageable.class : ItemMeta.class;
         return (ItemMeta) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, new StackMeta(stack));
     }
 
@@ -23,17 +23,39 @@ public final class StackMeta implements InvocationHandler {
         return meta != null && Proxy.isProxyClass(meta.getClass()) && Proxy.getInvocationHandler(meta) instanceof StackMeta m ? m : null;
     }
 
+    private static final net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer LEGACY=
+        net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.builder().character('§')
+            .hexColors().useUnusualXRepeatedCharacterHexFormat().build();
     public static net.minecraft.network.chat.Component fromLegacy(String text) {
-        var rich = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(text);
-        var json = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serializeToTree(rich);
-        return net.minecraft.network.chat.ComponentSerialization.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,json).getOrThrow();
+        return Host.active().nativeReason(LEGACY.deserialize(text));
     }
     public static String legacy(net.minecraft.network.chat.Component value) {
-        var json = net.minecraft.network.chat.ComponentSerialization.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE,value).getOrThrow();
-        return net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(
-            net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserializeFromTree(json));
+        return LEGACY.serialize(Host.active().adventure(value));
     }
-    public Object invoke(Object self, Method method, Object[] args) {
+    private static Set<net.minecraft.core.component.DataComponentType<?>> flagComponents(org.bukkit.inventory.ItemFlag flag) {
+        return switch(flag) {
+            case HIDE_ATTRIBUTES -> Set.of(DataComponents.ATTRIBUTE_MODIFIERS);
+            case HIDE_ENCHANTS -> Set.of(DataComponents.ENCHANTMENTS);
+            case HIDE_STORED_ENCHANTS -> Set.of(DataComponents.STORED_ENCHANTMENTS);
+            case HIDE_UNBREAKABLE -> Set.of(DataComponents.UNBREAKABLE);
+            case HIDE_DYE -> Set.of(DataComponents.DYED_COLOR);
+            case HIDE_ARMOR_TRIM -> Set.of(DataComponents.TRIM);
+            case HIDE_PLACED_ON -> Set.of(DataComponents.CAN_PLACE_ON);
+            case HIDE_DESTROYS -> Set.of(DataComponents.CAN_BREAK);
+            case HIDE_ADDITIONAL_TOOLTIP -> Set.of(DataComponents.BANNER_PATTERNS,DataComponents.BEES,
+                DataComponents.BLOCK_ENTITY_DATA,DataComponents.BLOCK_STATE,DataComponents.BUNDLE_CONTENTS,
+                DataComponents.CHARGED_PROJECTILES,DataComponents.CONTAINER,DataComponents.CONTAINER_LOOT,
+                DataComponents.FIREWORK_EXPLOSION,DataComponents.FIREWORKS,DataComponents.INSTRUMENT,
+                DataComponents.JUKEBOX_PLAYABLE,DataComponents.MAP_ID,DataComponents.PAINTING_VARIANT,
+                DataComponents.POT_DECORATIONS,DataComponents.POTION_CONTENTS,DataComponents.TROPICAL_FISH_PATTERN,
+                DataComponents.WRITTEN_BOOK_CONTENT);
+        };
+    }
+    private boolean hasFlag(org.bukkit.inventory.ItemFlag flag){
+        return item.getOrDefault(DataComponents.TOOLTIP_DISPLAY,net.minecraft.world.item.component.TooltipDisplay.DEFAULT)
+            .hiddenComponents().containsAll(flagComponents(flag));
+    }
+    public Object invoke(Object self, Method method, Object[] args) throws Throwable {
         var name = item.get(DataComponents.CUSTOM_NAME);
         var lore = item.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
         String op=method.getName();boolean stored=op.contains("StoredEnchant");String key=op.replace("StoredEnchant","Enchant");
@@ -51,7 +73,7 @@ public final class StackMeta implements InvocationHandler {
             case "setPlayerProfile","setOwnerProfile"->{if(args[0]==null)item.remove(DataComponents.PROFILE);else item.set(DataComponents.PROFILE,net.minecraft.world.item.component.ResolvableProfile.createResolved(LoginProfiles.nativeProfile((org.bukkit.profile.PlayerProfile)args[0])));yield null;}
             case "getPersistentDataContainer" -> PersistentTags.item(item);
             case "clone" -> of(item);
-            case "displayName" -> {
+            case "displayName","customName" -> {
                 if(args==null || args.length==0){var c=item.get(DataComponents.CUSTOM_NAME);yield c==null?null:Host.active().adventure(c);}
                 if(args[0]==null)item.remove(DataComponents.CUSTOM_NAME);else item.set(DataComponents.CUSTOM_NAME,Host.active().nativeReason((net.kyori.adventure.text.Component)args[0]));yield null;
             }
@@ -65,13 +87,13 @@ public final class StackMeta implements InvocationHandler {
             case "hasLore" -> !lore.lines().isEmpty();
             case "getLore" -> lore.lines().isEmpty() ? null : new ArrayList<>(lore.lines().stream().map(StackMeta::legacy).toList());
             case "setLore" -> {
-                if(args[0]==null)item.remove(DataComponents.LORE);
+                if(args[0]==null || ((List<?>)args[0]).isEmpty())item.copyFrom(DataComponents.LORE,item.getPrototype());
                 else item.set(DataComponents.LORE, new ItemLore(((java.util.List<?>)args[0]).stream().map(x->fromLegacy((String)x)).toList()));
                 yield null;
             }
             case "lore" -> {
                 if(args==null || args.length==0)yield lore.lines().isEmpty()?null:new ArrayList<>(lore.lines().stream().map(Host.active()::adventure).toList());
-                if(args[0]==null)item.remove(DataComponents.LORE);
+                if(args[0]==null || ((List<?>)args[0]).isEmpty())item.copyFrom(DataComponents.LORE,item.getPrototype());
                 else item.set(DataComponents.LORE,new ItemLore(((List<net.kyori.adventure.text.Component>)args[0]).stream().map(Host.active()::nativeReason).toList()));
                 yield null;
             }
@@ -93,9 +115,9 @@ public final class StackMeta implements InvocationHandler {
                 int old=enchantments.getLevel(e.holder);if(old==level)yield false;
                 var copy=new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(enchantments);
                 copy.set(e.holder,level);var updated=copy.toImmutable();
-                if(updated.isEmpty())item.remove(component);else item.set(component,updated);yield true;
+                if(updated.isEmpty())item.copyFrom(component,item.getPrototype());else item.set(component,updated);yield true;
             }
-            case "removeEnchantments" -> {item.remove(DataComponents.ENCHANTMENTS);yield null;}
+            case "removeEnchantments" -> {item.copyFrom(component,item.getPrototype());yield null;}
             case "hasConflictingEnchant" -> {
                 if(!(args[0] instanceof BukkitEnchant candidate))throw new IllegalArgumentException("Expected a registered enchantment");yield enchantments.keySet().stream().anyMatch(h->!h.equals(candidate.holder) && !net.minecraft.world.item.enchantment.Enchantment.areCompatible(h,candidate.holder));
             }
@@ -109,13 +131,33 @@ public final class StackMeta implements InvocationHandler {
             case "setCustomModelData"->{if(args[0]==null)item.remove(DataComponents.CUSTOM_MODEL_DATA);else item.set(DataComponents.CUSTOM_MODEL_DATA,new net.minecraft.world.item.component.CustomModelData(List.of(((Integer)args[0]).floatValue()),List.of(),List.of(),List.of()));yield null;}
             case "hasCustomModelData" -> !item.getOrDefault(DataComponents.CUSTOM_MODEL_DATA,net.minecraft.world.item.component.CustomModelData.EMPTY).floats().isEmpty();
             case "hasCustomModelDataComponent" -> item.has(DataComponents.CUSTOM_MODEL_DATA);
+            case "setUnbreakable" -> {
+                if((boolean)args[0])item.set(DataComponents.UNBREAKABLE,net.minecraft.util.Unit.INSTANCE);
+                else item.remove(DataComponents.UNBREAKABLE);
+                yield null;
+            }
+            case "hasItemFlag" -> hasFlag((org.bukkit.inventory.ItemFlag)args[0]);
+            case "getItemFlags" -> {
+                var flags=EnumSet.noneOf(org.bukkit.inventory.ItemFlag.class);
+                for(var f:org.bukkit.inventory.ItemFlag.values())if(hasFlag(f))flags.add(f);
+                yield Collections.unmodifiableSet(flags);
+            }
+            case "addItemFlags","removeItemFlags" -> {
+                var display=item.getOrDefault(DataComponents.TOOLTIP_DISPLAY,net.minecraft.world.item.component.TooltipDisplay.DEFAULT);
+                for(var flag:(org.bukkit.inventory.ItemFlag[])args[0])
+                    for(var type:flagComponents(flag))display=display.withHidden(type,op.equals("addItemFlags"));
+                if(display.equals(net.minecraft.world.item.component.TooltipDisplay.DEFAULT))
+                    item.copyFrom(DataComponents.TOOLTIP_DISPLAY,item.getPrototype());
+                else item.set(DataComponents.TOOLTIP_DISPLAY,display);
+                yield null;
+            }
             case "isUnbreakable" -> item.has(DataComponents.UNBREAKABLE);
             case "hasItemName" -> item.hasNonDefault(DataComponents.ITEM_NAME);
             case "equals" -> args[0] instanceof ItemMeta m && from(m) instanceof StackMeta other &&
                 item.getComponentsPatch().equals(other.item.getComponentsPatch());
             case "hashCode" -> item.getComponentsPatch().hashCode();
             case "toString" -> item.getComponentsPatch().toString();
-            default -> {if(self instanceof org.bukkit.inventory.meta.PotionMeta)yield PotionMetaView.call(item,op,args);throw Views.unsupported("ItemMeta",op);}
+            default -> {if(method.isDefault())yield InvocationHandler.invokeDefault(self,method,args);if(self instanceof org.bukkit.inventory.meta.PotionMeta)yield PotionMetaView.call(item,op,args);throw Views.unsupported("ItemMeta",op);}
         };
     }
 }

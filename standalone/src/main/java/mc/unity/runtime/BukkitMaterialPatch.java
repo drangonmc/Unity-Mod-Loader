@@ -23,7 +23,7 @@ final class BukkitMaterialPatch {
         var array = material.arrayType();
         var bridge = ClassDesc.of("mc.unity.plugins.ModMaterials");
         var cf = ClassFile.of(ClassFile.ClassHierarchyResolverOption.of(ClassHierarchyResolver.ofResourceParsing(loader)));
-        int[] anchors = {0};
+        int[] anchors = {0,0};
         var model = cf.parse(original);
         ClassTransform append = (b,e) -> {
             if (e instanceof MethodModel m && m.methodName().equalsString("<clinit>"))
@@ -35,6 +35,15 @@ final class BukkitMaterialPatch {
                     }
                     c.with(ins);
                 }));
+            else if(e instanceof MethodModel m && m.methodName().equalsString("isTransparent") && m.methodType().equalsString("()Z")){
+                b.transformMethod(m,MethodTransform.transformingCode((c,i)->{
+                    if(i instanceof java.lang.classfile.instruction.InvokeInstruction call && call.opcode()==Opcode.INVOKEVIRTUAL &&
+                            call.owner().asSymbol().equals(material) && call.name().equalsString("ordinal")){
+                        anchors[1]++;
+                        c.invokestatic(bridge,"transparencyOrdinal",MethodTypeDesc.of(CD_int,material));
+                    }else c.with(i);
+                }));
+            }
             else if(e instanceof MethodModel m && m.methodName().equalsString("<init>")){
                 b.transformMethod(m,MethodTransform.transformingCode((c,i)->{
                     if(i instanceof java.lang.classfile.instruction.InvokeInstruction call && call.opcode()==Opcode.INVOKESPECIAL &&
@@ -63,7 +72,7 @@ final class BukkitMaterialPatch {
                 c.aload(0).aload(1).iload(2).iconst_m1().invokespecial(material,"<init>",
                     MethodTypeDesc.of(CD_void,CD_String,CD_int,CD_int))
                     .aload(0).aload(3).putfield(material,"key",key).return_()))));
-        if (anchors[0]!=1) throw new IllegalStateException("Unexpected Bukkit Material initializer");
+        if (anchors[0]!=1 || anchors[1]!=1) throw new IllegalStateException("Unexpected Bukkit material anchors "+java.util.Arrays.toString(anchors));
         return bytes;
     }
 }

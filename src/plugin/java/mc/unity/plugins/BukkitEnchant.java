@@ -12,6 +12,8 @@ import io.papermc.paper.registry.set.*;
 final class BukkitEnchant extends org.bukkit.enchantments.Enchantment {
     final Holder.Reference<Enchantment> holder;
     BukkitEnchant(Holder.Reference<Enchantment> holder){this.holder=holder;}
+    @Override public boolean equals(Object other){return this==other || other instanceof BukkitEnchant that && holder.key().equals(that.holder.key());}
+    @Override public int hashCode(){return holder.key().hashCode();}
     public NamespacedKey getKey(){return NamespacedKey.fromString(holder.key().identifier().toString());}
     public String getName(){var k=getKey();return k.getNamespace().equals("minecraft")?k.getKey().toUpperCase(Locale.ROOT):k.toString();}
     public int getMaxLevel(){return holder.value().getMaxLevel();}

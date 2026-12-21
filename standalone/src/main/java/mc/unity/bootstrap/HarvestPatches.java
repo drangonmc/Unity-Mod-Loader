@@ -48,14 +48,14 @@ final class HarvestPatches {
         ClassDesc random=mc("util.RandomSource"),access=mc("world.level.LevelAccessor"),lookup=mc("world.level.LevelReader");
         var xp=mc("world.level.block.UnityBlockExperience");
         for(var type:List.of("DropExperienceBlock","RedStoneOreBlock","SculkCatalystBlock","SculkSensorBlock","SculkShriekerBlock","SpawnerBlock")){
-            plan.add("net/minecraft/world/level/block/"+type,196,"Experience","registry block overrides",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
+            plan.add("net/minecraft/world/level/block/"+type,TransformPlan.Stage.EXTENSIONS, 46,"Experience","registry block overrides",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
                 b.withMethodBody("getExpDrop",MethodTypeDesc.of(CD_int,block,lookup,random,pos,CD_int,CD_int),ClassFile.ACC_PUBLIC,
                     c->c.aload(1).aload(3).iload(6).invokestatic(xp,"vanilla",MethodTypeDesc.of(CD_int,block,random,CD_int)).ireturn());
                 b.withMethodBody("getExpDrop",MethodTypeDesc.of(CD_int,block,access,pos,be,entity,stack),ClassFile.ACC_PUBLIC,
                     c->c.aload(1).aload(2).invokestatic(xp,"neoVanilla",MethodTypeDesc.of(CD_int,block,access)).ireturn());
             })));
         }
-        plan.add(BLOCK,196,"Experience","block drops with original tool and entity",(cf,m)->{
+        plan.add(BLOCK,TransformPlan.Stage.EXTENSIONS, 46,"Experience","block drops with original tool and entity",(cf,m)->{
             int[] hits={0,0,0};
             var out=cf.transformClass(m,(b,e)->{
                 if(!(e instanceof MethodModel md) || !md.methodName().equalsString("dropResources")){b.with(e);return;}

@@ -9,7 +9,7 @@ final class ExtensionPatches {
     static void add(TransformPlan plan) {
         BlockItemPatches.add(plan);
         for(var entry:java.util.Map.of("net/minecraft/world/level/Level","ILevelExtension","net/minecraft/world/item/ItemStack","IItemStackExtension").entrySet()){
-            plan.add(entry.getKey(),45,"NeoForge capabilities","type interfaces",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(b->{
+            plan.add(entry.getKey(),TransformPlan.Stage.PLATFORM_ABI, 5,"NeoForge capabilities","type interfaces",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(b->{
                 var faces=new ArrayList<ClassDesc>();model.interfaces().forEach(f->faces.add(f.asSymbol()));
                 faces.add(ClassDesc.of("net.neoforged.neoforge.common.extensions."+entry.getValue()));
                 if(entry.getValue().equals("IItemStackExtension")) {
@@ -21,7 +21,7 @@ final class ExtensionPatches {
         }
         for (boolean block : new boolean[] {false, true}) {
             var target = block ? "net/minecraft/world/level/block/Block" : "net/minecraft/world/item/Item";
-            plan.add(target, 45, "Platform extensions", "type interfaces",
+            plan.add(target, TransformPlan.Stage.PLATFORM_ABI, 5, "Platform extensions", "type interfaces",
                      (cf, model) -> cf.transformClass(model, ClassTransform.endHandler(b -> {
                          var interfaces = new ArrayList<ClassDesc>();
                          model.interfaces().forEach(i -> interfaces.add(i.asSymbol()));
@@ -33,7 +33,7 @@ final class ExtensionPatches {
                      })));
         }
         plan.add(
-            "net/minecraft/world/level/ExplosionDamageCalculator", 70, "Block resistance",
+            "net/minecraft/world/level/ExplosionDamageCalculator", TransformPlan.Stage.CONTENT, 5, "Block resistance",
             "getBlockExplosionResistance", (cf, model) -> {
                 int[] hits = {0};
                 var bytes = cf.transformClass(
@@ -60,7 +60,7 @@ final class ExtensionPatches {
                     throw new IOException("Block resistance anchor missing");
                 return bytes;
             });
-        plan.add("net/minecraft/world/entity/monster/piglin/PiglinAi", 70, "Item barter currency",
+        plan.add("net/minecraft/world/entity/monster/piglin/PiglinAi", TransformPlan.Stage.CONTENT, 5, "Item barter currency",
                  "isBarterCurrency", (cf, model) -> {
                      int[] hits = {0};
                      var result = cf.transformClass(model, (b, e) -> {

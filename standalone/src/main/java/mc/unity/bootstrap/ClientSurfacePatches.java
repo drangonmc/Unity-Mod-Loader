@@ -148,7 +148,9 @@ final class ClientSurfacePatches {
         String parts="Lnet/minecraft/util/RandomSource;Ljava/util/List;",material="L"+C+"resources/model/sprite/Material$Baked;";
         p.add(modelOwner,79,"NeoForge block model","contextual fallback",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(c->{
             var faces=new java.util.ArrayList<ClassDesc>();m.interfaces().forEach(face->faces.add(face.asSymbol()));
-            faces.add(ClassDesc.of("net.minecraftforge.client.extensions.IForgeBlockStateModel"));c.withInterfaceSymbols(faces);
+            faces.add(ClassDesc.of("net.minecraftforge.client.extensions.IForgeBlockStateModel"));
+            faces.add(ClassDesc.of("mc.unity.api.client.BlockRenderLayers$ContextModel"));
+            c.withInterfaceSymbols(faces);
             String modelData="Lnet/minecraftforge/client/model/data/ModelData;";
             c.withMethodBody("collectParts",mt("("+parts+modelData+")V"),ClassFile.ACC_PUBLIC,b->b.aload(0).aload(1).aload(2).invokeinterface(modelType,"collectParts",mt("("+parts+")V")).return_());
             c.withMethodBody("particleMaterial",mt("("+modelData+")"+material),ClassFile.ACC_PUBLIC,b->b.aload(0).invokeinterface(modelType,"particleMaterial",mt("()"+material)).areturn());

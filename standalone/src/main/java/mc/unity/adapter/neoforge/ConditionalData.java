@@ -3,9 +3,15 @@ package mc.unity.adapter.neoforge;
 import com.google.gson.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.*;
-import java.util.jar.*;
+import net.minecraft.core.*;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.flag.FeatureFlags;
+import mc.unity.core.ReloadTags;
+import net.neoforged.neoforge.common.conditions.ICondition;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
@@ -14,67 +20,112 @@ import mc.unity.runtime.Platforms;
 /** Check mod-owned conditional data before vanilla decodes registry references. Higher-priority
  * packs remain free to replace a definition, including one carrying the same resource id. */
 public final class ConditionalData {
-    private static boolean enabled(JsonObject condition,Tags tags) {
-        String type=condition.get("type").getAsString();
+    private static final Set<String> warned=java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private record Session(RegistryAccess access, ReloadTags tags, FeatureFlagSet features) {}
+    private static final Map<ResourceManager,Session> contexts=Collections.synchronizedMap(new WeakHashMap<>());
+
+    public static void bind(ResourceManager resources, LayeredRegistryAccess<?> layers,
+                            List<Registry.PendingTags<?>> pending, FeatureFlagSet features) {
+        contexts.put(resources,new Session(layers.compositeAccess(),new ReloadTags(pending),features));
+    }
+
+    static Tags tags(ResourceManager manager, RegistryAccess access) {
+        var session=contexts.computeIfAbsent(manager,unused->new Session(
+            access!=null ? access : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY),
+            new ReloadTags(List.of()),FeatureFlags.VANILLA_SET));
+        return new Tags(session,manager);
+    }
+
+    record Tags(Session session, ResourceManager manager) implements ICondition.IContext {
+        @Override public RegistryAccess registryAccess(){return session.access;}
+        @Override public FeatureFlagSet enabledFeatures(){return session.features;}
+        @Override public <T> boolean isTagLoaded(TagKey<T> key) {
+            session.tags.load(key,session.access,manager);
+            return session.tags.contains(key,session.access);
+        }
+        @Override public <T> Collection<Holder<T>> getTag(TagKey<T> key) {
+            session.tags.load(key,session.access,manager);
+            return session.tags.values(key,session.access);
+        }
+    }
+
+    static String string(JsonElement element, String name) {
+        if(element==null || !element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString() ||
+                element.getAsString().isBlank())throw new JsonParseException("Expected a non-blank string for "+name);
+        return element.getAsString();
+    }
+    private static boolean enabled(JsonObject condition,ICondition.IContext tags) {
+        String type=string(condition.get("type"),"type");
         String operation=type.startsWith("forge:") ? "neoforge:"+type.substring(6) : type;
         return switch(operation){
-            case "neoforge:true" -> true;
-            case "neoforge:false" -> false;
-            case "neoforge:mod_loaded" -> Platforms.present(condition.get("modid").getAsString());
-            case "neoforge:item_exists" -> BuiltInRegistries.ITEM.containsKey(Identifier.parse(condition.get("item").getAsString()));
+            case "neoforge:true", "neoforge:always" -> true;
+            case "neoforge:false", "neoforge:never" -> false;
+            case "neoforge:mod_loaded" -> Platforms.present(string(condition.get("modid"),"modid"));
+            case "neoforge:item_exists" -> BuiltInRegistries.ITEM.containsKey(Identifier.parse(string(condition.get("item"),"item")));
             case "neoforge:not" -> !enabled(condition.getAsJsonObject("value"),tags);
-            case "neoforge:and" -> condition.getAsJsonArray("values").asList().stream().allMatch(v->enabled(v.getAsJsonObject(),tags));
-            case "neoforge:or" -> condition.getAsJsonArray("values").asList().stream().anyMatch(v->enabled(v.getAsJsonObject(),tags));
-            case "neoforge:tag_empty" -> tags.getTag(net.minecraft.tags.TagKey.create(
-                net.minecraft.resources.ResourceKey.createRegistryKey(Identifier.parse(condition.has("registry")?condition.get("registry").getAsString():"minecraft:item")),
-                Identifier.parse(condition.get("tag").getAsString()))).isEmpty();
+            case "neoforge:and", "neoforge:or" -> {
+                boolean conjunction=operation.endsWith(":and");
+                boolean result=conjunction;
+                for(var child:condition.getAsJsonArray("values")){
+                    if(!child.isJsonObject())throw new JsonParseException("Expected an object in values");
+                    boolean matches=enabled(child.getAsJsonObject(),tags);
+                    result=conjunction ? result && matches : result || matches;
+                }
+                yield result;
+            }
+            case "neoforge:tag_empty" -> tags.getTag(TagKey.create(
+                ResourceKey.createRegistryKey(Identifier.parse(condition.has("registry")?string(condition.get("registry"),"registry"):"minecraft:item")),
+                Identifier.parse(string(condition.get("tag"),"tag")))).isEmpty();
             default -> {
-                var id=Identifier.parse(type);
-                var codec=net.neoforged.neoforge.registries.NeoForgeRegistries.CONDITION_SERIALIZERS.getOptional(id)
-                    .orElseThrow(()->new IllegalArgumentException("Unknown data condition "+id));
+                var codec=net.neoforged.neoforge.registries.NeoForgeRegistries.CONDITION_SERIALIZERS.getOptional(Identifier.parse(type))
+                    .orElseThrow(()->new IllegalArgumentException("Unknown data condition "+type));
                 yield codec.codec().parse(tags.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),condition).getOrThrow().test(tags);
             }
         };
     }
-    private static final Set<String> warned=java.util.concurrent.ConcurrentHashMap.newKeySet();
-    private static final Map<net.minecraft.server.packs.resources.ResourceManager,net.minecraft.core.RegistryAccess> contexts=
-        Collections.synchronizedMap(new WeakHashMap<>());
-    public static void bind(net.minecraft.server.packs.resources.ResourceManager resources,net.minecraft.core.LayeredRegistryAccess<?> layers){
-        contexts.put(resources,layers.compositeAccess());
+    public static boolean allows(JsonObject value,ResourceManager manager,String... keys) {
+        return allows(value,tags(manager,null),keys);
     }
-    private static final class Tags implements net.neoforged.neoforge.common.conditions.ICondition.IContext {
-        private final net.minecraft.server.packs.resources.ResourceManager resources;
-        private final Map<net.minecraft.resources.ResourceKey<?>,Map<Identifier,?>> loaded=new HashMap<>();
-        Tags(net.minecraft.server.packs.resources.ResourceManager resources) {this.resources=resources;}
-        public net.minecraft.core.RegistryAccess registryAccess() {
-            var current=contexts.get(resources);
-            return current!=null?current:net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-        }
-        private <T> Map<Identifier,?> values(net.minecraft.tags.TagKey<T> key) {
-            return loaded.computeIfAbsent(key.registry(),unused->{
-                var registry=registryAccess().lookupOrThrow(key.registry());
-                var tagLoader=new net.minecraft.tags.TagLoader<>(net.minecraft.tags.TagLoader.ElementLookup.fromFrozenRegistry(registry),
-                    net.minecraft.core.registries.Registries.tagsDirPath(key.registry()));
-                return tagLoader.build(tagLoader.load(resources));
-            });
-        }
-        public <T> boolean isTagLoaded(net.minecraft.tags.TagKey<T> key){return values(key).containsKey(key.location());}
-        @SuppressWarnings("unchecked")
-        public <T> Collection<net.minecraft.core.Holder<T>> getTag(net.minecraft.tags.TagKey<T> key){
-            var found=values(key).get(key.location());return found==null?List.of():(Collection<net.minecraft.core.Holder<T>>)found;
-        }
-    }
-    public static boolean allows(JsonObject value,net.minecraft.server.packs.resources.ResourceManager manager,String... keys){
-        var tags=new Tags(manager);
-        for(String key:keys)if(value.has(key)){
+    private static boolean allows(JsonObject value,ICondition.IContext tags,String... keys){
+        for(String key:keys) if(value.has(key)){
+            if(!value.get(key).isJsonArray())throw new JsonParseException("Expected an array for "+key);
             for(var condition:value.getAsJsonArray(key))
                 if(!enabled(condition.getAsJsonObject(),tags))return false;
         }
         return true;
     }
+    /** Registry data is decoded before the server reload listeners are constructed. */
+    public static <O> boolean biomeEnabled(com.mojang.serialization.DynamicOps<O> ops,O input) {
+        var optional=ops.getMap(input).result();
+        if(optional.isEmpty())return true;
+        var doc=new JsonObject();
+        for(String key:List.of("conditions","neoforge:conditions","forge:conditions")){
+            var value=optional.get().get(key);
+            if(value!=null)doc.add(key,ops.convertTo(com.mojang.serialization.JsonOps.INSTANCE,value));
+        }
+        if(doc.isEmpty())return true;
+        var vanilla=RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        var context=new ICondition.IContext(){
+            @Override public RegistryAccess registryAccess(){return vanilla;}
+            @Override public HolderGetter.Provider registries(){
+                if(!(ops instanceof net.minecraft.resources.RegistryOps<?> lookup))return vanilla;
+                return new HolderGetter.Provider() {
+                    public <R> Optional<? extends HolderGetter<R>> lookup(ResourceKey<? extends Registry<? extends R>> key) {
+                        return lookup.getter(key);
+                    }
+                };
+            }
+            @Override public <R> boolean isTagLoaded(TagKey<R> tag){return registries().get(tag).isPresent();}
+            @Override public <R> Collection<Holder<R>> getTag(TagKey<R> tag){
+                return registries().get(tag).map(set->ReloadTags.stream(set).toList()).orElseGet(List::of);
+            }
+        };
+        return allows(doc,context,"conditions","neoforge:conditions","forge:conditions");
+    }
+
     public static Map<Identifier,Resource> select(Map<Identifier,Resource> input,net.minecraft.server.packs.resources.ResourceManager resources){
         Map<Identifier,Resource> selected=null;
-        var tags=new Tags(resources);
+        var tags=tags(resources,null);
         for(var candidate:input.entrySet()){
             var id=candidate.getKey();var resource=candidate.getValue();String path=id.getPath();
             if(!(path.startsWith("recipe/")||path.startsWith("loot_table/")||path.startsWith("advancement/")||path.startsWith("data_maps/")) || !path.endsWith(".json"))continue;
@@ -83,16 +134,11 @@ public final class ConditionalData {
             boolean passed=true;String reason="";
             try {
                 byte[] bytes;try(var stream=resource.open()){bytes=stream.readAllBytes();}
-                JsonElement conditions;
-                {
-                    String json=new String(bytes,StandardCharsets.UTF_8);
-                    if(!json.contains("\"neoforge:conditions\"") && !json.contains("\"forge:conditions\""))continue;
-                    var doc=JsonParser.parseString(json).getAsJsonObject();
-                    conditions=doc.has("neoforge:conditions")?doc.get("neoforge:conditions"):doc.get("forge:conditions");
-                }
-                if(conditions!=null){
-                    passed=conditions.getAsJsonArray().asList().stream().allMatch(c->enabled(c.getAsJsonObject(),tags));reason=conditions.toString();
-                }
+                String json=new String(bytes,StandardCharsets.UTF_8);
+                if(!json.contains("\"neoforge:conditions\"") && !json.contains("\"forge:conditions\""))continue;
+                var doc=JsonParser.parseString(json).getAsJsonObject();
+                passed=allows(doc,tags,"neoforge:conditions","forge:conditions");
+                if(!passed)reason="conditions not satisfied";
             } catch (RuntimeException | IOException failure) {
                 passed=false;reason=String.valueOf(failure.getMessage());
                 String problem=id+" in "+resource.sourcePackId()+": "+reason;

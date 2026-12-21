@@ -13,13 +13,13 @@ final class LifePatches {
     private static MethodTypeDesc sig(String s){return MethodTypeDesc.ofDescriptor(s);}
     interface Body {void transform(CodeBuilder b,CodeElement e,int[] hits);}
     private static void body(TransformPlan plan,String owner,String method,String desc,int count,Body fn){
-        plan.add(owner,260,"Unity player lifecycle",method,(cf,model)->{
+        plan.add(owner,TransformPlan.Stage.WORLD, 20,"Unity player lifecycle",method,(cf,model)->{
             int[] hits={0};var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString(method)&&m.methodType().equalsString(desc),(b,e)->fn.transform(b,e,hits)));
             if(hits[0]!=count)throw new IOException(owner+"."+method+" expected "+count+" anchors, got "+hits[0]);return bytes;
         });
     }
     private static void head(TransformPlan plan,String owner,String method,String desc,java.util.function.Consumer<CodeBuilder> inject){
-        plan.add(owner,261,"Unity player lifecycle",method,(cf,model)->{
+        plan.add(owner,TransformPlan.Stage.WORLD, 21,"Unity player lifecycle",method,(cf,model)->{
             int[] hits={0};var data=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString(method)&&m.methodType().equalsString(desc),new CodeTransform(){
                 public void atStart(CodeBuilder b){hits[0]++;inject.accept(b);}
                 public void accept(CodeBuilder b,CodeElement e){b.with(e);}

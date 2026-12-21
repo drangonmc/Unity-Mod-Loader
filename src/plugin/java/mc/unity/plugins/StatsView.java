@@ -44,7 +44,7 @@ final class StatsView {
         if(constant instanceof Identifier id && args.length==1)return player.getStats().getValue(Stats.CUSTOM.get(id));
         if(!(constant instanceof StatType type) || args.length!=2 || !(args[1] instanceof Keyed keyed))throw new IllegalArgumentException("Missing statistic subtype for "+stat);
         var id=Identifier.parse(keyed.getKey().toString());
-        Object value=type.getRegistry().getValue(id);
+        Object value=type.getRegistry().getOptional(id).orElse(null);
         if(value==null)throw new IllegalArgumentException("Unknown statistic subtype "+id);
         return player.getStats().getValue(type.get(value));
     }

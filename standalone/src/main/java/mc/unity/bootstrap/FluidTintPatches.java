@@ -15,7 +15,7 @@ final class FluidTintPatches {
     static void add(TransformPlan plan){
         for(var target:java.util.List.of(MODEL,MODEL.nested("Unbaked"))){
             String name=target.descriptorString().substring(1,target.descriptorString().length()-1);
-            plan.add(name,179,"NeoForge fluid tint","model tint and overload",(cf,m)->{
+            plan.add(name,TransformPlan.Stage.EXTENSIONS, 29,"NeoForge fluid tint","model tint and overload",(cf,m)->{
                 var ctor=m.methods().stream().filter(md->md.methodName().equalsString("<init>") && md.methodTypeSymbol().parameterList().getLast().equals(TINT)).findFirst().orElseThrow().methodTypeSymbol();
                 int[] count={0};
                 var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("<init>")&&md.methodTypeSymbol().equals(ctor),(b,e)->{
@@ -32,7 +32,7 @@ final class FluidTintPatches {
                 if(count[0]!=1)throw new IOException("Changed fluid model field in "+name);return bytes;
             });
         }
-        plan.add(ROOT+"FluidStateModelSet",179,"NeoForge fluid tint","water and mod fluid models",(cf,m)->{
+        plan.add(ROOT+"FluidStateModelSet",TransformPlan.Stage.EXTENSIONS, 29,"NeoForge fluid tint","water and mod fluid models",(cf,m)->{
             int[] hits={0,0};var bytes=cf.transformClass(m,ClassTransform.transformingMethods(md->true,(out,e)->{
                 if(!(e instanceof CodeModel code)){out.with(e);return;}
                 boolean bake=code.parent().orElseThrow().methodName().equalsString("bake");
@@ -45,7 +45,7 @@ final class FluidTintPatches {
                 });
             }));if(hits[0]!=1||hits[1]!=1)throw new IOException("Changed baked fluid registrations");return bytes;
         });
-        plan.add(ROOT+"FluidRenderer",179,"NeoForge fluid tint","actual world fluid state",(cf,m)->{
+        plan.add(ROOT+"FluidRenderer",TransformPlan.Stage.EXTENSIONS, 29,"NeoForge fluid tint","actual world fluid state",(cf,m)->{
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethods(md->md.methodName().equalsString("tesselate"),(out,e)->{
                 if(!(e instanceof CodeModel code)){out.with(e);return;}
                 int param=code.parent().orElseThrow().methodTypeSymbol().parameterList().indexOf(FLUID_STATE);

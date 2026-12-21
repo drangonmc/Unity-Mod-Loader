@@ -17,7 +17,7 @@ final class SocialPatches {
         invoke(plan,owner,MethodTarget.named(method),target,called,descriptor,patch);
     }
     private static void invoke(TransformPlan plan,String owner,MethodTarget targetMethod,String target,String called,String descriptor,Patch patch){
-        plan.add(owner,220,"Unity player events",targetMethod.origin()+"."+targetMethod.description(),(cf,model)->{
+        plan.add(owner,TransformPlan.Stage.PLUGIN_API, 20,"Unity player events",targetMethod.origin()+"."+targetMethod.description(),(cf,model)->{
             String method=targetMethod.resolve(model);
             int[] hits={0};
             var data=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString(method),(b,e)->{
@@ -56,7 +56,7 @@ final class SocialPatches {
                         .dup().ifnonnull(allowed).pop().pop2().goto_(next).labelBinding(allowed).with(call).labelBinding(next);
                 });
         }
-        plan.add(PLAYER,220,"Unity player events","completed world change",(cf,model)->{
+        plan.add(PLAYER,TransformPlan.Stage.PLUGIN_API, 20,"Unity player events","completed world change",(cf,model)->{
             var serverLevel=ClassDesc.of("net.minecraft.server.level.ServerLevel");
             int[] exits={0};
             byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("teleport") &&
@@ -100,14 +100,14 @@ final class SocialPatches {
         invoke(plan,entity,"handlePortal",entity,"teleport","("+TRANS+")L"+entity+";",(b,i)->b.invokestatic(HOOK,"portal",sig("(L"+entity+";"+TRANS+")L"+entity+";")));
         invoke(plan,"net/minecraft/world/item/consume_effects/TeleportRandomlyConsumeEffect","apply","net/minecraft/world/entity/LivingEntity","randomTeleport","(DDDZ)Z",
             (b,i)->{var proceed=b.newLabel();b.invokestatic(HOOK,"random",sig("(Lnet/minecraft/world/entity/LivingEntity;DDDZ)I")).dup().ifge(proceed).pop().iconst_0().ireturn().labelBinding(proceed);});
-        plan.add(PLAYER,220,"Unity player events","teleport transition",(cf,model)->{
+        plan.add(PLAYER,TransformPlan.Stage.PLUGIN_API, 20,"Unity player events","teleport transition",(cf,model)->{
             int[] hits={0};var data=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("teleport") && m.methodType().equalsString("("+TRANS+")"+P),new CodeTransform(){
                 public void atStart(CodeBuilder b){hits[0]++;var valid=b.newLabel();b.aload(0).aload(1).invokestatic(HOOK,"teleport",sig("("+P+TRANS+")"+TRANS))
                     .astore(1).aload(1).ifnonnull(valid).aconst_null().areturn().labelBinding(valid);}
                 public void accept(CodeBuilder b,CodeElement e){b.with(e);}
             }));if(hits[0]!=1)throw new IOException("Missing player teleport transition");return data;
         });
-        plan.add(GAME,220,"Unity player events","accepted movement",(cf,model)->{
+        plan.add(GAME,TransformPlan.Stage.PLUGIN_API, 20,"Unity player events","accepted movement",(cf,model)->{
             var m=model.methods().stream().filter(v->v.methodName().equalsString("handleMovePlayer")).findFirst().orElseThrow();
             var slots=new HashMap<String,Integer>();
             for(var e:m.code().orElseThrow().elementList())if(e instanceof LocalVariable v && v.type().equalsString("D"))

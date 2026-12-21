@@ -29,7 +29,7 @@ final class DisplayView {
             case "getBlock" -> BlockViews.data((BlockState)GET.invoke(display));
             case "setBlock" -> {
                 var value=(org.bukkit.block.data.BlockData)args[0];
-                SET.invoke(display,BlockStateParser.parseForBlock(display.level().registryAccess().lookupOrThrow(Registries.BLOCK),value.getAsString(),false).blockState());yield null;
+                SET.invoke(display,BlockViews.nativeState((net.minecraft.server.level.ServerLevel)display.level(),value));yield null;
             }
             case "getTransformation" -> {
                 var t=(Transformation)READ.invoke(display.getEntityData());

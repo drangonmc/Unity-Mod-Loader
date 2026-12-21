@@ -9,5 +9,10 @@ public final class PluginData {
         public com.mojang.serialization.Codec<CompoundTag> codec(){return CompoundTag.CODEC;}
         public boolean copyOnDeath(){return true;}
     };
+    public static final Attachments.Key<CompoundTag> DEATH_STATE=new Attachments.Key<>(){
+        public Identifier id(){return Identifier.fromNamespaceAndPath("unity","death_state");}
+        public com.mojang.serialization.Codec<CompoundTag> codec(){return CompoundTag.CODEC;}
+        public boolean copyOnDeath(){return true;}
+    };
     private PluginData(){}
 }

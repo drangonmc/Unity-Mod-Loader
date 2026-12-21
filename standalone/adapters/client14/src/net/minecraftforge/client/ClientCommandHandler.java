@@ -59,10 +59,11 @@ public class ClientCommandHandler {
 
         // Copies the client side commands into the server side commands to be used for suggestions
         CommandHelper.mergeCommandNode(commands.getRoot(), newServerCommands.getRoot(), new IdentityHashMap<>(), getSource(), (_) -> 0, (suggestions) -> {
-            @SuppressWarnings("unchecked")
-            var shared = (SuggestionProvider<T>)(SuggestionProvider<?>)suggestions;
-            var suggestionProvider = shared; //SuggestionProviders.safelySwap(shared);
-            if (suggestionProvider == SuggestionProviders.ASK_SERVER) {
+            // Vanilla 26.2 maps unnamed providers to ask_server. Reparse those with
+            // the client command stack rather than passing a ClientSuggestionProvider.
+            var id = SuggestionProviders.getName(suggestions);
+            SuggestionProvider<T> suggestionProvider;
+            if (id.equals(SuggestionProviders.getName(SuggestionProviders.ASK_SERVER))) {
                 suggestionProvider = (context, _) -> {
                     ClientCommandSourceStack source = getSource();
                     StringReader reader = new StringReader(context.getInput());
@@ -72,6 +73,8 @@ public class ClientCommandHandler {
                     ParseResults<CommandSourceStack> parse = commands.parse(reader, source);
                     return commands.getCompletionSuggestions(parse);
                 };
+            } else {
+                suggestionProvider = SuggestionProviders.getProvider(id);
             }
             return suggestionProvider;
         });
@@ -129,7 +132,7 @@ public class ClientCommandHandler {
 
     /**
      *
-     * Creates a deep copy of the sourceNode while keeping the redirects referring to the old command tree
+     * Copies the graph and remaps redirects into the new command tree.
      *
      * @param sourceNode
      *            the original

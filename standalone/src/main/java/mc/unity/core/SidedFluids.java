@@ -1,10 +1,28 @@
 package mc.unity.core;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.block.entity.BlockEntity;
 public final class SidedFluids {
-    public record Variant(Fluid fluid, CompoundTag tag) {}
+    /** Split CUSTOM_DATA for legacy Forge tag mutation and preserve every other addition/removal. */
+    public record Variant(Fluid fluid, CompoundTag tag, DataComponentPatch extra) {
+        public Variant(Fluid fluid, CompoundTag tag) { this(fluid, tag, DataComponentPatch.EMPTY); }
+        public static Variant of(Fluid fluid, DataComponentPatch patch) {
+            var custom=patch.split().added().get(DataComponents.CUSTOM_DATA);
+            if(custom==null)return new Variant(fluid,null,patch);
+            return new Variant(fluid,custom.copyTag(),patch.forget(key->key==DataComponents.CUSTOM_DATA));
+        }
+        public DataComponentPatch patch() {
+            if(tag==null)return extra;
+            var diff=extra.split();
+            var result=DataComponentPatch.builder().set(diff.added());
+            diff.removed().forEach(result::remove);
+            return result.set(DataComponents.CUSTOM_DATA,CustomData.of(tag)).build();
+        }
+    }
     public interface Tanks {
         int size();
         Variant variant(int tank);

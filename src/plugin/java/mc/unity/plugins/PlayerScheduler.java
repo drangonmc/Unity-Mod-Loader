@@ -17,9 +17,15 @@ final class PlayerScheduler implements EntityScheduler {
         class Entry implements ScheduledTask,Runnable {
             BukkitTask task;volatile ExecutionState state=ExecutionState.IDLE;
             public Plugin getOwningPlugin(){return p;} public boolean isRepeatingTask(){return period!=0;}
-            public ExecutionState getExecutionState(){return state;}
+            public synchronized ExecutionState getExecutionState(){
+                if(task!=null && task.isCancelled()){
+                    if(state==ExecutionState.IDLE)state=ExecutionState.CANCELLED;
+                    else if(state==ExecutionState.RUNNING && period!=0)state=ExecutionState.CANCELLED_RUNNING;
+                }
+                return state;
+            }
             public synchronized CancelledState cancel(){
-                switch(state){
+                switch(getExecutionState()){
                 case FINISHED:return CancelledState.ALREADY_EXECUTED;
                 case CANCELLED:return CancelledState.CANCELLED_ALREADY;
                 case CANCELLED_RUNNING:return CancelledState.NEXT_RUNS_CANCELLED_ALREADY;
@@ -29,7 +35,7 @@ final class PlayerScheduler implements EntityScheduler {
                 }
             }
             public void run(){
-                synchronized(this){if(state!=ExecutionState.IDLE)return;state=ExecutionState.RUNNING;}
+                synchronized(this){if(getExecutionState()!=ExecutionState.IDLE)return;state=ExecutionState.RUNNING;}
                 boolean live=alive.getAsBoolean();
                 try{if(live)action.accept(this);else if(retired!=null)retired.run();}
                 finally{synchronized(this){

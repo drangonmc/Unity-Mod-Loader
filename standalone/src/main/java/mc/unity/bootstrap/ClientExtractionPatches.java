@@ -9,7 +9,7 @@ import static java.lang.constant.ConstantDescs.*;
 
 final class ClientExtractionPatches {
     static void add(TransformPlan plan){
-        for(var type:ClientApiAccess.MEMBERS.keySet())plan.add(type,170,"NeoForge configuration screen","public members",ClientApiAccess::expose);
+        for(var type:ClientApiAccess.MEMBERS.keySet())plan.add(type,TransformPlan.Stage.EXTENSIONS, 20,"NeoForge configuration screen","public members",ClientApiAccess::expose);
         String name="net/minecraft/client/renderer/extract/LevelExtractor";
         var owner=ClassDesc.ofInternalName(name);
         var frustum=ClassDesc.of("net.minecraft.client.renderer.culling.Frustum");
@@ -17,7 +17,7 @@ final class ClientExtractionPatches {
         var state=ClassDesc.of("net.minecraft.client.renderer.state.level.LevelRenderState");
         var level=ClassDesc.of("net.minecraft.client.multiplayer.ClientLevel");
         var delta=ClassDesc.of("net.minecraft.client.DeltaTracker");
-        plan.add(name,186,"NeoForge level extraction","after debug gizmos",(cf,model)->{
+        plan.add(name,TransformPlan.Stage.EXTENSIONS, 36,"NeoForge level extraction","after debug gizmos",(cf,model)->{
             int[] hits={0,0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("extract") &&
                     m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_void,delta,camera,CD_float)),
@@ -43,7 +43,7 @@ final class ClientExtractionPatches {
                 })));
             if(!Arrays.equals(hits,new int[]{1,1}))throw new IOException("Changed level extraction hooks "+Arrays.toString(hits));return bytes;
         });
-        plan.add("net/minecraft/client/gui/GuiGraphicsExtractor",186,"Item count font","count label",(cf,model)->{
+        plan.add("net/minecraft/client/gui/GuiGraphicsExtractor",TransformPlan.Stage.EXTENSIONS, 36,"Item count font","count label",(cf,model)->{
             var font=ClassDesc.of("net.minecraft.client.gui.Font");var stack=ClassDesc.of("net.minecraft.world.item.ItemStack");
             int[] hits={0};var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("itemCount") &&
                     m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_void,font,stack,CD_int,CD_int,CD_String)),(b,e)->{
@@ -59,7 +59,7 @@ final class ClientExtractionPatches {
         var engine=ClassDesc.ofInternalName(name);var groups=ClassDesc.of("mc.unity.client.ParticleGroups");
         var type=ClassDesc.of("net.minecraft.client.particle.ParticleRenderType");var group=ClassDesc.of("net.minecraft.client.particle.ParticleGroup");
         var list=ClassDesc.of("java.util.List");
-        plan.add(name,186,"NeoForge particle groups","factory and render order",(cf,model)->{
+        plan.add(name,TransformPlan.Stage.EXTENSIONS, 36,"NeoForge particle groups","factory and render order",(cf,model)->{
             int[] hits={0,0,0};
             var methods=ClassTransform.transformingMethods(m->true,(method,element)->{
                 if(!(element instanceof CodeModel code)){method.with(element);return;}

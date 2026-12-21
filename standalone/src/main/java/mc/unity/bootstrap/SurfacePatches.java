@@ -17,9 +17,9 @@ final class SurfacePatches {
     }
     private static MethodInsnNode hook(String method,String desc){return new MethodInsnNode(INVOKESTATIC,HOOK,method,desc,false);}
     private static void patch(TransformPlan plan,String owner,String label,Consumer<ClassNode> change){
-        plan.addBytes(owner,197,"Platform surface API",label,(cf,bytes)->{
+        plan.addBytes(owner,TransformPlan.Stage.EXTENSIONS, 47,"Platform surface API",label,(cf,bytes)->{
             var reader=new ClassReader(bytes);var node=new ClassNode();reader.accept(node,0);
-            change.accept(node);var out=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);node.accept(out);return out.toByteArray();
+            change.accept(node);return TransformPlan.emit(cf,reader,node);
         });
     }
     private static void expect(int hits,int count,String where){if(hits!=count)throw new IllegalStateException("Changed "+where+" anchors: "+hits);}
