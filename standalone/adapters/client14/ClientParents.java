@@ -21,6 +21,16 @@ class ClientParents {
                 var n=e.getName();if(!n.endsWith(".class") || !(n.startsWith("net/neoforged/")||n.startsWith("net/minecraftforge/")||n.startsWith("net/fabricmc/")))continue;
                 try(var in=api.getInputStream(e)){parents(cf.parse(in.readAllBytes())).stream().filter(ClientParents::client).forEach(queue::add);}
             }
+            // Full Fabric modules are nested in the baseline. Include only parents of exported
+            // platform classes. No client definition or member is inferred from an author JAR.
+            var index=api.getJarEntry("META-INF/unity/baseline/exports.tsv");
+            if(index!=null)try(var input=new BufferedReader(new InputStreamReader(api.getInputStream(index),java.nio.charset.StandardCharsets.UTF_8))){
+                for(var line:input.lines().toList()){
+                    var fields=line.split("\t",-1);
+                    if(fields.length==3 && fields[0].startsWith("net/fabricmc/fabric/api/"))
+                        Arrays.stream(fields[2].split(",")).filter(ClientParents::client).forEach(queue::add);
+                }
+            }
             while(!queue.isEmpty()){
                 String n=queue.removeFirst();if(!seen.add(n))continue;
                 var e=vanilla.getJarEntry(n+".class");if(e==null)throw new IOException(n);

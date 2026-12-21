@@ -11,6 +11,23 @@ public final class PacketDistributor<T> {
         player -> payload -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload), false);
     public static final PacketDistributor<Void> ALL = new PacketDistributor<>(PacketFlow.CLIENTBOUND,
         unused -> net.neoforged.neoforge.network.PacketDistributor::sendToAllPlayers, true);
+    public static final PacketDistributor<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>> DIMENSION =
+        new PacketDistributor<>(PacketFlow.CLIENTBOUND, key -> payload -> {
+            var level=mc.unity.adapter.forge.GameEvents.server().getLevel(key);
+            if(level!=null)net.neoforged.neoforge.network.PacketDistributor.sendToPlayersInDimension(level,payload);
+        },false);
+    public static final PacketDistributor<net.minecraft.world.entity.Entity> TRACKING_ENTITY =
+        new PacketDistributor<>(PacketFlow.CLIENTBOUND, entity -> payload ->
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(entity,payload),false);
+    public static final PacketDistributor<java.util.List<net.minecraft.network.Connection>> NMLIST =
+        new PacketDistributor<>(PacketFlow.CLIENTBOUND, connections -> payload -> {
+            for(var connection:java.util.List.copyOf(connections)){
+                if(!connection.isConnected())continue;
+                if(mc.unity.core.PlayNetwork.optionalClientbound(payload) &&
+                   !mc.unity.core.PlayNetwork.hasChannel(connection,payload.type()))continue;
+                connection.send(new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(payload));
+            }
+        },false);
     public static final PacketDistributor<LevelChunk> TRACKING_CHUNK =
         new PacketDistributor<>(PacketFlow.CLIENTBOUND,
             chunk -> payload -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk(

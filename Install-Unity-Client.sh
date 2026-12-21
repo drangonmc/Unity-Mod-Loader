@@ -2,7 +2,7 @@
 set -eu
 set -f
 root=$(CDPATH='' cd -P -- "$(dirname -- "$0")" && pwd)
-version=0.7.1-Beta
+version=0.7.2-Beta
 loader="$root/unity-loader-$version.jar"
 if [ ! -f "$loader" ]; then
     loader="$root/versions/$version/unity-loader-$version.jar"

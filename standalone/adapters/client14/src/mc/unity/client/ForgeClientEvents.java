@@ -34,12 +34,14 @@ public final class ForgeClientEvents {
     }
     public static void texture(TextureAtlas atlas){var bus=TextureStitchEvent.Post.BUS;if(bus.hasListeners())bus.post(new TextureStitchEvent.Post(atlas));}
     public static CompletableFuture<?> remember(CompletableFuture<?> future,ModelBakery bakery){
-        if(!ModelEvent.BakingCompleted.BUS.hasListeners())return future;
+        // A language provider may supply its own event bus. Keep the pair for every reload.
         return future.thenApply(prepared->{bakeries.put(prepared,bakery);return prepared;});
     }
-    public static void baked(ModelManager manager,Object prepared){
+    public static void baked(ModelManager manager,Object prepared,ModelBakery.BakingResult result){
         var bakery=bakeries.remove(prepared);
-        if(bakery!=null)ModelEvent.BakingCompleted.BUS.post(new ModelEvent.BakingCompleted(manager,bakery));
+        if(bakery==null)return;
+        if(ModelEvent.BakingCompleted.BUS.hasListeners())ModelEvent.BakingCompleted.BUS.post(new ModelEvent.BakingCompleted(manager,bakery));
+        mc.unity.runtime.Platforms.clientModEvent(new net.neoforged.neoforge.client.event.ModelEvent.BakingCompleted(manager,result,bakery));
     }
     public static String outgoing(String text){
         var bus=ClientChatEvent.BUS;boolean cancelled=false;
@@ -133,6 +135,10 @@ public final class ForgeClientEvents {
     public static void clear(){
         ((mc.unity.adapter.forge.CancelBus<?>)net.minecraftforge.client.event.RenderHandEvent.BUS).clear();
         bakeries.clear();
+        ((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.client.event.InputEvent.MouseButton.Post.BUS).clear();
+        for(var bus:List.of(net.minecraftforge.client.event.InputEvent.MouseScrollingEvent.BUS,
+                net.minecraftforge.client.event.ScreenEvent.KeyReleased.Pre.BUS,net.minecraftforge.client.event.ScreenEvent.KeyReleased.Post.BUS))
+            ((mc.unity.adapter.forge.CancelBus<?>)bus).clearFamily();
         for(var bus:List.of(TickEvent.RenderTickEvent.Pre.BUS,TickEvent.RenderTickEvent.Post.BUS,TextureStitchEvent.Post.BUS,ModelEvent.ModifyBakingResult.BUS,ModelEvent.BakingCompleted.BUS,CustomizeGuiOverlayEvent.Chat.BUS))
             ((mc.unity.adapter.forge.CommandBus<?>)bus).clear();
         for(var bus:List.of(ClientChatEvent.BUS,ClientChatReceivedEvent.BUS,CustomizeGuiOverlayEvent.BossEventProgress.BUS))

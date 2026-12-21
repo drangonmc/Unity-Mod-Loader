@@ -72,7 +72,39 @@ final class ClientInputPatches {
                 (builder,element)->{
                     if(!(element instanceof CodeModel code)){builder.with(element);return;}
                     var method=code.parent().orElseThrow().methodName().stringValue();
+                    var returns=code.elementStream().filter(ReturnInstruction.class::isInstance).toList();
+                    int[] remaining={returns.size()};
+                    // Read the two original scaled wheel operands without introducing another
+                    // Vector2i or double local that upstream local-capture mixins could select.
+                    int[] delta={-1,-1};
+                    if(method.equals("onScroll")){
+                        var ops=code.elementStream().filter(Instruction.class::isInstance).map(Instruction.class::cast).toList();
+                        for(int at=2;at<ops.size();at++)if(ops.get(at) instanceof InvokeInstruction call &&
+                            call.owner().asInternalName().equals(CLIENT+"ScrollWheelHandler") && call.name().equalsString("onMouseScroll")){
+                            if(!(ops.get(at-2) instanceof LoadInstruction x) || !(ops.get(at-1) instanceof LoadInstruction y) ||
+                                x.typeKind()!=TypeKind.DOUBLE || y.typeKind()!=TypeKind.DOUBLE)throw new IllegalStateException("Changed wheel operands");
+                            delta[0]=x.slot();delta[1]=y.slot();
+                        }
+                    }
                     builder.transformCode(code,(b,e)->{
+                        if(method.equals("onButton") && e instanceof ReturnInstruction && --remaining[0]==0){
+                            if(!hits.add("postButton"))throw new IllegalStateException("Duplicate completion");
+                            b.aload(3).iload(4).invokestatic(ClassDesc.of("net.minecraftforge.client.event.InputEvent$MouseButton$Post"),"fire",
+                                mt("(L"+CLIENT+"input/MouseButtonInfo;I)V"));
+                        }
+                        if(method.equals("onScroll") && e instanceof InvokeInstruction scroll &&
+                                scroll.owner().asInternalName().equals(CLIENT+"ScrollWheelHandler") && scroll.name().equalsString("onMouseScroll") &&
+                                scroll.type().equalsString("(DD)Lorg/joml/Vector2i;")){
+                            if(!hits.add("rawScroll"))throw new IllegalStateException("Duplicate raw scroll");
+                            var vectorType=ClassDesc.of("org.joml.Vector2i");
+                            var handled=b.newLabel();
+                            b.with(e).dup().dup().getfield(vectorType,"x",java.lang.constant.ConstantDescs.CD_int)
+                                .swap().getfield(vectorType,"y",java.lang.constant.ConstantDescs.CD_int).ior().ifeq(handled)
+                                .aload(0).dload(delta[0]).dload(delta[1]).invokestatic(
+                                    ClassDesc.of("net.minecraftforge.client.event.InputEvent$MouseScrollingEvent"),"fire",mt("(L"+CLIENT+"MouseHandler;DD)Z"))
+                                .ifeq(handled).pop().return_().labelBinding(handled);
+                            return;
+                        }
                         if(e instanceof InvokeInstruction call){
                             var name=call.name().stringValue();var input=INPUTS.get(name);
                             if(input!=null && input.method.equals(method) && call.owner().asInternalName().equals(SCREEN) && call.type().equalsString("("+input.args+")Z")){
@@ -90,7 +122,7 @@ final class ClientInputPatches {
                         b.with(e);
                     });
                 }));
-            if(hits.size()!=INPUTS.size()+1)throw new IOException("Changed mouse anchors "+hits);
+            if(hits.size()!=INPUTS.size()+3)throw new IOException("Changed mouse anchors "+hits);
             return bytes;
         });
         HudOrderPatch.add(plan);

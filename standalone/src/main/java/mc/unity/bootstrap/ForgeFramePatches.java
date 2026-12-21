@@ -34,7 +34,10 @@ final class ForgeFramePatches {
             if(!(e instanceof ReturnInstruction))return false;b.aload(2).invokestatic(HOOK,"remember",mt("("+future+bakery+")"+future)).with(e);return true;
         });
         calls(p,models,"apply",1,"baking completion",(b,e)->{
-            if(!(e instanceof ReturnInstruction))return false;b.aload(0).aload(1).invokestatic(HOOK,"baked",mt("(L"+models+";Ljava/lang/Object;)V")).with(e);return true;
+            if(!(e instanceof ReturnInstruction))return false;
+            String result="L"+C+"resources/model/ModelBakery$BakingResult;";
+            b.aload(0).aload(1).aload(1).invokevirtual(ClassDesc.ofInternalName(models+"$ReloadState"),"bakedModels",mt("()"+result))
+                .invokestatic(HOOK,"baked",mt("(L"+models+";Ljava/lang/Object;"+result+")V")).with(e);return true;
         });
         String colors=C+"color/block/BlockColors",tints=C+"color/item/ItemTintSources";
         calls(p,colors,"createDefault",1,"block tint registrations",(b,e)->{

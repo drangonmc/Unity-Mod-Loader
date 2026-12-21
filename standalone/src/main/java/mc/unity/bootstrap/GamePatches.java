@@ -88,6 +88,7 @@ final class GamePatches {
         BukkitPatches.add(plan);
         PresentationPatches.add(plan);
         SocialPatches.add(plan);
+        Gameplay72Patches.add(plan);
         PortalPatches.add(plan);
         LifePatches.add(plan);
         WorldActionPatches.add(plan);

@@ -161,14 +161,16 @@ def assemble(engine, dest):
     (dest/"class-origins.tsv").write_text("container\tclass\tsha256\torigin\n"+"".join("\t".join(row)+"\n" for row in classes),"utf8",newline="\n")
     for file in ["README.md","LICENSE","NOTICE.md",*[p.name for p in ROOT.glob("*.cmd")],*[p.name for p in ROOT.glob("*.sh")]]:
         shutil.copyfile(ROOT/file,dest/file)
-    for name in ["MAINTENANCE.md","standalone/tests/reference/review71/AUDIT.md",
-                 "standalone/tests/reference/review71/review-status.tsv","standalone/tests/reference/review71/ReloadChecks.md",
+    for name in ["MAINTENANCE.md","standalone/tests/reference/review72/AUDIT.md",
+                 "standalone/tests/reference/review72/review-status.tsv","standalone/tests/reference/review72/ReloadChecks.md",
                  "tools/unity.py","standalone/beta-gameplay.json","standalone/forge-content.json","standalone/forge-containers.json",
                  "standalone/ecosystem.json","standalone/creative-content.json","standalone/forge-samples.json"]:
         target=dest/name
         target.parent.mkdir(parents=True,exist_ok=True)
-        if name=="MAINTENANCE.md":
-            head=(ROOT/name).read_text("utf8").split("## 0.7.0 Beta 开发候选")[0]
+        if name=="README.md":
+            target.write_text((ROOT/name).read_text("utf8").split("## 0.7.1 Beta 历史候选")[0],"utf8",newline="\n")
+        elif name=="MAINTENANCE.md":
+            head=(ROOT/name).read_text("utf8").split("## 0.7.1 Beta 开发候选")[0]
             target.write_text(head,"utf8",newline="\n")
         else:shutil.copyfile(ROOT/name,target)
     verify(dest)

@@ -27,6 +27,10 @@ public final class FabricAdapter {
             case "fabric-object-builder-api-v1" -> "24.1.1+6fcd5f039e";
             case "fabric-recipe-api-v1" -> "9.0.22+11e1c9a39e";
             case "fabric-api-lookup-api-v1" -> "2.0.18+11e1c9a39e";
+            case "fabric-message-api-v1" -> "7.0.8+bb2ed3f79e";
+            case "fabric-convention-tags-v2" -> "4.7.1+1f023a9e9e";
+            case "fabric-serialization-api-v1" -> "2.0.4+11a26f319e";
+            case "fabric-transfer-api-v1" -> "8.0.13+11dbb7d79e";
             case "fabric-api-base" -> "2.0.4+ece063239e";
             case "fabric-creative-tab-api-v1" -> "5.0.15+6468574f9e";
             case "fabric-registry-sync-v0" -> "7.1.1+c7bd5b8e9e";

@@ -8,7 +8,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent;
 
 public record HandBreak(InteractionHand hand, ItemStack original) {
     public static HandBreak before(ItemStack stack, int newDamage, ServerPlayer player) {
-        if (player == null || !NeoBus.clientEvent(PlayerDestroyItemEvent.class) ||
+        if (player == null || (!NeoBus.clientEvent(PlayerDestroyItemEvent.class) && !net.minecraftforge.event.entity.player.PlayerDestroyItemEvent.BUS.hasListeners()) ||
                 stack.getCount() != 1 || newDamage < stack.getMaxDamage()) return null;
         for (var hand : InteractionHand.values()) {
             if (player.getItemInHand(hand) == stack) return new HandBreak(hand, stack.copy());

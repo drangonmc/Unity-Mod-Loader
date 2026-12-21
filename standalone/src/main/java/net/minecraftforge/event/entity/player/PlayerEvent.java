@@ -1,6 +1,11 @@
 /* Copyright (c) Forge Development LLC and contributors. SPDX-License-Identifier: LGPL-2.1-only */
 package net.minecraftforge.event.entity.player;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.eventbus.api.event.RecordEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import java.util.Optional;
 import net.minecraftforge.eventbus.api.bus.CancellableEventBus;
@@ -79,5 +84,27 @@ public interface PlayerEvent extends net.minecraftforge.event.entity.living.Livi
         public float getNewSpeed() { return newSpeed; }
         public void setNewSpeed(float newSpeed) { this.newSpeed = newSpeed; }
         public Optional<BlockPos> getPosition() { return this.pos; }
+    }
+    record ItemCraftedEvent(Player getEntity, ItemStack getCrafting, Container getContainer)
+            implements RecordEvent, PlayerEvent {
+        public static final EventBus<ItemCraftedEvent> BUS = EventBus.create(ItemCraftedEvent.class);
+    }
+    record ItemSmeltedEvent(Player getEntity, ItemStack getSmelting) implements RecordEvent, PlayerEvent {
+        public static final EventBus<ItemSmeltedEvent> BUS = EventBus.create(ItemSmeltedEvent.class);
+    }
+    record PlayerRespawnEvent(Player getEntity, boolean isEndConquered) implements RecordEvent, PlayerEvent {
+        public static final EventBus<PlayerRespawnEvent> BUS = EventBus.create(PlayerRespawnEvent.class);
+
+        /**
+         * Did this respawn event come from the player conquering the end?
+         * @return if this respawn was because the player conquered the end
+         */
+        public boolean isEndConquered() {
+            return isEndConquered;
+        }
+    }
+    record PlayerChangedDimensionEvent(Player getEntity, ResourceKey<Level> getFrom, ResourceKey<Level> getTo)
+            implements RecordEvent, PlayerEvent {
+        public static final EventBus<PlayerChangedDimensionEvent> BUS = EventBus.create(PlayerChangedDimensionEvent.class);
     }
 }

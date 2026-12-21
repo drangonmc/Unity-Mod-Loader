@@ -1,5 +1,31 @@
 # Unity 维护索引
 
+## 0.7.2 Beta 本地候选
+
+MC 26.2、JDK 25。基于 0.7.1 交付的 Source ZIP 复制新目录。构建与测试位于 E 盘 UnityQA 的 072 目录。当前验收输入为 beta5、beta5-slim、runs/release-beta5、runs/light-live-beta5、evidence/beta5。beta1 生成条件重定向冲突、beta2 滚轮局部变量冲突的失败日志保留在各自目录。不能把旧候选收据当成 beta5 的通过证据。
+
+- 运行核心 SHA-256 为 `194ac49eb702ccf6b97986354cccd783a42b3a9c52a66149516df33b06d9d9f7`。
+- 内部编译与 SDK 对照 JAR SHA-256 为 `f83bac8714f5e9f3cc6ed6bd71aecbb1e928bfccd2ee1e295873086b68f0a245`。
+- 正式发布需要全部官方 API 行为验收。本轮只交付本地 ZIP，不替换旧版本。
+
+| 位置 | 维护要点 |
+| --- | --- |
+| Gameplay72Patches、PlaySignals | 使用原版治疗、合成与熔炼结果槽、进度、维度、消息、活塞及生成判断。保留原版生成检查的两处调用供 Mixin 定位。显式否决在跨平台派发中保留。只在轻量模式派发 Fabric 消息，完整模式使用官方模块 |
+| ClientInputPatches、ForgeFramePatches、ForgeClientEvents | 读取原有滚轮操作数，避免引入额外 Vector2i 破坏局部变量捕获。用同一个 ReloadState 和 Bakery 发布完成事件。对照实际 GPU 客户端日志中的 U72_MODELS |
+| ForgeRegistries、LiveTags、ConditionCodec | 注册表视图按原版注册表查询，标签每次解析当前绑定，空标签与未定义标签分开处理。Forge 条件单独注册并从 ReloadTags 取当前快照 |
+| DataMaps、DataMapHooks | 数据映射合并保留来源键，按替换与自定义 remover 处理。发布完整快照后再发更新事件。反向查询依赖快照变化 |
+| ModFileDiscoveryAttributes、ModsFolderLocator | 实际父归档来自加载域。目录扫描忽略隐藏文件与已定位路径。只支持实现过的发现接口，未替换整个 FML 启动器 |
+| review72/fabric_slice.py、ClientParents.java | 轻量模块从已锁定的 Fabric 0.161.0+26.2 原包提取，校验 SHA-256 并保留许可。生成客户端父类表要读取主 JAR 的 Fabric 导出索引，不能按模组 ID 例外放行 |
+| verification.json、corpus/comparison.json | 静态扫描按原包、平台、描述符和 ABI 分开计数。Lite 的 274 个 API 类文件包括内部类。不可把 128/150 静态无缺失解释为运行兼容率 |
+
+### 复验顺序
+
+1. 按 JDK 25 运行 `java -Dmc.unity.buildClientWitness=true -Dmc.unity.buildOutput=<build> standalone/Build.java . <bundle> <client-home>`。设置 UNITY_BUILD_WORK、UNITY_BUILD_CACHE 和临时目录在 E 盘。用 `python -B tools/distribution.py <build内的JAR> <build>-slim` 组装独立运行目录。客户端适配器如有修改，用 `standalone/adapters/client14/build.py` 按已锁定 SDK 重编，并核对独立库清单及对应源码。
+2. 使用 `standalone/tests/reference/review72` 下的 Verification.py 运行 bootstrap、sdk、reload、contracts、purity、client、fabric、launcher、forge、neo、bukkit、machines、signals。Bukkit 组包含 Placement72 版测试场景，沿用 Placement71 类名。用同目录 survey72.py 对照旧版内部 JAR 与本版内部 JAR、固定语料目录、缓存和输出目录。upstream72.py 输入本版内部 JAR、原生 SDK 目录、缓存和输出目录。originals72.py 输入运行核心、缓存、EULA、原包语料目录和输出目录。
+3. session.py 与 light.py 的 --base 指向 071 的 runs/release-beta4，--build 指向独立目录，--sdk-build 指向内部编译目录。主组合复用上版的事务协议字段以保持断言可比性。Api72.java 只用于轻量模式独立测试。未向原包注入测试能力。18 个第三方插件的启用情况与功能证据分开。
+4. delivery.py 必须核对两个角色两次进入的模型结果、两边聊天记录、相同测试源、原包散列、离线区块、背包、清洁源码重建和运行库。证据摘要与遗留问题见 [验收清单](standalone/tests/reference/review72/AUDIT.md)。未验证事件仍有 70 种。无法据此推断真实线上账号或原生 Linux 和 macOS 的运行情况。
+
+
 ## 0.7.1 Beta 开发候选
 
 工作区以 0.7.0 的源码归档为基础。运行目录在 E 盘 UnityQA 的 071 目录，本次最终构建编号为 beta4。归档只取 `runs/release-beta4`、`runs/light-live-beta4`、`evidence/beta4`。此前的失败实验、快照和预演目录不参与交付。主程序 SHA-256 为 `43a5f2fa36da58af40feb3f2c4489d15069aea5475776d97457a24484c9816d8`。编译对照 JAR 为 `2a66ab527878886a65c8be5696b0d028cc01264e73bb6f2c2af740725654bd77`。两个散列对应不同布局。

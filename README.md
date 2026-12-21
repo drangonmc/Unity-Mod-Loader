@@ -1,4 +1,16 @@
-# Unity 0.7.1 Beta 本地候选
+# Unity 0.7.2 Beta
+
+Minecraft 26.2 · Java 25 · 本地测试候选
+
+本版扩充 Forge 和 NeoForge 的游戏事件、注册表、条件和数据映射，以及 Fabric 轻量模式的消息、事务和存储接口。固定 150 个原包中的静态无缺失样本由 118 个增加到 128 个。运行前请备份世界。
+
+将 Standalone ZIP 完整解压。保留 `libraries/` 和 `sources/`。在 Windows 运行 `Start-Unity.cmd`，Shell 环境使用 `Start-Unity.sh`。服务端模组放 `standalone-instance/mods/`，插件放根目录 `plugins/`。客户端安装脚本要求已有 MC 26.2 原版环境。首次启动须自行处理 Minecraft EULA。核心 JAR 不能单独运行。
+
+[兼容清单与已知问题](standalone/tests/reference/review72/AUDIT.md) · [测试范围](standalone/tests/reference/review72/review-status.tsv) · [维护索引](MAINTENANCE.md) · [第三方组件](NOTICE.md)
+
+108 模组和 18 插件的两轮双客户端测试已通过，独立读盘数量守恒。Lithium NeoForge 的旧访问规则仍会阻断启动，Sodium Extra 还有加载器版本限制。本版支持已验证的子集，未打正式标签。
+
+## 0.7.1 Beta 历史候选
 
 Minecraft 26.2，Java 25。支持经过验证的 Forge、NeoForge、Fabric 和 Bukkit/Paper 子集。此候选用于隔离测试，请先备份世界。完整官方 API 尚未通过行为验收，未创建正式标签。
 

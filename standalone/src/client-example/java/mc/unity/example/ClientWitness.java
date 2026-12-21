@@ -27,6 +27,23 @@ public final class ClientWitness implements ClientTickMod {
     @Override
     public void initialize(Path dir) {
         directory = dir;
+        if (qa && Boolean.getBoolean("mc.unity.registryQA")) {
+            mc.unity.core.Events.CLIENT_BEFORE_OPTIONS.listen(ignored -> {
+                for(var mod:net.neoforged.fml.ModList.get().getSortedMods()){
+                    if(mod.getModId().equals("minecraft") || mod.getEventBus()==null)continue;
+                    mod.getEventBus().addListener(net.neoforged.neoforge.client.event.ModelEvent.BakingCompleted.class,event->{
+                        var result=event.getBakingResult();
+                        if(event.getModelManager()==null || event.getModelBakery()==null || result.itemStackModels().isEmpty())
+                            throw new AssertionError("Empty model bake");
+                        try{result.itemStackModels().remove(new Object());throw new AssertionError("Mutable completed model view");}
+                        catch(UnsupportedOperationException expected){}
+                        System.out.println("U72_MODELS items="+result.itemStackModels().size()+" blocks="+
+                            result.blockStateModels().size()+" immutable=true");
+                    });
+                    break;
+                }
+            });
+        }
         if (Boolean.getBoolean("mc.unity.dualQA"))
             QaPackets.install();
     }

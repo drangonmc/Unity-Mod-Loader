@@ -3,6 +3,21 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 package net.neoforged.neoforge.event;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.neoforged.neoforge.event.level.PistonEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -65,6 +80,7 @@ public final class EventHooks {
             NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingConversionEvent.Post(original,result));
     }
     public static void onPlayerDestroyItem(net.minecraft.world.entity.player.Player player,ItemStack stack,net.minecraft.world.InteractionHand hand){
+        mc.unity.adapter.common.PlaySignals.destroyed(player,stack,hand);
         NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent(player,stack,hand));
     }
     public static Object unityMobGriefing(Object rule,net.minecraft.server.level.ServerLevel level,net.minecraft.world.entity.Entity entity){
@@ -78,7 +94,35 @@ public final class EventHooks {
         return NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityMobGriefingEvent(level,entity)).canGrief();
     }
     private EventHooks() {}
+    public static void firePlayerCraftingEvent(net.minecraft.world.entity.player.Player player,ItemStack item,net.minecraft.world.Container grid){
+        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent(player,item,grid));
+    }
     public static int getItemBurnTime(ItemStack stack, int original, RecipeType<?> recipe, FuelValues fuels) {
         return NeoForge.EVENT_BUS.post(new FurnaceFuelBurnTimeEvent(stack, original, recipe, fuels)).getBurnTime();
+    }
+    public static ItemEntityPickupEvent.Pre fireItemPickupPre(ItemEntity itemEntity, Player player) {
+        return NeoForge.EVENT_BUS.post(new ItemEntityPickupEvent.Pre(player, itemEntity));
+    }
+    public static void fireItemPickupPost(ItemEntity itemEntity, Player player, ItemStack copy) {
+        NeoForge.EVENT_BUS.post(new ItemEntityPickupEvent.Post(player, itemEntity, copy));
+    }
+    public static float onLivingHeal(LivingEntity entity, float amount) {
+        LivingHealEvent event = new LivingHealEvent(entity, amount);
+        return (NeoForge.EVENT_BUS.post(event).isCanceled() ? 0 : event.getAmount());
+    }
+    public static boolean onPistonMovePre(Level level, BlockPos pos, Direction direction, boolean extending) {
+        return NeoForge.EVENT_BUS.post(new PistonEvent.Pre(level, pos, direction, extending ? PistonEvent.PistonMoveType.EXTEND : PistonEvent.PistonMoveType.RETRACT)).isCanceled();
+    }
+    public static void onPistonMovePost(Level level, BlockPos pos, Direction direction, boolean extending) {
+        NeoForge.EVENT_BUS.post(new PistonEvent.Post(level, pos, direction, extending ? PistonEvent.PistonMoveType.EXTEND : PistonEvent.PistonMoveType.RETRACT));
+    }
+    public static void firePlayerChangedDimensionEvent(Player player, ResourceKey<Level> fromDim, ResourceKey<Level> toDim) {
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(player, fromDim, toDim));
+    }
+    public static void firePlayerRespawnEvent(ServerPlayer player, boolean fromEndFight) {
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(player, fromEndFight));
+    }
+    public static void firePlayerSmeltedEvent(Player player, ItemStack smelted, int amountRemoved) {
+        NeoForge.EVENT_BUS.post(new PlayerEvent.ItemSmeltedEvent(player, smelted, amountRemoved));
     }
 }

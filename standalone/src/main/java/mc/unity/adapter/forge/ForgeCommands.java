@@ -36,6 +36,7 @@ public final class ForgeCommands {
     public static void wire(String side) {
         net.minecraftforge.fml.loading.FMLLoader.setSide(side);
         mc.unity.core.Actions.attach(new ActionAdapter());
+        mc.unity.adapter.common.PlaySignals.wire();
         mc.unity.core.Reloads.COLLECT.listen(r -> {
             var bus = net.minecraftforge.event.AddReloadListenerEvent.BUS;
             if (!bus.hasListeners())
@@ -159,6 +160,7 @@ public final class ForgeCommands {
         ((CommandBus<?>)net.minecraftforge.event.entity.player.ItemTooltipEvent.BUS).clear();
         net.minecraftforge.fml.event.lifecycle.FMLConstructModEvent.clear();
         GameEvents.clear();
+        mc.unity.adapter.common.PlaySignals.clear();
         ActionAdapter.clear();
         CommandBus.INSTANCE.clear();
         ((CommandBus<?>)net.minecraftforge.event.TickEvent.PlayerTickEvent.Pre.BUS).clear();

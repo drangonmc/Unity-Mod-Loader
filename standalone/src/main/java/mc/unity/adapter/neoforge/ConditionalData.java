@@ -77,6 +77,14 @@ public final class ConditionalData {
                 ResourceKey.createRegistryKey(Identifier.parse(condition.has("registry")?string(condition.get("registry"),"registry"):"minecraft:item")),
                 Identifier.parse(string(condition.get("tag"),"tag")))).isEmpty();
             default -> {
+                var forge=net.minecraftforge.registries.ForgeRegistries.CONDITION_SERIALIZERS;
+                if(forge!=null && forge.get().containsKey(Identifier.parse(type))){
+                    var context=new net.minecraftforge.common.crafting.conditions.ICondition.IContext(){
+                        public <T> Collection<Holder<T>> getTag(TagKey<T> key){return tags.getTag(key);}
+                    };
+                    var ops=context.wrap(tags.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE));
+                    yield forge.get().getValue(Identifier.parse(type)).codec().parse(ops,condition).getOrThrow().test(context,ops);
+                }
                 var codec=net.neoforged.neoforge.registries.NeoForgeRegistries.CONDITION_SERIALIZERS.getOptional(Identifier.parse(type))
                     .orElseThrow(()->new IllegalArgumentException("Unknown data condition "+type));
                 yield codec.codec().parse(tags.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),condition).getOrThrow().test(tags);
@@ -87,6 +95,7 @@ public final class ConditionalData {
         return allows(value,tags(manager,null),keys);
     }
     private static boolean allows(JsonObject value,ICondition.IContext tags,String... keys){
+        if(value.has("forge:condition") && !enabled(value.getAsJsonObject("forge:condition"),tags))return false;
         for(String key:keys) if(value.has(key)){
             if(!value.get(key).isJsonArray())throw new JsonParseException("Expected an array for "+key);
             for(var condition:value.getAsJsonArray(key))
@@ -135,7 +144,7 @@ public final class ConditionalData {
             try {
                 byte[] bytes;try(var stream=resource.open()){bytes=stream.readAllBytes();}
                 String json=new String(bytes,StandardCharsets.UTF_8);
-                if(!json.contains("\"neoforge:conditions\"") && !json.contains("\"forge:conditions\""))continue;
+                if(!json.contains("\"neoforge:conditions\"") && !json.contains("\"forge:conditions\"") && !json.contains("\"forge:condition\""))continue;
                 var doc=JsonParser.parseString(json).getAsJsonObject();
                 passed=allows(doc,tags,"neoforge:conditions","forge:conditions");
                 if(!passed)reason="conditions not satisfied";

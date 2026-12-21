@@ -143,6 +143,7 @@ public final class NeoBus implements IEventBus {
             if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed.class)){clientCallbacks.add(net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed.class.getName());supported=true;}
             if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck.class)){clientCallbacks.add(net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck.class.getName());supported=true;}
             if(owner==null && Gameplay52.listens(kind,clientCallbacks))supported=true;
+            if(owner==null && mc.unity.adapter.common.PlaySignals.supports(kind,clientCallbacks))supported=true;
             if(owner==null && Gameplay50.listen(kind,clientCallbacks))supported=true;
             if(owner==null && kind.getName().startsWith("net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent")){clientCallbacks.add(kind.getName());supported=true;}
             if(owner!=null && (kind.getName().equals("net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterFluidModelsEvent")))supported=true;
@@ -319,7 +320,7 @@ public final class NeoBus implements IEventBus {
                        "net.neoforged.neoforge.client.event.EntityRenderersEvent$RegisterLayerDefinitions") ||
                    kind.getName().equals(
                        "net.neoforged.neoforge.client.event.EntityRenderersEvent$RegisterRenderers") ||
-                   Set.of("net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent","net.neoforged.neoforge.client.event.ModelEvent$ModifyBakingResult","net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent","net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent").contains(kind.getName()) || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterColorHandlersEvent$BlockTintSources") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterColorHandlersEvent$ItemTintSources") ||
+                   Set.of("net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent","net.neoforged.neoforge.client.event.ModelEvent$ModifyBakingResult","net.neoforged.neoforge.client.event.ModelEvent$BakingCompleted","net.neoforged.neoforge.client.event.ModelEvent","net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent","net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent").contains(kind.getName()) || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterColorHandlersEvent$BlockTintSources") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterColorHandlersEvent$ItemTintSources") ||
                    kind.getName().equals("net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent") ||
                    kind.getName().equals("net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent") ||
                    kind.getName().equals("net.neoforged.neoforge.client.event.RegisterItemModelsEvent") ||

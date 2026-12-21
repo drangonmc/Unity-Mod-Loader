@@ -13,7 +13,8 @@ public final class SocialHooks {
     private static final ThreadLocal<String> cause=new ThreadLocal<>();
     public static void chat(PlayerList list,PlayerChatMessage message,ServerPlayer sender,ChatType.Bound bound) {
         var host=ServerHooks.pluginHost();
-        if(host==null || !host.chat(sender,message,bound)) list.broadcastChatMessage(message,sender,bound);
+        message=mc.unity.adapter.common.PlaySignals.chat(message,sender);
+        if(message!=null && (host==null || !host.chat(sender,message,bound)))list.broadcastChatMessage(message,sender,bound);
     }
     private static final ThreadLocal<Boolean> vanillaSuggestions=new ThreadLocal<>();
     public static boolean suggestions(net.minecraft.server.network.ServerGamePacketListenerImpl listener,

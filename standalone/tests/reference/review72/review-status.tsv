@@ -1,0 +1,12 @@
+平台	分类	本版覆盖	证据与限制
+Forge	注册表与条件	内置注册表、Delegate、标签、条件编解码与单条件资源	api/reload、api/light
+Forge	游戏事件	治疗、进度、物品破损、合成、熔炼、区块、菜单、活塞、维度和生成位置	api/light，破损、维度等未逐项实测
+Forge	客户端	KeyReleased、MouseButton.Post、MouseScrollingEvent	双客户端启动与字节码验证，未逐键验证全部硬件输入
+NeoForge	数据映射	自定义合并、替换、部分移除及更新事件	api/reload，更新监听未逐一覆盖
+NeoForge	游戏事件	治疗、进度、生成初始化、菜单、活塞、聊天、合成与熔炼	api/light、upstream/comparison72.json
+NeoForge	客户端	模型烘焙完成事件与只读结果	api/baking.json
+NeoForge	通用工具	命令参数索引、资源容器、发现元数据及文件夹候选接口	originals.json，仅验证选定原包
+Fabric	轻量传输	事务、快照、组合存储、过滤和流体单位	api/light、upstream/comparison72.json
+Fabric	消息与标签	服务端玩家、系统、命令消息及公共标签	实测玩家消息，未逐条验证全部系统/命令广播
+Fabric	预检	从官方 API 元数据导出客户端父类声明	corpus/comparison.json
+混装	存档	跨机器传输、冲突拒绝、重启与双端背包	conservation.json、disk.json

@@ -27,6 +27,7 @@ public final class Gameplay50 {
     }
     public static void menu(Player player,AbstractContainerMenu menu,boolean open){
         if(menu==player.inventoryMenu)return;
+        mc.unity.adapter.common.PlaySignals.menu(player,menu,open);
         if(open && NeoBus.clientEvent(PlayerContainerEvent.Open.class))NeoForge.EVENT_BUS.post(new PlayerContainerEvent.Open(player,menu));
         if(!open && NeoBus.clientEvent(PlayerContainerEvent.Close.class))NeoForge.EVENT_BUS.post(new PlayerContainerEvent.Close(player,menu));
     }

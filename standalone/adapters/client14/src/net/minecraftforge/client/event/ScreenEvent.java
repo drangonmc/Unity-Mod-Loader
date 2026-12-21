@@ -58,6 +58,21 @@ public interface ScreenEvent {
             public Post {}
         }
     }
+    sealed interface KeyReleased extends KeyInput {
+        
+        record Pre(Screen getScreen, KeyEvent getInfo) implements Cancellable, KeyReleased, RecordEvent {
+            public static final CancellableEventBus<Pre> BUS = CancellableEventBus.create(Pre.class);
+
+            public Pre {}
+        }
+
+        
+        record Post(Screen getScreen, KeyEvent getInfo) implements Cancellable, KeyReleased, RecordEvent {
+            public static final CancellableEventBus<Post> BUS = CancellableEventBus.create(Post.class);
+
+            public Post {}
+        }
+    }
     sealed interface MouseDragged extends MouseInput {
         
         int getMouseButton();

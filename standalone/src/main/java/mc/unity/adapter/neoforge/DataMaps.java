@@ -86,6 +86,7 @@ public final class DataMaps {
         if(staged==null)return;
         serverValues=staged.values;
         snapshot=staged.packets;
+        updated(server.registryAccess(),staged.values.keySet(),DataMapsUpdatedEvent.UpdateCause.SERVER_RELOAD);
         boolean mandatory=types.values().stream().anyMatch(DataMapType::mandatorySync);
         for(var player:server.getPlayerList().getPlayers())send(player,mandatory);
     }
@@ -94,6 +95,9 @@ public final class DataMaps {
                                     JsonArray wire) {
         var registry = access.lookupOrThrow(type.registryKey());
         var data = new LinkedHashMap<ResourceKey<?>, Object>();
+        var provenance=new HashMap<ResourceKey<R>,com.mojang.datafixers.util.Either<TagKey<R>,ResourceKey<R>>>();
+        @SuppressWarnings("unchecked") var advanced=type instanceof AdvancedDataMapType<?,?,?>
+            ? (AdvancedDataMapType<R,T,?>)type : null;
         var registryId = type.registryKey().identifier();
         String sub = registryId.getNamespace().equals("minecraft")
                          ? registryId.getPath()
@@ -107,7 +111,7 @@ public final class DataMaps {
                 if (doc.has("replace") && !(doc.get("replace").isJsonPrimitive() && doc.getAsJsonPrimitive("replace").isBoolean()))
                     throw new JsonParseException("Expected boolean data map replace");
                 if (doc.has("replace") && doc.get("replace").getAsBoolean())
-                    data.clear();
+                    {data.clear();provenance.clear();}
                 for (var e : (doc.has("values") ? doc.getAsJsonObject("values") : new com.google.gson.JsonObject()).entrySet()) {
                     var v = e.getValue();
                     if (v.isJsonObject() && !ConditionalData.allows(v.getAsJsonObject(), manager,
@@ -117,19 +121,37 @@ public final class DataMaps {
                     if(decoded.error().isPresent() && v.isJsonObject() && v.getAsJsonObject().has("value"))
                         decoded=type.codec().parse(ops,v);
                     T parsed=decoded.getOrThrow();
-                    for (var key : keys(registry, tags, e.getKey()))
-                        data.put(key, parsed);
+                    boolean replace=v.isJsonObject() && v.getAsJsonObject().has("replace") && v.getAsJsonObject().get("replace").getAsBoolean();
+                    for (var key : keys(registry, tags, e.getKey())){
+                        if(advanced==null){data.put(key,parsed);continue;}
+                        com.mojang.datafixers.util.Either<TagKey<R>,ResourceKey<R>> source=e.getKey().startsWith("#")
+                            ? com.mojang.datafixers.util.Either.left(TagKey.create(registry.key(),Identifier.parse(e.getKey().substring(1))))
+                            : com.mojang.datafixers.util.Either.right(key);
+                        @SuppressWarnings("unchecked") T old=(T)data.get(key);
+                        data.put(key,old==null || replace?parsed:advanced.merger().merge(registry,provenance.get(key),old,source,parsed));
+                        provenance.put(key,source);
+                    }
                 }
                 if (doc.has("remove")) {
                     for (var entry : doc.getAsJsonArray("remove")) {
                         JsonElement key = entry;
+                        DataMapValueRemover<R,T> remover=null;
                         if (entry.isJsonObject()) {
                             var removal = entry.getAsJsonObject();
                             if (!ConditionalData.allows(removal, manager,"neoforge:conditions","forge:conditions","conditions")) continue;
-                            if (removal.has("remover")) throw new JsonParseException("Unsupported advanced data map remover");
+                            if(removal.has("remover")){
+                                if(advanced==null)throw new JsonParseException("A remover requires an advanced data map");
+                                remover=advanced.remover().parse(ops,removal.get("remover")).getOrThrow();
+                            }
                             key = removal.has("key") ? removal.get("key") : removal.get("value");
                         }
-                        for (var member : keys(registry, tags, ConditionalData.string(key,"remove key"))) data.remove(member);
+                        for (var member : keys(registry, tags, ConditionalData.string(key,"remove key"))){
+                            @SuppressWarnings("unchecked") T old=(T)data.get(member);
+                            if(old==null)continue;
+                            var changed=remover==null?Optional.<T>empty():remover.remove(old,registry,provenance.get(member),registry.getValue(member));
+                            if(changed.isPresent())data.put(member,changed.get());
+                            else {data.remove(member);provenance.remove(member);}
+                        }
                     }
                 }
             } catch (IOException | RuntimeException e) {
@@ -182,6 +204,13 @@ public final class DataMaps {
         if (types.values().stream().anyMatch(t -> t.mandatorySync() && !result.containsKey(t)))
             throw new IllegalArgumentException("Missing mandatory registry data map");
         clientValues = Map.copyOf(result);
+        updated(access,result.keySet(),DataMapsUpdatedEvent.UpdateCause.CLIENT_SYNC);
+    }
+    private static void updated(RegistryAccess access,Collection<DataMapType<?,?>> published,DataMapsUpdatedEvent.UpdateCause cause){
+        if(!NeoBus.clientEvent(DataMapsUpdatedEvent.class))return;
+        var seen=new HashSet<ResourceKey<?>>();
+        for(var type:published)if(seen.add(type.registryKey()))access.lookup(type.registryKey()).ifPresent(registry->
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new DataMapsUpdatedEvent(access,registry,cause)));
     }
     private record Reverse(Map<?,?> source,Map<net.minecraft.world.level.block.Block,net.minecraft.world.level.block.Block> blocks){}
     private static final Map<DataMapType<?,?>,Reverse> reverse=new IdentityHashMap<>();
@@ -193,7 +222,10 @@ public final class DataMaps {
         var entry=(net.neoforged.neoforge.registries.datamaps.builtin.Oxidizable)holder(block.builtInRegistryHolder(),NeoForgeDataMaps.OXIDIZABLES);
         return entry==null?null:entry.nextOxidationStage();
     }
-    public static synchronized net.minecraft.world.level.block.Block previous(net.minecraft.world.level.block.Block block,boolean wax){
+    public static net.minecraft.world.level.block.Block previous(net.minecraft.world.level.block.Block block,boolean wax){
+        return inverse(wax).get(block);
+    }
+    public static synchronized Map<net.minecraft.world.level.block.Block,net.minecraft.world.level.block.Block> inverse(boolean wax){
         var type=wax?NeoForgeDataMaps.WAXABLES:NeoForgeDataMaps.OXIDIZABLES;
         var entries=all(type);
         var cached=reverse.get(type);
@@ -206,7 +238,7 @@ public final class DataMaps {
             }
             cached=new Reverse(entries,inverse);reverse.put(type,cached);
         }
-        return cached.blocks.get(block);
+        return Collections.unmodifiableMap(cached.blocks);
     }
     public static java.util.Optional<net.minecraft.world.level.block.state.BlockState> unwax(net.minecraft.world.level.block.state.BlockState state){
         var block=previous(state.getBlock(),true);
@@ -244,6 +276,7 @@ public final class DataMaps {
         return values.getOrDefault(type, Map.of());
     }
     public static void close() {
+        net.neoforged.neoforge.common.DataMapHooks.didHaveToFallbackToVanillaMaps=false;
         types.clear();
         synchronized(DataMaps.class){reverse.clear();}
         clearWorld();clearClient();

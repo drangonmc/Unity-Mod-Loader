@@ -127,6 +127,24 @@ public final class Actions {
             resync(player, pos);
         return e;
     }
+    public static int externalBreakExperience(Level level,net.minecraft.world.level.GameType mode,ServerPlayer player,BlockPos pos){
+        var state=level.getBlockState(pos);
+        var item=player.getMainHandItem();
+        var action=player(Kind.BREAK,player);
+        action.pos=pos;action.state=state;action.level=level;
+        action.hardDenied=player.blockActionRestricted(level,pos,mode) ||
+            state.getBlock() instanceof net.minecraft.world.level.block.GameMasterBlock && !player.canUseGameMasterBlocks();
+        action.initiallyDenied=action.cancelled=action.hardDenied ||
+            !item.isEmpty() && !item.canDestroyBlock(state,level,pos,player);
+        if(!action.initiallyDenied && net.minecraft.world.level.block.UnityBlockExperience.managed(state))
+            action.experience=net.minecraft.world.level.block.UnityBlockExperience.sample(player,level,pos,state);
+        post(action);
+        if(action.cancelled){
+            if(player.level()==level)resync(player,pos);
+            return -1;
+        }
+        return action.experience!=null?action.experience:net.minecraft.world.level.block.UnityBlockExperience.sample(player,level,pos,state);
+    }
     /** A platform may ask about an additional block outside the game-mode break call. */
     public static boolean externalBreak(Level level, BlockPos pos, BlockState state, Player player,
                                         boolean initiallyDenied, boolean hardDenied, Object event) {

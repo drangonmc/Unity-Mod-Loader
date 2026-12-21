@@ -1,3 +1,4 @@
+/* Copyright Forge Development LLC and contributors. SPDX-License-Identifier: LGPL-2.1-only */
 package net.minecraftforge.client.event;
 import mc.unity.adapter.forge.CommandBus;
 import net.minecraft.client.input.KeyEvent;
@@ -20,6 +21,22 @@ public interface InputEvent {
                 var event=new net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre(info,action);
                 event.setCanceled(cancelled);return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();
             }
+        }
+        record Post(net.minecraft.client.input.MouseButtonInfo getInfo, int getAction) implements MouseButton, RecordEvent {
+            public static final EventBus<Post> BUS=EventBus.create(Post.class);
+            public static void fire(net.minecraft.client.input.MouseButtonInfo button,int action){
+                if(BUS.hasListeners())BUS.post(new Post(button,action));
+            }
+        }
+    }
+    record MouseScrollingEvent(double getDeltaX,double getDeltaY,boolean isLeftDown,boolean isMiddleDown,
+            boolean isRightDown,double getMouseX,double getMouseY)
+            implements net.minecraftforge.eventbus.api.event.characteristic.Cancellable,InputEvent,RecordEvent {
+        public static final net.minecraftforge.eventbus.api.bus.CancellableEventBus<MouseScrollingEvent> BUS=
+            net.minecraftforge.eventbus.api.bus.CancellableEventBus.create(MouseScrollingEvent.class);
+        public static boolean fire(net.minecraft.client.MouseHandler handler,double x,double y){
+            return BUS.hasListeners() && BUS.post(new MouseScrollingEvent(x,y,handler.isLeftPressed(),handler.isMiddlePressed(),
+                handler.isRightPressed(),handler.xpos(),handler.ypos()));
         }
     }
     record Key(KeyEvent getInfo,int getAction) implements RecordEvent,InputEvent {

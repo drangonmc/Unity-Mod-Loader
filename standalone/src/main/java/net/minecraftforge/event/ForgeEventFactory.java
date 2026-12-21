@@ -1,4 +1,20 @@
+/* Copyright Forge Development LLC and contributors. SPDX-License-Identifier: LGPL-2.1-only */
 package net.minecraftforge.event;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraftforge.event.level.PistonEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.living.LivingHealEvent;
+import net.minecraftforge.event.entity.player.PlayerDestroyItemEvent;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.*;
@@ -63,19 +79,48 @@ public final class ForgeEventFactory {
         return BlockToolModificationEvent.BUS.post(event) ? null : event.getFinalState();
     }
     public static SpawnGroupData onFinalizeSpawn(Mob mob,ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,SpawnGroupData data){
-        if(!FinalizeSpawn.BUS.hasListeners())return mob.finalizeSpawn(level,difficulty,reason,data);
+        if(!FinalizeSpawn.BUS.hasListeners() && !mc.unity.adapter.common.PlaySignals.spawnListening())
+            return mob.finalizeSpawn(level,difficulty,reason,data);
         var event=new FinalizeSpawn(mob,level,mob.getX(),mob.getY(),mob.getZ(),difficulty,reason,data,null,null);
-        return FinalizeSpawn.BUS.post(event)?null:mob.finalizeSpawn(level,event.getDifficulty(),reason,event.getSpawnData());
+        var selected=mc.unity.adapter.common.PlaySignals.finalizeSpawn(event,FinalizeSpawn.BUS.post(event));
+        return selected==null?null:mob.finalizeSpawn(level,selected.getDifficulty(),reason,selected.getSpawnData());
     }
     public static boolean spawner(boolean vanilla,Mob mob,net.minecraft.server.level.ServerLevel level,ValueInput input,BaseSpawner spawner){
-        if(!FinalizeSpawn.BUS.hasListeners())return vanilla;
+        if(!FinalizeSpawn.BUS.hasListeners() && !mc.unity.adapter.common.PlaySignals.spawnListening())return vanilla;
         var event=onFinalizeSpawnSpawner(mob,level,level.getCurrentDifficultyAt(mob.blockPosition()),null,input,spawner);
         if(vanilla && event!=null)mob.finalizeSpawn(level,event.getDifficulty(),EntitySpawnReason.SPAWNER,event.getSpawnData());
         return false;
     }
     public static FinalizeSpawn onFinalizeSpawnSpawner(Mob mob,ServerLevelAccessor level,DifficultyInstance difficulty,SpawnGroupData data,ValueInput tag,BaseSpawner spawner){
         var event=new FinalizeSpawn(mob,level,mob.getX(),mob.getY(),mob.getZ(),difficulty,EntitySpawnReason.SPAWNER,data,tag,spawner);
-        return FinalizeSpawn.BUS.post(event)?null:event;
+        return mc.unity.adapter.common.PlaySignals.finalizeSpawn(event,FinalizeSpawn.BUS.post(event));
+    }
+    public static void onPlayerDestroyItem(Player player, ItemStack stack, InteractionHand hand) {
+        onPlayerDestroyItem(player, stack, hand.asEquipmentSlot());
+    }
+    public static void onPlayerDestroyItem(Player player, ItemStack stack, EquipmentSlot slot) {
+        PlayerDestroyItemEvent.BUS.post(new PlayerDestroyItemEvent(player, stack, slot));
+    }
+    public static float onLivingHeal(LivingEntity entity, float amount) {
+        var event = new LivingHealEvent(entity, amount);
+        return LivingHealEvent.BUS.post(event) ? 0 : event.getAmount();
+    }
+    public static boolean onPistonMovePre(Level level, BlockPos pos, Direction direction, boolean extending) {
+        return PistonEvent.Pre.BUS.post(new PistonEvent.Pre(level, pos, direction, extending ? PistonEvent.PistonMoveType.EXTEND : PistonEvent.PistonMoveType.RETRACT));
+    }
+    public static boolean onPistonMovePost(Level level, BlockPos pos, Direction direction, boolean extending) {
+        return PistonEvent.Post.BUS.post(new PistonEvent.Post(level, pos, direction, extending ? PistonEvent.PistonMoveType.EXTEND : PistonEvent.PistonMoveType.RETRACT));
+    }
+    public static void onPlayerChangedDimension(Player player, ResourceKey<Level> fromDim, ResourceKey<Level> toDim) {
+        PlayerEvent.PlayerChangedDimensionEvent.BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(player, fromDim, toDim));
+    }
+    public static void firePlayerRespawnEvent(Player player, boolean endConquered) {
+        PlayerEvent.PlayerRespawnEvent.BUS.post(new PlayerEvent.PlayerRespawnEvent(player, endConquered));
+    }
+    public static void firePlayerCraftingEvent(Player player, ItemStack crafted, Container craftMatrix) {
+        PlayerEvent.ItemCraftedEvent.BUS.post(new PlayerEvent.ItemCraftedEvent(player, crafted, craftMatrix));
+    }
+    public static void firePlayerSmeltedEvent(Player player, ItemStack smelted) {
+        PlayerEvent.ItemSmeltedEvent.BUS.post(new PlayerEvent.ItemSmeltedEvent(player, smelted));
     }
 }
-

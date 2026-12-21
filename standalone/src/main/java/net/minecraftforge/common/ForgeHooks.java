@@ -15,6 +15,10 @@ import net.minecraft.world.item.enchantment.*;
 import java.util.*;
 import net.minecraftforge.registries.ForgeRegistries;
 public final class ForgeHooks {
+    public static int onBlockBreakEvent(net.minecraft.world.level.Level level,net.minecraft.world.level.GameType mode,
+            net.minecraft.server.level.ServerPlayer player,BlockPos pos){
+        return mc.unity.core.Actions.externalBreakExperience(level,mode,player,pos);
+    }
     public static void dropXpForBlock(net.minecraft.world.level.block.state.BlockState state,net.minecraft.server.level.ServerLevel level,
                                       net.minecraft.core.BlockPos pos,ItemStack tool){
         int xp=net.minecraft.world.level.block.UnityBlockExperience.forgeAmount(state,level,pos,tool);

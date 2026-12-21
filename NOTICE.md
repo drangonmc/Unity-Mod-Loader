@@ -63,3 +63,7 @@ Bus 使用 TypeTools 0.6.3 解析泛型监听器，适用 Apache License 2.0，�
 0.6.7 保留了对 NeoForge `transfer/transaction/Transaction.java` 的事务准备、递归关闭检查、日志归属检查和逆序回滚，并在 `transfer/ResourceHandlerUtil.java` 接入同步跨平台批量移动。主 JAR 的 `META-INF/unity-sources/net/neoforged/neoforge/` 随附这两份实际编译的修改源码。
 
 0.7.0 继续使用 Forge 65.1.5 与 NeoForge 26.2.0.93 的 LGPL-2.1-only 源码，相关修改源随主 JAR 的 `META-INF/unity-sources/` 归档。轻量查询 API 依据 Fabric API 0.161.0+26.2 的 lookup 模块适配，修改文件保留 Apache-2.0 声明，源码包包含实现与变更说明。
+
+## 0.7.2 组件变动
+
+Forge 65.1.5、NeoForge 26.2.0.93 与 FancyModLoader 的新增事件、条件、数据映射及 SPI 采用对应的上游源码并按共享加载域调整。署名和实际编译源码随核心的 `META-INF/unity-sources/` 保留，独立的客户端 API 适配器来源在 Source ZIP 的 `standalone/adapters/client14/`。本版新增 Fabric 轻量公共接口的字节码直接选自官方 0.161.0+26.2 模块。每个模块的 Apache-2.0 许可保存在核心 `META-INF/licenses/unity-fabric-common-26.2.jar/`。选择脚本在 `standalone/tests/reference/review72/fabric_slice.py`。对照使用的第三方模组原包、完整上游开发 SDK 和原版游戏不在运行包中。
