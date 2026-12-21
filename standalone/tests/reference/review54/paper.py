@@ -9,7 +9,8 @@ def run(o):
     cache=base/'cache';cache.mkdir()
     with zipfile.ZipFile(o.paper) as z:digest,url,name=z.read('META-INF/download-context').decode().strip().split()
     assert acceptance.digest(o.bundle)==digest
-    os.link(o.bundle,cache/name)
+    if o.bundle.drive.lower()==cache.drive.lower():os.link(o.bundle,cache/name)
+    else:shutil.copy2(o.bundle,cache/name)
     plugins=base/'plugins';plugins.mkdir();shutil.copy2(o.plugin,plugins/o.plugin.name)
     shutil.copy2(o.eula,base/'eula.txt')
     (base/'server.properties').write_text('server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-type=minecraft:flat\ngenerate-structures=false\nview-distance=2\nsimulation-distance=2\n')

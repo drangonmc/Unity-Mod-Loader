@@ -72,6 +72,40 @@ public final class FabricApiBundle {
             modules.clear();if(failure!=null)throw failure;
         }
     }
+    private static final class Versions {
+        static final Map<String,String> bundled=read();
+        private static Map<String,String> read(){
+            var versions=new HashMap<String,String>();
+            try(var input=DOMAIN.getResourceAsStream("META-INF/unity/fabric-api-modules.sha256");
+                var lines=new BufferedReader(new InputStreamReader(Objects.requireNonNull(input),StandardCharsets.UTF_8));
+                var archive=new ZipInputStream(Objects.requireNonNull(FabricApiBundle.class.getResourceAsStream(ARCHIVE)))){
+                lines.lines().forEach(line->{var columns=line.split(" ");versions.put(columns[1],columns[2]);});
+                for(var entry=archive.getNextEntry();entry!=null;entry=archive.getNextEntry())if(entry.getName().equals("fabric.mod.json")){
+                    var doc=JsonParser.parseString(new String(archive.readAllBytes(),StandardCharsets.UTF_8)).getAsJsonObject();
+                    var version=doc.get("version").getAsString();
+                    versions.put("fabric",version);versions.put(doc.get("id").getAsString(),version);
+                    return Map.copyOf(versions);
+                }
+                throw new IOException("No Fabric API metadata in bundled archive");
+            }catch(IOException e){throw new UncheckedIOException(e);}
+        }
+    }
+    static boolean conflictsWithBundle(JsonObject doc)throws IOException{
+        for(String rule:List.of("breaks","conflicts")){
+            var declarations=doc.getAsJsonObject(rule);if(declarations==null)continue;
+            for(var declaration:declarations.entrySet()){
+                var actual=Versions.bundled.get(declaration.getKey());if(actual==null)continue;
+                var ranges=declaration.getValue();
+                for(var range:ranges.isJsonArray()?ranges.getAsJsonArray().asList():List.of(ranges)){
+                    if(!range.isJsonPrimitive() || !range.getAsJsonPrimitive().isString())throw new IOException("Invalid "+rule+" range for "+declaration.getKey());
+                    try{
+                        if(net.fabricmc.loader.api.metadata.version.VersionPredicate.parse(range.getAsString()).test(net.fabricmc.loader.api.Version.parse(actual)))return true;
+                    }catch(net.fabricmc.loader.api.VersionParsingException failure){throw new IOException("Invalid "+rule+" range for "+declaration.getKey()+": "+range,failure);}
+                }
+            }
+        }
+        return false;
+    }
     private static boolean needs(JarFile jar,Set<String> provided,PlatformAbi light,java.util.function.Function<String,InputStream> resources)throws IOException{
         var meta=jar.getJarEntry("fabric.mod.json");if(meta==null)return false;
         boolean declared;
@@ -94,8 +128,7 @@ public final class FabricApiBundle {
                     if(declared)break;
                 }
             }
-            if (!declared && List.of("breaks","conflicts").stream().map(doc::getAsJsonObject).filter(Objects::nonNull)
-                    .flatMap(d->d.keySet().stream()).anyMatch(k->k.equals("fabric")||k.equals("fabric-api")||Exports.moduleIds.contains(k)))return false;
+            if(!declared && conflictsWithBundle(doc))return false;
             if(doc.get("id").getAsString().startsWith("fabric-") && Exports.moduleIds.contains(doc.get("id").getAsString()))return false;
         }
         var checked=new HashSet<String>();var testedMembers=new HashSet<String>();

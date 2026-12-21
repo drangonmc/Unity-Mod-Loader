@@ -9,6 +9,7 @@ import static java.lang.constant.ConstantDescs.*;
 
 final class ClientExtractionPatches {
     static void add(TransformPlan plan){
+        for(var type:ClientApiAccess.MEMBERS.keySet())plan.add(type,170,"NeoForge configuration screen","public members",ClientApiAccess::expose);
         String name="net/minecraft/client/renderer/extract/LevelExtractor";
         var owner=ClassDesc.ofInternalName(name);
         var frustum=ClassDesc.of("net.minecraft.client.renderer.culling.Frustum");
@@ -41,6 +42,15 @@ final class ClientExtractionPatches {
                     }
                 })));
             if(!Arrays.equals(hits,new int[]{1,1}))throw new IOException("Changed level extraction hooks "+Arrays.toString(hits));return bytes;
+        });
+        plan.add("net/minecraft/client/gui/GuiGraphicsExtractor",186,"Item count font","count label",(cf,model)->{
+            var font=ClassDesc.of("net.minecraft.client.gui.Font");var stack=ClassDesc.of("net.minecraft.world.item.ItemStack");
+            int[] hits={0};var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("itemCount") &&
+                    m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_void,font,stack,CD_int,CD_int,CD_String)),(b,e)->{
+                if(e instanceof StoreInstruction store && store.typeKind()==TypeKind.REFERENCE){
+                    hits[0]++;b.with(e).aload(1).aload(2).invokestatic(ClassDesc.of("mc.unity.client.PresentationExtensions"),"countFont",MethodTypeDesc.of(font,font,stack)).astore(1);
+                }else b.with(e);
+            }));if(hits[0]!=1)throw new IOException("Changed item count label anchor");return result;
         });
         particles(plan);
     }

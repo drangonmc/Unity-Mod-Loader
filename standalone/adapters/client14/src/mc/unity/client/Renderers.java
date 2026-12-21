@@ -42,15 +42,12 @@ public final class Renderers {
         net.neoforged.neoforge.client.event.RegisterMenuScreensEvent.fire();
         net.minecraftforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions.fire();
         net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers.fire();
-        var list = net.neoforged.fml.ModList.get();
-        for (var info : list.getMods()) {
-            var container=list.getModContainerById(info.getModId()).orElseThrow();
-            container.unityPost(new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions());
-            container.unityPost(new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers());
-        }
+        mc.unity.runtime.Platforms.clientModEvent(new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions());
+        ClientRegistrations.init();
+        mc.unity.runtime.Platforms.clientModEvent(new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers());
     }
     public static void close() {
-        MachineModels.clear();
+        MachineModels.clear();ClientRegistrations.clear();
         net.neoforged.neoforge.client.event.RegisterMenuScreensEvent.clear();
         net.minecraftforge.client.event.RegisterKeyMappingsEvent.clear();
         net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers.clear();

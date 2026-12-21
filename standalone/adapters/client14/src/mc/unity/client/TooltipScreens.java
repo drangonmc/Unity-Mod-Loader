@@ -12,11 +12,12 @@ public final class TooltipScreens {
     public interface Scheduler {void unitySchedule(Font font,List<ClientTooltipComponent> lines,int x,int y,ClientTooltipPositioner position,Identifier style,boolean focus);}
     public static void elements(GuiGraphicsExtractor gui, Font font,List<Either<FormattedText,TooltipComponent>> elements,int x,int y,ItemStack stack,Identifier style){
         TooltipBridge.scoped(stack,()->{
-            var lines=TooltipBridge.gatherTooltipComponentsFromElements(stack,elements,x,gui.guiWidth(),gui.guiHeight(),font);
-            ((Scheduler)gui).unitySchedule(font,lines,x,y,DefaultTooltipPositioner.INSTANCE,style,false);
+            var selected=PresentationExtensions.tooltipFont(font,stack);
+            var lines=TooltipBridge.gatherTooltipComponentsFromElements(stack,elements,x,gui.guiWidth(),gui.guiHeight(),selected);
+            ((Scheduler)gui).unitySchedule(selected,lines,x,y,DefaultTooltipPositioner.INSTANCE,style,false);
         });
     }
     public static void tooltip(GuiGraphicsExtractor gui,Font font,List<ClientTooltipComponent> lines,int x,int y,ClientTooltipPositioner position,Identifier style,ItemStack stack){
-        TooltipBridge.scoped(stack,()->gui.tooltip(font,lines,x,y,position,style));
+        TooltipBridge.scoped(stack,()->gui.tooltip(PresentationExtensions.tooltipFont(font,stack),lines,x,y,position,style));
     }
 }

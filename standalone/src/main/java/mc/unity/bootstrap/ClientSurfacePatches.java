@@ -10,6 +10,7 @@ final class ClientSurfacePatches {
     private static final ClassDesc HOOK=ClassDesc.of("mc.unity.client.ClientSurface");
     private static MethodTypeDesc mt(String s){return MethodTypeDesc.ofDescriptor(s);}
     static void add(TransformPlan p,boolean client){
+        ContentHooks55.add(p);
         ChunkEntityPatches.add(p);
         PlatformLifecyclePatches.add(p,client);
         StoragePatches.add(p,client);
@@ -109,14 +110,15 @@ final class ClientSurfacePatches {
                 .aload(0).aload(1).aload(2).invokevirtual(ClassDesc.ofInternalName(block),"getLightEmission",mt("(L"+bstate+";"+getter+pos+")I")).ireturn()))));
         if(!client)return;
         ClientExtractionPatches.add(p);
-        for(boolean numeric:java.util.List.of(true,false)){
-        String range=C+"renderer/item/properties/"+(numeric?"numeric/RangeSelectItemModelProperties":"conditional/ConditionalItemModelProperties");
+        ModelRegistrationPatches.add(p);
+        for(var property:java.util.Map.of("numeric/RangeSelectItemModelProperties","rangeProperties","conditional/ConditionalItemModelProperties","conditionalProperties","select/SelectItemModelProperties","selectProperties").entrySet()){
+        String range=C+"renderer/item/properties/"+property.getKey();
         p.add(range,182,"NeoForge item model properties","bootstrap",(cf,model)->{
             int[] hits={0};var mapper=ClassDesc.of("net.minecraft.util.ExtraCodecs$LateBoundIdMapper");
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("bootstrap") && m.methodType().equalsString("()V"),(b,e)->{
                 if(e instanceof ReturnInstruction){
                     hits[0]++;b.getstatic(ClassDesc.ofInternalName(range),"ID_MAPPER",mapper)
-                        .invokestatic(ClassDesc.of("mc.unity.client.MachineModels"),numeric?"rangeProperties":"conditionalProperties",MethodTypeDesc.of(CD_void,mapper));
+                        .invokestatic(ClassDesc.of("mc.unity.client.MachineModels"),property.getValue(),MethodTypeDesc.of(CD_void,mapper));
                 }
                 b.with(e);
             }));

@@ -44,6 +44,11 @@ public final class MachineModels {
     public static void conditionalProperties(ExtraCodecs.LateBoundIdMapper mapper){
         submit(new RegisterConditionalItemModelPropertyEvent(mapper));
     }
+    @SuppressWarnings("unchecked")
+    public static void selectProperties(ExtraCodecs.LateBoundIdMapper mapper){submit(new RegisterSelectItemModelPropertyEvent(mapper));}
+    public static void blockModels(net.minecraft.client.renderer.block.BuiltInBlockModels.Builder builder){
+        mc.unity.runtime.Platforms.clientModEvent(new RegisterBlockModelsEvent(builder));
+    }
     public static void extracted(LevelExtractor extractor,LevelRenderState state,ClientLevel level,Camera camera,Frustum frustum,net.minecraft.client.DeltaTracker delta){
         if(mc.unity.adapter.neoforge.NeoBus.clientEvent(ExtractLevelRenderStateEvent.class))
             NeoForge.EVENT_BUS.post(new ExtractLevelRenderStateEvent(extractor,state,level,camera,frustum,delta));

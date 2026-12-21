@@ -60,6 +60,9 @@ def package(o):
             shutil.copy2(src,ev/name)
         for src,name in [(o.language/'result.json','fml-language-spi.json'),(o.gc/'result.json','resource-lifecycle.json'),(o.old_gc/'result.json','resource-lifecycle-baseline.json'),(o.paper/'result.json','paper-26.2-comparison.json'),(HERE.parent/'resource-review/upstream.json','upstream-source-hashes.json'),(o.paper_usage,'paper-symbol-usage.tsv')]:
             shutil.copy2(src,ev/name)
+        sys.path.insert(0, str(HERE.parent/'review55'))
+        from evidence55 import verify
+        verify(o, ev, digest)
         write(ev/'corresponding-source.json',sourceReceipt)
         write(ev/'native-client-mod-events.json',foreign)
         write(ev/'inferred-fabric-api.json',transfers)
@@ -123,6 +126,6 @@ def package(o):
         print((dest/'SHA256SUMS').read_text())
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    for k in ('dist','reference','audit','baseline','owners','survey','adapters','stock','bounds','neo','fabric','language','gc','old-gc','paper','paper-usage','native-client','transfer','previous-engine','unpacked','eula','bundle'):p.add_argument('--'+k,required=True,type=lambda v:Path(v).resolve())
+    for k in ('dist','reference','audit','baseline','owners','survey','adapters','stock','bounds','neo','fabric','language','gc','old-gc','paper','paper-usage','native-client','transfer','previous-engine','unpacked','eula','bundle','original-matrix','original-inputs','triage','predicates'):p.add_argument('--'+k,required=True,type=lambda v:Path(v).resolve())
     p.add_argument('--concurrent',nargs='*',type=Path)
     package(p.parse_args())

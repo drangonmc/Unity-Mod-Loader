@@ -234,7 +234,9 @@ public final class Events {
         TOOLTIP.post(new Tooltip(stack,player,context,flag,result));
         return result;
     }
-    public record Tab(CreativeModeTab tab, Object output) {}
+    public record Tab(CreativeModeTab tab,Object output,CreativeModeTab.ItemDisplayParameters parameters) {
+        public Tab(CreativeModeTab tab,Object output){this(tab,output,null);}
+    }
     public static final Signal<Void> INIT = new Signal<>(), CLIENT_SETUP = new Signal<>();
     public static final Signal<CommandsReady> COMMANDS = new Signal<>();
     public static final Signal<Tab> CREATIVE = new Signal<>();

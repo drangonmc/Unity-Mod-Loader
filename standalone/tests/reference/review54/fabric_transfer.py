@@ -14,7 +14,7 @@ def run(o):
     subprocess.run(['javac','--release','25','-proc:none','-cp',cp,'-d',classes,HERE/'FabricTransfer.java'],check=True)
     test=o.out/'transfer-probe.jar'
     with zipfile.ZipFile(test,'w') as z:
-        z.writestr('fabric.mod.json',json.dumps(dict(id='transferwitness',version='1',schemaVersion=1,entrypoints={'main':['qa.fabric54.FabricTransfer']},depends={'minecraft':'26.2','fabricloader':'>=0.19.0'})))
+        z.writestr('fabric.mod.json',json.dumps(dict(id='transferwitness',version='1',schemaVersion=1,entrypoints={'main':['qa.fabric54.FabricTransfer']},depends={'minecraft':'26.2','fabricloader':'>=0.19.0'},breaks={'fabric-api':'<0.100.0','fabric-api-base':['<1.0','>=99']},conflicts={'fabric-transfer-api-v1':'<8.0.0'})))
         for file in classes.rglob('*.class'):z.write(file,file.relative_to(classes).as_posix())
     results={}
     for case in ('independent','original','together'):

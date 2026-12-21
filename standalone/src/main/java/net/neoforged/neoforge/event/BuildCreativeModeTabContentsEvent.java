@@ -12,6 +12,7 @@ public final class BuildCreativeModeTabContentsEvent extends UnityNeoTabAccess i
     protected UnityTabContents entries() {
         return (UnityTabContents) event.output();
     }
+    public CreativeModeTab.ItemDisplayParameters getParameters(){return event.parameters();}
     public CreativeModeTab getTab() {
         return event.tab();
     }

@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.5.4-Beta";
+    static final String VERSION = "0.5.5-Beta";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -158,8 +158,18 @@ class Build {
                 outputs.add(clientMod);
             }
             for (Path file : outputs) {
-                Files.move(file, release.resolve(file.getFileName()), StandardCopyOption.ATOMIC_MOVE,
-                    StandardCopyOption.REPLACE_EXISTING);
+                Path target = release.resolve(file.getFileName());
+                try {
+                    Files.move(file, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException otherVolume) {
+                    Path staged = Files.createTempFile(release, file.getFileName().toString(), ".tmp");
+                    try {
+                        Files.copy(file, staged, StandardCopyOption.REPLACE_EXISTING);
+                        Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                    } finally {
+                        Files.deleteIfExists(staged);
+                    }
+                }
             }
             System.out.println("Built independent Unity in " + release);
         } finally {

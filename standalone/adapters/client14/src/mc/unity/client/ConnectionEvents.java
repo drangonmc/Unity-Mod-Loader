@@ -9,6 +9,18 @@ import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 public final class ConnectionEvents {
+    public static void started(Minecraft game){
+        if(NeoBus.clientEvent(net.neoforged.neoforge.client.event.lifecycle.ClientStartedEvent.class))
+            NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.lifecycle.ClientStartedEvent(game));
+    }
+    public static void input(net.minecraft.client.player.LocalPlayer player){
+        if(NeoBus.clientEvent(net.neoforged.neoforge.client.event.MovementInputUpdateEvent.class))
+            NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.MovementInputUpdateEvent(player,player.input));
+    }
+    public static void cloned(net.minecraft.world.entity.Entity entity,net.minecraft.client.player.LocalPlayer old){
+        if(entity instanceof net.minecraft.client.player.LocalPlayer player && NeoBus.clientEvent(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.Clone.class))
+            NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.Clone(Minecraft.getInstance().gameMode,old,player,player.connection.getConnection()));
+    }
     public static void init(ClientPacketListener handler){
         if(!LoaderView.upstream())ClientPlayConnectionEvents.INIT.invoker().onPlayInit(handler,Minecraft.getInstance());
     }

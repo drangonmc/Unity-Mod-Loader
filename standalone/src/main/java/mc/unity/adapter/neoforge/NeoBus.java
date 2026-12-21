@@ -257,6 +257,15 @@ public final class NeoBus implements IEventBus {
                     || kind==net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class || kind==net.neoforged.neoforge.event.OnDatapackSyncEvent.class)){
                 clientCallbacks.add(kind.getName());supported=true;
             }
+            if(owner!=null && (kind==net.neoforged.neoforge.event.ModifyDefaultComponentsEvent.class ||
+                    kind==net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent.class ||
+                    kind==net.neoforged.neoforge.registries.ModifyRegistriesEvent.class))supported=true;
+            if(owner==null && (kind==net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent.class ||
+                    kind==net.neoforged.neoforge.event.entity.EntityMobGriefingEvent.class))supported=true;
+            if(owner==null){
+                for(var type:List.of(net.neoforged.neoforge.client.event.lifecycle.ClientStartedEvent.class,net.neoforged.neoforge.client.event.MovementInputUpdateEvent.class,net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.Clone.class))
+                    if(kind.isAssignableFrom(type)){clientCallbacks.add(type.getName());supported=true;}
+            }
             if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class)){
                 clientCallbacks.add("net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent");supported=true;
             }
@@ -267,7 +276,9 @@ public final class NeoBus implements IEventBus {
             if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.client.event.ComputeFovModifierEvent.class)){
                 clientCallbacks.add("net.neoforged.neoforge.client.event.ComputeFovModifierEvent");supported=true;
             }
-            if(owner!=null && kind.getName().equals("net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent"))supported=true;
+            if(owner!=null && Set.of("net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent",
+                "net.neoforged.neoforge.client.event.RegisterSelectItemModelPropertyEvent","net.neoforged.neoforge.client.event.RegisterBlockModelsEvent",
+                "net.neoforged.neoforge.client.event.RegisterEntitySpectatorShadersEvent","net.neoforged.neoforge.client.event.EntityRenderersEvent$CreateSkullModels").contains(kind.getName()))supported=true;
             if(owner==null && net.neoforged.neoforge.event.TagsUpdatedEvent.class.isAssignableFrom(kind)){clientCallbacks.add(kind.getName());supported=true;}
             if (owner == null && isScreenInput(kind.getName())) {
                 clientCallbacks.add(kind.getName());

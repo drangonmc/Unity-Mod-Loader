@@ -110,7 +110,14 @@ public final class Content {
             return sorted;
         }
     }
-    private static List<Registry<?>> registries() {
+    @SuppressWarnings("unchecked")
+    public static <T> Registry<T> registry(ResourceKey<? extends Registry<T>> key){
+        var holder=BuiltInRegistries.REGISTRY.get(key.identifier());
+        if(holder.isPresent() && holder.get().isBound())return (Registry<T>)holder.get().value();
+        for(var registered:registries())if(registered.key().equals(key))return (Registry<T>)registered;
+        return null;
+    }
+    public static List<Registry<?>> registries() {
         // Dependencies with eager suppliers precede their consumers. The remainder follows Mojang's root order.
         var all = new java.util.LinkedHashSet<Registry<?>>();
         Collections.addAll(all, BuiltInRegistries.DATA_COMPONENT_TYPE, BuiltInRegistries.SOUND_EVENT,
@@ -345,7 +352,7 @@ public final class Content {
         TabPages.invalidate();
         if (!Events.CREATIVE.empty())
             UnityTabContents.edit(out, context,
-                                  entries -> Events.CREATIVE.post(new Events.Tab(tab, entries)));
+                                  entries -> Events.CREATIVE.post(new Events.Tab(tab,entries,context)));
     }
     public static void resetIfUnowned() {
         if (owner == null)

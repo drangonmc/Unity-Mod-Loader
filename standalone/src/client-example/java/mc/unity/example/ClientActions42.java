@@ -22,6 +22,18 @@ final class ClientActions42 {
                     var counts=(Map<?,?>)probe.getMethod("stop").invoke(null);
                     var json=new JsonObject();counts.forEach((k,v)->json.addProperty(k.toString(),(Number)v));out.add("drawn",json);
                 }
+                case "qaConfigOpen42" -> {
+                    if(first){
+                        var owner=net.neoforged.fml.ModList.get().getModContainerById(request.get("id").getAsString()).orElseThrow();
+                        var factory=net.neoforged.neoforge.client.gui.IConfigScreenFactory.getForMod(owner.getModInfo()).orElseThrow();
+                        mc.gui.setScreen(factory.createScreen(owner,new net.minecraft.client.gui.screens.TitleScreen()));
+                    }
+                    if(elapsed<5)return false;
+                    var screen=mc.gui.screen();
+                    if(screen==null||screen.children().isEmpty())throw new AssertionError("Configuration screen did not initialize");
+                    out.addProperty("class",screen.getClass().getName());out.addProperty("controls",screen.children().size());
+                    mc.gui.setScreen(null);
+                }
                 case "qaScreen42" -> {
                     if(first && request.has("openKeys")) mc.gui.setScreen(new KeyBindsScreen(mc.gui.screen(),mc.options));
                     if(first && request.has("close")) mc.gui.setScreen(null);

@@ -35,7 +35,7 @@ public final class TooltipBridge {
         var stack=current.get();return stack==null?draw:()->scoped(stack,draw);
     }
     public static void schedule(GuiGraphicsExtractor gui,Font font,List<Component> text,Optional<TooltipComponent> image,int x,int y,Identifier style,ItemStack stack){
-        scoped(stack,()->gui.setTooltipForNextFrame(font,text,image,x,y,style));
+        scoped(stack,()->gui.setTooltipForNextFrame(PresentationExtensions.tooltipFont(font,stack),text,image,x,y,style));
     }
     private static ItemStack stack(){var item=current.get();return item==null?ItemStack.EMPTY:item;}
     public static List<ClientTooltipComponent> gather(GuiGraphicsExtractor gui,Font font,List<? extends FormattedText> text,Optional<TooltipComponent> image,int x){

@@ -11,9 +11,9 @@ cd890520bd3c680cf82e79f16071de9c8f367206a2f841c777d944289f343ebc  nightconfig-co
 c8c8026fb951d3922fd7ccd247445c97558f3bb1e1eee0518b30b83aa4a5ca01  unity-transfer-adapter-0.2.3.jar
 4ddc6c82687cfdf749acaac4857f21489dd3bf5b3d79e3518e8c112dd6d8a65b  unity-biome-adapter-0.2.3.jar
 ad7a0fb408f8e47585ccc0d0011e0b501d93bfc9888d369bbd4a043d19475073  maven-artifact-3.9.6.jar
-aee8a02d877cc60abd1b92a0a60d1c87d10f28a5becc95aa51e7667e7dbef271  unity-client-api-0.3.1.jar
-3edfe9b75720de83af3b90fcf45e6a0090a14bb3bc5905402794a6b750f27352  unity-neo-transfer-26.2.0.93.jar
-4a9cb159c6777111f2d71e8e4270e734516b2ce29e6a4f37f2700ca20734b6e3  unity-fabric-version-0.19.5.jar
+7585ca3dcfdd7e80e25b523fa03e4470f7029e56f18d74c703e8f702a535668d  unity-client-api-0.3.1.jar
+8ce81758466d29199e6f155084b5c1b5b43a0e004ac50f36b6f40c41093b65f5  unity-neo-transfer-26.2.0.93.jar
+9b39fb7861aed585b700218faefbbd090eb4c5ced082633b5b4501793cfbf21a  unity-fabric-version-0.19.5.jar
 20dfd5aba24da8b98b53163bf677d851db7f6202164dc4c8260d65a416d46608  unity-fabric-client-command-26.2.jar
 defa1109edeaaacbbdff47b05d9b88c30d354640a17be81b6b95434eef735e4d  unity-fabric-client-surface-26.2.jar
 3f2b62e55b5458ba2e8a0cc4599aa3abe81b1422e31c38bb8294a7096ceee6f2  nashorn-core-15.7.jar

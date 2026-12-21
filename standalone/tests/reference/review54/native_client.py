@@ -10,8 +10,8 @@ def execute(o):
     classes=o.out/'classes';classes.mkdir()
     engine,=o.dist.glob('unity-loader-*.jar')
     home=o.cache/'client-home';bundle=o.cache/'mojang-server-26.2.jar'
-    cp=os.pathsep.join(map(str,[o.sdk/n for n in ('neo.jar','neo-loader.jar','neo-bus.jar','dist.jar')]+[engine,home/'versions/26.2/26.2.jar',*sorted((home/'libraries').rglob('*.jar'))]))
-    subprocess.run(['javac','--release','25','-proc:none','-cp',cp,'-d',classes,HERE/'ClientLanguage.java',HERE/'ClientMod.java'],check=True)
+    cp=os.pathsep.join(map(str,[o.sdk/n for n in ('neo.jar','neo-loader.jar','neo-bus.jar','dist.jar','forge.jar','fmlcore.jar','bus.jar')]+[engine,home/'versions/26.2/26.2.jar',*sorted((home/'libraries').rglob('*.jar'))]))
+    subprocess.run(['javac','--release','25','-proc:none','-cp',cp,'-d',classes,HERE/'ClientLanguage.java',HERE/'ClientMod.java',HERE.parent/'review55/CommonChecks.java',HERE.parent/'review55/PresentationChecks.java'],check=True)
     server=o.out/'server';client=o.out/'client'
     for instance in (server,client):
         mods=instance/'mods';mods.mkdir(parents=True)
@@ -36,15 +36,28 @@ def execute(o):
             deadline=time.monotonic()+45
             while True:
                 log=(o.out/'native-client.log').read_text('utf8',errors='replace')
-                if 'U54 RELOAD COMPLETE' in log:break
+                if 'U55 FONT FRAMES COMPLETE' in log:break
                 if time.monotonic()>=deadline or w.process.poll() is not None:raise AssertionError([l for l in log.splitlines() if 'U54' in l][-20:])
                 time.sleep(.25)
-            for word in ('NULL BUS constructed','HUD REGISTER','HUD DRAW','DEBUG REGISTER','DEBUG READ','RELOAD REGISTER','RELOAD APPLY 1','RELOAD APPLY 2','CONDITIONAL DECODE','PARTICLE REGISTER','PARTICLE FACTORY','PARTICLE EXTRACT','LEVEL EXTRACT'):
+            for word in ('NULL BUS constructed','HUD REGISTER','HUD DRAW','DEBUG REGISTER','DEBUG READ','RELOAD REGISTER','RELOAD APPLY 1','RELOAD APPLY 2','CONDITIONAL DECODE','PARTICLE REGISTER','VANILLA GROUPS REJECTED','PARTICLE FACTORY','PARTICLE EXTRACT','LEVEL EXTRACT'):
                 assert 'U54 '+word in log,word
+            s.send('execute in minecraft:the_nether run tp EventWitness 0 90 0','Teleported')
+            deadline=time.monotonic()+40
+            while True:
+                log=(o.out/'native-client.log').read_text('utf8',errors='replace')
+                if 'U55 CLONE' in log:break
+                if time.monotonic()>=deadline:raise AssertionError("No clone event")
+                time.sleep(.25)
+            client55=[l.split('U55 ',1)[1] for l in log.splitlines() if 'U55 ' in l]
+            for tag in ('FONT FORGE ITEM_COUNT','FONT FORGE TOOLTIP','FONT NEO ITEM_COUNT','FONT NEO TOOLTIP','CLIENT STARTED','CLONE','MOVEMENT INPUT','SHADER AND SKULL','SELECT MODEL','BLOCK MODEL EVENT','CREATIVE PARAMETERS'):
+                assert tag in client55,tag
             events=[l.split('U54 ',1)[1] for l in log.splitlines() if 'U54 ' in l]
         finally:w.close()
     finally:s.close()
-    (o.out/'result.json').write_text(json.dumps(dict(engine=acceptance.digest(engine),gpu=status['gpu'],installed=[p.name for p in (client/'mods').iterdir()],events=events),indent=2),'utf8')
+    server55=[l.split('U55 ',1)[1] for l in (o.out/'native.log').read_text('utf8',errors='replace').splitlines() if 'U55 ' in l]
+    assert 'COMMON deferred holder add=1 bake=1 maxHealth=29 featherLimit=23' in server55 and 'DATAGEN generated sound definition with world resource context' in server55,server55
+    assert 'HOOKS original offhand stack and grief override; ingredient intersection tested' in server55,server55
+    (o.out/'result.json').write_text(json.dumps(dict(engine=acceptance.digest(engine),gpu=status['gpu'],installed=[p.name for p in (client/'mods').iterdir()],events=events,client55=client55,server55=server55),indent=2),'utf8')
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     for k in ('out','dist','cache','sdk','eula'):p.add_argument('--'+k,type=lambda x:Path(x).resolve(),required=True)

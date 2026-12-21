@@ -2,7 +2,7 @@ from pathlib import Path
 import hashlib,sys,zipfile,re
 source,out=map(Path,sys.argv[1:])
 assert hashlib.sha256(source.read_bytes()).hexdigest()=='93044e4dd46de5d8136701292f05e868da096d2c9fddb4793e4fdbcc63efc695'
-todo=['net/fabricmc/loader/api/SemanticVersion','net/fabricmc/loader/api/VersionParsingException','net/fabricmc/loader/impl/util/version/VersionParser'];classes={}
+todo=['net/fabricmc/loader/api/metadata/version/VersionPredicate','net/fabricmc/loader/api/SemanticVersion','net/fabricmc/loader/api/VersionParsingException','net/fabricmc/loader/impl/util/version/VersionParser'];classes={}
 with zipfile.ZipFile(source) as z:
     while todo:
         name=todo.pop()

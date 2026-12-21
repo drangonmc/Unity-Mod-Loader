@@ -49,6 +49,9 @@ public final class ClientHooks {
                                       net.minecraft.client.renderer.block.BlockAndTintGetter level,net.minecraft.core.BlockPos pos,net.minecraft.world.level.material.FluidState fluid){
         return tint instanceof net.neoforged.neoforge.client.fluid.FluidTintSource source ? source.colorInWorld(fluid,block,level,pos) : tint.colorInWorld(block,level,pos);
     }
+    public static Font getTooltipFont(ItemStack stack,Font fallbackFont){
+        return mc.unity.client.PresentationExtensions.tooltipFont(fallbackFont,stack);
+    }
     public static List<ClientTooltipComponent> gatherTooltipComponents(ItemStack stack,List<? extends FormattedText> text,int x,int w,int h,Font font){
         return gatherTooltipComponents(stack,text,Optional.empty(),x,w,h,font);
     }
@@ -59,10 +62,10 @@ public final class ClientHooks {
         return gatherTooltipComponentsFromElements(stack,elements,x,w,h,font);
     }
     public static List<ClientTooltipComponent> gatherTooltipComponentsFromElements(ItemStack stack,List<Either<FormattedText,TooltipComponent>> elements,int x,int w,int h,Font font){
-        return TooltipBridge.gatherTooltipComponentsFromElements(stack,elements,x,w,h,font);
+        return TooltipBridge.gatherTooltipComponentsFromElements(stack,elements,x,w,h,getTooltipFont(stack,font));
     }
     public static RenderTooltipEvent.Pre onRenderTooltipPre(ItemStack stack,GuiGraphicsExtractor gui,int x,int y,int w,int h,List<ClientTooltipComponent> lines,Font font,ClientTooltipPositioner positioner){
-        return NeoForge.EVENT_BUS.post(new RenderTooltipEvent.Pre(stack,gui,x,y,w,h,font,lines,positioner));
+        return NeoForge.EVENT_BUS.post(new RenderTooltipEvent.Pre(stack,gui,x,y,w,h,getTooltipFont(stack,font),lines,positioner));
     }
     public static RenderTooltipEvent.Texture onRenderTooltipTexture(ItemStack stack,GuiGraphicsExtractor gui,int x,int y,Font font,List<ClientTooltipComponent> lines,Identifier style){
         return NeoForge.EVENT_BUS.post(new RenderTooltipEvent.Texture(stack,gui,x,y,font,lines,style));

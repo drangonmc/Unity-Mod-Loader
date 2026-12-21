@@ -17,6 +17,17 @@ public abstract class GatherDataEvent extends Event implements IModBusEvent {
         this.generator = Objects.requireNonNull(generator);
         registriesWithModdedEntries = Objects.requireNonNull(lookup);
     }
+    @FunctionalInterface public interface DataProviderFromOutput<T extends net.minecraft.data.DataProvider> {
+        T create(net.minecraft.data.PackOutput output);
+    }
+    public <T extends net.minecraft.data.DataProvider> T createProvider(DataProviderFromOutput<T> factory){
+        return generator.getVanillaPack(true).addProvider(factory::create);
+    }
+    private java.util.Map<net.minecraft.server.packs.PackType,net.minecraft.server.packs.resources.ResourceManager> resources=java.util.Map.of();
+    public net.minecraft.server.packs.resources.ResourceManager getResourceManager(net.minecraft.server.packs.PackType type){
+        return resources.getOrDefault(type,net.minecraft.server.packs.resources.ResourceManager.Empty.INSTANCE);
+    }
+    public void unityResources(java.util.Map<net.minecraft.server.packs.PackType,net.minecraft.server.packs.resources.ResourceManager> managers){resources=java.util.Map.copyOf(managers);}
     public ModContainer getModContainer() { return owner; }
     public DataGenerator getGenerator() { return generator; }
     public CompletableFuture<HolderLookup.Provider> getLookupProvider() { return registriesWithModdedEntries; }

@@ -16,11 +16,20 @@ import net.neoforged.neoforge.client.extensions.common.*;
 public final class PresentationExtensions {
     private PresentationExtensions() {}
     public static Font selectedItemFont(Font vanilla, ItemStack stack) {
-        var custom=IClientItemExtensions.of(stack).getFont(stack,IClientItemExtensions.FontContext.SELECTED_ITEM_NAME);
-        if(custom!=null)return custom;
-        var forge=net.minecraftforge.client.extensions.common.IClientItemExtensions.of(stack);
-        var font=forge.getFont(stack,net.minecraftforge.client.extensions.common.IClientItemExtensions.FontContext.SELECTED_ITEM_NAME);
-        return font==null ? vanilla : font;
+        return font(vanilla,stack,IClientItemExtensions.FontContext.SELECTED_ITEM_NAME,net.minecraftforge.client.extensions.common.IClientItemExtensions.FontContext.SELECTED_ITEM_NAME);
+    }
+    public static Font tooltipFont(Font vanilla,ItemStack stack){
+        return font(vanilla,stack,IClientItemExtensions.FontContext.TOOLTIP,net.minecraftforge.client.extensions.common.IClientItemExtensions.FontContext.TOOLTIP);
+    }
+    public static Font countFont(Font vanilla,ItemStack stack){
+        return font(vanilla,stack,IClientItemExtensions.FontContext.ITEM_COUNT,net.minecraftforge.client.extensions.common.IClientItemExtensions.FontContext.ITEM_COUNT);
+    }
+    private static Font font(Font vanilla,ItemStack stack,IClientItemExtensions.FontContext neo,
+            net.minecraftforge.client.extensions.common.IClientItemExtensions.FontContext forge){
+        if(stack.isEmpty())return vanilla;
+        var custom=IClientItemExtensions.of(stack).getFont(stack,neo);
+        if(custom==null)custom=net.minecraftforge.client.extensions.common.IClientItemExtensions.of(stack).getFont(stack,forge);
+        return custom==null?vanilla:custom;
     }
     public static boolean showIcon(MobEffectInstance effect) {
         return effect.showIcon() && IClientMobEffectExtensions.of(effect).isVisibleInGui(effect);

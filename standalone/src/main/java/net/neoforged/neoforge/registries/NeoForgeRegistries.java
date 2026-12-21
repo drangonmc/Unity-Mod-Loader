@@ -4,6 +4,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.*;
 import net.neoforged.neoforge.attachment.AttachmentType;
 public final class NeoForgeRegistries {
+    public static void unityModify(){mc.unity.runtime.Platforms.modEvent(new ModifyRegistriesEvent());}
+
     public static final class Keys {
         public static final ResourceKey<Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.conditions.ICondition>>> CONDITION_CODECS=ResourceKey.createRegistryKey(Identifier.parse("neoforge:condition_codecs"));
         public static final ResourceKey<Registry<net.neoforged.neoforge.common.world.BiomeModifier>> BIOME_MODIFIERS =

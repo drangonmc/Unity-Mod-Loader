@@ -17,6 +17,9 @@ public final class ClientLanguage implements IModLanguageLoader {
             final IEventBus bus=BusBuilder.builder().markerType(IModBusEvent.class).allowPerPhasePost().build();
             public IEventBus getEventBus(){return bus;}
             protected void constructMod(){
+                try {Class.forName(layer.findModule(info.getOwningFile().getFile().getId()).orElseThrow(),"qa.target54.CommonChecks")
+                    .getMethod("start",IEventBus.class).invoke(null,bus);}
+                catch(ReflectiveOperationException error){throw new IllegalStateException(error);}
                 if(net.neoforged.fml.loading.FMLEnvironment.getDist().isClient()){
                     try {
                         Class<?> type=Class.forName(layer.findModule(info.getOwningFile().getFile().getId()).orElseThrow(),"qa.target54.ClientMod");

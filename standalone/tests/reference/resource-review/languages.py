@@ -56,6 +56,7 @@ def run(o):
         (o.out/'result.json').write_text(json.dumps(dict(engine=hashlib.sha256(o.engine.read_bytes()).hexdigest(),authorSHA256=hashlib.sha256(o.author.read_bytes()).hexdigest(),cases=results),indent=2),'utf8')
     for case,need in [('missing','missing FML language'),('version','found 2.3'),('duplicate','Duplicate or reserved'),('validation','missing sibling')]:
         assert not results[case]['ready'] and any(need in l for l in results[case]['messages']),results[case]
+        assert all('Not bootstrapped' not in msg and 'ExceptionInInitializerError' not in msg for msg in results[case]['messages']),results[case]
     messages='\n'.join(results['valid']['messages'])
     assert results['valid']['ready'] and results['valid']['exit']==0,results['valid']
     for want in ('LANG VALIDATE firsttarget 2','LANG CONSTRUCT firsttarget firsttarget','LANG CONSTRUCT secondtarget firsttarget','LANG BUS firsttarget','LANG BUS secondtarget'):assert want in messages,(want,messages)

@@ -11,9 +11,14 @@ public final class ParticleGroups {
     private final List<ParticleRenderType> order;
     public ParticleGroups(List<ParticleRenderType> vanilla){
         var registered=new IdentityHashMap<ParticleRenderType,Function<ParticleEngine,ParticleGroup<?>>>();
+        // Reserve built-ins during registration only; their factories remain owned by Minecraft.
+        Function<ParticleEngine,ParticleGroup<?>> reserved=engine->{throw new IllegalStateException("Reserved vanilla particle group");};
+        vanilla.forEach(type->registered.put(type,reserved));registered.put(ParticleRenderType.NO_RENDER,reserved);
         var layers=new ArrayList<>(vanilla);
         Platforms.clientModEvent(new RegisterParticleGroupsEvent(registered,layers));
-        factories=Collections.unmodifiableMap(registered);
+        var custom=new IdentityHashMap<>(registered);
+        custom.values().removeIf(factory->factory==reserved);
+        factories=Collections.unmodifiableMap(custom);
         order=List.copyOf(layers);
     }
     public List<ParticleRenderType> order(){return order;}

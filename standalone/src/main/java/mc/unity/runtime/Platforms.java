@@ -342,6 +342,7 @@ public final class Platforms implements AutoCloseable {
                     session.dispatchNeo(net.neoforged.fml.event.lifecycle.InterModProcessEvent::new);
                     session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent::new);
                 });
+            mc.unity.core.EntityAttributes.MODIFICATION.listen(values->{mc.unity.adapter.neoforge.ContentEvents.attributes(values);mc.unity.adapter.neoforge.ContentEvents.components();});
             mc.unity.core.EntityAttributes.REGISTRATION.listen(values -> {
                 for (var mod : session.neoContainers.values())
                     mod.unityPost(
@@ -610,6 +611,7 @@ public final class Platforms implements AutoCloseable {
             }
             if(before!=Content.registrySize())Content.include(e.id());
         }
+        net.neoforged.neoforge.registries.NeoForgeRegistries.unityModify();
     }
     public void close() throws IOException {
         mc.unity.adapter.neoforge.ConditionalData.clear();mc.unity.core.AuxiliaryLights.clear();
@@ -635,6 +637,7 @@ public final class Platforms implements AutoCloseable {
                     SidedFluids.bind(null);
                     SidedItems.bind(null);
                     DataMaps.close();
+                    mc.unity.adapter.neoforge.ContentEvents.clear();mc.unity.adapter.neoforge.RegistryCallbacks.clear();
                     net.neoforged.fml.ModList.clear();
                     OptionalLinkage.clear();
                     neoContainers.clear();languages.clear();languageProviders.clear();javaLanguage=null;

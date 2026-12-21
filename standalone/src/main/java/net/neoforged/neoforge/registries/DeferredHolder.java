@@ -6,11 +6,22 @@ public class DeferredHolder<R, T extends R> implements net.minecraft.core.Holder
     final Supplier<? extends T> factory;
     T value;
     private net.minecraft.core.Holder<R> delegate;
+    public static <R,T extends R> DeferredHolder<R,T> create(ResourceKey<R> key){return new DeferredHolder<>(java.util.Objects.requireNonNull(key),null);}
+    @SuppressWarnings("unchecked")
+    private void resolveReference(){
+        if(factory!=null || value!=null)return;
+        var registry=mc.unity.core.Content.registry(key.registryKey());
+        if(registry!=null){
+            var holder=registry.get(key);
+            if(holder.isPresent() && holder.get().isBound()){delegate=holder.get();value=(T)delegate.value();}
+        }
+    }
     public net.minecraft.core.Holder<R> getDelegate() {
+        resolveReference();
         return java.util.Objects.requireNonNull(delegate, "Unbound " + key);
     }
     public boolean areComponentsBound() {
-        return delegate != null && delegate.areComponentsBound();
+        resolveReference();return delegate != null && delegate.areComponentsBound();
     }
     public boolean is(Identifier id) {
         return key.identifier().equals(id);
@@ -46,7 +57,7 @@ public class DeferredHolder<R, T extends R> implements net.minecraft.core.Holder
         return getDelegate().canSerializeIn(o);
     }
     public java.util.Optional<T> asOptional() {
-        return java.util.Optional.ofNullable(value);
+        resolveReference();return java.util.Optional.ofNullable(value);
     }
 
     DeferredHolder(ResourceKey<R> key, Supplier<? extends T> factory) {
@@ -58,13 +69,14 @@ public class DeferredHolder<R, T extends R> implements net.minecraft.core.Holder
         holder.bind(registry);return holder;
     }
     public T get() {
+        resolveReference();
         return java.util.Objects.requireNonNull(value, "Unbound " + key);
     }
     public T value() {
         return get();
     }
     public boolean isBound() {
-        return value != null;
+        resolveReference();return value != null;
     }
     public Identifier getId() {
         return key.identifier();

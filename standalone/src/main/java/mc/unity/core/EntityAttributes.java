@@ -18,8 +18,11 @@ public final class EntityAttributes {
             throw new IllegalStateException("Entity attributes are frozen");
         pending.put(Objects.requireNonNull(type), Objects.requireNonNull(supplier));
     }
+    public static final Events.Signal<Map<EntityType<? extends LivingEntity>,AttributeSupplier>> MODIFICATION=new Events.Signal<>();
     static void finish() {
         REGISTRATION.post(pending);
+        active = Map.copyOf(pending);
+        MODIFICATION.post(pending);
         active = Map.copyOf(pending);
         frozen = true;
     }
@@ -31,6 +34,7 @@ public final class EntityAttributes {
         return active.containsKey(type) || vanilla.containsKey(type);
     }
     static void clear() {
+        MODIFICATION.clear();
         REGISTRATION.clear();
         pending.clear();
         active = Map.of();

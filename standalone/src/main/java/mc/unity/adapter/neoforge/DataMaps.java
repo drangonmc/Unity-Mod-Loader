@@ -16,10 +16,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagKey;
 import net.neoforged.neoforge.registries.datamaps.*;
+import net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps;
 
 public final class DataMaps {
-    private static final net.neoforged.neoforge.registries.datamaps.DataMapType<net.minecraft.world.item.Item,net.neoforged.neoforge.registries.datamaps.builtin.Compostable> COMPOSTABLES=
-        net.neoforged.neoforge.registries.datamaps.DataMapType.builder(Identifier.parse("neoforge:compostables"),net.minecraft.core.registries.Registries.ITEM,net.neoforged.neoforge.registries.datamaps.builtin.Compostable.CODEC).synced(net.neoforged.neoforge.registries.datamaps.builtin.Compostable.CHANCE_CODEC,false).build();
     private record Id(Identifier registry, Identifier map) {}
     private static final Map<Id, DataMapType<?, ?>> types = new LinkedHashMap<>();
     private static volatile Map<DataMapType<?, ?>, Map<ResourceKey<?>, Object>> serverValues = Map.of(), clientValues = Map.of();
@@ -36,8 +35,14 @@ public final class DataMaps {
             throw new IllegalArgumentException("Duplicate data map " + id);
     }
     public static void start() {
-        var compost=COMPOSTABLES;
-        types.putIfAbsent(new Id(compost.registryKey().identifier(),compost.id()),compost);
+        for(var field:net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps.class.getFields()){
+            if(!java.lang.reflect.Modifier.isStatic(field.getModifiers()) || !DataMapType.class.isAssignableFrom(field.getType()))continue;
+            try {
+                var type=(DataMapType<?,?>)field.get(null);
+                var previous=types.putIfAbsent(new Id(type.registryKey().identifier(),type.id()),type);
+                if(previous!=null && previous!=type)throw new IllegalArgumentException("Duplicate data map "+type.id());
+            }catch(IllegalAccessException invalid){throw new IllegalStateException(invalid);}
+        }
         boolean optional=types.values().stream().noneMatch(DataMapType::mandatorySync);
         Events.SERVER_STARTED.listen(server -> {currentServer=server; reload(server);});
         Events.SERVER_STOPPED.listen(server -> {if (currentServer==server) clearWorld();});
@@ -161,7 +166,7 @@ public final class DataMaps {
     }
     public static boolean compostable(net.minecraft.world.item.ItemStack stack) { return compost(stack)>=0; }
     public static float compost(net.minecraft.world.item.ItemStack item){
-        var value=(net.neoforged.neoforge.registries.datamaps.builtin.Compostable)holder(item.typeHolder(),COMPOSTABLES);
+        var value=(net.neoforged.neoforge.registries.datamaps.builtin.Compostable)holder(item.typeHolder(),NeoForgeDataMaps.COMPOSTABLES);
         return value==null?net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.getOrDefault(item.getItem(),-1f):value.chance();
     }
     public static Object holder(Holder<?> holder, DataMapType<?, ?> type) {

@@ -22,6 +22,7 @@ public final class ClientMod {
     static boolean spawned,again;
     static void once(String label){if(seen.add(label))System.out.println("U54 "+label);}
     public static void start(IEventBus bus){
+        PresentationChecks.install(bus);
         bus.addListener(RegisterGuiLayersEvent.class,e->{
             once("HUD REGISTER");e.registerAboveAll(ID,(g,t)->once("HUD DRAW"));
         });
@@ -39,6 +40,11 @@ public final class ClientMod {
             once("CONDITIONAL DECODE");
         });
         bus.addListener(RegisterParticleGroupsEvent.class,e->{
+            for(var type:List.of(ParticleRenderType.SINGLE_QUADS,ParticleRenderType.ITEM_PICKUP,ParticleRenderType.ELDER_GUARDIANS,ParticleRenderType.NO_RENDER)){
+                try{e.register(type,NoRenderParticleGroup::new);throw new AssertionError("duplicate vanilla group "+type);}
+                catch(IllegalArgumentException expected){}
+            }
+            once("VANILLA GROUPS REJECTED");
             e.register(GROUP,engine->{
                 once("PARTICLE FACTORY");
                 return new NoRenderParticleGroup(engine){

@@ -1,3 +1,7 @@
+/*
+ * Portions copyright Forge Development LLC and NeoForged contributors.
+ * SPDX-License-Identifier: LGPL-2.1-only
+ */
 package net.neoforged.neoforge.event;
 
 import net.minecraft.world.item.ItemStack;
@@ -45,6 +49,13 @@ public final class EventHooks {
             java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flags,
             net.minecraft.world.item.Item.TooltipContext context) {
         return NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.FluidTooltipEvent(fluid, player, lines, flags, context));
+    }
+    public static void onPlayerDestroyItem(net.minecraft.world.entity.player.Player player,ItemStack stack,net.minecraft.world.InteractionHand hand){
+        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent(player,stack,hand));
+    }
+    public static boolean canEntityGrief(net.minecraft.server.level.ServerLevel level,net.minecraft.world.entity.Entity entity){
+        if(entity==null)return level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING);
+        return NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityMobGriefingEvent(level,entity)).canGrief();
     }
     private EventHooks() {}
     public static int getItemBurnTime(ItemStack stack, int original, RecipeType<?> recipe, FuelValues fuels) {
