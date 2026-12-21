@@ -28,7 +28,7 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
     private record Number(String getFriendlyString) implements Version {
         public int compareTo(Version o) {
             try {
-                return FmlDescriptor.compare(getFriendlyString, o.getFriendlyString());
+                return FabricVersions.compare(getFriendlyString, o.getFriendlyString());
             } catch (IOException e) {
                 return getFriendlyString.compareTo(o.getFriendlyString());
             }

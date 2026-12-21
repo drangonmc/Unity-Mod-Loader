@@ -9,7 +9,7 @@ public class LazyOptional<T> {
     private final Set<NonNullConsumer<LazyOptional<T>>> listeners = new LinkedHashSet<>();
     private boolean valid;
     private LazyOptional(NonNullSupplier<T> supplier) {
-        this.supplier = supplier==null?null:()->Optional.of(Objects.requireNonNull(supplier.get()));
+        this.supplier = supplier==null?null:()->Optional.ofNullable(supplier.get());
         valid = supplier != null;
     }
     public static <T> LazyOptional<T> of(NonNullSupplier<T> supplier) {
@@ -24,23 +24,32 @@ public class LazyOptional<T> {
         return (LazyOptional<X>)this;
     }
     public synchronized boolean isPresent() { return valid && (parent==null || parent.isPresent()); }
-    public synchronized Optional<T> resolve() {
-        if (!isPresent())
-            return Optional.empty();
+    private synchronized T valueOrNull() {
+        if (!isPresent()) return null;
         if (supplier != null) {
-            var resolved=supplier.get();
-            if(resolved.isEmpty())return Optional.empty();
-            value=resolved.get();
-            supplier = null;
+            value=supplier.get().orElse(null);
+            supplier=null;
         }
-        return Optional.of(value);
+        return value;
     }
-    public T orElse(T other) { return resolve().orElse(other); }
-    public T orElseGet(NonNullSupplier<? extends T> other) { return resolve().orElseGet(other::get); }
+    public synchronized Optional<T> resolve() {
+        if(!isPresent())return Optional.empty();
+        T result=valueOrNull();
+        if(result==null)throw new IllegalStateException("A present LazyOptional supplied null");
+        return Optional.of(result);
+    }
+    public T orElse(T other){T result=valueOrNull();return result!=null?result:other;}
+    public T orElseGet(NonNullSupplier<? extends T> other){T result=valueOrNull();return result!=null?result:other.get();}
     public <X extends Throwable> T orElseThrow(NonNullSupplier<? extends X> error) throws X {
-        return resolve().orElseThrow(error::get);
+        T result=valueOrNull();
+        if(result==null)throw error.get();
+        return result;
     }
-    public void ifPresent(NonNullConsumer<? super T> consumer) { resolve().ifPresent(consumer::accept); }
+    public void ifPresent(NonNullConsumer<? super T> consumer){
+        Objects.requireNonNull(consumer);
+        T result=valueOrNull();
+        if(result!=null)consumer.accept(result);
+    }
     public <U> LazyOptional<U> lazyMap(NonNullFunction<? super T,U> mapper){
         Objects.requireNonNull(mapper);
         if(!isPresent())return empty();

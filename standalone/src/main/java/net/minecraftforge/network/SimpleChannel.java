@@ -20,6 +20,7 @@ public final class SimpleChannel extends Channel<Object> {
         implements CustomPacketPayload, PlayNetwork.ThreadPolicy {
         public boolean onMain(){return entry.main;}
     }
+    @Override public boolean isRemotePresent(Connection peer){return PlayNetwork.hasChannel(peer,payload);}
     private final Identifier name;
     private final int version;
     private final VersionTest accepted;
@@ -32,6 +33,29 @@ public final class SimpleChannel extends Channel<Object> {
     public <M> MessageBuilder<M,FriendlyByteBuf> messageBuilder(Class<M> klass,int id){return new MessageBuilder<>(this,klass,id);}
     public <M> MessageBuilder<M,FriendlyByteBuf> messageBuilder(Class<M> klass,int id,NetworkDirection<?> direction){return messageBuilder(klass,id).direction(direction.direction());}
     public synchronized SimpleChannel build(){built=true;return this;}
+    public net.minecraftforge.network.simple.SimpleProtocol<RegistryFriendlyByteBuf,Object> play(){
+        return new PlayFlow(null);
+    }
+    private final class PlayFlow implements net.minecraftforge.network.simple.SimpleFlow<RegistryFriendlyByteBuf,Object>{
+        private final PacketFlow direction;
+        PlayFlow(PacketFlow direction){this.direction=direction;}
+        public PlayFlow flow(PacketFlow flow){return new PlayFlow(flow);}
+        public <M> PlayFlow add(Class<M> type,StreamCodec<RegistryFriendlyByteBuf,M> codec,BiConsumer<M,Context> handler){
+            return register(type,codec,handler,false);
+        }
+        public <M> PlayFlow addMain(Class<M> type,StreamCodec<RegistryFriendlyByteBuf,M> codec,BiConsumer<M,Context> handler){
+            return register(type,codec,handler,true);
+        }
+        private <M> PlayFlow register(Class<M> type,StreamCodec<RegistryFriendlyByteBuf,M> codec,BiConsumer<M,Context> handler,boolean main){
+            Objects.requireNonNull(codec);Objects.requireNonNull(handler);Objects.requireNonNull(type);
+            synchronized(SimpleChannel.this){
+                SimpleChannel.this.add(new Message(next,type,direction,(message,buf)->codec.encode((RegistryFriendlyByteBuf)buf,type.cast(message)),
+                    buf->codec.decode((RegistryFriendlyByteBuf)buf),(message,ctx)->handler.accept(type.cast(message),ctx),main));
+            }
+            return this;
+        }
+        public SimpleChannel build(){return SimpleChannel.this.build();}
+    }
     private synchronized void add(Message entry){
         if(built || entry.id<0 || byId.containsKey(entry.id) || byClass.containsKey(entry.klass))throw new IllegalArgumentException("Invalid or duplicate message in "+name+": "+entry.id);
         byId.put(entry.id,entry);byClass.put(entry.klass,entry);while(byId.containsKey(next))next++;

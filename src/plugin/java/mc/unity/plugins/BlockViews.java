@@ -194,9 +194,11 @@ public final class BlockViews {
         var fluid=net.minecraft.world.level.block.LiquidBlock.LEVEL;
         var levels=original.hasProperty(cauldron)?cauldron:original.hasProperty(fluid)?fluid:null;
         var honey=net.minecraft.world.level.block.BeehiveBlock.HONEY_LEVEL;
-        var facing=original.hasProperty(honey)?net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING:net.minecraft.world.level.block.DispenserBlock.FACING;
+        var facing=original.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)?net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING:net.minecraft.world.level.block.DispenserBlock.FACING;
         Class<? extends BlockData> type=original.hasProperty(honey)?org.bukkit.block.data.type.Beehive.class:original.is(net.minecraft.world.level.block.Blocks.DISPENSER) ? org.bukkit.block.data.type.Dispenser.class :
             original.getBlock() instanceof net.minecraft.world.level.block.SlabBlock ? org.bukkit.block.data.type.Slab.class :
+            original.getBlock() instanceof net.minecraft.world.level.block.StairBlock?org.bukkit.block.data.type.Stairs.class:
+            original.getBlock() instanceof net.minecraft.world.level.block.ChestBlock?org.bukkit.block.data.type.Chest.class:
             original.hasProperty(water)?org.bukkit.block.data.Waterlogged.class:
             levels!=null?org.bukkit.block.data.Levelled.class:BlockData.class;
         BlockData delegate=Views.of(type,original.toString(),(m,a)->switch(m) {
@@ -210,8 +212,12 @@ public final class BlockViews {
             case "setFacing" -> {state.set(state.get().setValue(facing,net.minecraft.core.Direction.valueOf(((BlockFace)a[0]).name())));yield null;}
             case "isTriggered" -> state.get().getValue(net.minecraft.world.level.block.DispenserBlock.TRIGGERED);
             case "setTriggered" -> {state.set(state.get().setValue(net.minecraft.world.level.block.DispenserBlock.TRIGGERED,(boolean)a[0]));yield null;}
-            case "getType" -> org.bukkit.block.data.type.Slab.Type.valueOf(state.get().getValue(net.minecraft.world.level.block.SlabBlock.TYPE).name());
-            case "setType" -> {state.set(state.get().setValue(net.minecraft.world.level.block.SlabBlock.TYPE,net.minecraft.world.level.block.state.properties.SlabType.valueOf(((org.bukkit.block.data.type.Slab.Type)a[0]).name())));yield null;}
+            case "getShape" -> org.bukkit.block.data.type.Stairs.Shape.valueOf(state.get().getValue(net.minecraft.world.level.block.StairBlock.SHAPE).name());
+            case "setShape" -> {state.set(state.get().setValue(net.minecraft.world.level.block.StairBlock.SHAPE,net.minecraft.world.level.block.state.properties.StairsShape.valueOf(((Enum<?>)a[0]).name())));yield null;}
+            case "getHalf" -> org.bukkit.block.data.Bisected.Half.valueOf(state.get().getValue(net.minecraft.world.level.block.StairBlock.HALF).name());
+            case "setHalf" -> {state.set(state.get().setValue(net.minecraft.world.level.block.StairBlock.HALF,net.minecraft.world.level.block.state.properties.Half.valueOf(((Enum<?>)a[0]).name())));yield null;}
+            case "getType" -> type==org.bukkit.block.data.type.Chest.class?org.bukkit.block.data.type.Chest.Type.valueOf(state.get().getValue(net.minecraft.world.level.block.ChestBlock.TYPE).name()):org.bukkit.block.data.type.Slab.Type.valueOf(state.get().getValue(net.minecraft.world.level.block.SlabBlock.TYPE).name());
+            case "setType" -> {if(type==org.bukkit.block.data.type.Chest.class)state.set(state.get().setValue(net.minecraft.world.level.block.ChestBlock.TYPE,net.minecraft.world.level.block.state.properties.ChestType.valueOf(((Enum<?>)a[0]).name())));else state.set(state.get().setValue(net.minecraft.world.level.block.SlabBlock.TYPE,net.minecraft.world.level.block.state.properties.SlabType.valueOf(((org.bukkit.block.data.type.Slab.Type)a[0]).name())));yield null;}
             case "getLevel" -> state.get().getValue(levels);
             case "getMaximumLevel" -> levels.getPossibleValues().getLast();
             case "setLevel" -> {state.set(state.get().setValue(levels,(int)a[0]));yield null;}
@@ -220,7 +226,6 @@ public final class BlockViews {
             case "clone" -> data(state.get());
             default -> throw Views.unsupported("BlockData",m);
         });
-        if(delegate instanceof org.bukkit.block.data.type.Beehive hive)return BeehiveFacade.create(hive,original);
-        return delegate;
+        return BlockDataFacade.wrap(type,delegate,original,state::get);
     }
 }

@@ -8,14 +8,14 @@ public final class FMLClientSetupEvent {
     public static EventBus<FMLClientSetupEvent> getBus(BusGroup group) {
         return buses.computeIfAbsent(group, k -> new CommandBus<>());
     }
-    public static void fire() {
-        var event = new FMLClientSetupEvent();
-        buses.values().forEach(bus -> bus.dispatch(event));
+    private final java.util.concurrent.Executor queue;
+    public FMLClientSetupEvent(){this(Runnable::run);}
+    private FMLClientSetupEvent(java.util.concurrent.Executor queue){this.queue=queue;}
+    public static void fire(BusGroup group,java.util.concurrent.Executor queue) {
+        var bus=buses.get(group);
+        if(bus!=null)bus.dispatch(new FMLClientSetupEvent(queue));
     }
-    public CompletableFuture<Void> enqueueWork(Runnable work) {
-        work.run();
-        return CompletableFuture.completedFuture(null);
-    }
+    public CompletableFuture<Void> enqueueWork(Runnable work){return CompletableFuture.runAsync(work,queue);}
     public static void clear() {
         buses.values().forEach(CommandBus::clear);
         buses.clear();

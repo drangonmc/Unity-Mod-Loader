@@ -84,6 +84,8 @@ public final class GameEvents {
     public static void clear() {
         ((CommandBus<?>)net.minecraftforge.event.entity.EntityLeaveLevelEvent.BUS).clear();
         ((CancelBus<?>)net.minecraftforge.event.entity.EntityJoinLevelEvent.BUS).clear();
+        ((CommandBus<?>)net.minecraftforge.event.entity.living.LivingConversionEvent.Post.BUS).clear();
+        ((CancelBus<?>)net.minecraftforge.event.entity.living.LivingConversionEvent.Pre.BUS).clear();
         server = null;
         for (var bus :
             java.util.List.of(net.minecraftforge.event.level.LevelEvent.BUS,net.minecraftforge.event.level.LevelEvent.Load.BUS,net.minecraftforge.event.level.LevelEvent.Unload.BUS,net.minecraftforge.event.level.LevelEvent.Save.BUS,ServerTickEvent.Pre.BUS, ServerTickEvent.Post.BUS, ClientTickEvent.Pre.BUS,

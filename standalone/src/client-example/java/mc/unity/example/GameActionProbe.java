@@ -61,6 +61,24 @@ final class GameActionProbe {
                 out.addProperty("startZ", walkStart);
                 out.addProperty("endZ", me.getZ());
             }
+            case "qaScreen61" -> {
+                out.addProperty("screen",mc.gui.screen()==null?"":mc.gui.screen().getClass().getName());
+            }
+            case "qaClose61" -> {mc.gui.setScreen(null);}
+            case "qaOpenBinding61" -> {
+                String name=req.get("name").getAsString();
+                var mapping=java.util.Arrays.stream(mc.options.keyMappings).filter(k->k.getName().equals(name)).findFirst().orElseThrow();
+                var key=com.mojang.blaze3d.platform.InputConstants.getKey(mapping.saveString());
+                if(!key.getName().equals("key.keyboard.f8"))throw new AssertionError("unexpected active world map binding "+key);
+                try {
+                    var type=java.lang.invoke.MethodType.methodType(void.class,long.class,int.class,net.minecraft.client.input.KeyEvent.class);
+                    var handler=java.lang.invoke.MethodHandles.privateLookupIn(net.minecraft.client.KeyboardHandler.class,java.lang.invoke.MethodHandles.lookup()).findVirtual(net.minecraft.client.KeyboardHandler.class,"keyPress",type);
+                    var event=new net.minecraft.client.input.KeyEvent(key.getValue(),0,0);
+                    handler.invoke(mc.keyboardHandler,mc.getWindow().handle(),1,event);
+                    handler.invoke(mc.keyboardHandler,mc.getWindow().handle(),0,event);
+                    out.addProperty("key",key.getValue());
+                }catch(Throwable failure){throw new IllegalStateException(failure);}
+            }
             case "qaKeyPress" -> {
                 String name=req.get("name").getAsString();
                 var matches=java.util.Arrays.stream(mc.options.keyMappings).filter(k->k.getName().equals(name)).toList();

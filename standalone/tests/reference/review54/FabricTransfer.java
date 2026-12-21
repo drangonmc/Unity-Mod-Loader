@@ -19,6 +19,14 @@ public final class FabricTransfer implements ModInitializer {
     public void onInitialize(){
         var loader=net.fabricmc.loader.api.FabricLoader.getInstance();
         var share=loader.getObjectShare();
+        try{
+            loader.invokeEntrypoints("callbacks",Runnable.class,unused->{throw new IllegalArgumentException("u61-failure");});
+            throw new AssertionError("expected Fabric entrypoint exception");
+        }catch(net.fabricmc.loader.api.EntrypointException expected){
+            if(!expected.getKey().equals("callbacks") || !(expected.getCause() instanceof IllegalArgumentException))
+                throw new AssertionError("lost entrypoint key or cause",expected);
+            System.out.println("U61 FABRIC caught entrypoint failure, retained key and cause");
+        }
         var received=new java.util.ArrayList<String>();
         share.whenAvailable("transferwitness:proof",(key,value)->received.add(key+"="+value));
         loader.invokeEntrypoints("callbacks",Runnable.class,Runnable::run);

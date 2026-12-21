@@ -62,8 +62,54 @@ final class GameplayHooks60 {
         grief(plan,entity+"monster/Silverfish$SilverfishMergeWithStoneGoal",".mob",1);
         grief(plan,entity+"monster/Silverfish$SilverfishWakeUpFriendsGoal",".silverfish",1);
         grief(plan,entity+"monster/illager/Evoker$EvokerWololoSpellGoal",".this$0",1);
+        grief(plan,entity+"ai/goal/BreakDoorGoal",".mob",1);
+        grief(plan,entity+"boss/enderdragon/EnderDragon","this",1);
+        grief(plan,entity+"monster/cubemob/SulfurCube","this",1);
+        grief(plan,"world/level/block/FarmlandBlock","entity",1);
+        grief(plan,"world/level/block/PitcherCropBlock","entity",1);
+        grief(plan,"world/level/block/PowderSnowBlock","e",1);
+        grief(plan,"world/effect/WeavingMobEffect","mob",1);
+        for(String ai:List.of(entity+"animal/goat/GoatAi",entity+"animal/nautilus/NautilusAi")){
+            grief(plan,ai,"targetingActor",1);
+            scopeTargeting(plan,"net/minecraft/"+ai);
+        }
+        var conditions=ClassDesc.of("net.minecraft.world.entity.ai.targeting.TargetingConditions");
+        var selector=conditions.nested("Selector");
+        var living=ClassDesc.of("net.minecraft.world.entity.LivingEntity");
+        plan.add(conditions.descriptorString().substring(1,conditions.descriptorString().length()-1),193,
+            "Entity griefing","selector actor",(cf,model)->{
+                int[] hits={0};
+                var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("test") &&
+                    m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_boolean,LEVEL,living,living)),(b,e)->{
+                    if(e instanceof InvokeInstruction call && call.owner().asSymbol().equals(selector) && call.name().equalsString("test")
+                            && call.typeSymbol().equals(MethodTypeDesc.of(CD_boolean,living,LEVEL))){
+                        hits[0]++;b.aload(2).invokestatic(ClassDesc.of("mc.unity.core.GriefSelectors"),"test",MethodTypeDesc.of(CD_boolean,selector,living,LEVEL,living));
+                    }else b.with(e);
+                }));
+                if(hits[0]!=1)throw new IOException("Changed vanilla targeting predicate");return bytes;
+            });
+        grief(plan,entity+"item/ItemEntity","damageSource",1);
+        grief(plan,entity+"decoration/ArmorStand","damageSource",1);
+        grief(plan,entity+"decoration/BlockAttachedEntity","damageSource",1);
+        grief(plan,entity+"vehicle/VehicleEntity","explosionOwner",1);
+        grief(plan,"world/level/ServerExplosion","explosionSource",2);
     }
 
+    private static void scopeTargeting(TransformPlan plan,String ai){
+        var conditions=ClassDesc.of("net.minecraft.world.entity.ai.targeting.TargetingConditions");
+        var selector=conditions.nested("Selector");
+        plan.add(ai,193,"Entity griefing","attach selector actor",(cf,model)->{
+            int[] hits={0};
+            var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("<clinit>"),(b,e)->{
+                if(e instanceof InvokeInstruction call && call.owner().asSymbol().equals(conditions) && call.name().equalsString("selector")
+                        && call.typeSymbol().equals(MethodTypeDesc.of(conditions,selector))){
+                    hits[0]++;b.invokestatic(ClassDesc.of("mc.unity.core.GriefSelectors"),"wrap",MethodTypeDesc.of(selector,selector));
+                }
+                b.with(e);
+            }));
+            if(hits[0]!=1)throw new IOException("Changed AI selector registration "+ai);return bytes;
+        });
+    }
     private static void grief(TransformPlan plan,String target,String actor,int expected){
         plan.add("net/minecraft/"+target,192,"NeoForge entity griefing","mobGriefing with entity context",(cf,model)->{
             int[] matches={0};
@@ -94,7 +140,14 @@ final class GameplayHooks60 {
                     b.with(e); // Leave the original rule read and its invocation targets available to other transformers.
                     if(starts.contains(index-2)){
                         b.aload(levelSlot[0]);
-                        if(actor.equals("getOwner()")){
+                        if(actor.equals("targetingActor")){
+                            b.invokestatic(ClassDesc.of("mc.unity.core.GriefSelectors"),"actor",MethodTypeDesc.of(ClassDesc.of("net.minecraft.world.entity.LivingEntity")));
+                        }else if(actor.equals("damageSource")){
+                            b.aload(2).invokevirtual(ClassDesc.of("net.minecraft.world.damagesource.DamageSource"),"getEntity",MethodTypeDesc.of(ENTITY));
+                        }else if(actor.equals("explosionOwner") || actor.equals("explosionSource")){
+                            b.aload(actor.equals("explosionOwner")?1:0).invokeinterface(ClassDesc.of("net.minecraft.world.level.Explosion"),
+                                "getIndirectSourceEntity",MethodTypeDesc.of(ClassDesc.of("net.minecraft.world.entity.LivingEntity")));
+                        }else if(actor.equals("getOwner()")){
                             b.aload(0).invokevirtual(ClassDesc.of("net.minecraft.world.entity.projectile.Projectile"),"getOwner",MethodTypeDesc.of(ENTITY));
                         }else if(actor.startsWith(".")){
                             var field=ins.stream().filter(FieldInstruction.class::isInstance).map(FieldInstruction.class::cast)

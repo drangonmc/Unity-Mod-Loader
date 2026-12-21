@@ -30,6 +30,7 @@ public final class PlayChannels {
             this.name = name;
             this.version = version;
         }
+        public boolean isRemotePresent(net.minecraft.network.Connection connection){return PlayNetwork.hasChannelGroup(connection,name);}
         public PayloadProtocol<RegistryFriendlyByteBuf, CustomPacketPayload> play() {
             return new Flow(this, null);
         }

@@ -15,6 +15,14 @@ import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.BlockEvent.BlockToolModificationEvent;
 public final class ForgeEventFactory {
+    public static void onLivingConvert(net.minecraft.world.entity.LivingEntity original, net.minecraft.world.entity.LivingEntity result){
+        var bus=net.minecraftforge.event.entity.living.LivingConversionEvent.Post.BUS;
+        if(bus.hasListeners())bus.post(new net.minecraftforge.event.entity.living.LivingConversionEvent.Post(original,result));
+    }
+    public static boolean canLivingConvert(net.minecraft.world.entity.LivingEntity original,net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.LivingEntity> result,java.util.function.IntConsumer timer){
+        var bus=net.minecraftforge.event.entity.living.LivingConversionEvent.Pre.BUS;
+        return !bus.hasListeners() || !bus.post(new net.minecraftforge.event.entity.living.LivingConversionEvent.Pre(original,result,timer));
+    }
     public static Optional<PortalShape> onTrySpawnPortal(LevelAccessor level, BlockPos pos, Optional<PortalShape> size) {
         if (size.isEmpty()) return size;
         return BlockEvent.PortalSpawnEvent.BUS.post(new BlockEvent.PortalSpawnEvent(level, pos, level.getBlockState(pos), size.get())) ? Optional.empty() : size;

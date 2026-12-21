@@ -44,6 +44,7 @@ final class GamePatches {
                 return bytes;
             });
         }
+        plan.add(CommonApiAccess.STACK_SET,194,"Platform item components","vanilla stack equality strategy",CommonApiAccess::exposeStrategy);
         plan.add("net/minecraft/core/Holder", 40, "NeoForge holder ABI", "permitted subclasses",
                  (file, model) -> file.transformClass(model, (b, e) -> {
                      if (!(e instanceof java.lang.classfile.attribute.PermittedSubclassesAttribute))

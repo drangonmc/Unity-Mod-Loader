@@ -171,6 +171,7 @@ public final class NestedArchives implements AutoCloseable {
             }
             if(solution==null)throw new IOException("Incompatible nested artifact requirements: "+result.choices.keySet());
             result.shareGeneratedLibraries(solution);
+            result.sharePlatformVariants(solution);
             var all = new LinkedHashMap<Path,Node>();
             result.roots.forEach(n->all.put(n.file,n));
             solution.values().forEach(s->all.merge(s.node.file,s.node,(a,b)->b.mod?b:a));
@@ -201,6 +202,34 @@ public final class NestedArchives implements AutoCloseable {
                 ex.addSuppressed(close);
             }
             throw ex;
+        }
+    }
+    private void sharePlatformVariants(Map<String,Selection> solution)throws IOException{
+        var groups=new LinkedHashMap<String,List<String>>();
+        for(var row:solution.entrySet()){
+            var node=row.getValue().node;
+            if(row.getKey().startsWith("maven:") && node.mod && !roots.contains(node) && provided.getOrDefault(node.file,Map.of()).size()==1)
+                groups.computeIfAbsent(node.id,k->new ArrayList<>()).add(row.getKey());
+        }
+        var consumers=new LinkedHashSet<Path>();
+        roots.forEach(n->consumers.add(n.file));solution.values().forEach(s->consumers.add(s.node.file));
+        for(var group:groups.values()){
+            if(group.size()!=2)continue;
+            String a=group.get(0), b=group.get(1);
+            var first=solution.get(a);var second=solution.get(b);
+            if(first.node.file.equals(second.node.file) || !first.version.equals(second.version) ||
+                    !first.node.version.equals(second.node.version) || !first.node.deps.isEmpty() || !second.node.deps.isEmpty() ||
+                    !a.substring(0,a.lastIndexOf(':')).equals(b.substring(0,b.lastIndexOf(':'))))continue;
+            var ka=kinds.get(first.node.file);var kb=kinds.get(second.node.file);
+            if(ka==kb || ka==null || kb==null || ka==mc.unity.adapter.Entry.Kind.FABRIC || kb==mc.unity.adapter.Entry.Kind.FABRIC)continue;
+            var preferred=PlatformTwins.missingSymbols(first.node.file)<=PlatformTwins.missingSymbols(second.node.file)?first:second;
+            var alternate=preferred==first?second:first;
+            if(!PlatformTwins.canUse(preferred.node.file,alternate.node.file,consumers)){
+                var tmp=preferred;preferred=alternate;alternate=tmp;
+                if(!PlatformTwins.canUse(preferred.node.file,alternate.node.file,consumers))
+                    throw new IOException("Incompatible platform variants of nested mod "+first.node.id+" in "+a+" and "+b);
+            }
+            solution.put(a,preferred);solution.put(b,preferred);
         }
     }
     private void shareGeneratedLibraries(Map<String,Selection> selected)throws Exception{

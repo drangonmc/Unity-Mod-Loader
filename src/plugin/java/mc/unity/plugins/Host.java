@@ -536,13 +536,13 @@ public final class Host implements PluginHost {
     @Override
     public void worldEvent(ServerLevel level, boolean load) {
         if (views == null) return;
-        if (enabled.isEmpty()) { if (!load) views.forget(level); return; }
         var w = views.world(level);
+        if(load)((ServerFacade)server).worldChanged(w,true);
         if (load) {
             fire(new WorldInitEvent(w));
             if (worldsReady)
                 fire(new WorldLoadEvent(w));
-        } else try { fire(new WorldUnloadEvent(w)); } finally { views.forget(level); }
+        } else try { fire(new WorldUnloadEvent(w)); } finally { ((ServerFacade)server).worldChanged(w,false); views.forget(level); }
     }
     @Override
     public List<String> names() {

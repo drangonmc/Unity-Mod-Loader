@@ -9,6 +9,9 @@ public final class FMLLoader {
         return dist;
     }
     public static java.nio.file.Path getGamePath(){return FMLPaths.GAMEDIR.get();}
+    private static final VersionInfo VERSION=new VersionInfo(net.minecraftforge.versions.forge.ForgeVersion.getVersion(),
+        net.minecraftforge.versions.mcp.MCPVersion.getMCVersion(),net.minecraftforge.versions.mcp.MCPVersion.getMCPVersion(),"net.minecraftforge");
+    public static VersionInfo versionInfo(){return VERSION;}
     public static boolean isProduction() {
         return true;
     }

@@ -8,5 +8,13 @@ public final class ModInfo implements net.minecraftforge.forgespi.language.IModI
     public String getDisplayName(){return source.getDisplayName();}
     public String getDescription(){return source.getDescription();}
     public org.apache.maven.artifact.versioning.ArtifactVersion getVersion(){return source.getVersion();}
+    public java.util.List<? extends ModVersion> getDependencies(){return source.getDependencies();}
+    public java.util.Map<String,Object> getModProperties(){return source.getModProperties();}
+    public java.util.List<? extends net.minecraftforge.forgespi.locating.ForgeFeature.Bound> getForgeFeatures(){return source.getForgeFeatures();}
+    public java.util.Optional<java.net.URL> getUpdateURL(){return source.getUpdateURL();}
+    public java.util.Optional<java.net.URL> getModURL(){return source.getModURL();}
+    public java.util.Optional<String> getLogoFile(){return source.getLogoFile();}
+    public boolean getLogoBlur(){return source.getLogoBlur();}
+    public net.minecraftforge.forgespi.language.IConfigurable getConfig(){return source.getConfig();}
     public ModFileInfo getOwningFile(){return file;}
 }

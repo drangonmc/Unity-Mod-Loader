@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.6.0-Beta";
+    static final String VERSION = "0.6.1-Beta";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -40,6 +40,9 @@ class Build {
                 byte[] adjusted=cf.transformClass(def,(b,e)->{if(!(e instanceof java.lang.classfile.attribute.PermittedSubclassesAttribute))b.with(e);});
                 Files.createDirectories(compileApi.resolve(holder).getParent());Files.write(compileApi.resolve(holder),adjusted);
             }
+            if(new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),
+                    src.resolve("main/java/mc/unity/bootstrap/CommonApiAccess.java").toString(),game.getFirst().toString(),compileApi.toString()).inheritIO().start().waitFor()!=0)
+                throw new IOException("Unable to prepare item component SDK access");
             game.addFirst(compileApi);
             var sources = javaFiles(src.resolve("main/java"));
             sources.add(root.resolve("src/main/java/mc/unity/api/UnityMod.java"));

@@ -20,7 +20,58 @@ public final class ModList {
     private static final Map<Path,FileInfo> files=new LinkedHashMap<>();
     private static final Map<String,ModContainer> containers=new LinkedHashMap<>();
     private record Info(String getModId,String getDisplayName,String getDescription,ArtifactVersion getVersion,FileInfo getOwningFile) implements IModInfo{
+        public List<? extends ModVersion> getDependencies(){
+            var rows=ModList.<List<com.electronwill.nightconfig.core.UnmodifiableConfig>>fileConfig(getModId,"dependencies",getModId).orElse(List.of());
+            return rows.stream().map(r->new ModDependency(this,r)).toList();
+        }
+        public Map<String,Object> getModProperties(){
+            return ModList.<com.electronwill.nightconfig.core.UnmodifiableConfig>fileConfig(getModId,"modproperties",getModId)
+                .map(c->Map.copyOf(c.valueMap())).orElse(Map.of());
+        }
+        public List<? extends net.minecraftforge.forgespi.locating.ForgeFeature.Bound> getForgeFeatures(){
+            return ModList.<com.electronwill.nightconfig.core.UnmodifiableConfig>fileConfig(getModId,"features",getModId)
+                .map(c->c.valueMap().entrySet().stream().map(e->new net.minecraftforge.forgespi.locating.ForgeFeature.Bound(e.getKey(),e.getValue().toString(),this)).toList()).orElse(List.of());
+        }
+        public Optional<java.net.URL> getUpdateURL(){return url(ModList.configValue(getModId,"updateJSONURL"));}
+        public Optional<java.net.URL> getModURL(){return url(ModList.configValue(getModId,"displayURL"));}
+        public Optional<String> getLogoFile(){return ModList.configValue(getModId,"logoFile");}
+        public boolean getLogoBlur(){return ModList.<Boolean>configValue(getModId,"logoBlur").orElse(true);}
+        public IConfigurable getConfig(){return new ConfigView(ModList.configValue(getModId).orElse(Map.of()));}
         public String getNamespace(){return getModId;}
+    }
+    private static Optional<java.net.URL> url(Optional<String> value){
+        return value.filter(s->!s.isBlank()).map(s->{
+            try{return java.net.URI.create(s.strip()).toURL();}
+            catch(java.net.MalformedURLException failure){throw new IllegalArgumentException(s,failure);}
+        });
+    }
+    private record ConfigView(Object root) implements IConfigurable {
+        @SuppressWarnings("unchecked")
+        public <T> Optional<T> getConfigElement(String... path){
+            Object node=root;
+            for(String key:path){
+                if(node instanceof Map<?,?> map)node=map.get(key);
+                else if(node instanceof com.electronwill.nightconfig.core.UnmodifiableConfig c)node=c.get(List.of(key));
+                else return Optional.empty();
+            }
+            return Optional.ofNullable((T)node);
+        }
+        public List<? extends IConfigurable> getConfigList(String... path){
+            return this.<List<?>>getConfigElement(path).orElse(List.of()).stream().map(ConfigView::new).toList();
+        }
+    }
+    private static final class ModDependency implements IModInfo.ModVersion {
+        private final com.electronwill.nightconfig.core.UnmodifiableConfig values;
+        private IModInfo owner;
+        ModDependency(IModInfo owner,com.electronwill.nightconfig.core.UnmodifiableConfig values){this.owner=owner;this.values=values;}
+        public String getModId(){return values.get("modId");}
+        public VersionRange getVersionRange(){return MavenVersionAdapter.createFromVersionSpec(values.getOrElse("versionRange",""));}
+        public boolean isMandatory(){return values.getOrElse("mandatory",true);}
+        public IModInfo.Ordering getOrdering(){return IModInfo.Ordering.valueOf(values.getOrElse("ordering","NONE"));}
+        public IModInfo.DependencySide getSide(){return IModInfo.DependencySide.valueOf(values.getOrElse("side","BOTH"));}
+        public void setOwner(IModInfo value){owner=Objects.requireNonNull(value);}
+        public IModInfo getOwner(){return owner;}
+        public Optional<java.net.URL> getReferralURL(){return url(values.getOptional("referralUrl"));}
     }
     private static final class FileInfo implements IModFileInfo,IModFile {
         private final Path path;private final List<IModInfo> mods=new ArrayList<>();

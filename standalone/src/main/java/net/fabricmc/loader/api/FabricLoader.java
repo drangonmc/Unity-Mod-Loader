@@ -18,13 +18,13 @@ public interface FabricLoader {
     default java.io.File getConfigDirectory(){return getConfigDir().toFile();}
     default java.io.File getGameDirectory(){return getGameDir().toFile();}
     default <T> void invokeEntrypoints(String key,Class<T> type,java.util.function.Consumer<? super T> invoker){
-        RuntimeException failure=null;
+        EntrypointException failure=null;
         for(var container:getEntrypointContainers(key,type)){
             try{invoker.accept(container.getEntrypoint());}
             catch(Throwable ex){
                 if(ex instanceof VirtualMachineError vm)throw vm;
                 if(ex instanceof ThreadDeath death)throw death;
-                var wrapped=new RuntimeException("Fabric entrypoint "+key+" from "+container.getProvider().getMetadata().getId(),ex);
+                var wrapped=new EntrypointException(key,container.getProvider().getMetadata().getId(),ex);
                 if(failure==null)failure=wrapped;else failure.addSuppressed(wrapped);
             }
         }

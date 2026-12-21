@@ -5,19 +5,17 @@ public final class ModFile implements net.neoforged.neoforgespi.locating.IModFil
     public java.nio.file.Path getFilePath(){return info.source.getFile().getFilePath();}
     public String getFileName(){return getFilePath().getFileName().toString();}
     public java.nio.file.Path findResource(String... path){return info.source.getFile().findResource(path);}
-    public net.neoforged.fml.jarcontents.JarContents getContents() {
-        return new net.neoforged.fml.jarcontents.JarContents() {
-            public java.nio.file.Path getPrimaryPath() { return getFilePath(); }
-            public net.neoforged.fml.jarcontents.JarResource get(String name) {
-                var path = findResource(name);
-                return java.nio.file.Files.isRegularFile(path) ? () -> java.nio.file.Files.newInputStream(path) : null;
-            }
-            public java.util.Optional<java.net.URI> findFile(String name) {
-                var path = findResource(name);
-                return java.nio.file.Files.isRegularFile(path) ? java.util.Optional.of(path.toUri()) : java.util.Optional.empty();
-            }
-            public void close() {} // The mod container owns the archive filesystem.
-        };
+    private net.neoforged.fml.jarcontents.JarContents contents;
+    public synchronized net.neoforged.fml.jarcontents.JarContents getContents(){
+        if(contents==null){
+            try{
+                var path=getFilePath();
+                contents=java.nio.file.Files.exists(path)?net.neoforged.fml.jarcontents.JarContents.ofPath(path):
+                    net.neoforged.fml.jarcontents.JarContents.empty(path);
+                mc.unity.runtime.Platforms.ownResource(contents);
+            }catch(java.io.IOException error){throw new java.io.UncheckedIOException("Opening mod contents "+getFilePath(),error);}
+        }
+        return contents;
     }
     public ModFileInfo getModFileInfo(){return info;}
 }

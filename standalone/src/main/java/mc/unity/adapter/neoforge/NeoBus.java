@@ -171,6 +171,16 @@ public final class NeoBus implements IEventBus {
                     if (registry.size()!=before)mc.unity.core.Content.include(owner);
                 }));supported=true;
             }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.GameShuttingDownEvent.class)){
+                bridges.computeIfAbsent(net.neoforged.neoforge.event.GameShuttingDownEvent.class,k->
+                    Events.GAME_SHUTDOWN.listen(v->post(new net.neoforged.neoforge.event.GameShuttingDownEvent())));
+                supported=true;
+            }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone.class)){
+                bridges.computeIfAbsent(net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone.class,k->
+                    Events.RESTORED.listen(e->post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone(e.player(),e.old(),!e.alive()))));
+                supported=true;
+            }
             if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class)){
                 bridges.computeIfAbsent(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class,
                     k->Events.PLAYER_LOGIN.listen(p->post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(p))));supported=true;
@@ -261,7 +271,7 @@ public final class NeoBus implements IEventBus {
                     kind==net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent.class ||
                     kind==net.neoforged.neoforge.registries.ModifyRegistriesEvent.class))supported=true;
             if(owner==null){
-                for(var event:List.of(net.neoforged.neoforge.event.CommandEvent.class, net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent.class,
+                for(var event:List.of(net.neoforged.neoforge.event.entity.living.LivingConversionEvent.Post.class, net.neoforged.neoforge.event.CommandEvent.class, net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent.class,
                                       net.neoforged.neoforge.event.entity.EntityMobGriefingEvent.class)){
                     if(kind.isAssignableFrom(event)){clientCallbacks.add(event.getName());supported=true;}
                 }

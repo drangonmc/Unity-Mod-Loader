@@ -26,7 +26,7 @@ public final class Anchors {
                 if(calls!=reads)throw new AssertionError(row.getKey()+": "+reads+" reads, "+calls+" events");
                 if(calls>0){System.out.println(row.getKey()+" "+calls);total+=calls;}
             }
-            if(total!=25)throw new AssertionError("expected 25 rule checks, got "+total);
+            if(total!=40)throw new AssertionError("expected 40 rule checks, got "+total);
         }
     }
 }

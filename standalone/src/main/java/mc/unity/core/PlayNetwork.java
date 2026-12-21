@@ -237,6 +237,9 @@ public final class PlayNetwork {
         }
         agreed.put(c, Set.copyOf(ids));
     }
+    public static boolean hasChannelGroup(Connection connection, Identifier channel) {
+        return entries.values().stream().anyMatch(binding->binding.channel.equals(channel) && allowed(connection,binding));
+    }
     public static boolean hasChannel(Connection c, CustomPacketPayload.Type<?> type) {
         var binding = lookup(type.id(), c.getSending());
         if (binding == null)

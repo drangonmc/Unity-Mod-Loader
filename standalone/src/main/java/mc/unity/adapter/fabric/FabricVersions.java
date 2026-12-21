@@ -2,7 +2,7 @@ package mc.unity.adapter.fabric;
 import java.io.*;
 import java.util.*;
 import java.util.regex.*;
-import mc.unity.adapter.common.FmlDescriptor;
+
 public final class FabricVersions {
     private static final Pattern TERM = Pattern.compile("(>=|<=|>|<|=|~|\\^)?(.+)");
     public static void check(String actual, String range) throws IOException {
@@ -15,6 +15,10 @@ public final class FabricVersions {
                 return;
         }
         throw new IOException("Version " + actual + " does not satisfy Fabric constraint " + range);
+    }
+    static int compare(String a,String b)throws IOException {
+        try{return net.fabricmc.loader.api.Version.parse(a).compareTo(net.fabricmc.loader.api.Version.parse(b));}
+        catch(net.fabricmc.loader.api.VersionParsingException e){throw new IOException("Invalid Fabric version",e);}
     }
     private static boolean test(String actual, String term) throws IOException {
         if (term.equals("*"))
@@ -37,9 +41,9 @@ public final class FabricVersions {
         try {
             if (value.endsWith("-")) {
                 String boundary = value.substring(0, value.length() - 1);
-                c = FmlDescriptor.compare(actual.split("[-+]", 2)[0], boundary);
+                c = compare(actual.split("[-+]", 2)[0], boundary);
                 if (c == 0) c = 1;
-            } else c = FmlDescriptor.compare(actual, value);
+            } else c = compare(actual, value);
         } catch (IOException e) {
             if (op.equals("="))
                 return actual.equals(value);
@@ -66,6 +70,6 @@ public final class FabricVersions {
         for (int i = 0; i < bump; i++) upper.add(base[i]);
         upper.add(new java.math.BigInteger(base[bump]).add(java.math.BigInteger.ONE).toString());
         while (upper.size() < 3) upper.add("0");
-        return FmlDescriptor.compare(actual, String.join(".", upper) + "-0") < 0;
+        return compare(actual, String.join(".", upper) + "-0") < 0;
     }
 }

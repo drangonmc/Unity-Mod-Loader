@@ -30,7 +30,14 @@ class FacadeBuild {
             all.remove(m.methodName().stringValue()+m.methodType().stringValue());
         byte[] bytes=CF.build(owner,b->{
             b.withFlags(ClassFile.ACC_PUBLIC|ClassFile.ACC_FINAL|ClassFile.ACC_SUPER).withSuperclass(base).withInterfaceSymbols(api);
-            b.withMethodBody("<init>",ct,ClassFile.ACC_PUBLIC,c->c.aload(0).aload(1).aload(2).invokespecial(base,"<init>",ct).return_());
+            boolean server=target.equals("org.bukkit.craftbukkit.CraftServer");
+            var map=ClassDesc.of("java.util.Map");
+            if(server)b.withField("worlds",map,ClassFile.ACC_PRIVATE|ClassFile.ACC_FINAL);
+            b.withMethodBody("<init>",ct,ClassFile.ACC_PUBLIC,c->{
+                c.aload(0).aload(1).aload(2).invokespecial(base,"<init>",ct);
+                if(server)c.aload(0).aload(0).getfield(base,"worldsByName",map).putfield(owner,"worlds",map);
+                c.return_();
+            });
             for(var m:all.values()){
                 var name=m.methodName().stringValue();var desc=m.methodTypeSymbol();
                 b.withMethodBody(name,desc,ClassFile.ACC_PUBLIC,c->{
@@ -43,11 +50,45 @@ class FacadeBuild {
         });
         Path path=classes.resolve(target.replace('.','/')+".class");Files.createDirectories(path.getParent());Files.write(path,bytes);
     }
+    static void blockData(Path classes,ClassLoader files) throws IOException {
+        var craft=ClassDesc.of("org.bukkit.craftbukkit.block.data.CraftBlockData");
+        var parent=ClassDesc.of("mc.unity.plugins.BlockDataFacade");
+        var api=ClassDesc.of("org.bukkit.block.data.BlockData");
+        var state=ClassDesc.of("net.minecraft.world.level.block.state.BlockState");
+        var ctor=MethodTypeDesc.of(CD_void,api,state);
+        for(String[] names:new String[][]{
+                {craft.displayName(),"org.bukkit.block.data.BlockData"},
+                {"CraftBeehive","org.bukkit.block.data.type.Beehive"},{"CraftStairs","org.bukkit.block.data.type.Stairs"},
+                {"CraftSlab","org.bukkit.block.data.type.Slab"},{"CraftChest","org.bukkit.block.data.type.Chest"},
+                {"CraftDispenser","org.bukkit.block.data.type.Dispenser"},{"CraftWaterlogged","org.bukkit.block.data.Waterlogged"},
+                {"CraftLevelled","org.bukkit.block.data.Levelled"}}){
+            boolean root=names[0].equals("CraftBlockData");
+            var target=root?craft:ClassDesc.of("org.bukkit.craftbukkit.block.impl."+names[0]);
+            var iface=ClassDesc.of(names[1]);
+            var methods=new TreeMap<String,MethodModel>();methods(files,iface,methods,new HashSet<>());
+            byte[] bytes=CF.build(target,b->{
+                b.withFlags(ClassFile.ACC_PUBLIC|ClassFile.ACC_SUPER).withSuperclass(root?parent:craft).withInterfaceSymbols(iface);
+                b.withMethodBody("<init>",ctor,ClassFile.ACC_PUBLIC,c->c.aload(0).aload(1).aload(2).invokespecial(root?parent:craft,"<init>",ctor).return_());
+                if(root)b.withMethodBody("createData",MethodTypeDesc.of(craft,state),ClassFile.ACC_PUBLIC|ClassFile.ACC_STATIC,
+                    c->c.aload(0).invokestatic(parent,"create",MethodTypeDesc.of(api,state)).checkcast(craft).areturn());
+                for(var method:methods.values()){
+                    var name=method.methodName().stringValue();var desc=method.methodTypeSymbol();
+                    b.withMethodBody(name,desc,ClassFile.ACC_PUBLIC,c->{
+                        c.aload(0).getfield(parent,"view",api).checkcast(iface);
+                        int slot=1;for(var arg:desc.parameterList()){var k=TypeKind.from(arg);c.loadLocal(k,slot);slot+=k.slotSize();}
+                        c.invokeinterface(iface,name,desc).return_(TypeKind.from(desc.returnType()));
+                    });
+                }
+            });
+            Path out=classes.resolve(target.descriptorString().substring(1,target.descriptorString().length()-1)+".class");
+            Files.createDirectories(out.getParent());Files.write(out,bytes);
+        }
+    }
     public static void main(String[] args)throws Exception{
         Path classes=Path.of(args[0]);var urls=new ArrayList<URL>();urls.add(classes.toUri().toURL());
         for(var s:Files.readAllLines(Path.of(args[1])))urls.add(Path.of(s).toUri().toURL());
         try(var files=new URLClassLoader(urls.toArray(URL[]::new),ClassLoader.getPlatformClassLoader())){
-            build(classes,files,"org.bukkit.craftbukkit.block.impl.CraftBeehive","mc.unity.plugins.BeehiveFacade","org.bukkit.block.data.type.Beehive","net.minecraft.world.level.block.state.BlockState");
+            blockData(classes,files);
             build(classes,files,"org.bukkit.craftbukkit.CraftWorld","mc.unity.plugins.WorldFacade","mc.unity.plugins.NativeWorldView","net.minecraft.server.level.ServerLevel");
             build(classes,files,"org.bukkit.craftbukkit.CraftServer","mc.unity.plugins.ServerFacade","org.bukkit.Server","net.minecraft.server.MinecraftServer");
             build(classes,files,"org.bukkit.craftbukkit.entity.CraftPlayer","org.bukkit.craftbukkit.entity.CraftHumanEntity","org.bukkit.entity.Player","net.minecraft.server.level.ServerPlayer");

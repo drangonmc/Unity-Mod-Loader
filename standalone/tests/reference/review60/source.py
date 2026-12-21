@@ -7,7 +7,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[4]
 DIRECTORIES=(".github","src","standalone","tests","tools")
 ROOT_FILES=(".clang-format",".gitattributes",".gitignore","Install-Unity-Client.cmd","Install-Unity-Fabric-API.cmd",
-            "Install-Unity-Samples.cmd","Start-Unity.cmd","Unity-Diagnostics.cmd","LICENSE","NOTICE.md","README.md")
+            "Install-Unity-Samples.cmd","Start-Unity.cmd","Unity-Diagnostics.cmd","LICENSE","NOTICE.md","README.md","MAINTENANCE.md")
 
 
 def build(target):

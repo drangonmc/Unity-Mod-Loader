@@ -8,6 +8,10 @@ import static java.lang.constant.ConstantDescs.*;
 
 final class PlatformEvents60 {
     static void add(TransformPlan plan,boolean client){
+        var server=ClassDesc.of("net.minecraft.server.MinecraftServer");
+        plan.add("net/minecraft/server/MinecraftServer",194,"CraftBukkit server access","static server lookup",(cf,model)->
+            cf.transformClass(model,ClassTransform.endHandler(b->b.withMethodBody("getServer",MethodTypeDesc.of(server),
+                ClassFile.ACC_PUBLIC|ClassFile.ACC_STATIC,c->c.invokestatic(ClassDesc.of("mc.unity.runtime.ServerHooks"),"currentServer",MethodTypeDesc.of(server)).areturn()))));
         var parsed=ClassDesc.of("com.mojang.brigadier.ParseResults");
         plan.add("net/minecraft/commands/Commands",193,"NeoForge command event","after original sender capture",(cf,model)->{
             int[] hits={0};
@@ -27,7 +31,33 @@ final class PlatformEvents60 {
             if(hits[0]!=1)throw new IOException("Changed command execution entry: "+hits[0]);
             return bytes;
         });
+        var mob=ClassDesc.of("net.minecraft.world.entity.Mob");
+        plan.add("net/minecraft/world/entity/Mob",194,"Entity conversion","successful conversion result",(cf,model)->{
+            int[] hits={0};
+            var result=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("convertTo") &&
+                m.methodTypeSymbol().parameterCount()==4 && m.methodType().stringValue().contains("ConversionParams$AfterConversion;"),(b,e)->{
+                if(e instanceof ReturnInstruction){
+                    hits[0]++;b.dup().aload(0).invokestatic(ClassDesc.of("mc.unity.core.Events"),"converted",MethodTypeDesc.of(CD_void,mob,mob));
+                }
+                b.with(e);
+            }));
+            if(hits[0]!=3)throw new IOException("Changed conversion result paths");
+            return result;
+        });
         if(!client)return;
+        plan.add("net/minecraft/client/Minecraft",194,"Game shutdown","physical client stopping",(cf,model)->{
+            int[] hits={0};
+            var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("stop") && m.methodType().equalsString("()V"),new CodeTransform(){
+                public void atStart(CodeBuilder b){
+                    hits[0]++;var done=b.newLabel();
+                    b.aload(0).invokevirtual(ClassDesc.of("net.minecraft.client.Minecraft"),"isRunning",MethodTypeDesc.of(CD_boolean)).ifeq(done)
+                        .invokestatic(ClassDesc.of("mc.unity.core.Events"),"gameShutdown",MethodTypeDesc.of(CD_void)).labelBinding(done);
+                }
+                public void accept(CodeBuilder b,CodeElement e){b.with(e);}
+            }));
+            if(hits[0]!=1)throw new IOException("Changed client stop method");
+            return bytes;
+        });
         var atlas=ClassDesc.of("net.minecraft.client.renderer.texture.TextureAtlas");
         var map=ClassDesc.of("java.util.Map");
         var event=ClassDesc.of("net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent");

@@ -16,6 +16,7 @@ public abstract class Channel<M> {
             }
         }
     }
+    public abstract boolean isRemotePresent(Connection peer);
     protected abstract CustomPacketPayload checked(M message, PacketFlow direction);
     public void send(M message, Connection connection) {
         var direction = connection.getSending();

@@ -46,3 +46,5 @@ Bus 使用 TypeTools 0.6.3 解析泛型监听器，适用 Apache License 2.0，�
 0.6.0 使用 Fabric Loader 0.19.5 的 ObjectShare、依赖元数据及版本谓词实现，NeoForge 26.2.0.93 的 CommandEvent 和 TextureAtlasStitchedEvent，以及 Forge 65.1.5 的流体属性与声音动作契约。Forge 与 NeoForge 的对应源码在主 JAR 的 `META-INF/unity-sources/` 中。
 
 插件域包含 Paper 26.2 build 121 使用的 xerial sqlite-jdbc 3.49.1.0 原始 JAR。该依赖在主 JAR 的 `META-INF/unity/bukkit/` 内，原版权与许可文件位于该依赖内部的 `META-INF/maven/org.xerial/sqlite-jdbc/LICENSE` 与 `LICENSE.zentus`。驱动与 Paper 内清单的 SHA-256 相同。
+
+0.6.1 开发候选补入 ForgeSPI 8.0.0 的元数据、特性与 Maven 版本契约，FancyModLoader 11.0.16 的 JAR 资源访问包，以及 Forge 65.1.5 / NeoForge 26.2.0.93 的物品处理器、能量存储和实用类。对应的 LGPL Java 源码及版权声明见主 JAR 的 `META-INF/unity-sources/`，授权文本见 `META-INF/licenses/`。WorldEdit、Xaero 地图及两种前置库提供包均为验收输入，由作者独立分发。

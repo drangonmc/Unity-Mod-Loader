@@ -312,6 +312,10 @@ public final class Platforms implements AutoCloseable {
                 pre.getEntrypoint().onPreLaunch();
             Events.REGISTRY.listen(registry->{for(var context:session.forgeContexts)net.minecraftforge.registries.RegisterEvent.fire(context,registry);});
             mc.unity.adapter.forge.SpawnHooks.install();
+            Events.CONVERTED.listen(e->{
+                net.minecraftforge.event.ForgeEventFactory.onLivingConvert(e.original(),e.outcome());
+                net.neoforged.neoforge.event.EventHooks.onLivingConvert(e.original(),e.outcome());
+            });
             Events.CHUNK_UNLOAD.listen(mc.unity.adapter.neoforge.CapabilityChanges::unloaded);
             Events.SERVER_TICK_POST.listen((server,budget)->{
                 if(server.getTickCount()%20==0)mc.unity.adapter.neoforge.CapabilityChanges.clean(server);
@@ -332,16 +336,18 @@ public final class Platforms implements AutoCloseable {
                     session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent::new);
                 }
             });
-            if(session.client)Events.CLIENT_SETUP.listen(Byte.MIN_VALUE,v->{net.minecraftforge.fml.ModLoadingStage.SIDED_SETUP.getDeferredWorkQueue().runTasks();net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.ENQUEUE_IMC.getDeferredWorkQueue().runTasks();
-                    net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.PROCESS_IMC.getDeferredWorkQueue().runTasks();
-                    net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.COMPLETE.getDeferredWorkQueue().runTasks();});
-            if (session.client)
-                Events.CLIENT_SETUP.listen(v -> {
-                    session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent::new);
-                    session.dispatchNeo(net.neoforged.fml.event.lifecycle.InterModEnqueueEvent::new);
-                    session.dispatchNeo(net.neoforged.fml.event.lifecycle.InterModProcessEvent::new);
-                    session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent::new);
-                });
+            if(session.client)Events.CLIENT_SETUP.listen(v->{
+                session.clientSetup();
+                net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.fire(session.forgeContexts);
+                net.minecraftforge.fml.ModLoadingStage.ENQUEUE_IMC.getDeferredWorkQueue().runTasks();
+                session.dispatchNeo(net.neoforged.fml.event.lifecycle.InterModEnqueueEvent::new);
+                net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.fire(session.forgeContexts);
+                net.minecraftforge.fml.ModLoadingStage.PROCESS_IMC.getDeferredWorkQueue().runTasks();
+                session.dispatchNeo(net.neoforged.fml.event.lifecycle.InterModProcessEvent::new);
+                net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(session.forgeContexts);
+                net.minecraftforge.fml.ModLoadingStage.COMPLETE.getDeferredWorkQueue().runTasks();
+                session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent::new);
+            });
             mc.unity.core.EntityAttributes.MODIFICATION.listen(values->{mc.unity.adapter.neoforge.ContentEvents.attributes(values);mc.unity.adapter.neoforge.ContentEvents.components();});
             mc.unity.core.EntityAttributes.REGISTRATION.listen(values -> {
                 for (var mod : session.neoContainers.values())
@@ -581,6 +587,35 @@ public final class Platforms implements AutoCloseable {
             });
         } else
             initializeSided();
+    }
+    private void clientSetup(){
+        var forge=new HashMap<String,net.minecraftforge.fml.ModLoadingContext>();
+        for(var context:forgeContexts)forge.put(context.getActiveContainer().getModId(),context);
+        var tasks=new ArrayDeque<Runnable>();
+        for(var entry:ordered){
+            var context=forge.get(entry.id());
+            if(context!=null){
+                var old=net.minecraftforge.fml.ModLoadingContext.enter(context);
+                try{
+                    net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent.fire(context.getActiveContainer().getModBusGroup(),task->tasks.add(()->{
+                        var previous=net.minecraftforge.fml.ModLoadingContext.enter(context);
+                        try{task.run();}finally{net.minecraftforge.fml.ModLoadingContext.enter(previous);}
+                    }));
+                }finally{net.minecraftforge.fml.ModLoadingContext.enter(old);}
+            }
+            var owner=neoContainers.get(entry.id());
+            if(owner!=null){
+                var old=net.neoforged.fml.ModLoadingContext.enter(owner);
+                try{
+                    owner.unityPost(new net.neoforged.fml.event.lifecycle.FMLClientSetupEvent(owner,task->tasks.add(()->{
+                        var previous=net.neoforged.fml.ModLoadingContext.enter(owner);
+                        try{task.run();}finally{net.neoforged.fml.ModLoadingContext.enter(previous);}
+                    })));
+                }finally{net.neoforged.fml.ModLoadingContext.enter(old);}
+            }
+        }
+        net.minecraftforge.fml.ModLoadingStage.SIDED_SETUP.getDeferredWorkQueue().runTasks();
+        while(!tasks.isEmpty())tasks.remove().run();
     }
     private void dispatchNeo(
         java.util.function.BiFunction<net.neoforged.fml.ModContainer, java.util.concurrent.Executor,

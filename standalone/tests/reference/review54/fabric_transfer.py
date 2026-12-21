@@ -37,7 +37,7 @@ def run(o):
                 if p.poll() is None:p.kill();p.wait()
                 t.join()
         lines=(base/'server.log').read_text('utf8',errors='replace').splitlines()
-        results[case]=dict(exit=p.returncode,ready=any('Standalone ready' in x for x in lines),messages=[l[:750] for l in lines if 'U54 FABRIC' in l or 'U60 FABRIC' in l or 'Exception in thread' in l or 'Caused by:' in l][-10:])
+        results[case]=dict(exit=p.returncode,ready=any('Standalone ready' in x for x in lines),messages=[l[:750] for l in lines if 'U61 FABRIC' in l or 'U54 FABRIC' in l or 'U60 FABRIC' in l or 'Exception in thread' in l or 'Caused by:' in l][-10:])
         (o.out/'result.json').write_text(json.dumps(dict(engine=hashlib.sha256(o.engine.read_bytes()).hexdigest(),authorSHA256=hashlib.sha256(o.lithium.read_bytes()).hexdigest(),cases=results),ensure_ascii=False,indent=2),'utf8')
     assert all(any('U60 FABRIC share and callbacks, metadata=5' in l for l in results[c]['messages']) for c in ('independent','together')),results
     assert results['independent']['exit']==0 and any('remaining=5' in l for l in results['independent']['messages']),results

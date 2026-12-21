@@ -20,6 +20,10 @@ def run(o):
             jar=src/'mods'/name
             assert acceptance.digest(jar,'sha512')==digest
             shutil.copy2(jar,mods/name);manifest[role][name]=digest
+        if getattr(o,'map_jar',None):
+            name=o.map_jar.name
+            assert acceptance.digest(o.map_jar)=='3680814f232ec7b09138d187ee3526781e7d0515268835b03d3b1c8d46316e60'
+            shutil.copy2(o.map_jar,mods/name);manifest[role][name]=acceptance.digest(o.map_jar,'sha512')
         if role=='server':
             (dest/'plugins').mkdir()
             if not o.pair:
@@ -33,11 +37,17 @@ def run(o):
         else:
             (dest/'unity-mods').mkdir();shutil.copy2(o.dist/'unity-client-witness.jar',dest/'unity-mods')
             (dest/'options.txt').write_text('onboardAccessibility:false\ntutorialStep:none\njoinedFirstServer:true\nguiScale:2\nlang:en_us\n')
+            if getattr(o,"map_jar",None):
+                import zipfile
+                with zipfile.ZipFile(o.cache/'client-home/versions/26.2/26.2.jar') as vanilla:
+                    version=json.loads(vanilla.read('version.json'))['world_version']
+                with (dest/'options.txt').open('a',encoding='utf8') as settings:
+                    settings.write(f'version:{version}\nkey_gui.xaero_open_map:key.keyboard.f8\n')
     if getattr(o,"operational",False):
         sys.path.insert(0,str(HERE.parent/'review60'))
         import operations
         operations.configure(root/'server/plugins')
-    if not o.pair:assert [len(manifest[n]) for n in ('server',*NAMES)]==[98,106,106] and len(inp['plugins'])==18
+    if not o.pair:assert [len(manifest[n]) for n in ('server',*NAMES)]==([99,107,107] if getattr(o,"map_jar",None) else [98,106,106]) and len(inp['plugins'])==18
     evidence=dict(engine=acceptance.digest(engine),matrix=manifest,plugins={} if o.pair else inp['plugins'],runs=[])
     dump(o.out/'inputs.json',evidence)
     accept=acceptance;accept.EVIDENCE=content.EVIDENCE=o.out
@@ -82,6 +92,16 @@ def run(o):
                         sv.send('fill 22 80 2 32 82 8 air')
                     row['home']=homes(sv,windows[0],first)
                     row['social']=operations.verify(windows)
+                if getattr(o,"map_jar",None):
+                    for who,window in zip(NAMES,windows):
+                        key=window.act('qaOpenBinding61',name='gui.xaero_open_map')
+                        state=gameplay.eventually(lambda:window.act('qaScreen61'),lambda s:s['screen'].startswith('xaero.map.gui.GuiMap'),18)
+                        time.sleep(4)
+                        window.act('qaShot44',label=phase+'-worldmap')
+                        dest=o.out/(phase+'-'+who+'-worldmap.png')
+                        shutil.copy2(root/who/'unity-qa'/(phase+'-worldmap.png'),dest)
+                        row['clients'][who]['map']={'key':key,'screen':state['screen'],'imageSHA256':acceptance.digest(dest)}
+                        window.act('qaClose61')
                 row['bags']=beta25.bags(sv,windows)
                 content.observed(sv,'data block 47 200 45 Items[{id:"minecraft:emerald",count:13}]','U55_CHEST',40)
                 row['chestEmeralds']=13
@@ -107,5 +127,6 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     for k in ('out','dist','previous','cache','eula'):p.add_argument('--'+k,required=True,type=lambda x:Path(x).resolve())
     p.add_argument('--pair',action='store_true')
+    p.add_argument('--map-jar',type=lambda s:Path(s).resolve())
     p.add_argument('--operational',action='store_true')
     run(p.parse_args())

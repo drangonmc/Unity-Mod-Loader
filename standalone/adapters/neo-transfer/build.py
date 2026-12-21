@@ -27,7 +27,11 @@ CLASSES=("client/event/ExtractLevelRenderStateEvent","client/event/RegisterCondi
          "event/entity/living/LivingShieldBlockEvent","event/entity/living/LivingIncomingDamageEvent","event/entity/living/LivingDamageEvent",
          "event/entity/living/LivingDeathEvent","event/entity/living/LivingDropsEvent")
 CLASSES += (
-    "event/CommandEvent", "client/event/TextureAtlasStitchedEvent",
+    "transfer/EmptyResourceHandler","transfer/VoidingResourceHandler","common/util/MutableHashedLinkedMap",
+    "common/util/InsertableLinkedOpenCustomHashSet","common/util/strategy/BasicStrategy","common/util/strategy/IdentityStrategy",
+    "common/util/NeoForgeExtraCodecs","resource/JarContentsPackResources",
+    "common/util/RecipeMatcher", "common/util/ConcatenatedListView", "common/util/Size2i", "common/util/Lazy", "common/util/ItemStackMap", "common/util/TriPredicate", "energy/EnergyStorage", "energy/EmptyEnergyStorage", "energy/ComponentEnergyStorage", "energy/IEnergyStorage", "items/IItemHandler", "items/IItemHandlerModifiable", "items/ItemStackHandler",
+    "event/entity/living/LivingConversionEvent", "event/GameShuttingDownEvent", "event/CommandEvent", "client/event/TextureAtlasStitchedEvent",
     "client/event/GatherEffectScreenTooltipsEvent",
     "client/event/MovementInputUpdateEvent",
     "client/event/RegisterBlockModelsEvent",

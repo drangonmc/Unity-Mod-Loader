@@ -71,9 +71,17 @@ public final class ClientHooks {
             throw new IllegalStateException("Closing client mods", e);
         } finally {
             cleanup = null;
+            pendingResources.remove();
             setup = false;
             callbacks = List.of();
         }
+    }
+    private static final ThreadLocal<Boolean> pendingResources=new ThreadLocal<>();
+    public static void resourceSetupPending(){pendingResources.set(true);}
+    public static void resourcesMounted(){
+        if(pendingResources.get()==null)return;
+        pendingResources.remove();
+        setup();
     }
     private static boolean setup;
     public static void setup() {

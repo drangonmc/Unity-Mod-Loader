@@ -50,6 +50,10 @@ public final class EventHooks {
             net.minecraft.world.item.Item.TooltipContext context) {
         return NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.FluidTooltipEvent(fluid, player, lines, flags, context));
     }
+    public static void onLivingConvert(net.minecraft.world.entity.LivingEntity original,net.minecraft.world.entity.LivingEntity result){
+        if(mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.event.entity.living.LivingConversionEvent.Post.class))
+            NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingConversionEvent.Post(original,result));
+    }
     public static void onPlayerDestroyItem(net.minecraft.world.entity.player.Player player,ItemStack stack,net.minecraft.world.InteractionHand hand){
         NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent(player,stack,hand));
     }

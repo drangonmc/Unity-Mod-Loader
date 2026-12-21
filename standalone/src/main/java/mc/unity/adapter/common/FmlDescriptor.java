@@ -214,36 +214,10 @@ public final class FmlDescriptor {
             throw new IOException("Unknown dependency owner in " + dependencies.valueMap().keySet());
         return List.copyOf(result);
     }
-    private static final Pattern VERSION = Pattern.compile(
-        "([0-9]+(?:\\.[0-9]+)*)(?:-([A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*))?(?:\\+[A-Za-z0-9-]+(?:"
-        + "\\.[A-Za-z0-9-]+)*)?");
     public static int compare(String left, String right) throws IOException {
-        var a = VERSION.matcher(left);
-        var b = VERSION.matcher(right);
-        if (!a.matches() || !b.matches())
-            throw new IOException("Unsupported version: " + left + " or " + right);
-        var l = a.group(1).split("\\.");
-        var r = b.group(1).split("\\.");
-        for (int i = 0; i < Math.max(l.length, r.length); i++) {
-            int c = new java.math.BigInteger(i < l.length ? l[i] : "0")
-                        .compareTo(new java.math.BigInteger(i < r.length ? r[i] : "0"));
-            if (c != 0)
-                return c;
-        }
-        if (a.group(2) == null || b.group(2) == null)
-            return Boolean.compare(a.group(2) == null, b.group(2) == null);
-        l = a.group(2).split("\\.");
-        r = b.group(2).split("\\.");
-        for (int i = 0; i < Math.min(l.length, r.length); i++) {
-            boolean ln = l[i].matches("[0-9]+"), rn = r[i].matches("[0-9]+");
-            int c = ln && rn ? new java.math.BigInteger(l[i]).compareTo(new java.math.BigInteger(r[i]))
-                    : ln     ? -1
-                    : rn     ? 1
-                             : l[i].compareTo(r[i]);
-            if (c != 0)
-                return c;
-        }
-        return Integer.compare(l.length, r.length);
+        if(left.isBlank() || right.isBlank())throw new IOException("Empty version");
+        return new org.apache.maven.artifact.versioning.ComparableVersion(left)
+            .compareTo(new org.apache.maven.artifact.versioning.ComparableVersion(right));
     }
     public static void checkRange(String v, String range) throws IOException {
         if (!inRange(v, range)) throw new IOException("Version " + v + " does not satisfy " + range);

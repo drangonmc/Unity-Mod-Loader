@@ -173,13 +173,25 @@ final class LifecyclePatches {
                                 && i.owner().asInternalName().equals(
                                     "net/minecraft/server/packs/resources/ReloadableResourceManager")) {
                                 hits[0]++;
-                                b.invokestatic(ClassDesc.of("mc.unity.runtime.ClientHooks"), "setup",
+                                b.invokestatic(ClassDesc.of("mc.unity.runtime.ClientHooks"), "resourceSetupPending",
                                     MethodTypeDesc.of(ConstantDescs.CD_void));
                             }
                             b.with(e);
                         }));
                 if (hits[0] != 1 || hits[1] != 1)
                     throw new IOException("Missing first client resource reload");
+                return bytes;
+            });
+            plan.add("net/minecraft/server/packs/resources/ReloadableResourceManager",73,"Unity client setup","mounted client resource packs",(cf,m)->{
+                int[] hits={0};
+                var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(method->method.methodName().equalsString("createReload"),(builder,el)->{
+                    builder.with(el);
+                    if(el instanceof java.lang.classfile.instruction.FieldInstruction field && field.opcode()==Opcode.PUTFIELD &&
+                            field.name().equalsString("resources") && field.owner().asInternalName().equals("net/minecraft/server/packs/resources/ReloadableResourceManager")){
+                        hits[0]++;builder.invokestatic(ClassDesc.of("mc.unity.runtime.ClientHooks"),"resourcesMounted",MethodTypeDesc.of(ConstantDescs.CD_void));
+                    }
+                }));
+                if(hits[0]!=1)throw new IOException("Client resource pack mounting changed");
                 return bytes;
             });
             var clientEvents=ClassDesc.of("mc.unity.client.ClientEvents");

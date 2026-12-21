@@ -147,6 +147,13 @@ public final class Events {
         if(!LEVEL_TIME_POST.empty())LEVEL_TIME_POST.post(new LevelTick(level,time));afterLevelTick(level);
     }
     public static void chunkUnloaded(net.minecraft.world.level.chunk.LevelChunk chunk){CHUNK_UNLOAD.post(chunk);}
+    public record Conversion(net.minecraft.world.entity.LivingEntity original,net.minecraft.world.entity.LivingEntity outcome){}
+    public static final Signal<Conversion> CONVERTED=new Signal<>();
+    public static final Signal<Void> GAME_SHUTDOWN=new Signal<>();
+    public static void converted(net.minecraft.world.entity.Mob outcome,net.minecraft.world.entity.Mob original){
+        if(outcome!=null && !original.level().isClientSide() && !CONVERTED.empty())CONVERTED.post(new Conversion(original,outcome));
+    }
+    public static void gameShutdown(){GAME_SHUTDOWN.postDuringShutdown(null);}
     public record Respawn(net.minecraft.server.level.ServerPlayer old,net.minecraft.server.level.ServerPlayer player,boolean alive){}
     public static final Signal<Respawn> RESTORED=new Signal<>(), RESPAWNED=new Signal<>();
     public static final Signal<net.minecraft.server.network.ServerGamePacketListenerImpl> PLAY_INIT=new Signal<>();
@@ -165,6 +172,7 @@ public final class Events {
         SERVER_STARTED.post(s);
     }
     public static void stopping(net.minecraft.server.MinecraftServer s) {
+        if(s.isDedicatedServer())gameShutdown();
         SERVER_STOPPING.postDuringShutdown(s);
     }
     public static void stopped(net.minecraft.server.MinecraftServer s) {
@@ -302,6 +310,7 @@ public final class Events {
         PLAY_REGISTRATION.clear();PLAY_HANDLERS.clear();
         INIT.clear();
         CLIENT_SETUP.clear();
+        CONVERTED.clear();GAME_SHUTDOWN.clear();
         CLIENT_BEFORE_OPTIONS.clear();
         COMMANDS.clear();
         CREATIVE.clear();

@@ -83,8 +83,6 @@ public final class ForgeCommands {
             e
             -> CommandBus.INSTANCE.dispatch(new net.minecraftforge.event.RegisterCommandsEvent(
                 e.dispatcher(), e.selection(), e.context())));
-        Events.CLIENT_SETUP.listen(
-            ignored -> net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent.fire());
     }
     public static mc.unity.adapter.Entry read(Path file, String side, List<ClassModel> annotated,
                                               FmlDescriptor.Meta metaInfo, boolean singleMod)
