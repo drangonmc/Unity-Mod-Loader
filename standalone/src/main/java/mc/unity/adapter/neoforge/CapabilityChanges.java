@@ -14,6 +14,7 @@ public final class CapabilityChanges {
         if(chunk.getLevel() instanceof ServerLevel level) changed(level,pos);
     }
     public static void changed(ServerLevel level,BlockPos pos) {
+        mc.unity.adapter.forge.PlainItemTransactions.invalidate(level);
         var holder=levels.get(level);
         if(holder==null)return;
         if(level.getServer().isSameThread())holder.invalidatePos(pos);
@@ -24,6 +25,7 @@ public final class CapabilityChanges {
     }
     public static void unloaded(LevelChunk chunk) {
         if(!(chunk.getLevel() instanceof ServerLevel level))return;
+        mc.unity.adapter.forge.PlainItemTransactions.invalidate(level);
         var holder=levels.get(level);if(holder==null)return;
         var pos=chunk.getPos();
         if(level.getServer().isSameThread())holder.invalidateChunk(pos);

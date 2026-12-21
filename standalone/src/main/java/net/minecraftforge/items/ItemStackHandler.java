@@ -156,7 +156,10 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
     @Override
     public void deserializeNBT(HolderLookup.Provider lookup, CompoundTag nbt) {
         try (var problems = new ProblemReporter.ScopedCollector(LOGGER)) {
-            ContainerHelper.loadAllItems(TagValueInput.create(problems, lookup, nbt), stacks);
+            var input=TagValueInput.create(problems, lookup, nbt);
+            var replacement=NonNullList.withSize(stacks.size(), ItemStack.EMPTY);
+            ContainerHelper.loadAllItems(input,replacement);
+            for(int slot=0;slot<stacks.size();slot++)stacks.set(slot,replacement.get(slot));
         }
         onLoad();
     }

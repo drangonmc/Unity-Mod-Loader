@@ -143,6 +143,11 @@ public final class Transaction implements AutoCloseable, TransactionContext {
      * @throws IllegalStateException If this function is not called on the thread this transaction was opened in,
      *                               this transaction is not the current transaction, or this transaction was closed.
      */
+    public boolean unityOwnsOnly(SnapshotJournal<?> journal) {
+        manager.validateCurrentTransaction(this);
+        return open && depth == 0 && journalsToClose.size() == 1 && journalsToClose.getFirst() == journal;
+    }
+
     public void commit() {
         close(false);
     }
@@ -176,6 +181,7 @@ public final class Transaction implements AutoCloseable, TransactionContext {
      * {@code true} when the transaction is open, {@code false} when it is closing or closed.
      */
     boolean open = false;
+    private boolean preparingInventory;
     final List<SnapshotJournal<?>> journalsToClose = new ArrayList<>();
     Class<?> callerClass;
 
@@ -205,27 +211,29 @@ public final class Transaction implements AutoCloseable, TransactionContext {
     private void close(boolean wasAborted) {
         manager.validateCurrentTransaction(this);
         validateOpen();
-        // Block transaction operations
-        open = false;
+        if(preparingInventory)throw new IllegalStateException("Recursive root transaction close");
+        // Native transfer participants still need an open journal during preparation.
 
         // Note: it is important that we don't let exceptions corrupt the global state of the transaction manager.
         // That is why every callback has to run inside its own try-with-resources block.
         RuntimeException closeException = null;
         Error preparationError = null;
         if (depth == 0) {
+            preparingInventory=true;
             try {
-                mc.unity.adapter.forge.PlainItemTransactions.finish(wasAborted);
+                mc.unity.adapter.forge.PlainItemTransactions.finish(this,wasAborted);
             } catch (RuntimeException failure) {
                 wasAborted = true;
                 closeException = failure;
             } catch (Error failure) {
                 wasAborted = true;
                 preparationError = failure;
-            }
+            } finally { preparingInventory=false; }
         }
 
-        // Invoke callbacks
-        for (SnapshotJournal<?> journal : journalsToClose) {
+        open = false;
+        // Undo in reverse enlistment order when participants refer to the same underlying storage.
+        for (SnapshotJournal<?> journal : wasAborted ? journalsToClose.reversed() : journalsToClose) {
             try {
                 journal.onClose(this, wasAborted);
             } catch (Exception exception) {

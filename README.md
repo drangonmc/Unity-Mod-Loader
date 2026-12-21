@@ -1,4 +1,12 @@
-# Unity 0.6.5 Beta 开发候选
+# Unity 0.6.6 Beta 开发候选
+
+Minecraft 26.2，Java 25。两个作者原包 Storage Drawers Forge 26.2.0.1 和 Tom’s Storage NeoForge 2.11.3 已在 108 模组、18 插件的混装服完成跨方块网络库存验证。两名玩家分别发起存取，实测拆线、断开游戏连接，以及另一名玩家通过木桶界面抢先取走物品。重启后独立核对抽屉、网络端点、木桶与双方背包。
+
+普通 Forge 处理器每个根事务最多接受一次单件写入，批量调用方须处理返回的余量。正式标签以全部官方 API 通过行为验收为条件。
+
+[兼容清单与本轮证据说明](standalone/tests/reference/review66/AUDIT.md) · [维护索引](MAINTENANCE.md)
+
+## 0.6.5 历史记录
 
 Minecraft 26.2，Java 25。Bukkit/Paper 插件放入服务器的 `plugins/` 目录。
 

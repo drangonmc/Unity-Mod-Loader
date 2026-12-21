@@ -354,6 +354,7 @@ public final class Platforms implements AutoCloseable {
                 net.neoforged.neoforge.event.EventHooks.onLivingConvert(e.original(),e.outcome());
             });
             Events.CHUNK_UNLOAD.listen(mc.unity.adapter.neoforge.CapabilityChanges::unloaded);
+            Events.LEVEL_UNLOAD.listen(mc.unity.adapter.forge.PlainItemTransactions::unloaded);
             Events.SERVER_TICK_POST.listen((server,budget)->{
                 if(server.getTickCount()%20==0)mc.unity.adapter.neoforge.CapabilityChanges.clean(server);
             });
@@ -716,7 +717,7 @@ public final class Platforms implements AutoCloseable {
         mc.unity.adapter.forge.AttachedCapabilities.clear();
         mc.unity.adapter.neoforge.ConditionalData.clear();mc.unity.core.AuxiliaryLights.clear();
         mc.unity.adapter.fabric.LightEvent.clearAll();
-        mc.unity.adapter.fabric.LightRecipes.clear();net.neoforged.neoforge.server.permission.PermissionAPI.unityClose();mc.unity.adapter.forge.SpawnHooks.clear();mc.unity.adapter.neoforge.RecipeSync.clear();mc.unity.adapter.neoforge.CapabilityChanges.clear();net.neoforged.fml.InterModComms.clear();net.minecraftforge.fml.InterModComms.clear();net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.clear();net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.AddPackFindersEvent.BUS).clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.TagsUpdatedEvent.BUS).clear();net.minecraftforge.fml.ModLoadingStage.clearQueues();net.minecraftforge.registries.RegisterEvent.clear();forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
+        mc.unity.adapter.fabric.LightRecipes.clear();net.neoforged.neoforge.server.permission.PermissionAPI.unityClose();mc.unity.adapter.forge.SpawnHooks.clear();mc.unity.adapter.neoforge.RecipeSync.clear();mc.unity.adapter.neoforge.CapabilityChanges.clear();mc.unity.adapter.forge.PlainItemTransactions.clear();net.neoforged.fml.InterModComms.clear();net.minecraftforge.fml.InterModComms.clear();net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.clear();net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.AddPackFindersEvent.BUS).clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.TagsUpdatedEvent.BUS).clear();net.minecraftforge.fml.ModLoadingStage.clearQueues();net.minecraftforge.registries.RegisterEvent.clear();forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
         try {
             for(var resource:owned)try{resource.close();}catch(IOException|RuntimeException failure){
                 com.mojang.logging.LogUtils.getLogger().warn("Closing resources owned by mod session",failure);

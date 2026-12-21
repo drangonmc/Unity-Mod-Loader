@@ -1,5 +1,20 @@
 # Unity 维护索引
 
+## 0.6.6 Beta 开发候选
+
+开发目录 `D:/测试/Unity-0.6.6`。构建、服务器、隐藏客户端、存档、上游测试及归档均在 `E:/UnityQA/066/`，加载器 SHA-256 为 `27fe22410a26191ca406f4d8285cd0395abff063c497d0dd4691618b190000f9`。
+
+| 文件 | 维护和验证要点 |
+| --- | --- |
+| PlainItemTransactions、ItemTransfers | 普通 Forge 网络处理器按真实端口做只读模拟，原生 NeoForge 写入先加入可撤销日志，最后提交单件 Forge 写入。重新解析可能更换包装对象的能力，并核对原数量、组件和世界拓扑版本。复合连接器可以转发至同一事务的最终 Forge 写入。 |
+| PlainItemTransactions.Reservation | 跨玩家操作时通过 reserve(root, player) 暂存并关闭根事务；commit 重新验证当前玩家连接、拓扑及库存，close 放弃一次性预约。此 API 仅允许拆出完全由桥接层暂存的事务。 |
+| CapabilityChanges、Platforms | 复用现有方块变化、能力失效与区块卸载通知递增维度版本。世界或会话关闭后释放版本记录。长时间等待时无关方块变化也可能使预约作废。 |
+| Transaction、ItemStackHandler | 准备阶段保留原生事务，阻止递归关闭。失败逆序撤销，桥接脏标记延迟到成功提交后。稀疏物品 NBT 在临时槽列表解码，再替换原列表中的槽内容。 |
+| review66/NetworkProbe.java、session.py | 探针只调用作者提供的能力。在两个真实客户端之间分别验证经过控制器和连接器的存取、实际拆线、会话断开、原版菜单先取走物品及重连。 |
+| review66/SavedNetwork.java、delivery.py | 读取停服后的区块区段与两份玩家 .dat，核对所有原包 SHA-512、插件实际启用、运行探针与重编译字节，并由最终源码离线冷重建。 |
+
+同一批上游用例在原生及 Unity 上均通过 Forge 40/40、NeoForge 175/175。静态成员匹配数仍为 Forge 2883/8689、NeoForge 4772/10629。官方全量行为门槛保持开放。
+
 ## 0.6.5 Beta 开发候选
 
 源码在 `D:/测试/Unity-0.6.5`，运行、构建、隔离服、双客户端以及交付在 `E:/UnityQA/065`。实测加载器的 SHA-256 为 `1603a357c4160147e2e1de247ab94d24d20f7c0c29f0f44f442fef628700455d`。

@@ -1,187 +1,223 @@
 package mc.unity.adapter.forge;
 
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.ProblemReporter;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraftforge.common.capabilities.*;
-import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.*;
 
-/** Simulate ordinary sided handlers on an isolated block entity. Only the root commit touches the world. */
+/** A Forge inventory may be a remote network. Only simulate during preparation, on the real route. */
 public final class PlainItemTransactions {
-    private static final ThreadLocal<LinkedHashMap<BlockEntity, Store>> active = new ThreadLocal<>();
-    private record Step(Direction face, LazyOptional<?> token, IItemHandler original, int slot,
-                        ItemResource resource, int amount, boolean insert, int moved) {}
-    private record Checkpoint(CompoundTag data, BlockEntity shadow, int length) {}
-    private static final ThreadLocal<Set<BlockEntity>> probing = new ThreadLocal<>();
-    private static final ClassValue<java.util.concurrent.atomic.AtomicBoolean> reported = new ClassValue<>() {
-        protected java.util.concurrent.atomic.AtomicBoolean computeValue(Class<?> type) {
-            return new java.util.concurrent.atomic.AtomicBoolean();
-        }
-    };
-
-    private static IItemHandler handler(BlockEntity owner, Direction side) {
-        var token = ((ICapabilityProvider) owner).getCapability(ForgeCapabilities.ITEM_HANDLER, side);
-        return token == null ? null : token.orElse(null);
-    }
-    private static boolean same(IItemHandler a, IItemHandler b) {
-        if (a == null || b == null || a.getClass() != b.getClass() || a.getSlots() != b.getSlots()) return false;
-        for (int i = 0; i < a.getSlots(); i++)
-            if (!ItemStack.matches(a.getStackInSlot(i), b.getStackInSlot(i))) return false;
-        return true;
-    }
-    private static int move(IItemHandler slots, Step op, boolean simulate) {
-        if (!op.insert && !op.resource.matches(slots.getStackInSlot(op.slot))) return 0;
-        ItemStack result = op.insert ? slots.insertItem(op.slot, op.resource.toStack(op.amount), simulate)
-                                    : slots.extractItem(op.slot, op.amount, simulate);
-        int count = result.getCount();
-        if (count < 0 || count > op.amount || !result.isEmpty() && !op.resource.matches(result))
-            throw new IllegalStateException("Invalid Forge item transfer result");
-        return op.insert ? op.amount - count : count;
-    }
-
-    private static final class Store extends SnapshotJournal<Checkpoint> {
-        final BlockEntity owner;
-        final CompoundTag initial;
-        final List<Step> steps = new ArrayList<>();
-        final net.minecraft.core.HolderLookup.Provider registries;
-        CompoundTag data;
-        BlockEntity shadow;
-
-        Store(BlockEntity owner) {
-            this.owner = owner;
-            registries = owner.getLevel().registryAccess();
-            initial = save(owner);
-            data = initial;
-        }
-        CompoundTag save(BlockEntity entity) {
-            return entity.saveWithoutMetadata(registries).copy();
-        }
-        void restore(BlockEntity entity, CompoundTag data) {
-            entity.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING,
-                registries, data.copy()));
-        }
-        BlockEntity copy(CompoundTag data) {
-            BlockEntity result = owner.getType().create(owner.getBlockPos(), owner.getBlockState());
-            if (result == null || result == owner || result.getClass() != owner.getClass() || result.hasLevel()) return null;
-            restore(result, data);
-            return result;
-        }
-        protected Checkpoint createSnapshot() { return new Checkpoint(data, shadow, steps.size()); }
-        protected void revertToSnapshot(Checkpoint snapshot) {
-            steps.subList(snapshot.length, steps.size()).clear();
-            data = snapshot.data;
-            shadow = snapshot.shadow;
-        }
-        void validate() {
-            if (owner.isRemoved() || owner.getLevel().getBlockEntity(owner.getBlockPos()) != owner ||
-                !initial.equals(save(owner))) throw new ConcurrentModificationException("Forge inventory changed before commit");
-            for (Step op : steps)
-                if (!op.token.isPresent() || !same(handler(owner, op.face), op.original))
-                    throw new ConcurrentModificationException("Forge item capability changed before commit");
-        }
-        void apply() {
-            for (Step op : steps)
-                if (move(handler(owner, op.face), op, false) != op.moved)
-                    throw new IllegalStateException("Forge inventory did not accept the prepared transfer");
-            for (Step op : steps)
-                if (!same(handler(owner, op.face), handler(shadow, op.face)))
-                    throw new IllegalStateException("Forge inventory differs from the prepared result");
+    private static final ThreadLocal<Batch> current = new ThreadLocal<>();
+    private static volatile Map<Level,java.util.concurrent.atomic.AtomicLong> revisions=Map.of();
+    private static java.util.concurrent.atomic.AtomicLong watch(Level world) {
+        var revision=revisions.get(world);
+        if(revision!=null)return revision;
+        synchronized(PlainItemTransactions.class) {
+            var copy=new IdentityHashMap<>(revisions);
+            revision=copy.computeIfAbsent(world,unused->new java.util.concurrent.atomic.AtomicLong());
+            revisions=Map.copyOf(copy);
+            return revision;
         }
     }
-
-    static IItemHandler view(BlockEntity owner, Direction side, IItemHandler original) {
-        var stores = active.get();
-        var store = stores == null ? null : stores.get(owner);
-        if (store == null || store.shadow == null || store.steps.isEmpty()) return original;
-        var sided = handler(store.shadow, side);
-        return sided != null && sided.getClass() == original.getClass() ? sided : original;
+    public static synchronized void unloaded(Level world) {
+        var revision=revisions.get(world);
+        if(revision==null)return;
+        revision.incrementAndGet();
+        var copy=new IdentityHashMap<>(revisions);
+        copy.remove(world);revisions=Map.copyOf(copy);
     }
-
-    static int stage(BlockEntity owner, Direction side, LazyOptional<?> token, IItemHandler original, int slot,
-                     ItemResource resource, int amount, boolean insert, TransactionContext transaction) {
-        if (transaction == null || transaction != Transaction.getCurrentOpenedTransaction())
-            throw new IllegalStateException("Expected the current NeoForge transaction");
-        var pending = probing.get();
-        if (pending == null) {
-            pending = Collections.newSetFromMap(new IdentityHashMap<>());
-            probing.set(pending);
+    public static synchronized void clear() {
+        revisions.values().forEach(java.util.concurrent.atomic.AtomicLong::incrementAndGet);
+        revisions=Map.of();
+    }
+    record Port(BlockEntity owner, Direction face, boolean forge) {
+        boolean live() {
+            return !owner.isRemoved() && owner.getLevel() instanceof ServerLevel world &&
+                world.getServer().isSameThread() && world.isLoaded(owner.getBlockPos()) &&
+                world.getBlockEntity(owner.getBlockPos()) == owner;
         }
-        if (!pending.add(owner)) return 0;
-        try {
-            return prepare(owner, side, token, original, slot, resource, amount, insert, transaction);
-        } finally {
-            pending.remove(owner);
-            if (pending.isEmpty()) probing.remove();
+        IItemHandler forgeHandler() {
+            var ref=((ICapabilityProvider)owner).getCapability(ForgeCapabilities.ITEM_HANDLER,face);
+            return ref==null ? null : ref.orElse(null);
+        }
+        ResourceHandler<ItemResource> neoHandler() {
+            return Capabilities.Item.BLOCK.unityRegistered(owner.getLevel(),owner.getBlockPos(),owner.getBlockState(),owner,face);
         }
     }
-
-    private static int prepare(BlockEntity owner, Direction side, LazyOptional<?> token, IItemHandler original,
-                               int slot, ItemResource resource, int amount, boolean insert, TransactionContext tx) {
-        var stores = active.get();
-        if (stores == null) { stores = new LinkedHashMap<>(); active.set(stores); }
-        var store = stores.get(owner);
-        BlockEntity candidate;
-        CompoundTag after;
-        Step step;
-        try {
-            if (store == null) {
-                store = new Store(owner);
-                stores.put(owner, store);
+    private record Slot(Port port,int index) {}
+    private record Change(Slot slot, ItemStack before, long initialAmount, int size, Class<?> implementation,
+                          ItemResource item, int count, boolean insert, BooleanSupplier valid,
+                          java.util.concurrent.atomic.AtomicLong revision, long at) {
+        void validateRoute(){if(revision.get()!=at)throw new ConcurrentModificationException("Inventory network topology changed");}
+        ItemStack after() {
+            long quantity = insert ? (initialAmount > Long.MAX_VALUE-count ? Long.MAX_VALUE : initialAmount+count) : initialAmount-count;
+            return quantity<=0 ? ItemStack.EMPTY : item.toStack((int)Math.min(quantity,Integer.MAX_VALUE));
+        }
+        private boolean unchanged(int slots,ItemStack stack,Class<?> type) {
+            return slots==size && implementation==type && ItemStack.matches(stack,before);
+        }
+        void apply(Transaction tx) {
+            validateRoute();
+            Port port=slot.port;
+            if(!valid.getAsBoolean() || !port.live())throw conflict();
+            int i=slot.index;
+            if(port.forge) {
+                var handler=port.forgeHandler();
+                if(handler==null || handler.getSlots()!=size || !unchanged(size,handler.getStackInSlot(i),handler.getClass()) ||
+                    move(handler,i,item,count,insert,true)!=count)throw conflict();
+                // The only non-journaled write is the final one, with two possible valid returns (0 or 1).
+                if(move(handler,i,item,count,insert,false)!=count)throw conflict();
+            } else {
+                var handler=port.neoHandler();
+                if(handler==null || handler.size()!=size || handler.getAmountAsLong(i)!=initialAmount || !unchanged(size,stack(handler,i),handler.getClass()))throw conflict();
+                if(move(handler,i,item,count,insert,tx)!=count)throw conflict();
             }
-            candidate = store.copy(store.data);
-            if (candidate == null) return 0;
-            var target = handler(candidate, side);
-            if (target == null || target == original || target.getClass() != original.getClass()) return 0;
-            if (store.steps.isEmpty() && !same(target, original)) return 0;
-            var proposal = new Step(side, token, original, slot, resource, amount, insert, 0);
-            int preview = move(target, proposal, true);
-            if (preview == 0) return 0;
-            int moved = move(target, proposal, false);
-            after = store.save(candidate);
-            var restored = store.copy(after);
-            if (moved != preview || store.data.equals(after) || restored == null ||
-                !same(target, handler(restored, side))) return 0;
-            step = new Step(side, token, original, slot, resource, amount, insert, moved);
-        } catch (RuntimeException unavailable) {
-            if (reported.get(owner.getClass()).compareAndSet(false, true))
-                System.getLogger(PlainItemTransactions.class.getName()).log(System.Logger.Level.WARNING,
-                    "Forge inventory cannot be simulated on an isolated " + owner.getClass().getName(), unavailable);
-            return 0;
         }
-        store.updateSnapshots(tx);
-        store.data = after;
-        store.shadow = candidate;
-        store.steps.add(step);
-        return step.moved;
+    }
+    private static ConcurrentModificationException conflict() {
+        return new ConcurrentModificationException("Item transfer route or stock changed before commit");
+    }
+    private static ItemStack stack(ResourceHandler<ItemResource> h,int i) {
+        return h.getResource(i).toStack(h.getAmountAsInt(i));
+    }
+    private static int move(IItemHandler h,int i,ItemResource item,int count,boolean insert,boolean simulate) {
+        ItemStack result=insert ? h.insertItem(i,item.toStack(count),simulate) : h.extractItem(i,count,simulate);
+        if(result.getCount()<0 || result.getCount()>count || !result.isEmpty() && !item.matches(result))
+            throw new IllegalStateException("Invalid Forge inventory result");
+        return insert ? count-result.getCount() : result.getCount();
+    }
+    private static int move(ResourceHandler<ItemResource> h,int i,ItemResource item,int count,boolean insert,TransactionContext tx) {
+        return insert ? h.insert(i,item,count,tx) : h.extract(i,item,count,tx);
+    }
+    private static final class Batch extends SnapshotJournal<Integer> {
+        final ArrayList<Change> changes=new ArrayList<>();
+        boolean preparing, resolvingNative;
+        protected Integer createSnapshot(){return changes.size();}
+        protected void revertToSnapshot(Integer length){changes.subList(length,changes.size()).clear();}
+        boolean accepts(Slot slot) {
+            return (!preparing || resolvingNative && slot.port.forge) && !reserves(slot);
+        }
+        boolean reserves(Slot slot) {
+            // Forge does not promise independent slots, reversibility, or a stable identity across faces.
+            return changes.stream().anyMatch(c->slot.port.forge && c.slot.port.forge || c.slot.equals(slot));
+        }
+        protected void onRootCommit(Integer initial) {
+            for(var change:changes) if(change.slot.port.forge && change.slot.port.live()) change.slot.port.owner.setChanged();
+        }
+    }
+    /** Losing connectivity invalidates outstanding quotes in the affected world even if a mod caches its route. */
+    public static void invalidate(Level world) {
+        var revision=revisions.get(world);
+        if(revision!=null)revision.incrementAndGet();
+    }
+    static ItemStack projected(Port port,int index,ItemStack actual) {
+        var b=current.get();
+        if(b!=null && !b.preparing) for(var c:b.changes)
+            if(c.slot.index==index && c.slot.port.equals(port)) return c.after();
+        return actual;
+    }
+    static int stage(Port port,BooleanSupplier valid,int i,ItemResource item,int requested,
+                     boolean insert,boolean simulate,TransactionContext context) {
+        if(context==null || context!=Transaction.getCurrentOpenedTransaction())
+            throw new IllegalStateException("Expected the current transaction");
+        if(requested<=0 || item.isEmpty() || !port.live() || !valid.getAsBoolean())return 0;
+        var slot=new Slot(port,i);
+        var batch=current.get();
+        if(batch!=null && !batch.accepts(slot)) return 0;
+        var revision=watch(port.owner.getLevel());
+        long at=revision.get();
+        ItemStack before; Class<?> type; int size,count; long initialAmount;
+        if(port.forge) {
+            var h=port.forgeHandler();if(h==null)return 0;
+            size=h.getSlots();if(i<0 || i>=size)return 0;
+            type=h.getClass();before=h.getStackInSlot(i).copy();initialAmount=before.getCount();
+            if(!suitable(before,item,insert))return 0;
+            count=move(h,i,item,1,insert,true);
+        } else {
+            var h=port.neoHandler();if(h==null)return 0;
+            size=h.size();if(i<0 || i>=size)return 0;
+            type=h.getClass();before=stack(h,i).copy();initialAmount=h.getAmountAsLong(i);
+            if(!suitable(before,item,insert))return 0;
+            try(var probe=Transaction.open(context)){ count=move(h,i,item,requested,insert,probe); }
+        }
+        if(count<0 || count>requested)throw new IllegalStateException("Invalid simulated item count");
+        if(count==0 || simulate)return count;
+        batch=current.get();
+        if(batch==null){batch=new Batch();current.set(batch);}
+        if(!batch.accepts(slot))return 0;
+        batch.updateSnapshots(context);
+        batch.changes.add(new Change(slot,before,initialAmount,size,type,item,count,insert,valid,revision,at));
+        return count;
+    }
+    private static boolean suitable(ItemStack stack,ItemResource value,boolean insert) {
+        return stack.isEmpty() ? insert : value.matches(stack);
     }
 
-    /** Called after the transaction is marked closing and before any participant discards its undo journal. */
-    public static void finish(boolean aborted) {
-        var stores = active.get();
-        active.remove();
-        if (aborted || stores == null) return;
-        var touched = new ArrayList<Store>();
-        for (var store : stores.values()) if (!store.steps.isEmpty()) store.validate();
-        try {
-            for (var store : stores.values()) {
-                if (store.steps.isEmpty()) continue;
-                touched.add(store);
-                store.apply();
-            }
-            for (var store : touched) store.owner.setChanged();
-        } catch (RuntimeException | Error failure) {
-            for (var store : touched.reversed()) {
-                try { store.restore(store.owner, store.initial); store.owner.setChanged(); }
-                catch (RuntimeException | Error rollback) { failure.addSuppressed(rollback); }
-            }
-            throw failure;
+    /** Keep an optimistic quote across ticks without leaving a NeoForge transaction open on the server thread. */
+    public static final class Reservation implements AutoCloseable {
+        private final Thread thread=Thread.currentThread();
+        private final net.minecraft.server.level.ServerPlayer player;
+        private final List<Change> changes;
+        private boolean closed;
+        private Reservation(Batch b,net.minecraft.server.level.ServerPlayer player) {
+            this.player=player;
+            changes=List.copyOf(b.changes);
         }
+        private void checkThread(){if(thread!=Thread.currentThread())throw new IllegalStateException("Wrong reservation thread");}
+        public void close(){checkThread();closed=true;}
+        public void commit() {
+            checkThread();
+            if(closed)throw new IllegalStateException("Reservation already closed");
+            closed=true;
+            if(player!=null && (player.connection==null || !player.connection.isAcceptingMessages() ||
+                player.level().getServer().getPlayerList().getPlayer(player.getUUID())!=player))
+                throw new ConcurrentModificationException("Transfer initiator disconnected");
+            changes.forEach(Change::validateRoute);
+            try(var tx=Transaction.openRoot()){
+                var b=new Batch();b.updateSnapshots(tx);b.changes.addAll(changes);current.set(b);
+                tx.commit();
+            }
+        }
+    }
+    public static Reservation reserve(Transaction root,net.minecraft.server.level.ServerPlayer player) {
+        var batch=current.get();
+        if(batch==null || batch.preparing || batch.changes.isEmpty() || !root.unityOwnsOnly(batch))
+            throw new IllegalStateException("Reservation requires an open root with only staged transfer operations");
+        var quote=new Reservation(batch,player);
+        root.close();
+        return quote;
+    }
+
+    /** All reversible native operations enlist in the still-open root before the final Forge operation. */
+    public static void finish(Transaction root,boolean aborted) {
+        var b=current.get();
+        try {
+            if(b==null)return;
+            if(aborted || b.changes.isEmpty())return;
+            if(b.preparing)throw new IllegalStateException("Recursive inventory commit");
+            b.preparing=true;
+            b.changes.forEach(Change::validateRoute);
+            // A native network may itself route into one ordinary Forge handler.
+            // Let that final delegate join the same journal during the native call.
+            int staged=b.changes.size();
+            b.resolvingNative=true;
+            try {
+                for(int i=0;i<staged;i++){
+                    Change change=b.changes.get(i);
+                    if(!change.slot.port.forge)change.apply(root);
+                }
+            } finally { b.resolvingNative=false; }
+            b.changes.forEach(Change::validateRoute);
+            for(var change:b.changes) if(change.slot.port.forge)change.apply(root);
+        } finally {current.remove();ItemTransfers.endRoot();}
     }
 }

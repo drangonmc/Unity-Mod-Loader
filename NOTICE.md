@@ -57,5 +57,5 @@ Bus 使用 TypeTools 0.6.3 解析泛型监听器，适用 Apache License 2.0，�
 
 0.6.2 的合成余料、附魔、装备和方块属性接口依据固定的 Forge 65.1.5 与 NeoForge 26.2.0.93 SDK 实现。包含上游代码的源文件及 LGPL-2.1-only 通知随主 JAR 的 `META-INF/unity-sources/` 与 `META-INF/licenses/` 提供。Puzzles Lib、原生加载器和本轮专项夹具均作为本机对照输入。
 
-0.6.5 对 NeoForge 的 `transfer/transaction/Transaction.java` 增加了 Forge 物品传输的根事务提交检查。主 JAR 的 `META-INF/unity-sources/net/neoforged/neoforge/transfer/transaction/Transaction.java` 随附实际编译的修改源码。
+0.6.6 对 NeoForge 的 `transfer/transaction/Transaction.java` 增加了原生写入前的事务准备、递归关闭检查、日志归属检查和逆序回滚。主 JAR 的 `META-INF/unity-sources/net/neoforged/neoforge/transfer/transaction/Transaction.java` 随附实际编译的修改源码。
 

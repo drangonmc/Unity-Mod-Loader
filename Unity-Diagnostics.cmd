@@ -1,7 +1,7 @@
 @echo off
 setlocal
-set "UNITY_LOADER=%~dp0unity-loader-0.6.5-Beta.jar"
-if not exist "%UNITY_LOADER%" set "UNITY_LOADER=%~dp0versions\0.6.5-Beta\unity-loader-0.6.5-Beta.jar"
+set "UNITY_LOADER=%~dp0unity-loader-0.6.6-Beta.jar"
+if not exist "%UNITY_LOADER%" set "UNITY_LOADER=%~dp0versions\0.6.6-Beta\unity-loader-0.6.6-Beta.jar"
 if not exist "%~dp0standalone-instance\" mkdir "%~dp0standalone-instance" || exit /b 1
 pushd "%~dp0standalone-instance" || exit /b 1
 java "-Dmc.unity.pluginsDir=%~dp0plugins" -jar "%UNITY_LOADER%" --diagnose
