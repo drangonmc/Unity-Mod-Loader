@@ -15,5 +15,9 @@ public final class StagedFiles {
     public static void install(Path staged, Path target) throws IOException {
         try { Files.move(staged,target,StandardCopyOption.ATOMIC_MOVE); }
         catch (AtomicMoveNotSupportedException unsupported) { Files.move(staged,target); }
+        catch (AccessDeniedException busy) {
+            if(Files.isRegularFile(target) && Files.mismatch(staged,target)==-1)return;
+            throw busy;
+        }
     }
 }

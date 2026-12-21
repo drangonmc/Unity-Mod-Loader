@@ -9,10 +9,10 @@ def run(o):
     game=o.out;mods=game/"mods";mods.mkdir(parents=True)
     libs=[o.cache/"versions/26.2/server-26.2.jar",*sorted((o.cache/"libraries").rglob("*.jar"))]
     mcapi=sorted(o.fabric.glob("fabric-*.jar"))
-    meta={"schemaVersion":1,"id":"aliasprovider","version":"1.2.3","provides":["reviewalias"],"depends":{"aliasconsumer":"*","fabric":"*"},"entrypoints":{"main":["qa.review63.FabricSide"]}}
+    meta={"schemaVersion":1,"id":"aliasprovider","version":"1.2.3","provides":["reviewalias"],"languageAdapters":{"optionalprovider":"qa.review63.TestAdapter"},"environment":"","depends":{"java":"25","aliasconsumer":"*","fabric":"*"},"entrypoints":{"main":["qa.review63.FabricSide"]}}
     entries={"fabric.mod.json":json.dumps(meta),"data/review63/proof.txt":"only once"}
     for name in ["forge","fabric","neo"]:entries[f"data/world/review63/{name}/sample.json"]='"marker"'
-    fabric=compile_jar(game/"compile-fabric",[HERE/"FabricSide.java"],[*mcapi,*libs],entries,"fabric-registry.jar")
+    fabric=compile_jar(game/"compile-fabric",[HERE/"FabricSide.java",HERE/"TestAdapter.java"],[*mcapi,*libs],entries,"fabric-registry.jar")
     shutil.copy2(fabric,mods/fabric.name)
     with zipfile.ZipFile(mods/"aliasconsumer.jar","w")as jar:
         jar.writestr("fabric.mod.json",json.dumps({"schemaVersion":1,"id":"aliasconsumer","version":"1","depends":{"reviewalias":">=1.2.0","fabric-convention-tags-v2":"*"}}))
@@ -20,7 +20,7 @@ def run(o):
         desc="mods.toml" if side=="Forge" else "neoforge.mods.toml"
         metadata=f'modLoader="javafml"\nloaderVersion="[1,)"\nlicense="MIT"\n[[mods]]\nmodId="{side.lower()}regprobe"\nversion="1"\n'
         jar=compile_jar(game/("compile-"+side),[HERE/(side+"Side.java")],[*(o.sdk/(n+".jar") for n in [*names,"dist"]),*libs],
-            {"META-INF/"+desc:metadata},side+".jar")
+            {"META-INF/"+desc:metadata,"data/review63/"+side.lower()+"-proof.txt":"one"},side+".jar")
         shutil.copy2(jar,mods/jar.name)
     bundle=o.cache/"mojang-server-26.2.jar";shutil.copy2(o.eula,game/"eula.txt")
     (game/"server.properties").write_text("server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-type=minecraft:flat\nview-distance=2\nsimulation-distance=2\ngenerate-structures=false\n")

@@ -151,6 +151,7 @@ final class BukkitViews {
             case "getLogger" -> Host.LOG;
             case "getPluginManager" -> manager;
             case "getHelpMap" -> help;
+            case "getRegistry" -> io.papermc.paper.registry.RegistryAccess.registryAccess().getRegistry((Class)a[0]);
             case "getCommandMap" -> commandMap;
             case "dispatchCommand" -> host.dispatch((CommandSender)a[0],(String)a[1]);
             case "getTags" -> tags(a[0].toString(),(Class<?>)a[1],null);
@@ -207,7 +208,7 @@ final class BukkitViews {
             case "getPlayer", "getPlayerExact" -> {
                 var p = a[0] instanceof UUID id ? host.game.getPlayerList().getPlayer(id)
                                                 : host.game.getPlayerList().getPlayerByName(a[0].toString());
-                if(p==null && m.equals("getPlayer") && a[0] instanceof String query) {
+                if(p==null && m.equals("getPlayer") && a[0] instanceof String query && !query.isEmpty()) {
                     String prefix=query.toLowerCase(Locale.ROOT);
                     p=host.game.getPlayerList().getPlayers().stream().filter(candidate->candidate.getGameProfile().name().toLowerCase(Locale.ROOT).startsWith(prefix))
                         .min(Comparator.comparingInt(candidate->candidate.getGameProfile().name().length())).orElse(null);
@@ -408,11 +409,24 @@ final class BukkitViews {
             }
             case "isDead" -> !raw.isAlive();
             case "isValid" -> !raw.isRemoved() && raw.level() instanceof ServerLevel level && level.getEntity(raw.getId())==raw;
+            case "hasPotionEffect","getPotionEffect","getActivePotionEffects" -> potionEffects((net.minecraft.world.entity.LivingEntity)raw,m,a);
             case "getHealth" -> (double)((net.minecraft.world.entity.LivingEntity)raw).getHealth();
             default -> throw Views.unsupported("Entity", m);
         });
     }
     private final Map<UUID,Player> playerViews=new HashMap<>();
+    private static Object potionEffects(net.minecraft.world.entity.LivingEntity living,String method,Object[] args){
+        if(method.equals("getActivePotionEffects"))return living.getActiveEffects().stream().map(BukkitViews::effect).toList();
+        var key=((org.bukkit.potion.PotionEffectType)args[0]).getKey();
+        var holder=net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(net.minecraft.resources.Identifier.parse(key.toString()));
+        var value=holder.isPresent()?living.getEffect(holder.get()):null;
+        return method.equals("hasPotionEffect")?value!=null:value==null?null:effect(value);
+    }
+    private static org.bukkit.potion.PotionEffect effect(net.minecraft.world.effect.MobEffectInstance value){
+        var key=value.getEffect().unwrapKey().orElseThrow().identifier();
+        var type=org.bukkit.Registry.MOB_EFFECT.getOrThrow(org.bukkit.NamespacedKey.fromString(key.toString()));
+        return new org.bukkit.potion.PotionEffect(type,value.getDuration(),value.getAmplifier(),value.isAmbient(),value.isVisible(),value.showIcon());
+    }
     net.minecraft.world.entity.Entity nativeEntity(org.bukkit.entity.Entity entity) {
         var world=entity.getWorld();
         return world instanceof NativeWorldView nativeWorld?nativeWorld.unityLevel().getEntity(entity.getUniqueId()):null;
@@ -424,13 +438,13 @@ final class BukkitViews {
             var current=human.getHandle();
             if(current==p || p.connection!=null && current.connection==p.connection)return cached;
         }
-        var connection=p.connection;
-        java.util.function.Supplier<ServerPlayer> handle=connection==null?()->p:connection::getPlayer;
+        var handle=org.bukkit.craftbukkit.entity.CraftHumanEntity.sessionHandle(p);
         var view=Views.of(Player.class, p.getGameProfile().name(), p.getUUID(), (method, args) -> {
             var current=handle.get();
             return senderCall(current.createCommandSourceStack(), current, method, args);
         });
         view=org.bukkit.craftbukkit.entity.CraftHumanEntity.create(view,p);
+        ((org.bukkit.craftbukkit.entity.CraftHumanEntity)view).unityBindHandle(handle);
         if(!machine)playerViews.put(p.getUUID(),view);
         return view;
     }
@@ -631,6 +645,7 @@ final class BukkitViews {
             case "getExp" -> Objects.requireNonNull(p).experienceProgress;
             case "getGameMode" ->
                 GameMode.valueOf(Objects.requireNonNull(p).gameMode.getGameModeForPlayer().name());
+            case "hasPotionEffect","getPotionEffect","getActivePotionEffects" -> potionEffects(Objects.requireNonNull(p),m,a);
             case "getHealth" -> (double)Objects.requireNonNull(p).getHealth();
             case "isFlying" -> Objects.requireNonNull(p).getAbilities().flying;
             case "getUniqueId" -> Objects.requireNonNull(p).getUUID();

@@ -1,5 +1,23 @@
 # Unity 维护索引
 
+## 0.6.4 Beta 开发候选
+
+工作目录 `D:/测试/Unity-0.6.4`，构建、运行、日志、存档与交付均在 `E:/UnityQA/064/`。本候选为 `beta10`，JAR SHA-256 为 `54cb7694ecdd847177ef0acbcbce04238703c9d7f391dcbc780d023574327574`。保留上一版交付物。正式标签条件仍为全部官方 API 行为验收通过。
+
+| 实现 | 验证和边界 |
+|---|---|
+| BukkitPatches、DamageEvents、DamagePlan、LivingFlow | 先计算无副作用的修饰器供插件读取或编辑，再将选择应用于对应的扣血阶段。保留 Forge 和 NeoForge 的伤害钩子。同一插件的 12 组逐项差分见 comparison.json。 |
+| HopperPatches、HopperTransfers、InventoryMoves | 漏斗查找容器完成后接入，先于实际转移提交。对 HopperBlockEntity 的插桩在 Mixin 之后，保留 Fabric 官方模块对原版局部变量的捕获。菜单 Slot 补入 getSlotIndex 等上游入口，Quiet Quarry 的原生菜单可显示输出。 |
+| ItemTransfers、InventoryCaps、BlockCapability | 原生注册提供者优先。双向转换保留面、物品组件和嵌套事务。Forge 可恢复的槽位映射成 NeoForge 事务，未提供写回能力的普通 IItemHandler 只读。测试夹具在 Storage Delight 原包抽屉上公开真实槽位；Quiet Quarry 和 Tom’s Storage 使用各自原包的 NeoForge 注册。 |
+| ProtectionHooks、PlayerLife、Attachments、AttachedCapabilities、CraftHumanEntity | 取消操作按来源退回，死亡按 keepInventory 和死亡事件处理待返还物品。实体 PDC 只写 BukkitValues，读取旧的 Unity 布局；ForgeCaps 按提供者替换当前值。登录前缓存的 Player 在连接确立后跟随真实重生对象。 |
+| NestedArchives、Platforms、CommandSuggestions、ClientCommandTree | 修复别名与 breaks 的处理及静态订阅者的模组上下文。由 Full Fabric 管理的实际归档按来源去重。Paper 事件使用独立的发往客户端的命令树，运行时监听与注销不改原版命令树。 |
+| review64/session.py、Machines.java、Behavior.java | Machines 夹具操作原包方块实体；session 驱动 Paper 与 107 模组/18 插件组合，两名实际客户端隐藏窗口运行，分别关闭并重新进入同一个存档。 |
+| review64/SavedTransfer.java、delivery.py | 停服后仅使用原版 NBT 类读取 MCA 和双方 playerdata，同时核对普通 Inventory 与 26.2 的 equipment 字段。交付前冷重建源码 ZIP，复验 JAR 及 Evidence 内每个文件。 |
+
+权威结果为 `runs/beta10-{paper,unity}/result.json`。机器测试以 9+4 颗绿宝石开始，停服后独立读回 6+6+1；耐久损伤为 17 的镐只在抽屉中出现一次。两套服务端的装备在重启前后分别相同；混装的 Keep But Penalty 死亡惩罚与裸 Paper 的最终装备损伤差异已在审查表记录。固定语料 3×50 分别为 Forge 35、NeoForge 39、Fabric 44 个静态清零，无未解释的新缺口。官方 Forge 40 项及 NeoForge 175 项参考 JUnit 对照独立于这些统计。
+
+审查条目与各自证据范围见 [0.6.4 审查表](standalone/tests/reference/review64/AUDIT.md)。
+
 ## 0.6.3 Beta 开发候选
 
 上一份交付源码为 0.6.2 Review。当前源码 `D:/测试/Unity-0.6.3`，构建与测试 `E:/UnityQA/063`。验收 JAR 的完整 SHA-256 为 `02219a9f906bee3b886cfe9f97200563400f7600b807a88bbc59a8dd14ae5757`。下表用于从源码和收据恢复工作。

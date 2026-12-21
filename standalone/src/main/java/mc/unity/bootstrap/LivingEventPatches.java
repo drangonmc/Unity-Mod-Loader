@@ -49,11 +49,12 @@ final class LivingEventPatches {
                         hits[0]++;var ok=b.newLabel();
                         // Receiver for isSleeping is already on the stack.
                         b.fload(3).invokestatic(FLOW,"incoming",mt(CD_float,CD_float)).fstore(3)
-                            .fload(3).fconst_0().fcmpg().ifge(ok).pop().iconst_0().aload(token)
+                            .fload(3).fconst_0().fcmpl().ifge(ok).pop().iconst_0().aload(token)
                             .invokestatic(FLOW,"end",mt(CD_void,CD_Object)).ireturn().labelBinding(ok);
                     }
-                    if(e instanceof FieldInstruction f && f.opcode()==Opcode.GETFIELD && f.name().equalsString("lastHurt"))excess=true;
-                    if(excess && e instanceof OperatorInstruction op && op.opcode()==Opcode.FSUB){
+                    boolean followsLastHurt=excess;
+                    if(e instanceof Instruction)excess=e instanceof FieldInstruction f && f.opcode()==Opcode.GETFIELD && f.name().equalsString("lastHurt");
+                    if(followsLastHurt && e instanceof OperatorInstruction op && op.opcode()==Opcode.FSUB){
                         hits[1]++;excess=false;
                         b.with(e).aload(0).getfield(MOB,"invulnerableTime",CD_int).invokestatic(FLOW,"excess",mt(CD_void,CD_int))
                             .fload(3).iconst_0().invokestatic(FLOW,"reduction",mt(CD_float,CD_float,CD_float,CD_int));return;
@@ -96,7 +97,7 @@ final class LivingEventPatches {
                 if(call(e,"resolveBlockedDamage")){
                     hits[1]++;var ok=b.newLabel();b.aload(local.slot()).aload(2).invokestatic(FLOW,"shield",mt(CD_float,CD_float,
                         ClassDesc.of("net.minecraft.world.item.component.BlocksAttacks"),SOURCE))
-                        .dup().fconst_0().fcmpg().ifge(ok).pop().fconst_0().freturn().labelBinding(ok);
+                        .dup().fconst_0().fcmpl().ifge(ok).pop().fconst_0().freturn().labelBinding(ok);
                 }
             }));count(hits,1,1,1);return bytes;
         });

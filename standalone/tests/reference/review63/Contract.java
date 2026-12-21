@@ -42,6 +42,7 @@ public final class Contract extends JavaPlugin implements Listener {
                 var holder=new InventoryHolder(){public Inventory getInventory(){return menu;}};
                 menu=Bukkit.createInventory(holder,27,"Review drawer");
                 check(menu.getHolder()==holder,"created holder");
+                check(menu.getLocation()==null,"custom menu location");
                 var sound=Sound.ENTITY_PLAYER_LEVELUP;
                 check(Sound.valueOf("ENTITY_PLAYER_LEVELUP")==sound && Registry.SOUNDS.get(sound.getKey())==sound,"sound identity");
                 check(Material.STONE.isSolid() && Material.STONE.isOccluding() && Material.OAK_PLANKS.isBurnable()
@@ -70,6 +71,7 @@ public final class Contract extends JavaPlugin implements Listener {
                 check(view.getTopInventory() instanceof DoubleChestInventory,"double chest view");
                 var doubleChest=(DoubleChestInventory)view.getTopInventory();
                 check(doubleChest.getSize()==54 && doubleChest.getLeftSide().getSize()==27 && doubleChest.getRightSide().getSize()==27,"double size");
+                check(doubleChest.getHolder().getLocation()!=null && doubleChest.getHolder().getWorld()==p.getWorld(),"double chest coordinates");
                 check(doubleChest.getHolder()!=null && doubleChest.getHolder().getLeftSide() instanceof org.bukkit.block.Chest &&
                     doubleChest.getHolder().getRightSide() instanceof org.bukkit.block.Chest,"double chest owners");
                 check(doubleChest.getLeftSide().getLocation().getBlockX()!=doubleChest.getRightSide().getLocation().getBlockX(),"double sides");
@@ -96,7 +98,9 @@ public final class Contract extends JavaPlugin implements Listener {
     @EventHandler public void commandTree(com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent<?> event){
         if(event.isAsynchronous()){
             check(!event.hasFiredAsync(),"async tree phase");
-            ((com.mojang.brigadier.tree.RootCommandNode)event.getCommandNode()).addChild(com.mojang.brigadier.builder.LiteralArgumentBuilder.literal("u63tree").build());
+            var extra=com.mojang.brigadier.builder.LiteralArgumentBuilder.<io.papermc.paper.command.brigadier.CommandSourceStack>literal("u63tree")
+                .requires(source->io.papermc.paper.command.brigadier.CommandSourceStack.class.isInstance(source));
+            ((com.mojang.brigadier.tree.RootCommandNode)event.getCommandNode()).addChild(extra.build());
         }else {
             check(event.hasFiredAsync() && event.getCommandNode().getChild("u63tree")!=null,"sync tree phase");
             getLogger().info("U63_TREE_BOTH");

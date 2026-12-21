@@ -74,16 +74,18 @@ public final class ProtectionHooks {
         var offered=stack.copy();
         try {user.drop(stack,random);}finally{if(previous==null)origin.remove();else origin.set(previous);}
         if(!source.denied)return true;
-        if(input==net.minecraft.world.inventory.ContainerInput.PICKUP && slot<0){
+        if(slot<0 && (input==net.minecraft.world.inventory.ContainerInput.PICKUP || input==net.minecraft.world.inventory.ContainerInput.QUICK_MOVE)){
             var cursor=menu.getCarried();
-            if(cursor!=stack) {
+            if(cursor==stack)menu.setCarried(offered);
+            else {
                 if(cursor.isEmpty())menu.setCarried(offered);
-                else if(net.minecraft.world.item.ItemStack.isSameItemSameComponents(cursor,offered))cursor.grow(offered.getCount());
+                else if(net.minecraft.world.item.ItemStack.isSameItemSameComponents(cursor,offered) && cursor.getCount()+offered.getCount()<=cursor.getMaxStackSize())cursor.grow(offered.getCount());
                 else refund(player,offered);
             }
         }else if(input==net.minecraft.world.inventory.ContainerInput.THROW && slot>=0 && slot<menu.slots.size()){
             var target=menu.getSlot(slot);var current=target.getItem();
-            if(current.isEmpty())target.setByPlayer(offered);
+            if(!target.mayPlace(offered))refund(player,offered);
+            else if(current.isEmpty())target.setByPlayer(offered);
             else if(net.minecraft.world.item.ItemStack.isSameItemSameComponents(current,offered) && current.getCount()+offered.getCount()<=target.getMaxStackSize(offered)){
                 current.grow(offered.getCount());target.setChanged();
             }else refund(player,offered);
@@ -105,6 +107,7 @@ public final class ProtectionHooks {
         next.add(stack.copy());mc.unity.core.Attachments.set(owner,REFUNDS,List.copyOf(next));
     }
     public static void returnPending(ServerPlayer player){
+        if(!player.isAlive() || player.isDeadOrDying())return;
         var owner=(mc.unity.core.Attachments.Owner)player;
         var pending=mc.unity.core.Attachments.find(owner,REFUNDS);
         if(pending==null || pending.isEmpty())return;
@@ -116,12 +119,21 @@ public final class ProtectionHooks {
         }
         if(changed)mc.unity.core.Attachments.set(owner,REFUNDS,next.isEmpty()?null:List.copyOf(next));
     }
+    public static void deathRefunds(ServerPlayer player,boolean keep){
+        if(keep)return;
+        var pending=mc.unity.core.Attachments.set((mc.unity.core.Attachments.Owner)player,REFUNDS,null);
+        if(pending!=null)for(var stack:pending)player.drop(stack.copy(),true,false);
+    }
     public static boolean drop(ItemEntity item,LivingEntity actor){
         var host=ServerHooks.pluginHost();
         if(host==null || !(actor instanceof ServerPlayer player) || player.isDeadOrDying())return true;
+        if(item==null)return true;
         var original=item.getItem().copy();
-        if(host.dropItem(player,item))return true;
         var source=origin.get();
+        origin.remove();
+        boolean allowed;
+        try{allowed=host.dropItem(player,item);}finally{if(source!=null)origin.set(source);}
+        if(allowed)return true;
         if(source!=null && source.player==player){source.denied=true;return false;}
         var bag=player.getInventory();var selected=bag.getSelectedItem();
         if(selected.isEmpty())bag.setItem(bag.getSelectedSlot(),original);

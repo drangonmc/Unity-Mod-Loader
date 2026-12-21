@@ -201,10 +201,10 @@ public final class DataMaps {
         var cached=reverse.get(type);
         if(cached==null || cached.source!=entries){
             var inverse=new IdentityHashMap<net.minecraft.world.level.block.Block,net.minecraft.world.level.block.Block>();
-            for(var row:entries.entrySet()){
+            for(var row:entries.entrySet().stream().sorted(java.util.Comparator.comparing(e->e.getKey().identifier())).toList()){
                 var to=row.getValue() instanceof net.neoforged.neoforge.registries.datamaps.builtin.Waxable w?w.waxed():
                     ((net.neoforged.neoforge.registries.datamaps.builtin.Oxidizable)row.getValue()).nextOxidationStage();
-                inverse.put(to,net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(row.getKey().identifier()));
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(row.getKey().identifier()).ifPresent(from->inverse.putIfAbsent(to,from));
             }
             cached=new Reverse(entries,inverse);reverse.put(type,cached);
         }
@@ -214,6 +214,15 @@ public final class DataMaps {
         var block=previous(state.getBlock(),true);
         if(block==null)block=net.minecraft.world.item.HoneycombItem.WAX_OFF_BY_BLOCK.get().get(state.getBlock());
         return Optional.ofNullable(block).map(b->b.withPropertiesOf(state));
+    }
+    public static net.minecraft.world.level.block.Block firstOxide(net.minecraft.world.level.block.Block block){
+        var seen=Collections.newSetFromMap(new IdentityHashMap<net.minecraft.world.level.block.Block,Boolean>());
+        for(var current=block;seen.add(current);){
+            var previous=net.minecraft.world.level.block.WeatheringCopper.getPrevious(current);
+            if(previous.isEmpty())return current;
+            current=previous.get();
+        }
+        throw new IllegalArgumentException("Cyclic oxidation data map for "+block);
     }
     public static net.minecraft.world.level.block.Block materialTransition(
             Map<net.minecraft.world.level.block.Block,net.minecraft.world.level.block.Block> vanilla,

@@ -282,35 +282,32 @@ final class BukkitPatches {
     private static void acceptedDamage(TransformPlan plan) {
         String name="net/minecraft/world/entity/LivingEntity";
         plan.add(name,210,"Bukkit events","hurtServer accepted damage branches",(cf,m)->{
-            int[] hits={0,0};
+            int[] hits={0,0,0,0};
+            boolean[] last={false};
+            var flow=ClassDesc.of("mc.unity.core.LivingFlow");
             var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(method->method.methodName().equalsString("hurtServer"),
-                new CodeTransform() {
-                    Label excess, fresh;
-                    boolean previous, bypass;
-                    public void accept(CodeBuilder b,CodeElement e) {
-                        if(e instanceof FieldInstruction f) {
-                            if(f.opcode()==Opcode.GETFIELD && f.name().equalsString("lastHurt")) previous=true;
-                            if(f.opcode()==Opcode.GETSTATIC && f.name().equalsString("BYPASSES_COOLDOWN")) bypass=true;
-                        }
-                        if(e instanceof BranchInstruction branch) {
-                            if(previous && branch.opcode()==Opcode.IFGT && excess==null) excess=branch.target();
-                            if(bypass && branch.opcode()==Opcode.IFNE && fresh==null) fresh=branch.target();
-                            previous=false; bypass=false;
-                        }
-                        b.with(e);
-                        if(e instanceof LabelTarget target && (target.label()==excess || target.label()==fresh)) {
-                            boolean delta=target.label()==excess;
-                            hits[delta?0:1]++;
-                            b.aload(0).aload(2).fload(3);
-                            if(delta)b.aload(0).getfield(ClassDesc.ofInternalName(name),"lastHurt",ConstantDescs.CD_float);
-                            else b.fconst_0();
-                            var ok=b.newLabel();
-                            b.invokestatic(HOOK,"acceptedDamage",MethodTypeDesc.ofDescriptor("(L"+name+";Lnet/minecraft/world/damagesource/DamageSource;FF)F"))
-                                .fstore(3).fload(3).fconst_0().fcmpl().ifge(ok).iconst_0().ireturn().labelBinding(ok);
-                        }
-                    }
+                (code,element)->{
+                    boolean comparison=last[0];
+                    if(element instanceof Instruction)last[0]=element instanceof FieldInstruction field && field.opcode()==Opcode.GETFIELD && field.name().equalsString("lastHurt");
+                    if(comparison && element instanceof Instruction op && (op.opcode()==Opcode.FCMPG || op.opcode()==Opcode.FCMPL)){
+                        code.with(element).invokestatic(flow,"acceptedComparison",MethodTypeDesc.ofDescriptor("(I)I"));hits[2]++;
+                    }else if(element instanceof FieldInstruction field && field.opcode()==Opcode.PUTFIELD && field.name().equalsString("lastHurt")){
+                        code.invokestatic(flow,"rememberDamage",MethodTypeDesc.ofDescriptor("(F)F")).with(element);hits[3]++;
+                    }else if(element instanceof InvokeInstruction call && call.name().equalsString("applyItemBlocking")){
+                        // The vanilla receiver, level, source and amount are already on the stack.
+                        code.pop().aload(0).aload(2).fload(3).aload(0).getfield(ClassDesc.ofInternalName(name),"lastHurt",ConstantDescs.CD_float)
+                            .invokestatic(flow,"beforeShield",MethodTypeDesc.ofDescriptor("(L"+name+";Lnet/minecraft/world/damagesource/DamageSource;FF)F"))
+                            .fstore(3);
+                        var proceed=code.newLabel();
+                        code.fload(3).fconst_0().fcmpl().ifge(proceed).pop().pop2().iconst_0().ireturn()
+                            .labelBinding(proceed).fload(3).invokestatic(flow,"shieldInput",MethodTypeDesc.ofDescriptor("(F)F")).with(element);
+                        hits[0]++;
+                    }else if(element instanceof InvokeInstruction call && call.owner().asInternalName().equals("java/lang/Float") && call.name().equalsString("isNaN")){
+                        code.invokestatic(flow,"beforeCooldown",MethodTypeDesc.ofDescriptor("(F)F")).dup().fstore(3).with(element);
+                        hits[1]++;
+                    }else code.with(element);
                 }));
-            if(hits[0]!=1 || hits[1]!=1) throw new IOException("Changed vanilla damage cooldown decisions");
+            if(hits[0]!=1 || hits[1]!=1 || hits[2]!=1 || hits[3]!=2)throw new IOException("Changed damage pre-calculation hooks");
             return bytes;
         });
     }

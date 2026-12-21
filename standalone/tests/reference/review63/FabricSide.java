@@ -14,6 +14,8 @@ public final class FabricSide implements ModInitializer {
     public static ResourceKey<Registry<String>> key(String path){return ResourceKey.createRegistryKey(Identifier.parse("review63:"+path));}
     public void onInitialize(){
         var loader=FabricLoader.getInstance();
+        if(loader.getAllMods().stream().filter(mod->mod.getMetadata().getId().equals("reviewalias")).count()!=0)
+            throw new AssertionError("An alias appeared in the mod inventory");
         var provider=loader.getModContainer("reviewalias").orElseThrow();
         if(!provider.getMetadata().getId().equals("aliasprovider") || !(provider.getMetadata().getVersion() instanceof SemanticVersion))
             throw new AssertionError("Fabric alias or SemanticVersion");
@@ -31,6 +33,11 @@ public final class FabricSide implements ModInitializer {
             var pack=server.getResourceManager().getResourceStack(Identifier.parse("review63:proof.txt"));
             if(pack.size()!=1 || pack.getFirst().sourcePackId().startsWith("unity/"))
                 throw new AssertionError("Duplicate or foreign Fabric pack "+pack.stream().map(r->r.sourcePackId()).toList());
+            for(String file:new String[]{"forge","neo"}){
+                var managed=server.getResourceManager().getResourceStack(Identifier.parse("review63:"+file+"-proof.txt"));
+                if(managed.size()!=1 || managed.getFirst().sourcePackId().startsWith("unity/"))
+                    throw new AssertionError("Incorrect "+file+" resource owners: "+managed.stream().map(r->r.sourcePackId()).toList());
+            }
             System.out.println("U63_REGISTRIES source="+pack.getFirst().sourcePackId()+" synced=3");
         });
     }

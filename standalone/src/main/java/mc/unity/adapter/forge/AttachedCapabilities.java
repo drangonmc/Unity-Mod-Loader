@@ -23,11 +23,14 @@ public final class AttachedCapabilities {
         default void invalidateCaps() { invalidate(this); }
         default void reviveCaps() { revive(this); }
     }
-    private CapabilityDispatcher dispatcher;
-    private boolean valid = true;
+    private static final AttachedCapabilities EMPTY=new AttachedCapabilities();
+    private static final AttachedCapabilities INITIALIZING=new AttachedCapabilities();
+    private volatile CapabilityDispatcher dispatcher;
+    private volatile boolean valid = true;
     private CompoundTag unclaimed;
     public static void gather(Owner owner) {
-        if(owner.unity$getCaps()!=null)return;
+        var known=owner.unity$getCaps();
+        if(known!=null && known!=INITIALIZING)return;
         AttachCapabilitiesEvent event;
         if(owner instanceof Entity e && AttachCapabilitiesEvent.Entities.BUS.hasListeners()) event=new AttachCapabilitiesEvent.Entities(e);
         else if(owner instanceof BlockEntity b && AttachCapabilitiesEvent.BlockEntities.BUS.hasListeners()) event=new AttachCapabilitiesEvent.BlockEntities(b);
@@ -38,7 +41,7 @@ public final class AttachedCapabilities {
         synchronized(owner){
             if(owner.unity$getCaps()!=null)return;
             var state=new AttachedCapabilities();
-            owner.unity$setCaps(state);
+            owner.unity$setCaps(INITIALIZING);
             try {
                 switch(event) {
                     case AttachCapabilitiesEvent.Entities e -> AttachCapabilitiesEvent.Entities.BUS.post(e);
@@ -48,7 +51,11 @@ public final class AttachedCapabilities {
                     case AttachCapabilitiesEvent.LevelChunks c -> AttachCapabilitiesEvent.LevelChunks.BUS.post(c);
                     default -> throw new IllegalStateException(event.getClass().getName());
                 }
-                state.dispatcher=new CapabilityDispatcher(event.getCapabilities(),event.getListeners());
+                if(event.getCapabilities().isEmpty() && event.getListeners().isEmpty())owner.unity$setCaps(EMPTY);
+                else {
+                    state.dispatcher=new CapabilityDispatcher(event.getCapabilities(),event.getListeners());
+                    owner.unity$setCaps(state);
+                }
             } catch (RuntimeException | Error failure) {owner.unity$setCaps(null);throw failure;}
         }
     }
@@ -59,28 +66,31 @@ public final class AttachedCapabilities {
     }
     public static void invalidate(Owner owner){
         var current=owner.unity$getCaps();
-        if(current!=null && current.valid){
+        if(current!=null && current!=EMPTY && current!=INITIALIZING && current.valid){
             current.valid=false;
             if(current.dispatcher!=null)current.dispatcher.invalidate();
         }
     }
     public static void revive(Owner owner) {
         var current=owner.unity$getCaps();
-        if(current!=null)current.valid=true;
+        if(current!=null && current!=EMPTY && current!=INITIALIZING)current.valid=true;
     }
     public static void load(Owner owner,net.minecraft.world.level.storage.ValueInput input) {
         var raw=input.read("ForgeCaps",CompoundTag.CODEC);
         if(raw.isEmpty())return;
         gather(owner);
         var state=owner.unity$getCaps();
-        if(state==null){state=new AttachedCapabilities();owner.unity$setCaps(state);}
+        if(state==null || state==EMPTY){state=new AttachedCapabilities();owner.unity$setCaps(state);}
         state.unclaimed=raw.get().copy();
-        if(state.dispatcher!=null)state.dispatcher.deserializeNBT(input.lookup(),raw.get());
+        if(state.dispatcher!=null){
+            state.dispatcher.deserializeNBT(input.lookup(),raw.get());
+            state.dispatcher.unitySavedKeys().forEach(state.unclaimed::remove);
+        }
     }
     public static void save(Owner owner,net.minecraft.world.level.storage.ValueOutput out,HolderLookup.Provider registries) {
         var state=owner.unity$getCaps();if(state==null)return;
         CompoundTag data=state.unclaimed==null?new CompoundTag():state.unclaimed.copy();
-        if(state.dispatcher!=null)data.merge(state.dispatcher.serializeNBT(registries));
+        if(state.dispatcher!=null)state.dispatcher.serializeNBT(registries).forEach(data::put);
         if(!data.isEmpty())out.store("ForgeCaps",CompoundTag.CODEC,data);
     }
     public static void clear(){

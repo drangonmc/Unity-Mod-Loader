@@ -14,8 +14,11 @@ public final class BreakProbe implements ModInitializer {
     private static final List<String> observed = new ArrayList<>();
     private boolean veto, pending;
     public void onInitialize() {
-        PlayerBlockBreakEvents.BEFORE.register((w,p,pos,s,be) -> {observed.add("first");return !veto;});
-        PlayerBlockBreakEvents.BEFORE.register((w,p,pos,s,be) -> {observed.add("second");return true;});
+        var first=net.minecraft.resources.Identifier.parse("breakprobe:earlier");
+        var second=net.minecraft.resources.Identifier.parse("breakprobe:later");
+        PlayerBlockBreakEvents.BEFORE.register(second,(w,p,pos,s,be)->{observed.add("second");return true;});
+        PlayerBlockBreakEvents.BEFORE.addPhaseOrdering(first,second);
+        PlayerBlockBreakEvents.BEFORE.register(first,(w,p,pos,s,be)->{observed.add("first");return !veto;});
         PlayerBlockBreakEvents.CANCELED.register((w,p,pos,s,be) -> {
             if (!s.is(Blocks.BARREL) || be == null || w.getBlockEntity(pos) != be) throw new AssertionError("canceled snapshot");
             observed.add("canceled");

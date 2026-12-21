@@ -19,22 +19,27 @@ public final class SaveProbe {
             cow.saveWithoutId(output);
             var original=output.buildResult();
             if(original.getCompoundOrEmpty("BukkitValues").getIntOr("savepolicy:counter",0)!=39)throw new AssertionError("BukkitValues");
-            for(String format:new String[]{"paper","neo","unity-legacy"}){
+            if(original.getCompoundOrEmpty("neoforge:attachments").contains("unity:bukkit_pdc"))
+                throw new AssertionError("Duplicated entity PDC");
+            for(String format:new String[]{"paper","external-clear","unity-legacy"}){
                 var record=original.copy();
                 if(format.equals("paper"))record.remove("neoforge:attachments");
                 else {
-                    record.remove("BukkitValues");
-                    var nativeData=record.getCompound("neoforge:attachments").orElseThrow();
-                    if(format.equals("unity-legacy")){record.remove("neoforge:attachments");record.put("unity:attachments",nativeData);}
+                    var pdc=record.getCompoundOrEmpty("BukkitValues").copy();record.remove("BukkitValues");
+                    var attachments=new CompoundTag();attachments.put("unity:bukkit_pdc",pdc);
+                    if(format.equals("unity-legacy")){
+                        record.remove("neoforge:attachments");record.put("unity:attachments",attachments);
+                    }else record.put("neoforge:attachments",attachments);
                 }
                 var copy=EntityTypes.COW.create(level,EntitySpawnReason.COMMAND);
                 copy.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),record));
                 var next=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
                 copy.saveWithoutId(next);
-                if(next.buildResult().getCompoundOrEmpty("BukkitValues").getIntOr("savepolicy:counter",0)!=39)
-                    throw new AssertionError("Lost "+format);
+                int expected=format.equals("external-clear")?0:39;
+                if(next.buildResult().getCompoundOrEmpty("BukkitValues").getIntOr("savepolicy:counter",0)!=expected)
+                    throw new AssertionError("Incorrect "+format);
             }
-            System.out.println("SAVE63 gzip=true paper=39 neo=39 legacy=39");
+            System.out.println("SAVE63 gzip=true paper=39 externalClear=0 legacy=39");
         });
     }
 }

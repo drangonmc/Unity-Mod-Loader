@@ -28,6 +28,7 @@ public interface PluginChest extends org.bukkit.inventory.Inventory {
             case "getSize"->slots;
             case "getType"->InventoryType.CHEST;
             case "getHolder"->holder;
+            case "getLocation"->null;
             case "isEmpty"->contents.isEmpty();
             case "getMaxStackSize"->contents.getMaxStackSize();
             case "getItem"->{var stack=contents.getItem((int)a[0]);yield stack.isEmpty()?null:BlockViews.Stack.mirror(stack,contents::setChanged,v->contents.setItem((int)a[0],v));}

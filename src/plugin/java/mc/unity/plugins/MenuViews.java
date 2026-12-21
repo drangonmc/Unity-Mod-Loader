@@ -36,6 +36,10 @@ final class MenuViews {
         } else if(menu instanceof ChestMenu chest && chest.getContainer() instanceof net.minecraft.world.CompoundContainer doubleChest) {
             top=Views.of(org.bukkit.inventory.DoubleChestInventory.class,"double chest",doubleChest,(m,a)->switch(m){
                 case "getHolder" -> new org.bukkit.block.DoubleChest((org.bukkit.inventory.DoubleChestInventory)this.topInventory());
+                case "getLocation" -> {
+                    var left=chestSide(doubleChest,true).getLocation();var right=chestSide(doubleChest,false).getLocation();
+                    yield left==null?right:right==null?left:left.clone().add(right).multiply(0.5);
+                }
                 case "getLeftSide" -> chestSide(doubleChest,true);
                 case "getRightSide" -> chestSide(doubleChest,false);
                 default -> inventory(true,m,a);
@@ -191,7 +195,13 @@ final class MenuViews {
         };
     }
     private BlockViews.Stack playerItem(ItemStack stack) {
-        return stack.isEmpty() ? null : BlockViews.Stack.mirror(stack, player.getInventory()::setChanged, v->{var bag=player.getInventory();for(int i=0;i<bag.getContainerSize();i++)if(bag.getItem(i)==stack){bag.setItem(i,v);break;}});
+        if(stack.isEmpty())return null;
+        var bag=player.getInventory();
+        for(int i=0;i<bag.getContainerSize();i++)if(bag.getItem(i)==stack){
+            final int slot=i;
+            return BlockViews.Stack.mirror(stack,bag::setChanged,v->bag.setItem(slot,v));
+        }
+        return new BlockViews.Stack(stack);
     }
     private static BlockViews.Stack slotItem(Slot slot) {
         return slot.hasItem() ? BlockViews.Stack.mirror(slot.getItem(), slot::setChanged,slot::set) : null;

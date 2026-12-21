@@ -43,7 +43,7 @@ public final class MixinDeclarations {
     static boolean matches(JsonObject obj, String key, boolean client) throws IOException {
         String side = obj.has(key) ? obj.get(key).getAsString() : "*";
         return switch (side) {
-            case "*" -> true;
+            case "", "*" -> true;
             case "client" -> client;
             case "server" -> !client;
             default -> throw new IOException("Invalid environment " + side);

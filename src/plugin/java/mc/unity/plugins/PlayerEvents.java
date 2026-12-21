@@ -145,5 +145,8 @@ final class PlayerEvents implements AutoCloseable {
             }
         };
     }
-    public void close(){synchronized(chats){closed=true;chats.clear();}workers.shutdownNow();lastMove.clear();}
+    public void close(){synchronized(chats){closed=true;chats.clear();}workers.shutdownNow();
+        try {if(!workers.awaitTermination(10,java.util.concurrent.TimeUnit.SECONDS))Host.LOG.warning("Chat callbacks still active during shutdown");}
+        catch(InterruptedException e){Thread.currentThread().interrupt();}
+        lastMove.clear();}
 }

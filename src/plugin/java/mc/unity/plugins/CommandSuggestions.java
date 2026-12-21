@@ -27,7 +27,7 @@ final class CommandSuggestions implements AutoCloseable {
                     var current=jobs.get(key);
                     if(current==null)return;
                     try{current.latest.run();}
-                    catch(RuntimeException | LinkageError err){Host.LOG.log(java.util.logging.Level.WARNING,"Command event",err);}
+                    catch(Throwable err){if(err instanceof VirtualMachineError fatal)throw fatal;if(err instanceof ThreadDeath death)throw death;Host.LOG.log(java.util.logging.Level.WARNING,"Command event",err);}
                     if(jobs.remove(key,current))return;
                 }
             });
@@ -38,7 +38,7 @@ final class CommandSuggestions implements AutoCloseable {
     }
     boolean suggest(ServerPlayer p,ServerboundCommandSuggestionPacket request,Runnable fallback) {
         if(closed || AsyncTabCompleteEvent.getHandlerList().getRegisteredListeners().length==0)return false;
-        var connection=p.connection;
+        var connection=p.connection;if(connection==null)return false;
         var sender=host.views.player(p);
         String input=request.getCommand();
         submit(suggestions,connection,()->{
@@ -50,7 +50,7 @@ final class CommandSuggestions implements AutoCloseable {
                 host.game.execute(()->{if(live(p,connection))fallback.run();});
                 return;
             }
-            var result=new SuggestionsBuilder(input,input.lastIndexOf(' ')+1);
+            var result=new SuggestionsBuilder(input,Math.max(input.startsWith("/")?1:0,input.lastIndexOf(' ')+1));
             for(var choice:event.completions()){
                 var tooltip=choice.tooltip()==null?null:host.nativeReason(choice.tooltip());
                 result.suggest(choice.suggestion(),tooltip);
@@ -62,14 +62,15 @@ final class CommandSuggestions implements AutoCloseable {
     @SuppressWarnings({"unchecked","rawtypes"})
     boolean tree(ServerPlayer p,RootCommandNode<CommandSourceStack> root,ClientboundCommandsPacket.NodeInspector<CommandSourceStack> inspector){
         if(closed || AsyncPlayerSendCommandsEvent.getHandlerList().getRegisteredListeners().length==0)return false;
-        var connection=p.connection;var player=host.views.player(p);
+        var connection=p.connection;if(connection==null)return false;var player=host.views.player(p);
+        var tree=new ClientCommandTree(host,p,root,inspector);
         submit(trees,connection,()->{
             if(!live(p,connection))return;
-            host.fire(new AsyncPlayerSendCommandsEvent(player,root,false));
+            host.fire(new AsyncPlayerSendCommandsEvent<>(player,tree.root,false));
             host.game.execute(()->{
                 if(!live(p,connection))return;
-                host.fire(new AsyncPlayerSendCommandsEvent(player,root,true));
-                connection.send(new ClientboundCommandsPacket(root,inspector));
+                host.fire(new AsyncPlayerSendCommandsEvent<>(player,tree.root,true));
+                connection.send(new ClientboundCommandsPacket(tree.root,tree));
             });
         });
         return true;

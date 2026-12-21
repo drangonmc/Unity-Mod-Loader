@@ -30,8 +30,12 @@ public final class InventoryCaps {
         if (previous != null && previous.isPresent())
             return previous.cast();
         LazyOptional<?> result;
-        if (capability == ForgeCapabilities.ITEM_HANDLER && SidedItems.find(be, face) != null)
-            result = LazyOptional.of(() -> new Handler(be, face, this));
+        if (capability == ForgeCapabilities.ITEM_HANDLER) {
+            var neo=ItemTransfers.fromNeo(be,face,()->live);
+            if(neo!=null) result=LazyOptional.of(()->neo);
+            else if(SidedItems.find(be,face)!=null)result=LazyOptional.of(()->new Handler(be,face,this));
+            else return LazyOptional.empty();
+        }
         else if (capability == ForgeCapabilities.ENERGY && ResourceCaps.energy(be, face) != null)
             result = LazyOptional.of(()
                                          -> new ResourceCaps.Energy(
@@ -58,6 +62,7 @@ public final class InventoryCaps {
         for (var cap : old)
             cap.invalidate();
     }
+    static boolean synthesized(IItemHandler handler){return handler instanceof Handler;}
     private record Handler(BlockEntity be, Direction face, InventoryCaps owner) implements IItemHandler {
         private SidedItems.Slots slots() { return owner.live ? SidedItems.find(be, face) : null; }
         public int getSlots() {

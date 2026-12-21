@@ -81,7 +81,8 @@ final class GamePatches {
         ExtensionPatches.add(plan);
         EcologyPatches.add(plan);
         InventoryPatches.add(plan);
-        CapabilityAttachmentPatches.add(plan);
+        HopperPatches.slots(plan);
+        CapabilityAttachmentPatches.add(plan,client);
         LifecyclePatches.add(plan, client);
         LevelPatches.add(plan);
         BukkitPatches.add(plan);

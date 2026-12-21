@@ -26,12 +26,21 @@ final class PlayerLife {
             var stack=inv.getItem(i);
             if(!stack.isEmpty() && !EnchantmentHelper.has(stack,EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP))drops.add(new BlockViews.Stack(stack));
         }
+        var pending=mc.unity.core.Attachments.find((mc.unity.core.Attachments.Owner)p,mc.unity.runtime.ProtectionHooks.REFUNDS);
+        var pendingDrops=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<org.bukkit.inventory.ItemStack,Boolean>());
+        if(!keep && pending!=null)for(var stack:pending){
+            var offered=new BlockViews.Stack(stack);
+            pendingDrops.add(offered);drops.add(offered);
+        }
         var msg=host.adventure(p.getCombatTracker().getDeathMessage());
         var event=new PlayerDeathEvent(host.views.player(p),DamageEvents.source(host,p,source),drops,
             keep?0:p.getExperienceReward(world,source.getEntity()),0,0,0,msg,world.getGameRules().get(GameRules.SHOW_DEATH_MESSAGES),!keep);
         event.setKeepInventory(keep);event.setKeepLevel(keep);
         host.fire(event);
         if(event.isCancelled()){float health=(float)event.getReviveHealth();p.setHealth(Float.isFinite(health) && health>0?Math.min(health,p.getMaxHealth()):p.getMaxHealth());return true;}
+        if(event.getKeepInventory())event.getDrops().removeIf(pendingDrops::contains);
+        else if(!pendingDrops.isEmpty())
+            mc.unity.core.Attachments.set((mc.unity.core.Attachments.Owner)p,mc.unity.runtime.ProtectionHooks.REFUNDS,null);
         plans.put(p,event);
         int[] xp=event.getKeepLevel()?new int[]{1,p.experienceLevel,p.totalExperience,Float.floatToIntBits(p.experienceProgress)}:
             new int[]{0,event.getNewLevel(),event.getNewTotalExp(),event.getNewExp()};
@@ -40,6 +49,7 @@ final class PlayerLife {
     }
     boolean equipment(ServerPlayer p){
         var e=plans.get(p);if(e==null)return false;
+        mc.unity.runtime.ProtectionHooks.deathRefunds(p,e.getKeepInventory());
         if(!e.getKeepInventory()){
             var inv=p.getInventory();
             var kept=new ArrayList<ItemStack>();

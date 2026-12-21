@@ -63,8 +63,8 @@ public final class WorldProbe {
         var menu=net.minecraft.world.inventory.ChestMenu.threeRows(44,p.getInventory(),chest);
         p.containerMenu=menu;
         menu.setCarried(new ItemStack(Items.APPLE,5));
-        for(int button:new int[]{0,1}){
-            menu.clicked(-999,button,net.minecraft.world.inventory.ContainerInput.PICKUP,p);
+        for(var input:java.util.List.of(net.minecraft.world.inventory.ContainerInput.PICKUP,net.minecraft.world.inventory.ContainerInput.QUICK_MOVE)) for(int button:new int[]{0,1}){
+            menu.clicked(-999,button,input,p);
             require(menu.getCarried().is(Items.APPLE) && menu.getCarried().getCount()==5,"canceled cursor "+button);
         }
         menu.setCarried(ItemStack.EMPTY);
@@ -76,6 +76,25 @@ public final class WorldProbe {
         for(int i=0;i<36;i++)require(p.getInventory().getItem(i).is(Items.STONE) && p.getInventory().getItem(i).getCount()==64,"full inventory changed");
         p.containerMenu=p.inventoryMenu;
         System.out.println("U63_REFUNDS cursor=5 sourceSlot=7 fullSlots=36");
+        var policy=Class.forName("mc.unity.runtime.ProtectionHooks");
+        var refundKey=policy.getField("REFUNDS").get(null);
+        var attachments=Class.forName("mc.unity.core.Attachments");
+        var owner=Class.forName("mc.unity.core.Attachments$Owner");
+        var key=Class.forName("mc.unity.core.Attachments$Key");
+        var find=attachments.getMethod("find",owner,key);
+        attachments.getMethod("set",owner,key,Object.class).invoke(null,p,refundKey,java.util.List.of(new ItemStack(Items.DIAMOND,3)));
+        p.setHealth(0);
+        policy.getMethod("returnPending",ServerPlayer.class).invoke(null,p);
+        require(find.invoke(null,p,refundKey)!=null,"dead player consumed pending return");
+        policy.getMethod("deathRefunds",ServerPlayer.class,boolean.class).invoke(null,p,true);
+        require(find.invoke(null,p,refundKey)!=null,"keepInventory lost return");
+        policy.getMethod("deathRefunds",ServerPlayer.class,boolean.class).invoke(null,p,false);
+        require(find.invoke(null,p,refundKey)==null,"death copied pending return");
+        int dropped=w.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,p.getBoundingBox().inflate(4)).stream()
+            .map(net.minecraft.world.entity.item.ItemEntity::getItem).filter(stack->stack.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
+        require(dropped==3,"lost pending death drops "+dropped);
+        p.setHealth(20);
+        System.out.println("U64_REFUNDS deadHeld=true keepHeld=true dropped=3");
         var piston=at.north(2);var extended=Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING,Direction.NORTH).setValue(PistonBaseBlock.EXTENDED,true);
         w.setBlock(piston,extended,2);extended.triggerEvent(w,piston,1,Direction.NORTH.get3DDataValue());
         require(w.getBlockState(piston).getValue(PistonBaseBlock.EXTENDED),"piston retract");

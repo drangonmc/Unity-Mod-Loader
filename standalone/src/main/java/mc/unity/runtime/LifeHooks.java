@@ -15,7 +15,11 @@ public final class LifeHooks {
         var host=ServerHooks.pluginHost();return host!=null && host.playerDying(p,source);
     }
     public static boolean equipment(net.minecraft.world.entity.player.Player p){
-        var host=ServerHooks.pluginHost();return host!=null && p instanceof ServerPlayer sp && host.deathEquipment(sp);
+        if(!(p instanceof ServerPlayer sp))return false;
+        var host=ServerHooks.pluginHost();
+        if(host!=null && host.deathEquipment(sp))return true;
+        ProtectionHooks.deathRefunds(sp,sp.isSpectator() || sp.level().getGameRules().get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY));
+        return false;
     }
     public static boolean experience(LivingEntity entity,ServerLevel world,Entity killer){
         var host=ServerHooks.pluginHost();

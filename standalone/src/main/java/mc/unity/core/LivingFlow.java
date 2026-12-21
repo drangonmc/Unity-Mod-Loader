@@ -28,30 +28,67 @@ public final class LivingFlow {
         factory=Objects.requireNonNull(f);
         return ()->{synchronized(LivingFlow.class){if(factory==f)factory=null;}};
     }
-    private record Hit(Damage damage,Hit parent){}
+    private static final class Hit {
+        final Damage damage;
+        final Hit parent;
+        DamagePlan plan;
+        float blocked;
+        Hit(Damage damage,Hit parent){this.damage=damage;this.parent=parent;}
+    }
     private static final ThreadLocal<Hit> current=new ThreadLocal<>();
     public static Object begin(LivingEntity target,DamageSource source,float amount){
         var installed=factory;
-        if(installed==null)return null;
-        Hit frame=new Hit(installed.open(target,source,amount),current.get());current.set(frame);return frame;
+        Hit frame=new Hit(installed==null?null:installed.open(target,source,amount),current.get());current.set(frame);return frame;
     }
     public static void end(Object token){
-        if(token==null)return;var parent=((Hit)token).parent();if(parent==null)current.remove();else current.set(parent);
+        if(token==null)return;var parent=((Hit)token).parent;if(parent==null)current.remove();else current.set(parent);
     }
-    private static Damage damage(){var frame=current.get();return frame==null?null:frame.damage();}
+    private static Damage damage(){var frame=current.get();return frame==null?null:frame.damage;}
+    public static void acceptPlan(DamagePlan plan){current.get().plan=plan;}
+    public static float beforeShield(LivingEntity entity,DamageSource source,float amount,float last){
+        var host=mc.unity.runtime.ServerHooks.pluginHost();
+        return host==null?amount:host.acceptedDamage(entity,source,amount,last);
+    }
+    public static float shieldInput(float amount){
+        var hit=current.get();return hit==null || hit.plan==null?amount:Math.max(0,hit.plan.early()+hit.plan.cooldown());
+    }
+    public static float beforeCooldown(float amount){
+        var hit=current.get();
+        if(hit==null || hit.plan==null)return amount;
+        return Math.max(0,hit.plan.early()-hit.blocked);
+    }
+    public static int acceptedComparison(int vanilla){
+        var hit=current.get();return hit!=null && hit.plan!=null?1:vanilla;
+    }
+    public static float rememberDamage(float vanilla){
+        var hit=current.get();return hit!=null && hit.plan!=null?hit.plan.remembered():vanilla;
+    }
+    private static float recordBlock(float value){
+        var hit=current.get();if(hit!=null)hit.blocked=Math.max(0,value);
+        return value;
+    }
     public static float incoming(float amount){var d=damage();return d==null?amount:d.incoming(amount);}
     public static boolean shieldBypassed(boolean bypassed){return damage()==null && bypassed;}
     public static float shield(float vanilla,net.minecraft.world.item.component.BlocksAttacks blocks,DamageSource source){
         var d=damage();
         boolean blocked=vanilla>0 && !blocks.bypassedBy().map(t->t.contains(source.typeHolder())).orElse(false);
-        return d==null?vanilla:d.shield(blocked?vanilla:0,blocked);
+        var frame=current.get();
+        if(frame!=null && frame.plan!=null){vanilla=frame.plan.shield();blocked=vanilla>0;}
+        return recordBlock(d==null?vanilla:d.shield(blocked?vanilla:0,blocked));
     }
     public static float withoutShield(){
-        var d=damage();return d==null?0:Math.max(0,d.shield(0,false));
+        var d=damage();var frame=current.get();
+        float base=frame==null||frame.plan==null?0:frame.plan.shield();
+        return recordBlock(d==null?base:Math.max(0,d.shield(base,base>0)));
     }
     public static int shieldWear(int vanilla){var d=damage();return d==null?vanilla:d.shieldWear(vanilla);}
-    public static float reduction(float after,float before,int step){var d=damage();return d==null?after:d.reduce(before,after,step);}
-    public static float pre(float amount){var d=damage();return d==null?amount:d.pre(amount);}
+    public static float reduction(float after,float before,int step){var hit=current.get();
+        if(hit!=null && hit.plan!=null){
+            if(step==1)after=Math.max(0,after+hit.plan.armorOffset());
+            if(step==4)after=Math.max(0,after+hit.plan.absorptionOffset());
+        }
+        var d=damage();return d==null?after:d.reduce(before,after,step);}
+    public static float pre(float amount){var hit=current.get();if(hit!=null && hit.plan!=null)amount=Math.max(0,amount+hit.plan.magicOffset());var d=damage();return d==null?amount:d.pre(amount);}
     public static void finalAmount(float amount){var d=damage();if(d!=null)d.finalAmount(amount);}
     public static int ticks(int vanilla){var d=damage();return d==null?vanilla:d.ticks(vanilla);}
     public static boolean effects(boolean vanilla){var d=damage();return d==null?vanilla:d.sideEffects(vanilla);}

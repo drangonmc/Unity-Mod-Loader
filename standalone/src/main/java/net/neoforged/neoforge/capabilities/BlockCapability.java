@@ -29,7 +29,7 @@ public final class BlockCapability<T, C> extends BaseCapability<T, C> {
         providers.computeIfAbsent(b, k -> new ArrayList<>()).add(provider);
     }
     boolean has(Block b) { return providers.containsKey(b); }
-    public T getCapability(Level level, BlockPos pos, BlockState state, BlockEntity be, C context) {
+    public T unityRegistered(Level level, BlockPos pos, BlockState state, BlockEntity be, C context) {
         if (state == null)
             state = level.getBlockState(pos);
         var handlers = providers.get(state.getBlock());
@@ -39,6 +39,17 @@ public final class BlockCapability<T, C> extends BaseCapability<T, C> {
             T result = fn.getCapability(level, pos, state, be, context);
             if (result != null)
                 return result;
+        }
+        return null;
+    }
+    public T getCapability(Level level,BlockPos pos,BlockState state,BlockEntity be,C context){
+        if(state==null)state=level.getBlockState(pos);
+        if(be==null && state.hasBlockEntity())be=level.getBlockEntity(pos);
+        T direct=unityRegistered(level,pos,state,be,context);
+        if(direct!=null)return direct;
+        if(this==Capabilities.Item.BLOCK && be!=null){
+            var forge=mc.unity.adapter.forge.ItemTransfers.fromForge(be,(Direction)context);
+            if(forge!=null)return (T)forge;
         }
         if (this == Capabilities.Item.BLOCK && be instanceof net.minecraft.world.Container container &&
                 !be.isRemoved() && level instanceof net.minecraft.server.level.ServerLevel server && server.getServer().isSameThread()) {

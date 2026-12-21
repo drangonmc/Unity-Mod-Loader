@@ -148,7 +148,8 @@ public final class Attachments {
             for (var e : data.unknown.entrySet())
                 result.add(e.getKey(), NbtOps.INSTANCE.convertTo(ops, e.getValue()));
             for (var key : data.values.keySet())
-                data.encodeEntry(result, ops, key);
+                if (!(key==PluginData.KEY && data.owner instanceof net.minecraft.world.entity.Entity))
+                    data.encodeEntry(result, ops, key);
             return result.build(prefix);
         }
         public <O> DataResult<Pair<Attachments, O>> decode(DynamicOps<O> ops, O input) {
@@ -245,6 +246,7 @@ public final class Attachments {
         }
         var data = owner.unity$attachments(false);
         if (data != null && data.any()) {
+            data.owner=owner;
             output.store(FIELD, CODEC, data);
             if (owner instanceof net.minecraft.world.entity.Entity) {
                 var plugin=Attachments.find(owner,PluginData.KEY);
@@ -255,7 +257,8 @@ public final class Attachments {
     public static void load(Owner owner, ValueInput input) {
         if(owner instanceof mc.unity.adapter.forge.AttachedCapabilities.Owner caps)
             mc.unity.adapter.forge.AttachedCapabilities.load(caps,input);
-        var saved = input.read(FIELD, CODEC).or(()->input.read(LEGACY_FIELD,CODEC));
+        var modern=input.read(FIELD,CODEC);
+        var saved = modern.or(()->input.read(LEGACY_FIELD,CODEC));
         var plugin=owner instanceof net.minecraft.world.entity.Entity?input.read("BukkitValues",CompoundTag.CODEC):Optional.<CompoundTag>empty();
         var data = owner.unity$attachments(saved.isPresent() || plugin.isPresent());
         if (data == null)
@@ -265,6 +268,11 @@ public final class Attachments {
         data.lastGood = new CompoundTag();
         saved.ifPresent(decoded -> copy(decoded, data));
         data.savedLookup=input.lookup();
+        if(owner instanceof net.minecraft.world.entity.Entity && modern.isPresent()){
+            data.values.remove(PluginData.KEY);
+            data.unknown.remove(PluginData.KEY.id().toString());
+            data.lastGood.remove(PluginData.KEY.id().toString());
+        }
         plugin.ifPresent(tag->data.values.put(PluginData.KEY,tag.copy()));
     }
 }

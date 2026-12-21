@@ -78,11 +78,11 @@ public final class BlockViews {
             if(meta.removeEnchant(enchantment))setItemMeta(meta);
             return previous;
         }
-        @Override public void removeEnchantments(){
+        @Override public void removeEnchantments(){if(stack.isEmpty())return;
             stack.remove(net.minecraft.core.component.DataComponents.ENCHANTMENTS);changed.run();
         }
         @Override public io.papermc.paper.persistence.PersistentDataContainerView getPersistentDataContainer(){
-            return PersistentTags.item(stack);
+            return stack.isEmpty()?PersistentTags.detached(new net.minecraft.nbt.CompoundTag()):PersistentTags.item(stack);
         }
         @Override public boolean editPersistentDataContainer(java.util.function.Consumer<org.bukkit.persistence.PersistentDataContainer> editor){
             if(stack.isEmpty())return false;
@@ -96,7 +96,7 @@ public final class BlockViews {
         @Override public net.kyori.adventure.text.Component effectiveName(){ return Host.active().adventure(stack.getHoverName()); }
         @Override public boolean isRepairableBy(org.bukkit.inventory.ItemStack other){return !stack.isEmpty() && stack.isValidRepairItem(nativeCopy(other));}
         @Override public int getMaxItemUseDuration(org.bukkit.entity.LivingEntity living) {
-            return stack.isEmpty()?0:stack.getUseDuration((net.minecraft.world.entity.LivingEntity)Host.active().views.nativeEntity(living));
+            return stack.isEmpty()?0:stack.getUseDuration((net.minecraft.world.entity.LivingEntity)(living==null?null:Host.active().views.nativeEntity(living)));
         }
         @Override public List<net.kyori.adventure.text.Component> computeTooltipLines(io.papermc.paper.inventory.tooltip.TooltipContext ctx,org.bukkit.entity.Player player){
             var world=Host.active().game.overworld();
@@ -109,12 +109,12 @@ public final class BlockViews {
         @Override public <T>T getData(io.papermc.paper.datacomponent.DataComponentType.Valued<T> key){return StackComponents.get(stack,key);}
         @Override public boolean hasData(io.papermc.paper.datacomponent.DataComponentType key){return stack.has(StackComponents.type(key));}
         @Override public Set<io.papermc.paper.datacomponent.DataComponentType> getDataTypes(){return StackComponents.keys(stack);}
-        @Override public <T>void setData(io.papermc.paper.datacomponent.DataComponentType.Valued<T> key,T value){StackComponents.set(stack,key,value);changed.run();}
-        @Override public void setData(io.papermc.paper.datacomponent.DataComponentType.NonValued key){StackComponents.flag(stack,key);changed.run();}
-        @Override public void unsetData(io.papermc.paper.datacomponent.DataComponentType key){stack.remove(StackComponents.type(key));changed.run();}
-        @Override public void resetData(io.papermc.paper.datacomponent.DataComponentType key){stack.copyFrom(StackComponents.type(key),stack.getPrototype());changed.run();}
+        @Override public <T>void setData(io.papermc.paper.datacomponent.DataComponentType.Valued<T> key,T value){if(stack.isEmpty())return;StackComponents.set(stack,key,value);changed.run();}
+        @Override public void setData(io.papermc.paper.datacomponent.DataComponentType.NonValued key){if(stack.isEmpty())return;StackComponents.flag(stack,key);changed.run();}
+        @Override public void unsetData(io.papermc.paper.datacomponent.DataComponentType key){if(stack.isEmpty())return;stack.remove(StackComponents.type(key));changed.run();}
+        @Override public void resetData(io.papermc.paper.datacomponent.DataComponentType key){if(stack.isEmpty())return;stack.copyFrom(StackComponents.type(key),stack.getPrototype());changed.run();}
         @Override public boolean isDataOverridden(io.papermc.paper.datacomponent.DataComponentType key){return stack.getComponentsPatch().entrySet().stream().anyMatch(e->e.getKey()==StackComponents.type(key));}
-        @Override public void copyDataFrom(org.bukkit.inventory.ItemStack other,java.util.function.Predicate<io.papermc.paper.datacomponent.DataComponentType> filter){
+        @Override public void copyDataFrom(org.bukkit.inventory.ItemStack other,java.util.function.Predicate<io.papermc.paper.datacomponent.DataComponentType> filter){if(stack.isEmpty())return;
             var from=nativeCopy(other);
             var all=new LinkedHashSet<>(getDataTypes());all.addAll(StackComponents.keys(from));
             for(var key:all)if(filter.test(key))stack.copyFrom(StackComponents.type(key),from);

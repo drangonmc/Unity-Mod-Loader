@@ -4,7 +4,7 @@ import mc.unity.core.Events;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.commands.*;
 public interface CommandRegistrationCallback {
-    Event<CommandRegistrationCallback> EVENT = new mc.unity.adapter.fabric.LightEvent<CommandRegistrationCallback>(listeners->(dispatcher,context,environment)->listeners.forEach(cb->cb.register(dispatcher,context,environment))) {
+    Event<CommandRegistrationCallback> EVENT = new mc.unity.adapter.fabric.LightEvent<CommandRegistrationCallback>(CommandRegistrationCallback.class,listeners->(dispatcher,context,environment)->listeners.forEach(cb->cb.register(dispatcher,context,environment))) {
         protected void attach(CommandRegistrationCallback cb) {
             Events.COMMANDS.listen(e -> cb.register(e.dispatcher(), e.context(), e.selection()));
         }

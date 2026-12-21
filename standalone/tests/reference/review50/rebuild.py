@@ -14,7 +14,7 @@ def test(o):
                 data=api.read(row['member']);assert hashlib.sha512(data).hexdigest()==row['sha512'];(samples/row['filename']).write_bytes(data)
         inputs=[('client-command','unity-fabric-client-command-26.2.jar',[o.umbrella]),('client-surface','unity-fabric-client-surface-26.2.jar',[o.umbrella,o.loader_sdk if o.loader_sdk else o.sdk/'fabric-loader.jar']),
                 ('neo-transfer','unity-neo-transfer-26.2.0.93.jar',[o.sdk/'neo.jar',o.neo_sources]),
-                ('client14','unity-client-api-0.3.1.jar',[o.engine,o.cache/'client-home']),
+                ('client14','unity-client-api-26.2.jar',[o.engine,o.cache/'client-home']),
                 ('ecology','unity-biome-adapter-0.2.3.jar',[o.engine,cache]),('transfer','unity-transfer-adapter-0.2.3.jar',[o.engine,cache])]
         if getattr(o,"forge_sources",None):
             inputs.extend([('forge-fluid','unity-forge-fluid-65.1.5.jar',[o.sdk/'forge.jar',o.forge_sources]),

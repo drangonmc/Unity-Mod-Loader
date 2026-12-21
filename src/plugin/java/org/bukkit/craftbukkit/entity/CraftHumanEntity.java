@@ -8,13 +8,26 @@ import java.util.Set;
 /** An actual per-connection permissible holder; permission providers can replace the live base. */
 public abstract class CraftHumanEntity extends CraftEntity implements org.bukkit.entity.HumanEntity {
     protected final Player view;
-    private final java.util.function.Supplier<ServerPlayer> handle;
+    private java.util.function.Supplier<ServerPlayer> handle;
     private final java.util.UUID identity;
     protected PermissibleBase perm;
     protected CraftHumanEntity(Player view,ServerPlayer initial) {
         this.view=view;this.identity=initial.getUUID();
-        var connection=initial.connection;this.handle=connection==null?()->initial:connection::getPlayer;this.perm=new PermissibleBase(this);
+        this.handle=sessionHandle(initial);this.perm=new PermissibleBase(this);
     }
+    public static java.util.function.Supplier<ServerPlayer> sessionHandle(ServerPlayer initial){
+        return new SessionHandle(initial);
+    }
+    private static final class SessionHandle implements java.util.function.Supplier<ServerPlayer>{
+        private ServerPlayer unbound;
+        private net.minecraft.server.network.ServerGamePacketListenerImpl connection;
+        SessionHandle(ServerPlayer initial){unbound=initial;}
+        public synchronized ServerPlayer get(){
+            if(connection==null && unbound.connection!=null){connection=unbound.connection;unbound=null;}
+            return connection==null?unbound:connection.getPlayer();
+        }
+    }
+    public void unityBindHandle(java.util.function.Supplier<ServerPlayer> session){handle=session;}
     public ServerPlayer getHandle(){return handle.get();}
     public boolean isOp(){return view.isOp();}
     public boolean hasPermission(String n){return perm.hasPermission(n);}

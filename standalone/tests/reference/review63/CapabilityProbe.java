@@ -27,6 +27,16 @@ public final class CapabilityProbe {
         }
         public void deserializeNBT(HolderLookup.Provider lookup,CompoundTag data){value.set(data.getIntOr("counter",0));}
     }
+    @Mod.EventBusSubscriber(modid="capreview",bus=Mod.EventBusSubscriber.Bus.FORGE)
+    public static final class Subscriber {
+        @net.minecraftforge.eventbus.api.listener.SubscribeEvent
+        public static void ready(ServerStartedEvent event){if(event.getServer()==null)throw new AssertionError("Missing server");}
+        static {
+            String owner=net.minecraftforge.fml.ModLoadingContext.get().getActiveNamespace();
+            if(!owner.equals("capreview"))throw new AssertionError("Wrong subscriber owner "+owner);
+            System.out.println("U64_SUBSCRIBER owner="+owner);
+        }
+    }
     public CapabilityProbe(FMLJavaModLoadingContext ctx){
         AttachCapabilitiesEvent.Entities.BUS.addListener(e->{
             if(e.getObject().getType()!=EntityTypes.COW)return;
@@ -44,10 +54,16 @@ public final class CapabilityProbe {
             var tag=output.buildResult();
             int saved=tag.getCompoundOrEmpty("ForgeCaps").getCompoundOrEmpty("capreview:counter").getIntOr("counter",0);
             first.discard();
+            tag.getCompoundOrEmpty("ForgeCaps").getCompoundOrEmpty("capreview:counter").putString("obsolete","previous serializer");
             var copy=EntityTypes.COW.create(level,EntitySpawnReason.COMMAND);
             copy.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
             int recovered=((ICapabilityProvider)copy).getCapability(COUNTER).resolve().orElseThrow().get();
             if(saved!=37 || recovered!=37 || capability.isPresent())throw new AssertionError("Capability save/load/invalidate "+saved+" "+recovered);
+            var updated=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            copy.saveWithoutId(updated);
+            if(updated.buildResult().getCompoundOrEmpty("ForgeCaps").getCompoundOrEmpty("capreview:counter").contains("obsolete"))
+                throw new AssertionError("Removed data reappeared");
+            System.out.println("U64_CAP oldKeyAbsent=true");
             System.out.println("CAP63 stored=37 loaded=37 invalidated=true");
         });
     }

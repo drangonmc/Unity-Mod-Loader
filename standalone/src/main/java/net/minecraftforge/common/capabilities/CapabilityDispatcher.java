@@ -110,6 +110,8 @@ public final class CapabilityDispatcher implements INBTSerializable<CompoundTag>
         }
     }
 
+    public java.util.Set<String> unitySavedKeys(){return java.util.Set.of(names);}
+
     public void invalidate() {
         this.listeners.forEach(Runnable::run);
     }

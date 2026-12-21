@@ -101,7 +101,7 @@ final class GameplayEvents implements Actions.Adapter {
                                                               : Action.RIGHT_CLICK_AIR;
             var held = player.getItemInHand(a.hand == null ? InteractionHand.MAIN_HAND : a.hand);
             var event = new PlayerInteractEvent(
-                p, action, held.isEmpty() ? null : BlockViews.Stack.mirror(held, player.getInventory()::setChanged),
+                p, action, held.isEmpty() ? null : BlockViews.Stack.mirror(held, player.getInventory()::setChanged, v->player.setItemInHand(a.hand==null?InteractionHand.MAIN_HAND:a.hand,v)),
                 a.pos == null ? null : blocks.block(level, a.pos),
                 a.face == null ? BlockFace.SELF : BlockFace.valueOf(a.face.name()), hand,
                 a.hit == null ? null

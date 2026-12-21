@@ -73,7 +73,7 @@ public final class NestedArchives implements AutoCloseable {
                 throw new IOException("Fabric API "+bundle.version+" expects "+child.id+" "+child.version+" SHA-256 "+hash(child.file)+", actual provider: "+actual+". Install matching standalone modules or the complete matching bundle.");
             providers.add(actual);
         }
-        if (!ids.containsAll(Set.of("fabric-api-base","fabric-lifecycle-events-v1","fabric-networking-api-v1")))
+        if (!ids.containsAll(Set.of("fabric-api-base","fabric-lifecycle-events-v1","fabric-networking-api-v1","fabric-registry-sync-v0")))
             throw new IOException("Incomplete Fabric API module graph");
         return Set.copyOf(providers);
     }
@@ -193,7 +193,10 @@ public final class NestedArchives implements AutoCloseable {
                     if (!result.roots.contains(member))
                         result.containers.putIfAbsent(member.file, n.file);
                 }
-                if (n.mod)
+                if(n.mod && result.kinds.get(n.file)==mc.unity.adapter.Entry.Kind.FABRIC){
+                    var aliases=new ArrayList<>(result.provided.get(n.file).keySet());aliases.remove(n.id);
+                    result.metadata.add(new mc.unity.adapter.Entry(n.id,n.version,List.of(),mc.unity.adapter.Entry.Kind.FABRIC,n.file,List.of(),List.of(),List.copyOf(aliases)));
+                }else if (n.mod)
                     result.provided.get(n.file).forEach(
                         (id, version)
                             -> result.metadata.add(new mc.unity.adapter.Entry(
@@ -265,7 +268,7 @@ public final class NestedArchives implements AutoCloseable {
             if(actual.version().equals(wrapper.version()) && !LibraryIdentity.payload(node.file).equals(LibraryIdentity.payload(real.file)))
                 throw new IOException("Different payloads for "+wrapper.family()+" "+wrapper.version());
             for(var parent:reachable)for(var r:parent.requires)if(r.id.equals(node.id)){
-                if(r.fabric)mc.unity.adapter.fabric.FabricVersions.check(actual.version(),r.range);
+                if(r.fabric){if(mc.unity.adapter.fabric.FabricVersions.matches(actual.version(),r.range)==r.exclude)throw new IOException("Incompatible shared library "+r.id+" "+r.range);}
                 else if(FmlDescriptor.inRange(actual.version(),r.range)==r.exclude)throw new IOException("Incompatible shared library requirement "+r);
             }
             var alias=new Node(real.file,node.id,actual.version(),true,real.deps,node.requires);

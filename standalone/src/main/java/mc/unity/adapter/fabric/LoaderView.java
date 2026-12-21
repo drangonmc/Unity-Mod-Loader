@@ -96,7 +96,7 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         }
         public net.fabricmc.loader.api.metadata.ContactInformation getContact(){return contact(metadata);}
         public net.fabricmc.loader.api.metadata.ModEnvironment getEnvironment(){
-            var value=metadata.get("environment");return value==null || value.getAsString().equals("*")?net.fabricmc.loader.api.metadata.ModEnvironment.UNIVERSAL:
+            var value=metadata.get("environment");return value==null || value.getAsString().isEmpty() || value.getAsString().equals("*")?net.fabricmc.loader.api.metadata.ModEnvironment.UNIVERSAL:
                 net.fabricmc.loader.api.metadata.ModEnvironment.valueOf(value.getAsString().toUpperCase(Locale.ROOT));
         }
         public Collection<String> getProvides(){
@@ -221,7 +221,7 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
             map.put(e.id(), v);
         }
         {
-            var javaEntry = new Entry("java", System.getProperty("java.version"), List.of(),
+            var javaEntry = new Entry("java", Integer.toString(Runtime.version().feature()), List.of(),
                                       Entry.Kind.FABRIC, Path.of(System.getProperty("java.home")), List.of());
             map.put("java", mods.getOrDefault("java", new View(javaEntry, "Java")));
         }

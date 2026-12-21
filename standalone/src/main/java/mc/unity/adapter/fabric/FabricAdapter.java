@@ -11,7 +11,7 @@ public final class FabricAdapter {
     public static String fixed(String key) {
         return switch (key) {
             case "minecraft" -> "26.2";
-            case "java" -> System.getProperty("java.version");
+            case "java" -> Integer.toString(Runtime.version().feature());
             case "fabricloader" -> "0.19.5";
             case "fabric", "fabric-api" -> "0.161.0+26.2";
             case "fabric-lifecycle-events-v1" -> "4.1.4+29b6eb019e";

@@ -1,4 +1,16 @@
-# Unity 0.6.3 Beta 开发候选
+# Unity 0.6.4 Beta 开发候选
+
+MC 26.2 · Java 25 · Forge 65.1.5 · NeoForge 26.2.0.93 · Fabric Loader 0.19.5。Bukkit/Paper 插件放在服务器的 `plugins/` 目录。
+
+本版补充生物伤害修饰器及漏斗推拉事件。同一插件在 Paper 和 Unity 上完成 12 组伤害对照。服务端与两个真实客户端共同核对了生命值、取消后的容器内容以及重启后的背包和机器存档。
+
+Forge 可读取并调用 NeoForge 的有面向限制的物品处理器；NeoForge 事务可向提供 IItemHandlerModifiable 的 Forge 容器写入、提取并回滚。运行代码按能力接口处理，作者原包保持原始字节。混装基线为 107 个服务端模组、每客户端 115 个模组、18 个插件；验收另加一个双 API 测试模组和一个与 Paper 共用的观察插件。
+
+本地 JAR 的 SHA-256 为 `54cb7694ecdd847177ef0acbcbce04238703c9d7f391dcbc780d023574327574`。单 JAR、可重建源码、Evidence 和散列清单位于 `E:/UnityQA/064/delivery/`。正式标签须等全部官方 API 通过行为验收。
+
+[本次兼容清单和审查复核](standalone/tests/reference/review64/AUDIT.md) · [维护索引](MAINTENANCE.md)
+
+## 0.6.3 历史记录
 
 适配 Minecraft 26.2、Forge 65.1.5、NeoForge 26.2.0.93 和 Fabric Loader 0.19.5。Java 25。运行 JAR SHA-256 为 `02219a9f906bee3b886cfe9f97200563400f7600b807a88bbc59a8dd14ae5757`。
 

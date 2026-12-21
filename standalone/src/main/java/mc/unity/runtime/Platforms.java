@@ -298,9 +298,10 @@ public final class Platforms implements AutoCloseable {
                 boolean clientOnly=e.kind()==Entry.Kind.FORGE && FmlDescriptor.clientSideOnly(jar);
                 if(clientOnly)Content.localResources(e.id());
                 var fabric = NestedArchives.json(jar, "fabric.mod.json");
-                if(LoaderView.upstream() && e.kind()==Entry.Kind.FABRIC)Content.upstreamPack(e.file());
+                // Full Fabric Resource Loader mounts every non-builtin container exposed by LoaderView.
+                if(LoaderView.upstream())Content.upstreamPack(e.file());
                 if (fabric != null && fabric.has("environment") &&
-                    !fabric.get("environment").getAsString().equals("*"))
+                    !Set.of("","*").contains(fabric.get("environment").getAsString()))
                     Content.localResources(e.id());
                 boolean assetOnly=jar.versionedStream().noneMatch(x->!x.isDirectory() && x.getName().startsWith("data/"));
                 if (assetOnly && e.kind()==Entry.Kind.FABRIC && fabric!=null && fabric.has("entrypoints")) {
@@ -575,10 +576,10 @@ public final class Platforms implements AutoCloseable {
                         Object instance = constructor.newInstance(
                             constructor.getParameterCount() == 0 ? new Object[0] : new Object[] {context});
                         net.minecraftforge.fml.ModList.bindInstance(instance, context.getActiveContainer());
+                        ForgeCommands.subscribe(e.id(), domain(), bus);
                     } finally {
                         net.minecraftforge.fml.ModLoadingContext.enter(previous);
                     }
-                    ForgeCommands.subscribe(e.id(), domain(), bus);
                     if(Content.registrySize()!=registrationsBefore)Content.include(e.id());
                     if(presentationCandidates.contains(e.id())){
                         var display=context.getActiveContainer().getCustomExtension(net.minecraftforge.fml.IExtensionPoint.DisplayTest.class);
@@ -605,6 +606,7 @@ public final class Platforms implements AutoCloseable {
         }
     }
     private void registerWorldContent() throws ReflectiveOperationException, IOException {
+        net.neoforged.neoforge.registries.NeoForgeRegistries.unityModify();
         net.minecraftforge.registries.DataPackRegistryEvent.NewRegistry.fire();
         for (var container : neoContainers.values()) {
             var previous = net.neoforged.fml.ModLoadingContext.enter(container);
@@ -704,18 +706,17 @@ public final class Platforms implements AutoCloseable {
             }
             if(before!=Content.registrySize())Content.include(e.id());
         }
-        net.neoforged.neoforge.registries.NeoForgeRegistries.unityModify();
     }
     public void close() throws IOException {
-        mc.unity.adapter.forge.AttachedCapabilities.clear();
-        mc.unity.adapter.neoforge.ConditionalData.clear();mc.unity.core.AuxiliaryLights.clear();
-        mc.unity.adapter.fabric.LightEvent.clearAll();
-        mc.unity.adapter.fabric.LightRecipes.clear();net.neoforged.neoforge.server.permission.PermissionAPI.unityClose();mc.unity.adapter.forge.SpawnHooks.clear();mc.unity.adapter.neoforge.RecipeSync.clear();mc.unity.adapter.neoforge.CapabilityChanges.clear();net.neoforged.fml.InterModComms.clear();net.minecraftforge.fml.InterModComms.clear();net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.clear();net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.AddPackFindersEvent.BUS).clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.TagsUpdatedEvent.BUS).clear();net.minecraftforge.fml.ModLoadingStage.clearQueues();net.minecraftforge.registries.RegisterEvent.clear();forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
         List<java.io.Closeable> owned;
         synchronized(resources){
             if(closed)return;
             closed=true;owned=List.copyOf(resources);resources.clear();
         }
+        mc.unity.adapter.forge.AttachedCapabilities.clear();
+        mc.unity.adapter.neoforge.ConditionalData.clear();mc.unity.core.AuxiliaryLights.clear();
+        mc.unity.adapter.fabric.LightEvent.clearAll();
+        mc.unity.adapter.fabric.LightRecipes.clear();net.neoforged.neoforge.server.permission.PermissionAPI.unityClose();mc.unity.adapter.forge.SpawnHooks.clear();mc.unity.adapter.neoforge.RecipeSync.clear();mc.unity.adapter.neoforge.CapabilityChanges.clear();net.neoforged.fml.InterModComms.clear();net.minecraftforge.fml.InterModComms.clear();net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.clear();net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.AddPackFindersEvent.BUS).clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.TagsUpdatedEvent.BUS).clear();net.minecraftforge.fml.ModLoadingStage.clearQueues();net.minecraftforge.registries.RegisterEvent.clear();forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
         try {
             for(var resource:owned)try{resource.close();}catch(IOException|RuntimeException failure){
                 com.mojang.logging.LogUtils.getLogger().warn("Closing resources owned by mod session",failure);

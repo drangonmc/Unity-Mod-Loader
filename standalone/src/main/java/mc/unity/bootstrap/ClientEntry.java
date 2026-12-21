@@ -33,7 +33,11 @@ public final class ClientEntry {
                 if (args[i].equals("--gameDir"))
                     game = Path.of(args[++i]);
             loader.mixins(game.toAbsolutePath().normalize(), true);
-            loader.bootstrapGraphics(args);
+            try{loader.bootstrapGraphics(args);}
+            catch(Exception | LinkageError | java.util.ServiceConfigurationError failure){
+                ModDiagnostics.failure(game.toAbsolutePath().normalize(),"客户端图形引导",failure,java.util.Map.of());
+                throw failure;
+            }
             System.out.println("[Unity] " + Main.VERSION + " build " + Main.buildId() + " standalone client | Minecraft 26.2");
             try {
                 Class.forName("mc.unity.runtime.ClientHooks", true, loader)

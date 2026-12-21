@@ -61,3 +61,4 @@ server.RemoteServerCommandEvent	Dedicated remote console execution before comman
 player.PlayerChangedWorldEvent	Completed dimension-changing teleport or respawn, with original world
 com.destroystokyo.paper.event.server.AsyncTabCompleteEvent	Player command suggestion requests before Brigadier completion
 com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent	Per-player outgoing command tree; asynchronous then synchronous callback
+inventory.InventoryMoveItemEvent	Hopper push and pull, sided item capabilities; cancellable before transfer commit

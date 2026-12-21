@@ -385,7 +385,7 @@ public final class Host implements PluginHost, BukkitProtection {
             }));
         }
     }
-    private io.papermc.paper.command.brigadier.CommandSourceStack paperSource(CommandSourceStack source){
+    io.papermc.paper.command.brigadier.CommandSourceStack paperSource(CommandSourceStack source){
         return Views.of(io.papermc.paper.command.brigadier.CommandSourceStack.class,"Paper command source",(m,args)->switch(m){
             case "getSender"->views.sender(source);
             case "getExecutor"->source.getEntity()==null?null:views.entity(source.getEntity());
@@ -510,6 +510,10 @@ public final class Host implements PluginHost, BukkitProtection {
         return !e.isCancelled();
     }
     @Override
+    public boolean movesItems(){return views!=null && org.bukkit.event.inventory.InventoryMoveItemEvent.getHandlerList().getRegisteredListeners().length!=0;}
+    public net.minecraft.world.item.ItemStack moveItem(mc.unity.core.HopperTransfers.Endpoint from,mc.unity.core.HopperTransfers.Endpoint to,net.minecraft.world.item.ItemStack item,boolean push){
+        return InventoryMoves.fire(this,from,to,item,push);
+    }
     public float acceptedDamage(net.minecraft.world.entity.LivingEntity target, net.minecraft.world.damagesource.DamageSource source,
                                 float amount,float previous) {
         if(enabled.isEmpty() || org.bukkit.event.entity.EntityDamageEvent.getHandlerList().getRegisteredListeners().length==0)return amount;
@@ -699,6 +703,7 @@ public final class Host implements PluginHost, BukkitProtection {
             return;
         closed = true;
         commandEvents.close();
+        playerEvents.close();
         if (detachRespawn != null) {detachRespawn.run();detachRespawn=null;}
         if (detachGameplay != null) {
             detachGameplay.run();
@@ -724,7 +729,7 @@ public final class Host implements PluginHost, BukkitProtection {
                         catch (java.sql.SQLException failure) { LOG.warning(failure.toString()); }
                     });
                 mc.unity.runtime.EntityPresentation.clear();
-                playerEvents.close();
+
                 PluginEvents.clearCoverage();
                 providers.clear();
                 loaders.clear();

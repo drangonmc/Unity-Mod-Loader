@@ -43,6 +43,8 @@ public interface PluginHost extends UnityMod, ProtectionEvents, AutoCloseable {
     boolean allowFlight(net.minecraft.server.level.ServerPlayer player, boolean flying);
     boolean containerInput(net.minecraft.server.level.ServerPlayer player,
                            net.minecraft.network.protocol.game.ServerboundContainerClickPacket packet);
+    default boolean movesItems(){return false;}
+    default net.minecraft.world.item.ItemStack moveItem(mc.unity.core.HopperTransfers.Endpoint from,mc.unity.core.HopperTransfers.Endpoint to,net.minecraft.world.item.ItemStack item,boolean push){return item;}
     float acceptedDamage(net.minecraft.world.entity.LivingEntity target, net.minecraft.world.damagesource.DamageSource source, float amount, float previous);
     net.minecraft.world.item.ItemStack dispense(net.minecraft.core.dispenser.BlockSource source, net.minecraft.core.BlockPos target, net.minecraft.world.item.ItemStack offered);
     net.minecraft.world.level.block.state.BlockState cauldron(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos pos,
