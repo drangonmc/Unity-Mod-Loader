@@ -466,7 +466,8 @@ public final class GameLoader extends URLClassLoader {
                     }
                 }
                 // Bundled accessor mixins need the same Mixin post-processing as accessors from a mod JAR.
-                boolean adapterApi = mixin != null && (key.startsWith("net/neoforged/neoforge/") ||
+                boolean sidedAppearance = !physicalClient && (key.equals("net/minecraftforge/common/extensions/IForgeBlock") || key.equals("net/minecraftforge/common/extensions/IForgeBlockState"));
+                boolean adapterApi = sidedAppearance || mixin != null && (key.startsWith("net/neoforged/neoforge/") ||
                     key.startsWith("net/fabricmc/fabric/mixin/") || key.startsWith("mc/unity/client/mixin/"));
                 if (reserved(key) && !adapterApi)
                     return super.findClass(name);
@@ -485,6 +486,13 @@ public final class GameLoader extends URLClassLoader {
                 bytes = in.readAllBytes();
             }
             bytes = beforeMixins(name,bytes);
+            if (!physicalClient && (key.equals("net/minecraftforge/common/extensions/IForgeBlock") || key.equals("net/minecraftforge/common/extensions/IForgeBlockState"))){
+                var cf=java.lang.classfile.ClassFile.of();
+                bytes=cf.transformClass(cf.parse(bytes),(builder,element)->{
+                    if (!(element instanceof java.lang.classfile.MethodModel method && method.methodName().equalsString("getAppearance") &&
+                        method.methodType().stringValue().contains("Lnet/minecraft/client/renderer/block/BlockAndTintGetter;"))) builder.with(element);
+                });
+            }
             if (mixin != null) {
                 try {
                     bytes = mixin.apply(name, bytes);
@@ -497,6 +505,8 @@ public final class GameLoader extends URLClassLoader {
                     throw e;
                 }
             }
+            if (key.equals("net/minecraft/server/level/ServerPlayerGameMode") || key.equals("net/minecraft/client/multiplayer/MultiPlayerGameMode"))
+                bytes=HarvestPatches.afterMixins(bytes);
             if (dot > 0) {
                 String pkg = name.substring(0, dot);
                 synchronized (this) {

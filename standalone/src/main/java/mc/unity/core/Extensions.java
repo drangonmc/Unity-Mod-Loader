@@ -18,6 +18,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class Extensions {
     public interface BlockBehavior {
+        default BlockState rotate(BlockState state,LevelAccessor level,BlockPos pos,net.minecraft.world.level.block.Rotation rotation){return state.rotate(rotation);}
+        default int getLightEmission(BlockState state,BlockGetter level,BlockPos pos){return state.getLightEmission();}
+
         default PushReaction getPistonPushReaction(BlockState state) { return null; }
         default boolean isSlimeBlock(BlockState state) { return state.is(Blocks.SLIME_BLOCK); }
         default boolean isStickyBlock(BlockState state) { return state.is(Blocks.SLIME_BLOCK) || state.is(Blocks.HONEY_BLOCK); }
@@ -59,6 +62,8 @@ public final class Extensions {
     public interface StateBehavior {
         private BlockState state(){return (BlockState)this;}
         private BlockBehavior behavior(){return (BlockBehavior)state().getBlock();}
+        default BlockState rotate(LevelAccessor world,BlockPos pos,net.minecraft.world.level.block.Rotation rotation){return behavior().rotate(state(),world,pos,rotation);}
+        default int getLightEmission(BlockGetter level,BlockPos pos){return behavior().getLightEmission(state(),level,pos);}
         default boolean isStickyBlock(){return behavior().isStickyBlock(state());}
         default boolean isSlimeBlock(){return behavior().isSlimeBlock(state());}
         default boolean canStickTo(BlockState other){return behavior().canStickTo(state(),other);}

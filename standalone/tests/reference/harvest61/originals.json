@@ -1,0 +1,48 @@
+{
+  "SkniroNetherAndEndOres-1.2.0-26.2-Forge.jar": {
+    "slug": "skniros-nether-end-ores",
+    "platform": "forge",
+    "versionId": "5nkzZc99",
+    "url": "https://cdn.modrinth.com/data/EUV7foM2/versions/5nkzZc99/SkniroNetherAndEndOres-1.2.0-26.2-Forge.jar",
+    "sha512": "2d37294ae5393b8105f2ec7ab05e7f3480689858ac9dd4e4c8aedd0ed1f82882f2c13937e9cc935c4344702785aa4f273aaa696e0b009c94974b89e8af873222",
+    "symbolEvidence": [
+      [
+        "com/skniro/nether_ores_reborn/block/NetherOresBlocks.class",
+        [
+          "DropExperienceBlock"
+        ]
+      ]
+    ],
+    "versionNumber": "1.2.0-26.2-Forge",
+    "gameVersions": [
+      "26.2"
+    ],
+    "loaders": [
+      "forge"
+    ],
+    "authorMetadata": "https://api.modrinth.com/v2/version/5nkzZc99"
+  },
+  "ore-variants-(neoforge)-1.0.0-(26.1).jar": {
+    "slug": "w-ore-variants",
+    "platform": "neoforge",
+    "versionId": "teeAM0mw",
+    "url": "https://cdn.modrinth.com/data/yWi7r5rf/versions/teeAM0mw/ore-variants-%28neoforge%29-1.0.0-%2826.1%29.jar",
+    "sha512": "01e307d1e2c2b220bd66ea5cfb4f3c5bed772f398e5c4d712b59804294abf33207334dde4f6e3b7e63f556102f5ea08939844c74ba2bc4c66155e013fedd9571",
+    "symbolEvidence": [
+      [
+        "com/linuxgamerr/orevariants/orevariants.class",
+        [
+          "DropExperienceBlock"
+        ]
+      ]
+    ],
+    "versionNumber": "1.0.0",
+    "gameVersions": [
+      "26.2"
+    ],
+    "loaders": [
+      "neoforge"
+    ],
+    "authorMetadata": "https://api.modrinth.com/v2/version/teeAM0mw"
+  }
+}

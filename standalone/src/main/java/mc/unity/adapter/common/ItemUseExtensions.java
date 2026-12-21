@@ -45,7 +45,8 @@ public final class ItemUseExtensions {
                 !(FIRST.get(item.getClass()).forgeAdventure && stack.canBreakBlockInAdventureMode(block)))return InteractionResult.PASS;
         }
         var result=((Extensions.ItemBehavior)item).onItemUseFirst(stack,context);
-        if(player!=null && result==InteractionResult.SUCCESS)player.awardStat(Stats.ITEM_USED.get(item));
+        if (player != null && result instanceof InteractionResult.Success success && success.wasItemInteraction())
+            player.awardStat(Stats.ITEM_USED.get(item));
         return result;
     }
 

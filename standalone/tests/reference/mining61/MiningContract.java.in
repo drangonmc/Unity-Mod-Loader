@@ -1,0 +1,163 @@
+package qa.mining61;
+
+import java.util.*;
+import java.util.function.Consumer;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.core.*;
+import net.minecraft.core.registries.*;
+import net.minecraft.resources.*;
+import net.minecraft.stats.*;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.*;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.phys.*;
+
+@MOD_ANNOTATION("miningcheck")
+public final class MiningContract {
+    static boolean denyTool, speed, veto, clicked;
+    static InteractionResult useResult;
+    static final List<Integer> durabilityCalls=new ArrayList<>();
+    static Item.Properties properties(String name) {
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("miningcheck",name)));
+    }
+    public static final class ProbeItem extends Item {
+        ProbeItem(Item.Properties p){super(p);}
+        public InteractionResult onItemUseFirst(ItemStack stack,UseOnContext ctx){return useResult;}
+        public boolean onBlockStartBreak(ItemStack stack,BlockPos pos,Player p){clicked=true;return veto;}
+        public <T extends LivingEntity> int damageItem(ItemStack stack,int amount,T entity,Consumer<Item> broken){
+            durabilityCalls.add(amount);return amount;
+        }
+    }
+    public static final class LootBlock extends Block {
+        static boolean allow;
+        static int checks;
+        LootBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties p){super(p);}
+        public boolean canDropFromExplosion(net.minecraft.world.level.block.state.BlockState state,BlockGetter level,BlockPos pos,Explosion explosion){
+            check(level.getBlockState(pos).equals(state),"explosion lookup after removal");
+            checks++;
+            return allow;
+        }
+    }
+    static String blast(ServerLevel level,BlockPos pos){
+        var state=BuiltInRegistries.BLOCK.getOptional(Identifier.parse("miningcheck:loot")).orElseThrow().defaultBlockState();
+        var explosion=new ServerExplosion(level,null,null,null,Vec3.atCenterOf(pos),2,false,Explosion.BlockInteraction.DESTROY);
+        List<Integer> counts=new ArrayList<>();
+        for(boolean allowed:new boolean[]{false,true}){
+            level.setBlockAndUpdate(pos,state);LootBlock.allow=allowed;
+            List<ItemStack> loot=new ArrayList<>();
+            int before=LootBlock.checks;
+            state.onExplosionHit(level,pos,explosion,(stack,where)->{check(pos.equals(where),"loot position");loot.add(stack);});
+            check(LootBlock.checks==before+1 && level.getBlockState(pos).isAir(),"explosion callback");
+            counts.add(loot.stream().filter(stack->stack.is(Items.COAL)).mapToInt(ItemStack::getCount).sum());
+        }
+        check(counts.equals(List.of(0,1)),"blast loot "+counts);
+        return " blast="+counts;
+    }
+    public MiningContract(CONSTRUCTOR_ARGS){
+        REGISTER_PROBES
+        REGISTER_EVENTS
+    }
+    static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);}
+    static Item item(String id){return BuiltInRegistries.ITEM.getOptional(Identifier.parse(id)).orElseThrow();}
+    static class Witness extends ServerPlayer {
+        int used;
+        Witness(MinecraftServer server,ServerLevel level){super(server,level,new GameProfile(new UUID(0,614),"UnityMiningQA"),ClientInformation.createDefault());}
+        @Override public void awardStat(Stat<?> stat,int amount){if(stat.getType()==Stats.ITEM_USED)used+=amount;}
+    }
+    static void run(MinecraftServer server){
+        try{
+            var level=server.overworld();var p=new Witness(server,level);
+            var target=new BlockPos(8,180,10);
+            level.getChunkAt(target);
+            p.setPos(8.5,180,6.8);p.setYRot(0);p.setOnGround(true);p.getAbilities().mayBuild=true;
+            var stone=Blocks.STONE.defaultBlockState();
+            level.setBlockAndUpdate(target,stone);
+            var tool=new ItemStack(item("miningcheck:tool"));
+            p.setItemInHand(InteractionHand.MAIN_HAND,tool);
+            var context=new UseOnContext(p,InteractionHand.MAIN_HAND,new BlockHitResult(Vec3.atCenterOf(target),Direction.UP,target,false));
+            var use=ItemStack.class.getMethod("onItemUseFirst",UseOnContext.class);
+            var stats=new ArrayList<Integer>();
+            for(var result:List.of(InteractionResult.SUCCESS,InteractionResult.CONSUME,InteractionResult.SUCCESS_SERVER,
+                    InteractionResult.SUCCESS.heldItemTransformedTo(new ItemStack(Items.STICK)),InteractionResult.SUCCESS.withoutItem(),InteractionResult.PASS)){
+                useResult=result;int before=p.used;
+                check(use.invoke(tool,context)==result,"result identity");
+                stats.add(p.used-before);
+            }
+            check(stats.equals(List.of(1,1,1,1,0,0)),"stats "+stats);
+            var damaged=tool.copy();damaged.setDamageValue(1);
+            boolean reset=(boolean)ItemStack.class.getMethod("shouldCauseBlockBreakReset",ItemStack.class).invoke(tool,damaged);
+            String result=SIDE_CHECK + blast(level,target.east(4));
+            check(reset==EXPECTED_RESET,"durability-only progress reset");
+            if (Boolean.getBoolean("unity.qa.miningMetadata")) {
+                metadata();
+                POLICY_CHECK
+            }
+            p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.IRON_PICKAXE));
+            float initial=stone.getDestroyProgress(p,level,target);
+            speed=true;float boosted=stone.getDestroyProgress(p,level,target);speed=false;
+            check(Math.abs(boosted-2*initial)<.00001f,"mining speed "+initial+" "+boosted);
+            var harvest=java.lang.invoke.MethodHandles.publicLookup().findVirtual(Class.forName(STATE_INTERFACE),"canHarvestBlock",java.lang.invoke.MethodType.methodType(boolean.class,BlockGetter.class,BlockPos.class,Player.class));
+            denyTool=true;boolean denied=!(boolean)harvest.invoke(stone,level,target,p);
+            denyTool=false;boolean allowed=(boolean)harvest.invoke(stone,level,target,p);
+            check(denied && allowed,"harvest event");
+            System.out.println("MINING61_RESULT stats="+stats+" reset="+reset+" ratio="+(boosted/initial)+" denied="+denied+" allowed="+allowed+" "+result);
+        }catch(Throwable e){throw new AssertionError(e);}
+    }
+    static void metadata() throws ReflectiveOperationException {
+        var list=Class.forName("net.minecraftforge.fml.ModList");
+        var modInfo=Class.forName("net.minecraftforge.forgespi.language.IModInfo");
+        var dependency=Class.forName("net.minecraftforge.forgespi.language.IModInfo$ModVersion");
+        List<?> mods=(List<?>)list.getMethod("getMods").invoke(null);
+        Map<String,Boolean> flags=new TreeMap<>();
+        for(Object mod:mods) if(modInfo.getMethod("getModId").invoke(mod).equals("miningcheck")){
+            for(Object dep:(List<?>)modInfo.getMethod("getDependencies").invoke(mod))
+                flags.put((String)dependency.getMethod("getModId").invoke(dep),(Boolean)dependency.getMethod("isMandatory").invoke(dep));
+        }
+        if(!Boolean.TRUE.equals(flags.get("minecraft")) || !Boolean.TRUE.equals(flags.get("explicittrue")) ||
+                !List.of("optionalmod","incompatiblemod","discouragedmod","tinyredstone").stream().allMatch(id->Boolean.FALSE.equals(flags.get(id))))
+            throw new AssertionError(flags);
+        System.out.println("MINING61_METADATA "+flags);
+    }
+    static String forge(Witness player,ServerLevel level,BlockPos pos,ItemStack tool) throws ReflectiveOperationException {
+        veto=true; clicked=false;
+        boolean changed=player.gameMode.destroyBlock(pos);
+        check(clicked && !changed && level.getBlockState(pos).is(Blocks.STONE),"Forge veto");
+        veto=false;
+        player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(item("simplehammers:iron_hammer")));
+        check(player.hasCorrectToolForDrops(Blocks.DIAMOND_ORE.defaultBlockState()),"author iron hammer");
+        float progress=Blocks.DIAMOND_ORE.defaultBlockState().getDestroyProgress(player,level,pos);
+        return "veto=true ironOreProgress="+progress;
+    }
+    static String neo(Witness player,ServerLevel level,BlockPos pos,ItemStack tool) throws ReflectiveOperationException {
+        check(Thread.currentThread().getThreadGroup()==Class.forName("net.neoforged.fml.util.thread.SidedThreadGroups").getField("SERVER").get(null),"server thread group");
+        var damage=ItemStack.class.getMethod("hurtAndBreak",int.class,ServerLevel.class,LivingEntity.class,Consumer.class);
+        Consumer<Item> broken=i->{throw new AssertionError("unexpected broken item");};
+        durabilityCalls.clear();
+        var energyTool=new ItemStack(item("miningcheck:energy"));
+        damage.invoke(energyTool,5,level,player,broken);
+        player.getAbilities().instabuild=true;damage.invoke(tool,7,level,player,broken);player.getAbilities().instabuild=false;
+        check(tool.getDamageValue()==0 && energyTool.getDamageValue()==0 && durabilityCalls.equals(List.of(5,7)),"damage "+durabilityCalls);
+        var panel=BuiltInRegistries.BLOCK.getOptional(Identifier.parse("tinyredstone:redstone_panel")).orElseThrow().defaultBlockState();
+        denyTool=true;
+        var harvest=Class.forName("net.neoforged.neoforge.common.extensions.IBlockStateExtension").getMethod("canHarvestBlock",BlockGetter.class,BlockPos.class,Player.class);
+        boolean allowed=(boolean)harvest.invoke(panel,level,pos,player);denyTool=false;check(allowed,"author override");
+        var hammer=new ItemStack(item("hammers:iron_hammer"));
+        player.setItemInHand(InteractionHand.MAIN_HAND,hammer);
+        var stone=Blocks.STONE.defaultBlockState();
+        for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)level.setBlockAndUpdate(pos.offset(x,y,0),stone);
+        float flat=stone.getDestroyProgress(player,level,pos);
+        level.setBlockAndUpdate(pos.west(),Blocks.DEEPSLATE.defaultBlockState());
+        float hard=stone.getDestroyProgress(player,level,pos);
+        check(hard>0 && hard<flat,"author area mining speed "+flat+" "+hard);
+        level.setBlockAndUpdate(pos.west(),Blocks.IRON_BLOCK.defaultBlockState());
+        float iron=stone.getDestroyProgress(player,level,pos);
+        check(iron>0 && iron<hard,"iron area mining speed "+iron);
+        return "panel=true energyAndCreative="+durabilityCalls+" flat="+flat+" hard="+hard+" iron="+iron;
+    }
+}

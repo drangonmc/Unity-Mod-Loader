@@ -5,7 +5,11 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.entity.FuelValues;
 import net.neoforged.neoforge.event.EventHooks;
 
-public interface IItemStackExtension extends mc.unity.adapter.common.ItemUseExtensions.StackUse{
+public interface IItemStackExtension extends mc.unity.adapter.common.Mining.MiningStack{
+    default boolean supportsEnchantment(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment){
+        var stack=(ItemStack)(Object)this;return ((IItemExtension)stack.getItem()).supportsEnchantment(stack,enchantment);
+    }
+
     default int getBurnTime(RecipeType<?> recipe, FuelValues fuels) {
         ItemStack stack = (ItemStack)(Object)this;
         if (stack.isEmpty()) return 0;

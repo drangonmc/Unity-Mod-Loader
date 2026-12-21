@@ -29,23 +29,33 @@ final class MachineRenderPatches {
         }
         var state=t("client.renderer.state.level.LevelRenderState");var camera=t("client.Camera");
         var extractor=t("client.renderer.extract.LevelExtractor");var level=t("client.multiplayer.ClientLevel");
-        var outline=MethodTypeDesc.of(CD_boolean,extractor,level,t("core.BlockPos"),t("world.level.block.state.BlockState"),
+        OutlineStatePatches.add(plan);
+        var record=t("client.renderer.state.level.BlockOutlineRenderState");
+        var list=ClassDesc.of("java.util.List");
+        var outline=MethodTypeDesc.of(list,extractor,level,t("core.BlockPos"),t("world.level.block.state.BlockState"),
             t("world.phys.BlockHitResult"),t("world.phys.shapes.CollisionContext"),CD_boolean,CD_boolean,camera,state);
         plan.add("net/minecraft/client/renderer/extract/LevelExtractor",205,"NeoForge client","block outline",(cf,model)->{
-            int[] hits={0};var bytes=cf.transformClass(model,(b,e)->{
+            int[] hits={0,0};var bytes=cf.transformClass(model,(b,e)->{
                 if(e instanceof MethodModel m && m.methodName().equalsString("extractBlockOutline")){
                     int ctx=slot(m,"context"),pos=slot(m,"pos"),block=slot(m,"state"),hit=slot(m,"blockHitResult"),
                         translucent=slot(m,"isBlockTranslucent"),contrast=slot(m,"highContrast");
+                    int[] listeners={-1};
                     b.transformMethod(m,MethodTransform.transformingCode((c,ins)->{
+                        if(ins instanceof InvokeInstruction call && call.name().equalsString("<init>") && call.owner().asSymbol().equals(record)){
+                            if(listeners[0]<0)throw new IllegalStateException("Outline extraction order");
+                            hits[1]++;c.aload(listeners[0]).invokespecial(record,"<init>",call.typeSymbol().insertParameterTypes(call.typeSymbol().parameterCount(),list));
+                            return;
+                        }
                         c.with(ins);
                         if(ins instanceof StoreInstruction store && store.slot()==ctx && store.typeKind()==TypeKind.REFERENCE){
                             hits[0]++;var go=c.newLabel();c.aload(0).aload(0).getfield(extractor,"level",level).aload(pos).aload(block)
                                 .aload(hit).aload(ctx).iload(translucent).iload(contrast).aload(1).aload(2)
-                                .invokestatic(HOOK,"outline",outline).ifeq(go).return_().labelBinding(go);
+                                .invokestatic(HOOK,"outline",outline);
+                            listeners[0]=c.allocateLocal(TypeKind.REFERENCE);c.dup().astore(listeners[0]).ifnonnull(go).return_().labelBinding(go);
                         }
                     }));
                 }else b.with(e);
-            });if(hits[0]!=1)throw new IllegalStateException("26.2 block outline anchor");return bytes;
+            });if(hits[0]!=1 || hits[1]!=2)throw new IllegalStateException("26.2 block outline anchor "+Arrays.toString(hits));return bytes;
         });
         var renderer=t("client.renderer.LevelRenderer");
         plan.add("net/minecraft/client/renderer/LevelRenderer",205,"NeoForge client","custom geometry",(cf,model)->{

@@ -53,13 +53,23 @@ public final class MachineModels {
         if(mc.unity.adapter.neoforge.NeoBus.clientEvent(ExtractLevelRenderStateEvent.class))
             NeoForge.EVENT_BUS.post(new ExtractLevelRenderStateEvent(extractor,state,level,camera,frustum,delta));
     }
-    public static boolean outline(LevelExtractor extractor,ClientLevel level,BlockPos pos,BlockState state,BlockHitResult hit,
+    public static List<net.neoforged.neoforge.client.CustomBlockOutlineRenderer> outline(LevelExtractor extractor,ClientLevel level,BlockPos pos,BlockState state,BlockHitResult hit,
                                   CollisionContext context,boolean translucent,boolean contrast,Camera camera,LevelRenderState renderState){
-        if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(ExtractBlockOutlineRenderStateEvent.class))return false;
+        if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(ExtractBlockOutlineRenderStateEvent.class))return List.of();
         var event=new ExtractBlockOutlineRenderStateEvent(extractor,level,pos,state,hit,context,translucent,contrast,camera,renderState);
         NeoForge.EVENT_BUS.post(event);
-        if(!event.getCustomRenderers().isEmpty())throw new UnsupportedOperationException("Additional per-block outline renderers");
-        return event.isCanceled();
+        return event.isCanceled() ? null : List.copyOf(event.getCustomRenderers());
+    }
+    public interface Outline {
+        List<net.neoforged.neoforge.client.CustomBlockOutlineRenderer> customRenderers();
+    }
+    public static boolean drawOutline(PoseStack pose, SubmitNodeCollector nodes, LevelRenderState level){
+        var state=level.blockOutlineRenderState;
+        if(state==null)return false;
+        boolean suppress=false;
+        for(var renderer:((Outline)(Object)state).customRenderers())
+            suppress |= renderer.render(state,nodes,pose,level);
+        return suppress;
     }
     public static void submit(LevelRenderState state,SubmitNodeCollector collector,PoseStack pose,Iterable<RenderSection> visible) {
         if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(SubmitCustomGeometryEvent.class))return;

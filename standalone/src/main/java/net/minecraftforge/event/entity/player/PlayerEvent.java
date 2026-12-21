@@ -1,3 +1,4 @@
+/* Copyright (c) Forge Development LLC and contributors. SPDX-License-Identifier: LGPL-2.1-only */
 package net.minecraftforge.event.entity.player;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -29,7 +30,29 @@ public interface PlayerEvent extends net.minecraftforge.event.entity.living.Livi
         implements PlayerEvent,net.minecraftforge.eventbus.api.event.RecordEvent {
         public static final EventBus<StopTracking> BUS=new CommandBus<>();
     }
-final class BreakSpeed extends MutableEvent implements Cancellable, PlayerEvent {
+    final class HarvestCheck extends MutableEvent implements PlayerEvent {
+        public static final EventBus<HarvestCheck> BUS = new CommandBus<>();
+
+        private final Player player;
+        private final BlockState state;
+        private boolean success;
+
+        public HarvestCheck(Player player, BlockState state, boolean success) {
+            this.player = player;
+            this.state = state;
+            this.success = success;
+        }
+
+        @Override
+        public Player getEntity() {
+            return this.player;
+        }
+
+        public BlockState getTargetBlock() { return this.state; }
+        public boolean canHarvest() { return this.success; }
+        public void setCanHarvest(boolean success) { this.success = success; }
+    }
+    final class BreakSpeed extends MutableEvent implements Cancellable, PlayerEvent {
         public static final CancellableEventBus<BreakSpeed> BUS = CancellableEventBus.create(BreakSpeed.class);
 
         private final Player player;

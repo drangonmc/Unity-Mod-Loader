@@ -25,6 +25,13 @@ public final class ForgeEventFactory {
         var bus=net.minecraftforge.event.entity.living.LivingConversionEvent.Post.BUS;
         if(bus.hasListeners())bus.post(new net.minecraftforge.event.entity.living.LivingConversionEvent.Post(original,result));
     }
+    public static boolean doPlayerHarvestCheck(net.minecraft.world.entity.player.Player player,BlockState state,boolean vanilla) {
+        var bus=net.minecraftforge.event.entity.player.PlayerEvent.HarvestCheck.BUS;
+        if (!bus.hasListeners()) return vanilla;
+        var event=new net.minecraftforge.event.entity.player.PlayerEvent.HarvestCheck(player,state,vanilla);
+        bus.post(event);
+        return event.canHarvest();
+    }
     public static boolean canLivingConvert(net.minecraft.world.entity.LivingEntity original,net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.LivingEntity> result,java.util.function.IntConsumer timer){
         var bus=net.minecraftforge.event.entity.living.LivingConversionEvent.Pre.BUS;
         return !bus.hasListeners() || !bus.post(new net.minecraftforge.event.entity.living.LivingConversionEvent.Pre(original,result,timer));

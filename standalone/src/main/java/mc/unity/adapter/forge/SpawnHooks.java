@@ -38,18 +38,23 @@ public final class SpawnHooks {
         ((CancelBus<?>)LivingDeathEvent.BUS).clearFamily();((CancelBus<?>)MobSpawnEvent.FinalizeSpawn.BUS).clearFamily();
         ((CancelBus<?>)PlayerEvent.BreakSpeed.BUS).clearFamily();((CancelBus<?>)net.minecraftforge.event.level.BlockEvent.NeighborNotifyEvent.BUS).clearFamily();
         ((CommandBus<?>)TickEvent.LevelTickEvent.Pre.BUS).clear();((CommandBus<?>)TickEvent.LevelTickEvent.Post.BUS).clear();
+        ((CommandBus<?>)PlayerEvent.HarvestCheck.BUS).clear();
         position.remove();
     }
     private static final ThreadLocal<BlockPos> position=new ThreadLocal<>();
     public static float speed(Player player,BlockState state,BlockPos pos){
-        if(!PlayerEvent.BreakSpeed.BUS.hasListeners())return player.getDestroySpeed(state);
+        if(!PlayerEvent.BreakSpeed.BUS.hasListeners() && !net.neoforged.neoforge.event.EventHooks.unityBreakSpeedListening())return player.getDestroySpeed(state);
         var previous=position.get();position.set(pos);
         try{return player.getDestroySpeed(state);}finally{if(previous==null)position.remove();else position.set(previous);}
     }
     public static float result(float original,Player player,BlockState state){
-        var bus=PlayerEvent.BreakSpeed.BUS;if(!bus.hasListeners())return original;
-        var event=new PlayerEvent.BreakSpeed(player,state,original,position.get());
-        return bus.post(event)?-1:event.getNewSpeed();
+        var bus=PlayerEvent.BreakSpeed.BUS;
+        if (bus.hasListeners()) {
+            var event=new PlayerEvent.BreakSpeed(player,state,original,position.get());
+            if (bus.post(event)) return -1;
+            original=event.getNewSpeed();
+        }
+        return net.neoforged.neoforge.event.EventHooks.getBreakSpeed(player,state,original,position.get());
     }
 }
 

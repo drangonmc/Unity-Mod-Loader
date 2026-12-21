@@ -66,7 +66,10 @@ public final class ModList {
         ModDependency(IModInfo owner,com.electronwill.nightconfig.core.UnmodifiableConfig values){this.owner=owner;this.values=values;}
         public String getModId(){return values.get("modId");}
         public VersionRange getVersionRange(){return MavenVersionAdapter.createFromVersionSpec(values.getOrElse("versionRange",""));}
-        public boolean isMandatory(){return values.getOrElse("mandatory",true);}
+        public boolean isMandatory(){
+            Boolean explicit = values.get("mandatory");
+            return explicit != null ? explicit : "required".equalsIgnoreCase(values.getOrElse("type", "required"));
+        }
         public IModInfo.Ordering getOrdering(){return IModInfo.Ordering.valueOf(values.getOrElse("ordering","NONE"));}
         public IModInfo.DependencySide getSide(){return IModInfo.DependencySide.valueOf(values.getOrElse("side","BOTH"));}
         public void setOwner(IModInfo value){owner=Objects.requireNonNull(value);}

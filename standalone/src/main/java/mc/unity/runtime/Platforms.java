@@ -21,6 +21,21 @@ public final class Platforms implements AutoCloseable {
     private final Set<String> presentationCandidates=new HashSet<>();
     private final Map<String,FMLJavaModLoadingContext> forgeById=new LinkedHashMap<>();
     private List<Entry> ordered = List.of();
+    private boolean hasNeoMods, hasForgeMods;
+    private final Set<net.minecraft.resources.Identifier> forgeBlocks=java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static void registeredForgeBlock(net.minecraft.core.Registry<?> registry,net.minecraft.resources.Identifier id){
+        var session=active;
+        if(session!=null && registry.key().equals(net.minecraft.core.registries.Registries.BLOCK)) session.forgeBlocks.add(id);
+    }
+    public static boolean isForgeRegistration(net.minecraft.world.level.block.Block block){
+        var session=active;
+        return session!=null && session.forgeBlocks.contains(block.builtInRegistryHolder().key().identifier());
+    }
+    public static boolean hasForgeMods(){var session=active;return session!=null && session.hasForgeMods;}
+    public static boolean hasNeoMods(){
+        var session=active;
+        return session!=null && session.hasNeoMods;
+    }
     private Set<String> ids = Set.of();
     private boolean closed;
     public static net.minecraftforge.fml.ModLoadingContext forgeContext(String id){return active==null?null:active.forgeById.get(id);}
@@ -261,6 +276,8 @@ public final class Platforms implements AutoCloseable {
             OptionalLinkage.finishPreflight();
             session.ids = Set.copyOf(seen);
             session.ordered = order(byId);
+            session.hasForgeMods = session.ordered.stream().anyMatch(entry -> entry.kind()==Entry.Kind.FORGE);
+            session.hasNeoMods = session.ordered.stream().anyMatch(entry -> entry.kind()==Entry.Kind.NEOFORGE);
             session.javaLanguage=new JavaLanguage(byId,domain());
             for (var e : session.ordered) {
                 Content.version(e.id(), e.version());

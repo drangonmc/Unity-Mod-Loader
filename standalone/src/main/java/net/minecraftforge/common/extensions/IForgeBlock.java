@@ -7,7 +7,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraftforge.common.*;
-public interface IForgeBlock extends mc.unity.core.Extensions.BlockBehavior {
+public interface IForgeBlock extends mc.unity.adapter.common.Mining.MiningBlock {
+    default net.minecraft.world.level.block.state.BlockState getAppearance(net.minecraft.world.level.block.state.BlockState state,net.minecraft.client.renderer.block.BlockAndTintGetter level,net.minecraft.core.BlockPos pos,net.minecraft.core.Direction side,net.minecraft.world.level.block.state.BlockState queryState,net.minecraft.core.BlockPos queryPos) { return state; }
+
+    default boolean onDestroyedByPlayer(BlockState state,net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, boolean harvest, net.minecraft.world.level.material.FluidState fluid) {
+        ((Block)this).playerWillDestroy(level,pos,state,player);
+        return level.setBlock(pos,fluid.createLegacyBlock(),level.isClientSide()?11:3);
+    }
+
+    default int getExpDrop(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.util.RandomSource random, net.minecraft.core.BlockPos pos, int fortune, int silk) { return 0; }
+
     default BlockState getToolModifiedState(BlockState state, UseOnContext context, ToolAction toolAction, boolean simulate) {
         ItemStack itemStack = context.getItemInHand();
         if (!mc.unity.adapter.forge.ToolUse53.allowed(itemStack,toolAction))

@@ -67,7 +67,8 @@ final class WorldActionPatches {
                 if(e instanceof InvokeInstruction i && i.name().equalsString("getBlockInteraction") && ++hits[0]==2)
                     b.invokestatic(H,"decay",sig("(Lnet/minecraft/world/level/Explosion;)Lnet/minecraft/world/level/Explosion$BlockInteraction;"));
                 else if(e instanceof InvokeInstruction i && i.name().equalsString("dropFromExplosion")){
-                    hits[2]++;b.invokestatic(H,"drop",sig("(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/world/level/Explosion;)Z"));
+                    hits[2]++;b.pop2().aload(1).aload(2).aload(3).aload(4).invokestatic(H,"drop",sig(
+                        "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/Explosion;)Z"));
                 }else if(e instanceof InvokeInstruction i && i.name().equalsString("radius")){
                     hits[1]++;b.invokestatic(H,"radius",sig("(Lnet/minecraft/world/level/Explosion;)F"));
                 }else b.with(e);

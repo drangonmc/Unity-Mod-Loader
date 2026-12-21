@@ -17,8 +17,8 @@ public final class PlayerBlockBreakEvents {
             Actions.attach(new Actions.Adapter() {
                 public boolean handles(Actions.Kind kind) { return kind == Actions.Kind.BREAK; }
                 public void accept(Actions.Action a) {
-                    a.cancelled =
-                        !cb.beforeBlockBreak(a.level, a.player, a.pos, a.state, a.level.getBlockEntity(a.pos));
+                    if (!a.cancelled && !cb.beforeBlockBreak(a.level, a.player, a.pos, a.state, a.level.getBlockEntity(a.pos)))
+                        a.cancelled = true;
                 }
             });
         }

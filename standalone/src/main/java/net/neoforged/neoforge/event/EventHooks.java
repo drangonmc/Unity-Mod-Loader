@@ -38,6 +38,16 @@ public final class EventHooks {
         return java.util.Arrays.stream(net.minecraft.world.level.redstone.NeighborUpdater.UPDATE_ORDER)
             .filter(allowed::contains).toArray(net.minecraft.core.Direction[]::new);
     }
+    public static boolean unityBreakSpeedListening() {
+        return mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed.class);
+    }
+    public static float getBreakSpeed(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.block.state.BlockState state,
+                                      float original, net.minecraft.core.BlockPos pos) {
+        if (!unityBreakSpeedListening()) return original;
+        var event=new net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed(player,state,original,pos);
+        NeoForge.EVENT_BUS.post(event);
+        return event.isCanceled() ? -1 : event.getNewSpeed();
+    }
     public static boolean doPlayerHarvestCheck(net.minecraft.world.entity.player.Player player,net.minecraft.world.level.block.state.BlockState state,
                                                net.minecraft.world.level.BlockGetter level,net.minecraft.core.BlockPos pos){
         boolean vanilla=player.hasCorrectToolForDrops(state);

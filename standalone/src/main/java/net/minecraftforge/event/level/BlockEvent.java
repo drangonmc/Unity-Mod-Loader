@@ -172,7 +172,7 @@ public interface BlockEvent {
             if (result.isDenied())
                 return 0;
             if (experience == null)
-                experience = net.minecraft.world.level.block.UnityBlockExperience.sample(player, state);
+                experience = net.minecraft.world.level.block.UnityBlockExperience.sample(player, level, pos, state);
             return experience;
         }
         public void setExpToDrop(int amount) {

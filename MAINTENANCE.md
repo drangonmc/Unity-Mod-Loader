@@ -72,3 +72,37 @@ review61/method_coverage.py 对相同 JUnit 用例单独做 JaCoCo 方法覆盖�
 本轮依据 Forge 65.1.5 官方 userdev 补丁和对应发行源码，NeoForge 依据 26.2.0.93 源码与原生服务端。测试副本中的语音插件使用游戏端口的 UDP 与回环绑定，以便各测试服独立运行。曾出现 C 盘空间不足的失败运行，未作为成功证据。原始日志工作区归档位置为相邻的 `Unity-QA-Archive/Unity-0.6.1-block-items-work/`。 本轮完整测试实例另存在该目录下的 `runtime/ext-verified/`，其中 `extensions-run/instance/server/world/`、两名客户端目录和 `persisted-wire/` 可供存档及日志复查。
 
 地图回归在两位玩家上都检查露天地形、罗盘和中心标记。初次重启时 VolumeB 位于高架试验场下方，截图显示地下切层；原图在 Evidence 的 `initial-underground-worldmap.png`。复测把两位玩家传送到同一块露天平台，保留相同像素门槛。无线回路驱动程序在点击前等待两个客户端都收到拉杆状态，随后以服务端原版条件命令及两个客户端分别读回远端状态。
+ 
+ ## 0.6.1 挖掘扩展候选
+ 
+ 二进制 `363a6276506b93cb44b48782e912c9573fb751f676d2c301309cee24b10ace62`，本地交付目录 `E:/UnityQA/061-mining/candidate/`。源码保留在 D 盘项目。构建中间文件、JVM 和 Python 临时目录、专服、客户端、存档和验收证据位于 E 盘。工程的上一个二进制仍可在 `candidates/0.6.1-block-items/` 对照。正式标签条件仍未满足。
+ 
+ | 入口 | 行为及维护注意点 |
+ | --- | --- |
+ | `bootstrap/MiningPatches.java`、`adapter/common/Mining.java` | 挖掘进度由玩家的工具查询决定，最终掉落由方块及状态的收获扩展决定。服务端保留挖掘前栈快照，在移除方块实体前发起收获判定、结算磨损。客户端保留 Fabric 原来的比较调用，再按物品来源处理 Forge/NeoForge 的磨损进度重置差异。 |
+ | `SpawnHooks`、两平台的 `EventHooks` / `ForgeEventFactory` | 传递原版坐标、速度和 HarvestCheck。两平台的原生测试对同一把探针工具分别给出 Forge 重置、NeoForge 继续的结果。 |
+ | `WorldActionPatches`、`WorldActions`、`CommonHooks` | 爆炸掉落同时遵守 Bukkit 的 yield 和方块覆写。同一爆炸测试在原生及 Unity 上先否决、再放行，分别收到 0 和 1 个煤炭。模组显式请求次要方块破坏时，Unity 专服也派发共享破坏事件，隔离 Bukkit 插件验证了取消。 |
+ | `MachineRenderPatches`、`OutlineStatePatches`、客户端适配器 `MachineModels` | 每份提取的轮廓状态保留自己的回调列表，在对应帧逐个提交；任一回调要求抑制时跳过原版轮廓。保留原有构造签名、记录组件及比较语义。 |
+ | `ItemUseExtensions.first`、Forge `ModList.ModDependency` | 成功使用统计检查 wasItemInteraction。跨平台元数据优先读取显式 mandatory，再按 NeoForge type 判断。测试涵盖 required、optional、incompatible、discouraged 和相互冲突的显式布尔值。 |
+ | `standalone/tests/reference/mining61/` | 作者原包来源、独立原生对照、完整 102+1 模组双客户端、源码重建和证据归集。复测命令见该目录 README。 |
+ 
+ 固定输入的独立原生结果保存在 `runs/forge08/` 和 `runs/neo08/`。真实联机及存档位于 `runs/matrix08/instance/`。扫描输入、全部 307 项排名以及实际成功的 16 项在 `evidence/sdk-363a6276/`。把排名中的“调用指令数”当作静态指标使用；调用指令的个数无法测出玩家实际触发频次。Carry On 原始 Forge JAR 的另一个启动试验在内嵌 MixinExtras 重复类预检处终止，其结果未计入兼容清单。
+ 
+ 历史 C 盘临时目录本次经归属和散列复核后转存到 `previous-C/`；共 79 个目录、29,048 个文件、8,691,400,685 字节。两份逐项清单保存在 E 盘 `evidence/c-drive-migration.jsonl` 与 `c-drive-cleaned.jsonl`。复测时为每轮构建选择独立输出目录，避免在 Windows 上替换仍由测试 JVM 使用的 JAR。
+ 
+ ## 0.6.1 方块经验候选
+ 
+ MC 26.2，二进制 `b1d329307d2f16bae27ea40ee77a306fd25893526147455ac5df02a1fc98a6fb`。交付物位于 `E:/UnityQA/061-harvest/candidate/`，原生对照和真实联机分别在 `runs/forge8/`、`runs/neo8/`、`runs/matrix8b/`。平台对照使用同一夹具和原包。Forge、NeoForge 的移除时机及原始经验契约不同；后续修改要按对应原生基线回归。
+ 
+ | 代码位置 | 职责与复测要点 |
+ | --- | --- |
+ | `bootstrap/HarvestPatches.java`、`bootstrap/MiningPatches.java`、`adapter/common/Mining.java` | 前置补丁保留普通破坏调用点，Mixin 完成后沿原方法和同类方法句柄追到实际调用，保留第三方包裹方法及 Fabric BEFORE 的位置。Forge 路径先处理工具，再从世界读取当前方块并调用其移除回调；只有实际移除的方块接收 destroy。NeoForge 路径保留原版前置回调并传入磨损前的工具副本。 |
+ | `UnityBlockExperience.java`、`Actions.java`、Forge/NeoForge 的 Block 与 BlockState 扩展 | 六个经验方块族使用 26.2 的原始经验来源。Forge 传入指定 RandomSource、时运和精准等级；NeoForge 查询保留方块实体、破坏者、物品栈，并对最终经验应用附魔。原版额外掉落仍经 spawnAfterBreak 调用，避免重复经验。 |
+ | `PlayerBlockBreakEvents.java`、`CommonHooks.java`、`GameplayEvents.java` | 轻量 Fabric 回调只可增加否决，完整 Fabric 的普通破坏沿原生 Mixin 触发，显式次要方块单独查询一次。Bukkit 的方块视图与经验采样使用动作传入的世界。 |
+ | `SurfacePatches.java`、`SurfaceQueries.java`、`core/Extensions.java` | 位置敏感的光照查询接入方块、区块枚举、光照引擎及客户端；原版 Block/BlockState 的具体外观方法解决 NeoForge 和官方 Fabric API 的同签名默认方法冲突。Forge 客户端 BlockAndTintGetter 描述符在专服上按侧隔离。附魔支持串接命令、铁砧及随机战利品附魔。 |
+ | `standalone/tests/reference/harvest61/` | 原包散列、上游对照、保护插件/跨维度、两名玩家的装备与经验、截图、MCA/NBT 离线核验。入口和输出字段见目录 README。 |
+ 
+ 新候选的剩余 267 项列于 `extensions-ranking.json`。现有语料的旋转直接覆写来自 Ranged Wireless Redstone、Tiny Pipes 和 Tiny Redstone，本次另用接收器从朝北到朝东的返回状态作双客户端检查。原包中直接引用显示外观或创建者查询的方法很多；仅以可观察的已测路径登记兼容范围。
+ 
+ 试验中还遇到 ExpOre 原包声明的 AT 文件缺失、另一些候选依赖或数据生成 API 不足。LiteMiner/前置库组合的版本范围与 JANOEO/前置库组合的数据生成依赖也未通过独立启动，因此没有将它们计为已运行。排名中的静态调用可来自尚不能完整启动的原包。两组专服和完整模组包的经验对照、关闭后的玩家数据、附魔和区块结果都随 Evidence 保留。上一个已验证候选仍位于 `E:/UnityQA/061-mining/candidate/`。本轮未创建正式标签。
+ 

@@ -38,9 +38,10 @@ public final class ExtensionUses {
                 try(var in=game.getInputStream(e)){var c=ClassFile.of().parse(in.readAllBytes());c.superclass().ifPresent(p->vanilla.put(c.thisClass().asInternalName(),p.asInternalName()));}
             }
         }
+        boolean sites=args.length>4 && args[4].equals("--calls");
         try(var output=Files.newBufferedWriter(Path.of(args[3]))){
-            output.write("jar\tplatform\tkind\tcaller\ttarget\tmember\n");
-            for(int i=4;i<args.length;i++)try(var j=new JarFile(args[i])){
+            output.write("jar\tplatform\tkind\tcaller\ttarget\tmember"+(sites?"\tsdkOwner\tcount":"")+"\n");
+            for(int i=sites?5:4;i<args.length;i++)try(var j=new JarFile(args[i])){
                 String platform=j.getJarEntry("META-INF/neoforge.mods.toml")!=null?"neoforge":j.getJarEntry("META-INF/mods.toml")!=null?"forge":"other";
                 if(platform.equals("other"))continue;
                 var models=new ArrayList<ClassModel>();var parents=new HashMap<>(vanilla);
@@ -53,9 +54,27 @@ public final class ExtensionUses {
                     String caller=c.thisClass().asInternalName();
                     for(var m:c.methods()){
                         var sig=m.methodName().stringValue()+m.methodType().stringValue();
+                        if(sites){
+                            String prefix=platform.equals("forge")?"net/minecraftforge/":"net/neoforged/";
+                            for(var family:keys.getOrDefault(sig,List.of()))if(family.owner().startsWith(prefix)
+                                && (m.flags().flagsMask()&(ClassFile.ACC_STATIC|ClassFile.ACC_PRIVATE))==0 && subtype(caller,family.target(),parents))
+                                rows.add("override\t"+caller+"\t"+caller+"\t"+sig+"\t"+family.owner()+"\t1");
+                            if(m.code().isPresent()){
+                                var counts=new TreeMap<String,Integer>();
+                                for(var elem:m.code().get())if(elem instanceof java.lang.classfile.instruction.InvokeInstruction call){
+                                    String target=call.owner().asInternalName(),member=call.name().stringValue()+call.type().stringValue();
+                                    for(var family:keys.getOrDefault(member,List.of()))if(family.owner().equals(target) ||
+                                        family.owner().startsWith(prefix) && subtype(target,family.target(),parents))
+                                        counts.merge("invoke\t"+caller+"."+sig+"\t"+target+"\t"+member+"\t"+family.owner(),1,Integer::sum);
+                                }
+                                counts.forEach((key,count)->rows.add(key+"\t"+count));
+                            }
+                            continue;
+                        }
                         if(keys.getOrDefault(sig,List.of()).stream().anyMatch(g->g.owner().startsWith(platform.equals("forge")?"net/minecraftforge/":"net/neoforged/") && subtype(caller,g.target(),parents)))
                             rows.add("override\t"+caller+"\t"+caller+"\t"+sig);
                     }
+                    if(sites)continue;
                     for(var entry:c.constantPool())if(entry instanceof MemberRefEntry ref){
                         var sig=ref.name().stringValue()+ref.type().stringValue();String owner=ref.owner().asInternalName();
                         if(keys.getOrDefault(sig,List.of()).stream().anyMatch(g->owner.equals(g.owner()) || g.owner().startsWith(platform.equals("forge")?"net/minecraftforge/":"net/neoforged/") && subtype(owner,g.target(),parents)))

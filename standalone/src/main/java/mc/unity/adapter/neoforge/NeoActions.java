@@ -37,7 +37,7 @@ final class NeoActions implements Actions.Adapter {
     public void accept(Actions.Action a) {
         switch(kind){
             case BREAK -> {
-                var event=new BreakBlockEvent(a.level,a.pos,a.state,a.player);
+                var event=a.breakEvent instanceof BreakBlockEvent existing ? existing : new BreakBlockEvent(a.level,a.pos,a.state,a.player);
                 event.setCanceled(a.cancelled || a.initiallyDenied);
                 bus.post(event);a.cancelled=a.hardDenied || event.isCanceled();a.initiallyDenied=a.cancelled;
             }

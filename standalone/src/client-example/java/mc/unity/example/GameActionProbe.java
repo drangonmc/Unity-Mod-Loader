@@ -1,6 +1,7 @@
 package mc.unity.example;
 import com.google.gson.*;
 import mc.unity.core.TabPages;
+import mc.unity.adapter.neoforge.NeoBus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.*;
@@ -19,6 +20,49 @@ final class GameActionProbe {
     boolean run(Minecraft mc, String action, JsonObject req, JsonObject out, boolean first, int elapsed) {
         var me = mc.player;
         int slot = req.has("slot") ? req.get("slot").getAsInt() : 0;
+        if(action.equals("qaSurface61")){
+            var pos=new BlockPos(req.get("x").getAsInt(),req.get("y").getAsInt(),req.get("z").getAsInt());
+            if(!mc.level.hasChunkAt(pos))return false;
+            var state=mc.level.getBlockState(pos);
+            var forge=(net.minecraftforge.common.extensions.IForgeBlockState)(Object)state;
+            var neo=(net.neoforged.neoforge.common.extensions.IBlockStateExtension)(Object)state;
+            var side=Direction.NORTH;
+            out.addProperty("forgeAppearance",forge.getAppearance(net.minecraft.client.renderer.block.BlockAndTintGetter.EMPTY,pos,side,state,pos)==state);
+            out.addProperty("neoAppearance",neo.getAppearance(mc.level,pos,side,state,pos)==state);
+            out.addProperty("light",neo.getLightEmission(mc.level,pos));
+            out.addProperty("worldLight",mc.level.getLightEmission(pos));
+            out.addProperty("rotated",neo.rotate(mc.level,pos,net.minecraft.world.level.block.Rotation.CLOCKWISE_90).toString());
+            var item=new ItemStack(state.getBlock());
+            out.addProperty("forgeCreator",((net.minecraftforge.common.extensions.IForgeItem)item.getItem()).getCreatorModId(item));
+            out.addProperty("neoCreator",((net.neoforged.neoforge.common.extensions.IItemExtension)item.getItem()).getCreatorModId(mc.level.registryAccess(),item));
+            return true;
+        }
+        if(action.equals("qaMining61")){
+            BlockPos pos=new BlockPos(req.get("x").getAsInt(),req.get("y").getAsInt(),req.get("z").getAsInt());
+            if(!mc.level.hasChunkAt(pos))return false;
+            me.getInventory().setSelectedSlot(slot);
+            var state=mc.level.getBlockState(pos);
+            out.addProperty("block",BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+            out.addProperty("tool",BuiltInRegistries.ITEM.getKey(me.getMainHandItem().getItem()).toString());
+            me.lookAt(EntityAnchorArgument.Anchor.EYES,net.minecraft.world.phys.Vec3.atCenterOf(pos));
+            out.addProperty("ground",me.onGround());
+            out.addProperty("sneaking",me.isShiftKeyDown());
+            out.addProperty("w",BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pos.west()).getBlock()).toString());
+            out.addProperty("listeners",NeoBus.clientEvent(net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed.class));
+            out.addProperty("progress",state.getDestroyProgress(me,mc.level,pos));
+            var west=mc.level.getBlockState(pos.west());
+            float raw=me.getMainHandItem().getDestroySpeed(state);
+            out.addProperty("westMineable",west.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE));
+            out.addProperty("centerMineable",state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE));
+            out.addProperty("eventSpeed",net.neoforged.neoforge.event.EventHooks.getBreakSpeed(me,state,raw,pos));
+            out.addProperty("rawSpeed",raw);
+            out.addProperty("westProgress",west.getDestroyProgress(me,mc.level,pos.west()));
+            out.addProperty("yaw",me.getYRot());
+            out.addProperty("pitch",me.getXRot());
+            out.addProperty("correctTool",me.hasCorrectToolForDrops(state));
+            out.addProperty("damage",me.getMainHandItem().getDamageValue());
+            return true;
+        }
         if(action.equals("qaInventory51")){
             mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));return true;
         }
@@ -437,7 +481,7 @@ final class GameActionProbe {
                     if (action.equals("qaMine")) {
                         if (!first && !mc.level.getBlockState(target).isAir())
                             mc.gameMode.continueDestroyBlock(mining, face);
-                        if (!mc.level.getBlockState(target).isAir() && elapsed < 45)
+                        if (!mc.level.getBlockState(target).isAir() && elapsed < (req.has("maxTicks") ? Math.clamp(req.get("maxTicks").getAsInt(),1,600) : 45))
                             return false;
                         mc.gameMode.stopDestroyBlock();
                         mining = null;

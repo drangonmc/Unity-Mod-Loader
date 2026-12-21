@@ -14,8 +14,9 @@ class Build {
             throw new IllegalArgumentException(
                 "java standalone/Build.java <project> <original-server.jar> [vanilla-client-home]");
         Path root = Path.of(args[0]).toRealPath(), bundle = Path.of(args[1]).toRealPath();
+        Path workRoot = Files.createDirectories(Path.of(System.getProperty("mc.unity.buildWork",System.getenv().getOrDefault("UNITY_BUILD_WORK",root.resolve(".work").toString())))).toRealPath();
         Path src = root.resolve("standalone/src"),
-             work = Files.createTempDirectory(Files.createDirectories(root.resolve(".work")), "unity-build-");
+             work = Files.createTempDirectory(workRoot, "unity-build-");
         try {
             Path bootstrap = work.resolve("bootstrap"), classes = work.resolve("classes"),
                  example = work.resolve("example");
@@ -26,7 +27,8 @@ class Build {
                      new URL[] {bootstrap.toUri().toURL()}, ClassLoader.getPlatformClassLoader())) {
                 var type = loader.loadClass("mc.unity.bootstrap.VanillaBundle");
                 var runtime = type.getMethod("prepare", Path.class, Path.class)
-                                  .invoke(null, root.resolve("cache/" + VERSION), bundle);
+                                  .invoke(null, Path.of(System.getProperty("mc.unity.buildCache",
+                                      System.getenv().getOrDefault("UNITY_BUILD_CACHE",root.resolve("cache/" + VERSION).toString()))), bundle);
                 game.add((Path) runtime.getClass().getMethod("game").invoke(runtime));
                 for (var path : (List<?>) runtime.getClass().getMethod("libraries").invoke(runtime))
                     game.add((Path) path);
@@ -80,6 +82,10 @@ class Build {
                 // The dedicated-only SDK lacks the client class named by the Fabric tick callback.
                 // This signature lives in the temporary javac class path and never enters the loader JAR.
                 var type = java.lang.constant.ClassDesc.of("net.minecraft.client.Minecraft");
+                var tint=java.lang.constant.ClassDesc.of("net.minecraft.client.renderer.block.BlockAndTintGetter");
+                var tintFile=compileApi.resolve("net/minecraft/client/renderer/block/BlockAndTintGetter.class");
+                Files.createDirectories(tintFile.getParent());
+                Files.write(tintFile,java.lang.classfile.ClassFile.of().build(tint,b->b.withFlags(java.lang.reflect.AccessFlag.PUBLIC,java.lang.reflect.AccessFlag.ABSTRACT,java.lang.reflect.AccessFlag.INTERFACE)));
                 var delta=java.lang.constant.ClassDesc.of("net.minecraft.client.DeltaTracker");
                 var deltaFile=compileApi.resolve("net/minecraft/client/DeltaTracker.class");Files.createDirectories(deltaFile.getParent());
                 Files.write(deltaFile,java.lang.classfile.ClassFile.of().build(delta,b->b.withFlags(java.lang.reflect.AccessFlag.PUBLIC,java.lang.reflect.AccessFlag.ABSTRACT,java.lang.reflect.AccessFlag.INTERFACE)));
@@ -181,7 +187,7 @@ class Build {
             }
             System.out.println("Built independent Unity in " + release);
         } finally {
-            if (!work.toRealPath().getParent().equals(root.resolve(".work").toRealPath()))
+            if (!work.toRealPath().getParent().equals(workRoot))
                 throw new IOException("Unexpected build directory");
             try (var paths = Files.walk(work)) {
                 for (var p : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(p);

@@ -68,15 +68,14 @@ final class Expansion52Patches {
             var m=method(n,"hasCorrectToolForDrops","("+block+"Lnet/minecraft/world/level/Level;"+pos+")Z");
             for(int i=0;i<4;i++)m.visitVarInsn(ALOAD,i);m.visitMethodInsn(INVOKESTATIC,events,"doPlayerHarvestCheck",harvest);m.visitInsn(IRETURN);
         });
-        for(String owner:List.of("net/minecraft/world/level/block/state/BlockBehaviour","net/minecraft/server/level/ServerPlayerGameMode")){
-            boolean server=owner.endsWith("GameMode");
+        {
+            String owner="net/minecraft/world/level/block/state/BlockBehaviour";
             patch(plan,owner,"contextual harvest query",n->{
                 int hit=0;
-                for(var m:n.methods)if(m.name.equals(server?"destroyBlock":"getDestroyProgress"))for(var ins:m.instructions.toArray()){
+                for(var m:n.methods)if(m.name.equals("getDestroyProgress"))for(var ins:m.instructions.toArray()){
                     if(ins instanceof MethodInsnNode call && call.name.equals("hasCorrectToolForDrops") && call.desc.equals("("+block+")Z")){
-                        var extra=new InsnList();extra.add(new VarInsnNode(ALOAD,server?0:3));
-                        if(server)extra.add(new FieldInsnNode(GETFIELD,n.name,"level","Lnet/minecraft/server/level/ServerLevel;"));
-                        extra.add(new VarInsnNode(ALOAD,server?1:4));m.instructions.insertBefore(call,extra);
+                        var extra=new InsnList();extra.add(new VarInsnNode(ALOAD,3));
+                        extra.add(new VarInsnNode(ALOAD,4));m.instructions.insertBefore(call,extra);
                         m.instructions.set(call,new MethodInsnNode(INVOKESTATIC,events,"doPlayerHarvestCheck",harvest));hit++;
                     }
                 }require(hit==1,owner+" harvest");

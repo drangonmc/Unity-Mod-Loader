@@ -6,7 +6,7 @@ def build(core,home,dest):
     src=Path(__file__).with_name("src")
     files=sorted(src.rglob("*.java"))
     owned={p.relative_to(src).with_suffix("").as_posix() for p in files}
-    with tempfile.TemporaryDirectory(dir=ROOT/".work") as temp:
+    with tempfile.TemporaryDirectory(dir=os.environ.get("UNITY_BUILD_WORK") or ROOT/".work") as temp:
         temp=Path(temp); api=temp/"unity-api.jar"; classes=temp/"classes";classes.mkdir()
         with zipfile.ZipFile(core) as original,zipfile.ZipFile(api,"w") as view:
             for n in original.namelist():

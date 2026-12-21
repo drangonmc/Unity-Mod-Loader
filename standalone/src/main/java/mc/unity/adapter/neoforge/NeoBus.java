@@ -140,6 +140,7 @@ public final class NeoBus implements IEventBus {
                 bridges.computeIfAbsent(net.neoforged.neoforge.event.tick.EntityTickEvent.Post.class,k->Events.ENTITY_TICK_POST.listen(entity->post(new net.neoforged.neoforge.event.tick.EntityTickEvent.Post(entity))));
                 supported=true;
             }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed.class)){clientCallbacks.add(net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed.class.getName());supported=true;}
             if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck.class)){clientCallbacks.add(net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck.class.getName());supported=true;}
             if(owner==null && Gameplay52.listens(kind,clientCallbacks))supported=true;
             if(owner==null && Gameplay50.listen(kind,clientCallbacks))supported=true;

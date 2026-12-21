@@ -1,0 +1,30 @@
+{
+  "hammers-2.2-26.2-neoforge.jar": {
+    "url": "https://cdn.modrinth.com/data/TdHBYVwb/versions/hUcuepD0/hammers-2.2-26.2-neoforge.jar",
+    "versionId": "hUcuepD0",
+    "projectId": "TdHBYVwb",
+    "version": "hammers-2.2-26.2-neoforge",
+    "loaders": [
+      "neoforge"
+    ],
+    "sha512": "c3f3b0c222a9dbff99a08a64b8bd9fd187a61d8c4f180f8d985bae36f6a2bebb77cfc222cb6a5d4839002df0b99f6e581f71659db2c2697c831c80d324851822"
+  },
+  "simplehammers-forge-26.2-1.0.6.jar": {
+    "url": "https://cdn.modrinth.com/data/72q1EEK2/versions/AlxiNSW8/simplehammers-forge-26.2-1.0.6.jar",
+    "versionId": "AlxiNSW8",
+    "projectId": "72q1EEK2",
+    "version": "v1.0.6",
+    "loaders": [
+      "forge"
+    ],
+    "sha512": "63179017b88180f9005f59d6de270be94d2d43fffa8a51efa07d6b060991a2e6f4770f502f2ff20ec8acffdbf99ffd5d7a97904046332d6e4d6b7253f579a83f"
+  },
+  "tinyredstone-26.2-8.0.1.jar": {
+    "url": "https://cdn.modrinth.com/data/ThvCqQMh/versions/ckAeMHpD/tinyredstone-26.2-8.0.1.jar",
+    "version": "26.2-8.0.1",
+    "loaders": [
+      "neoforge"
+    ],
+    "sha512": "7c69022f4facf7460abe5f43dc86bfce02f4009dbe05061cee43feae1394b710630448c62bb7d55c278920744f1664e5cf072829676c9b67b61d9ed178e493e2"
+  }
+}

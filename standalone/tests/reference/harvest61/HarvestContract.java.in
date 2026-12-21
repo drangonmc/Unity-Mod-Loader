@@ -1,0 +1,183 @@
+package qa.harvest61;
+
+import com.mojang.authlib.GameProfile;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import net.minecraft.core.*;
+import net.minecraft.core.registries.*;
+import net.minecraft.resources.*;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.enchantment.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.*;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.server.*;
+import net.minecraft.server.level.*;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.ConstantInt;
+
+@MOD_ANNOTATION("harvestcheck")
+public final class HarvestContract {
+    static final String ORE="AUTHOR_ORE";
+    static boolean deny,swapping,replacementDestroyed;
+    static List<String> order=new ArrayList<>();
+    static int callbacks,originFortune,originSilk;
+    static ResourceKey<Block> key(){return ResourceKey.create(Registries.BLOCK,Identifier.parse("harvestcheck:probe"));}
+    static final class Probe extends Block {
+        Probe(){super(BlockBehaviour.Properties.of().strength(1).setId(key()));}
+        @Override public BlockState playerWillDestroy(Level level,BlockPos pos,BlockState state,Player actor){
+            order.add("will");return super.playerWillDestroy(level,pos,state,actor);
+        }
+        public BlockState rotate(BlockState state,LevelAccessor world,BlockPos pos,Rotation rot){
+            return rot==Rotation.CLOCKWISE_90?Blocks.EMERALD_BLOCK.defaultBlockState():state;
+        }
+        public int getLightEmission(BlockState state,BlockGetter level,BlockPos pos){return (pos.getX()&1)==0?11:0;}
+        public boolean hasDynamicLightEmission(BlockState state){return true;}
+        public BlockState getAppearance(BlockState state,BlockAndLightGetter level,BlockPos pos,Direction side,BlockState query,BlockPos other){return Blocks.QUARTZ_BLOCK.defaultBlockState();}
+        PLATFORM_METHODS
+    }
+    static final class Replacement extends Block {
+        Replacement(){super(BlockBehaviour.Properties.of().strength(1).setId(ResourceKey.create(Registries.BLOCK,Identifier.parse("harvestcheck:replacement"))));}
+        @Override public void destroy(LevelAccessor level,BlockPos pos,BlockState state){replacementDestroyed=state.is(this);super.destroy(level,pos,state);}
+    }
+    static final class ProbeItem extends Item{
+        ProbeItem(){super(new Item.Properties().durability(30).enchantable(8).setId(ResourceKey.create(Registries.ITEM,Identifier.parse("harvestcheck:token"))));}
+        @Override public boolean mineBlock(ItemStack tool,Level level,BlockState state,BlockPos pos,LivingEntity actor){
+            if(swapping)level.setBlockAndUpdate(pos,block("harvestcheck:replacement").defaultBlockState());
+            return super.mineBlock(tool,level,state,pos,actor);
+        }
+        public boolean supportsEnchantment(ItemStack stack,Holder<Enchantment> enchant){return enchant.is(Enchantments.SILK_TOUCH);}
+    }
+    public HarvestContract(CONSTRUCTOR_ARGS){
+        REGISTERS
+        REGISTER_EVENT
+    }
+    static void check(boolean b,String msg){if(!b)throw new AssertionError(msg);}
+    static Block block(String name){return BuiltInRegistries.BLOCK.getOptional(Identifier.parse(name)).orElseThrow();}
+    static int xp(ServerLevel level,BlockPos pos)throws Exception{
+        var count=ExperienceOrb.class.getDeclaredField("count");count.setAccessible(true);
+        int sum=0;for(var orb:level.getEntitiesOfClass(ExperienceOrb.class,new AABB(pos).inflate(4))){sum+=orb.getValue()*count.getInt(orb);orb.discard();}return sum;
+    }
+    static Map<String,Integer> loot(ServerLevel level,BlockPos pos){
+        Map<String,Integer> items=new TreeMap<>();
+        for(var entity:level.getEntitiesOfClass(ItemEntity.class,new AABB(pos).inflate(4))){
+            var stack=entity.getItem();items.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(),stack.getCount(),Integer::sum);entity.discard();
+        }
+        return items;
+    }
+    static String seeded(ServerLevel level,ServerPlayer p,BlockPos pos,Block block) {
+        var state=block.defaultBlockState();var ext=(STATE_INTERFACE)(Object)state;
+        var registry=level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var table=level.getServer().reloadableRegistries().getLootTable(block.getLootTable().orElseThrow());
+        var samples=new ArrayList<String>();
+        for(int seed:new int[]{11,29,61,83,101}){
+            var tool=new ItemStack(Items.DIAMOND_PICKAXE);tool.enchant(registry.getOrThrow(Enchantments.FORTUNE),3);
+            var params=new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,net.minecraft.world.phys.Vec3.atCenterOf(pos))
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL,tool)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY,p)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_STATE,state)
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.BLOCK);
+            var drops=table.getRandomItems(params,(long)seed);
+            int items=drops.stream().filter(stack->stack.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
+            level.getRandom().setSeed(seed);
+            int raw=RAW_FORTUNE;
+            var silky=new ItemStack(Items.DIAMOND_PICKAXE);silky.enchant(registry.getOrThrow(Enchantments.SILK_TOUCH),1);
+            level.getRandom().setSeed(seed);int silk=RAW_SILK;
+            check(items>=1 && items<=4 && raw>0 && (EXPECT_RAW_SILK),"seeded "+items+"/"+raw+"/"+silk);
+            samples.add(items+"/"+raw+"/"+silk);
+        }
+        return String.join(",",samples);
+    }
+    static MinecraftServer pending;
+    static void schedule(MinecraftServer server){pending=server;server.overworld().setChunkForced(0,0,true);server.overworld().setChunkForced(1,0,true);}
+    static void ready(){
+        var server=pending;if(server==null)return;
+        for(int x:new int[]{8,20})if(!server.overworld().isPositionEntityTicking(new BlockPos(x,160,10)) ||
+            !server.overworld().isPositionTickingWithEntitiesLoaded(net.minecraft.world.level.ChunkPos.pack(x>>4,0)))return;
+        pending=null;run(server);
+    }
+    static boolean fromAnvil(Player player,ItemStack input,Holder<Enchantment> ench){
+        var menu=new net.minecraft.world.inventory.AnvilMenu(71,player.getInventory());
+        var book=new ItemStack(Items.ENCHANTED_BOOK);book.enchant(ench,1);
+        menu.getSlot(0).set(input.copy());menu.getSlot(1).set(book);menu.createResult();
+        return !menu.getSlot(2).getItem().isEmpty();
+    }
+    static void run(MinecraftServer server){
+        try{
+            var level=server.overworld();
+            var p=new ServerPlayer(server,level,new GameProfile(new UUID(0,615),"UnityHarvestQA"),ClientInformation.createDefault());
+            var pos=new BlockPos(8,160,10);level.getChunkAt(pos);
+            p.setPos(8.5,160,8);p.setOnGround(true);p.getAbilities().mayBuild=true;
+            var lookup=level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+            var fortune=lookup.getOrThrow(Enchantments.FORTUNE);var silk=lookup.getOrThrow(Enchantments.SILK_TOUCH);
+            var state=block("harvestcheck:probe").defaultBlockState();
+            level.setBlockAndUpdate(pos,state);level.setBlockAndUpdate(pos.east(),state);
+            var ext=(STATE_INTERFACE)(Object)state;
+            check(ext.rotate(level,pos,Rotation.CLOCKWISE_90).is(Blocks.EMERALD_BLOCK),"rotate override");
+            check(ext.getLightEmission(level,pos)==11 && level.getLightEmission(pos.east())==0,"coordinate light");
+            Set<BlockPos> sources=new HashSet<>();level.getChunkAt(pos).findBlockLightSources((at,value)->{if(value.is(state.getBlock()))sources.add(at.immutable());});
+            check(sources.contains(pos)&&!sources.contains(pos.east()),"chunk lights "+sources);
+            EXTRA_SURFACE
+            var original=block(ORE);
+            var authorStack=new ItemStack(original);
+            String draws=seeded(level,p,pos,original);
+            String creator=CREATOR;
+            check(creator.equals(ORE.split(":")[0]),"creator "+creator);
+            var custom=lookup.getOrThrow(ResourceKey.create(Registries.ENCHANTMENT,Identifier.parse("harvestcheck:stored")));
+            var book=new ItemStack(Items.ENCHANTED_BOOK);book.enchant(custom,1);
+            String single=BOOK_CREATOR;
+            book.enchant(fortune,1);String multiple=BOOK_CREATOR;
+            check("harvestcheck".equals(single)&&"minecraft".equals(multiple),"stored creator "+single+"/"+multiple);
+            var tool=new ItemStack(Items.DIAMOND_PICKAXE);tool.enchant(fortune,3);p.setItemInHand(InteractionHand.MAIN_HAND,tool);
+            deny=true;order.clear();callbacks=0;
+            p.gameMode.destroyBlock(pos);
+            check(level.getBlockState(pos).equals(state) && tool.getDamageValue()==1 && order.equals(EXPECT_DENY),"veto order "+order+" wear "+tool.getDamageValue());
+            int vetoXp=xp(level,pos);
+            deny=false;order.clear();p.gameMode.destroyBlock(pos);
+            int granted=xp(level,pos);
+            check(level.getBlockState(pos).isAir() && tool.getDamageValue()==2 && order.equals(EXPECT_ALLOW),"remove "+order);
+            check(granted==7 && vetoXp==EXPECTED_VETO_XP,"probe xp "+granted+"/"+vetoXp+" callbacks "+callbacks+" status "+level.getChunkAt(pos).getFullStatus());
+            loot(level,pos);
+            FORGE_HELPER
+            if(FORGE_ORACLE){
+                var replacementTool=new ItemStack(BuiltInRegistries.ITEM.getOptional(Identifier.parse("harvestcheck:token")).orElseThrow());
+                p.setItemInHand(InteractionHand.MAIN_HAND,replacementTool);
+                level.setBlockAndUpdate(pos,state);swapping=true;
+                try{p.gameMode.destroyBlock(pos);}finally{swapping=false;}
+                check(replacementDestroyed && level.getBlockState(pos).isAir(),"destroy used stale block after tool replaced it");
+                xp(level,pos);loot(level,pos);
+            }
+            List<String> rows=new ArrayList<>();
+            for(String mode:List.of("wrong","silk","fortune")){
+                var held=new ItemStack(mode.equals("wrong")?Items.WOODEN_PICKAXE:Items.DIAMOND_PICKAXE);
+                if(mode.equals("silk"))held.enchant(silk,1);
+                if(mode.equals("fortune"))held.enchant(fortune,3);
+                p.setItemInHand(InteractionHand.MAIN_HAND,held);
+                int repetitions=mode.equals("fortune")?8:1;
+                int total=0,points=0;
+                for(int i=0;i<repetitions;i++){
+                    level.setBlockAndUpdate(pos,original.defaultBlockState());p.gameMode.destroyBlock(pos);
+                    check(level.getBlockState(pos).isAir(),"removal "+mode);
+                    var items=loot(level,pos);int count=items.getOrDefault(mode.equals("silk")?ORE:"minecraft:diamond",0);
+                    int experience=xp(level,pos);
+                    check(mode.equals("wrong")?items.isEmpty()&&experience==0:mode.equals("silk")?count==1&&experience==0:count>=1&&count<=4&&experience>0,
+                        mode+" loot "+items+" xp "+experience);
+                    total+=count;points+=experience;
+                }
+                check(held.getDamageValue()==repetitions,"wear "+mode);
+                rows.add(mode+":"+total+":"+points+":"+held.getDamageValue());
+            }
+            if(Boolean.getBoolean("unity.qa.harvestPolicy")) Policy.verify(p,pos);
+            System.out.println("U61HARVEST_RAW "+rows);
+            System.out.println("U61HARVEST_RESULT vetoXP="+vetoXp+" acceptedXP="+granted+" rotate=true light=11/0 creator="+creator+" book=harvestcheck/minecraft seeded="+draws+" loot/wear/experience=pass");
+        }catch(Throwable failure){throw new AssertionError(failure);}
+    }
+}

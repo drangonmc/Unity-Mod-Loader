@@ -48,6 +48,7 @@ public final class ActionAdapter implements Actions.Adapter {
             case BREAK -> {
                 var e = new BreakEvent(
                     a.level, a.pos, a.state, a.player, a.initiallyDenied ? Result.DENY : Result.DEFAULT);
+                if(a.experience!=null)e.setExpToDrop(a.experience);
                 a.cancelled = post(a,BreakEvent.BUS,e) || e.getResult().isDenied();
                 if (e.experienceOverride() != null) a.experience = e.experienceOverride();
             }

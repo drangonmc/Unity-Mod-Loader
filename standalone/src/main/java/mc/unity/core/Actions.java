@@ -46,6 +46,7 @@ public final class Actions {
         public BlockPos against;
         public net.minecraft.world.item.ItemStack usedStack;
         public boolean initiallyDenied, hardDenied;
+        public Object breakEvent;
         public boolean cancelled;
         public InteractionResult result = InteractionResult.PASS;
         public int blockPolicy, itemPolicy;
@@ -102,8 +103,9 @@ public final class Actions {
     public static Action breaking(net.minecraft.world.item.ItemStack tool, BlockState state, Level level,
                                   BlockPos pos, Player player) {
         boolean vanilla = tool.canDestroyBlock(state, level, pos, player);
+        boolean listeners=active(Kind.BREAK);
         if (!(player instanceof ServerPlayer p) || !(level instanceof ServerLevel) || p.level() != level ||
-            p.gameMode == null || !active(Kind.BREAK))
+            p.gameMode == null || (!listeners && (!vanilla || !mc.unity.adapter.common.Mining.forgeBlock(state))))
             return vanilla ? null : FORBIDDEN;
         var e = player(Kind.BREAK, player);
         e.pos = pos;
@@ -111,11 +113,22 @@ public final class Actions {
         e.hardDenied = p.blockActionRestricted(level,pos,p.gameMode.getGameModeForPlayer()) ||
             state.getBlock() instanceof net.minecraft.world.level.block.GameMasterBlock && !p.canUseGameMasterBlocks();
         e.initiallyDenied = !vanilla || e.hardDenied;
+        if (mc.unity.adapter.common.Mining.forgeBlock(state))
+            e.experience=net.minecraft.world.level.block.UnityBlockExperience.sample(p,level,pos,state);
         post(e);
         e.cancelled |= e.hardDenied;
         if (e.cancelled)
             resync(player, pos);
         return e;
+    }
+    /** A platform may ask about an additional block outside the game-mode break call. */
+    public static boolean externalBreak(Level level, BlockPos pos, BlockState state, Player player,
+                                        boolean initiallyDenied, boolean hardDenied, Object event) {
+        var action=player(Kind.BREAK,player);
+        action.level=level;action.pos=pos;action.state=state;action.breakEvent=event;
+        action.initiallyDenied=initiallyDenied;action.cancelled=initiallyDenied;action.hardDenied=hardDenied;
+        post(action);
+        return action.cancelled || hardDenied;
     }
     public static boolean canBreak(Action action) {
         return action == null || action != FORBIDDEN && !action.cancelled;

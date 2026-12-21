@@ -38,11 +38,12 @@ final class GameplayEvents implements Actions.Adapter {
         var hand = a.hand == InteractionHand.OFF_HAND ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND;
         switch (a.kind) {
         case BREAK -> {
-            var event = new BlockBreakEvent(blocks.block(level, a.pos), p);
+            var world = a.level instanceof net.minecraft.server.level.ServerLevel server ? server : level;
+            var event = new BlockBreakEvent(blocks.block(world, a.pos), p);
             event.setCancelled(a.cancelled || a.initiallyDenied);
             event.setDropItems(a.dropItems);
             int exp = a.experience == null
-                          ? net.minecraft.world.level.block.UnityBlockExperience.sample(player, a.state)
+                          ? net.minecraft.world.level.block.UnityBlockExperience.sample(player, world, a.pos, a.state)
                           : a.experience;
             event.setExpToDrop(exp);
             host.fire(event);

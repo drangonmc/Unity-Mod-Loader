@@ -34,6 +34,7 @@ public final class RegistryObject<T> implements Supplier<T> {
             throw new IllegalStateException("Duplicate entry " + key);
         T object = java.util.Objects.requireNonNull(factory.get());
         Registry.register(registry, getId(), object);
+        mc.unity.runtime.Platforms.registeredForgeBlock(registry,getId());
         value = object;
         holder = (net.minecraft.core.Holder<T>) registry.get(getId()).orElseThrow();
     }

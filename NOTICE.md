@@ -50,3 +50,7 @@ Bus 使用 TypeTools 0.6.3 解析泛型监听器，适用 Apache License 2.0，�
 0.6.1 开发候选补入 ForgeSPI 8.0.0 的元数据、特性与 Maven 版本契约，FancyModLoader 11.0.16 的 JAR 资源访问包，以及 Forge 65.1.5 / NeoForge 26.2.0.93 的物品处理器、能量存储和实用类。对应的 LGPL Java 源码及版权声明见主 JAR 的 `META-INF/unity-sources/`，授权文本见 `META-INF/licenses/`。WorldEdit、Xaero 地图及两种前置库提供包均为验收输入，由作者独立分发。
 
 本轮使用 Forge 65.1.5 的熔炉燃料事件，原始版权声明和 LGPL-2.1-only 源码随主 JAR 保存在 `META-INF/unity-sources/net/minecraftforge/event/furnace/FurnaceFuelBurnTimeEvent.java`。Macaw’s Windows、Ranged Wireless Redstone 与 TC Redstone 由各作者发行，本地验收所用文件的下载地址与散列记在源码的 `standalone/tests/reference/extensions61/originals.json`。
+
+本轮挖掘与掉落接入使用 Forge 65.1.5 的 HarvestCheck、NeoForge 26.2.0.93 的收获与爆炸掉落扩展，以及 FancyModLoader 11.0.16 的 SidedThreadGroup 和 SidedThreadGroups。对应的 LGPL-2.1-only 源码保存在主 JAR 的 `META-INF/unity-sources/`。Hammers 3x3!、Simple Hammers 和 Tiny Redstone 为各自作者发布的测试输入。
+
+本轮方块经验候选的 Forge、NeoForge 接口及创建者查询沿用各自固定 SDK 的 LGPL-2.1-only 源码，保留署名和许可证。随附源文位于主 JAR 的 `META-INF/unity-sources/`。用于验证的 Skniro’s Nether & End Ores 与 Ore Variants 原包由作者分发，其下载地址与 SHA-512 列在 `standalone/tests/reference/harvest61/originals.json`。
