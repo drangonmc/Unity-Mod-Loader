@@ -41,3 +41,8 @@ Bus 使用 TypeTools 0.6.3 解析泛型监听器，适用 Apache License 2.0，�
 0.5.4 随包提供的 Forge 65.1.5 资源文件查询类，以及 NeoForge 26.2.0.93 的渲染提取、条件模型属性和粒子组事件，均附有对应的 Java 源码。原有 FML 11.0.16 的 `IModLanguageLoader.java` 旧式 LGPL 声明也已归档。主 JAR 内的位置为 `META-INF/unity-sources/`，证据包的 `corresponding-source.json` 记录了接口的源码 SHA-256。
 
 0.5.5 纳入 NeoForge 26.2.0.93 的配置界面、配置规格、注册表、数据生成、模型与事件契约，以及 Fabric Loader 0.19.5 的版本谓词实现。对应许可证位于主 JAR 的 `META-INF/licenses/`。NeoForge 对应 Java 源码位于 `META-INF/unity-sources/`。原始 Block Runner 和 Puzzles Lib 由各自作者分发。
+
+
+0.6.0 使用 Fabric Loader 0.19.5 的 ObjectShare、依赖元数据及版本谓词实现，NeoForge 26.2.0.93 的 CommandEvent 和 TextureAtlasStitchedEvent，以及 Forge 65.1.5 的流体属性与声音动作契约。Forge 与 NeoForge 的对应源码在主 JAR 的 `META-INF/unity-sources/` 中。
+
+插件域包含 Paper 26.2 build 121 使用的 xerial sqlite-jdbc 3.49.1.0 原始 JAR。该依赖在主 JAR 的 `META-INF/unity/bukkit/` 内，原版权与许可文件位于该依赖内部的 `META-INF/maven/org.xerial/sqlite-jdbc/LICENSE` 与 `LICENSE.zentus`。驱动与 Paper 内清单的 SHA-256 相同。

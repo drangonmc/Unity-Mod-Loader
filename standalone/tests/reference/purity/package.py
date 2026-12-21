@@ -63,6 +63,20 @@ def package(o):
         sys.path.insert(0, str(HERE.parent/'review55'))
         from evidence55 import verify
         verify(o, ev, digest)
+        if ver=="0.6.0-Beta":
+            require(o.plugin_comparison and o.prior_release,"0.6.0 needs previous baseline and Paper/Unity plugin results")
+            plugins=read(o.plugin_comparison)
+            require(plugins["engine"]==digest and set(plugins["cases"])=={"unity-write","unity-read","paper-write","paper-read"},"plugin runs")
+            for run in plugins["cases"].values():
+                require(run["profile"]==["73457f40-b49a-4522-8b73-000000000060","UnityCacheProbe"],"durable SQLite profile")
+            matrix=read(o.original_matrix/"result.json")
+            for phase in matrix["runs"]:
+                require(phase["home"]["xyz"]==[24.5,80.0,5.5] and phase["home"]["client"]==phase["home"]["xyz"],"permission and home persistence")
+                require(phase["social"]=={"filtered":"u60public ###","mutedReceived":False,"blockedPrivateReceived":False,"deliveryBarrier":"u60afteractions"},"chat and blocked command")
+            require("ATLAS READY" in foreign["client55"] and any("TAGS nonempty" in s for s in foreign["server60"]) and
+                    any("filtered=1/0,0/1 broken=1 grief=deny,allow command=cancel,replace" in s for s in foreign["server60"]),"native events and registry state")
+            require(all(any("U60 FABRIC share and callbacks" in line for line in transfers["cases"][case]["messages"]) for case in ("independent","together")),"Fabric entrypoints and metadata")
+            shutil.copy2(o.plugin_comparison,ev/"worldedit-worldguard-paper-unity.json")
         write(ev/'corresponding-source.json',sourceReceipt)
         write(ev/'native-client-mod-events.json',foreign)
         write(ev/'inferred-fabric-api.json',transfers)
@@ -127,5 +141,7 @@ def package(o):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     for k in ('dist','reference','audit','baseline','owners','survey','adapters','stock','bounds','neo','fabric','language','gc','old-gc','paper','paper-usage','native-client','transfer','previous-engine','unpacked','eula','bundle','original-matrix','original-inputs','triage','predicates'):p.add_argument('--'+k,required=True,type=lambda v:Path(v).resolve())
+    p.add_argument('--prior-release',type=Path)
+    p.add_argument('--plugin-comparison',type=Path)
     p.add_argument('--concurrent',nargs='*',type=Path)
     package(p.parse_args())

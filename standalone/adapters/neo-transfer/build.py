@@ -27,6 +27,7 @@ CLASSES=("client/event/ExtractLevelRenderStateEvent","client/event/RegisterCondi
          "event/entity/living/LivingShieldBlockEvent","event/entity/living/LivingIncomingDamageEvent","event/entity/living/LivingDamageEvent",
          "event/entity/living/LivingDeathEvent","event/entity/living/LivingDropsEvent")
 CLASSES += (
+    "event/CommandEvent", "client/event/TextureAtlasStitchedEvent",
     "client/event/GatherEffectScreenTooltipsEvent",
     "client/event/MovementInputUpdateEvent",
     "client/event/RegisterBlockModelsEvent",

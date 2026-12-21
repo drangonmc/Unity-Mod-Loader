@@ -155,6 +155,13 @@ public final class ModConfigs {
         }
     }
 
+    public static synchronized List<ModConfig> getModConfigs(String id){
+        return configs.values().stream().filter(config->config.getModId().equals(id)).toList();
+    }
+    public static synchronized List<String> getConfigFileNames(String id,ModConfig.Type type){
+        return getModConfigs(id).stream().filter(config->config.getType()==type).map(ModConfig::getFileName).toList();
+    }
+    public static synchronized Map<String,ModConfig> getFileMap(){return Map.copyOf(configs);}
     public static synchronized Set<ModConfig> getConfigSet(ModConfig.Type type) {
         var result = new LinkedHashSet<ModConfig>();
         for (var c : configs.values())

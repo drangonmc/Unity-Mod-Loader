@@ -29,7 +29,11 @@ def verify(o, ev, engine):
     assert len(mixed["plugins"]) == 18 and mixed["hashesRecheckedAfterRestart"]
     for name, value in mixed["logs"].items():
         assert digest(directory / name) == value, name
-    assert triage["previousEngineSHA256"] == survey["before"]
+    if getattr(o,"prior_release",None):
+        assert survey["before"] == read(o.prior_release / "verified.json")["loaderSHA256"]
+        assert triage == read(o.prior_release / "library-preflight-20.json")
+    else:
+        assert triage["previousEngineSHA256"] == survey["before"]
     assert triage["counts"] == {"common": 7, "client": 8, "datagen": 5}
     assert len({r["owner"] for r in triage["errors"]}) == 20
     mods = directory / "instance/server/mods"

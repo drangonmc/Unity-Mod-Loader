@@ -8,6 +8,8 @@ import java.nio.file.*;
 import mc.unity.adapter.Entry;
 import mc.unity.adapter.common.FmlDescriptor;
 public final class LoaderView implements FabricLoader, AutoCloseable {
+    private volatile net.fabricmc.loader.api.ObjectShare share=net.fabricmc.loader.impl.UnityObjectShare.create();
+    public net.fabricmc.loader.api.ObjectShare getObjectShare(){return share;}
     public static final LoaderView INSTANCE = new LoaderView();
     public static final LanguageAdapter DEFAULT_ADAPTER=new LanguageAdapter(){
         public <T>T create(ModContainer owner,String definition,Class<T> type)throws LanguageAdapterException{
@@ -47,6 +49,24 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
                 public String getParentSubLocation(){if(parent==null)throw new UnsupportedOperationException("File origin");return Objects.requireNonNull(subLocation);}
             };
         }
+        private volatile List<net.fabricmc.loader.api.metadata.ModDependency> dependencies;
+        public Collection<net.fabricmc.loader.api.metadata.ModDependency> getDependencies(){
+            var cached=dependencies;
+            if(cached!=null)return cached;
+            var parsed=new ArrayList<net.fabricmc.loader.api.metadata.ModDependency>();
+            for(var kind:net.fabricmc.loader.api.metadata.ModDependency.Kind.values()){
+                var declarations=metadata.getAsJsonObject(kind.getKey());
+                if(declarations==null)continue;
+                for(var row:declarations.entrySet()){
+                    var value=row.getValue();
+                    var ranges=value.isJsonArray()?value.getAsJsonArray().asList().stream().map(com.google.gson.JsonElement::getAsString).toList():List.of(value.getAsString());
+                    try{parsed.add(new net.fabricmc.loader.impl.metadata.ModDependencyImpl(kind,row.getKey(),ranges));}
+                    catch(net.fabricmc.loader.api.VersionParsingException ex){throw new IllegalArgumentException(getId()+" "+kind.getKey()+" "+row.getKey(),ex);}
+                }
+            }
+            return dependencies=List.copyOf(parsed);
+        }
+        public boolean containsCustomElement(String key){return containsCustomValue(key);}
         public Collection<String> getLicense(){
             var license=metadata.get("license");if(license==null)return List.of();
             if(license.isJsonPrimitive())return List.of(license.getAsString());
@@ -415,6 +435,7 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
             if (failure != null)
                 throw failure;
         } finally {
+            share=net.fabricmc.loader.impl.UnityObjectShare.create();
             adapters=Map.of();mods=Map.of();
             upstream = false;
             game = null;

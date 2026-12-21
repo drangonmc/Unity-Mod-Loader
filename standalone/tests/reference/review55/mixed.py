@@ -33,6 +33,10 @@ def run(o):
         else:
             (dest/'unity-mods').mkdir();shutil.copy2(o.dist/'unity-client-witness.jar',dest/'unity-mods')
             (dest/'options.txt').write_text('onboardAccessibility:false\ntutorialStep:none\njoinedFirstServer:true\nguiScale:2\nlang:en_us\n')
+    if getattr(o,"operational",False):
+        sys.path.insert(0,str(HERE.parent/'review60'))
+        import operations
+        operations.configure(root/'server/plugins')
     if not o.pair:assert [len(manifest[n]) for n in ('server',*NAMES)]==[98,106,106] and len(inp['plugins'])==18
     evidence=dict(engine=acceptance.digest(engine),matrix=manifest,plugins={} if o.pair else inp['plugins'],runs=[])
     dump(o.out/'inputs.json',evidence)
@@ -69,6 +73,15 @@ def run(o):
                     window.act('qaShot44',label=phase+'-path')
                     shutil.copy2(root/who/'unity-qa'/(phase+'-path.png'),o.out/(phase+'-'+who+'-path.png'))
                     row['clients'][who]['config']=window.act('qaConfigOpen42',id='blockrunner',timeout=35)
+                if getattr(o,"operational",False):
+                    sys.path.insert(0,str(HERE.parent/'review29'))
+                    from services import homes
+                    if first:
+                        sv.send('lp user VolumeA permission set griefprevention.spam true')
+                        sv.send('fill 22 79 2 32 79 8 stone')
+                        sv.send('fill 22 80 2 32 82 8 air')
+                    row['home']=homes(sv,windows[0],first)
+                    row['social']=operations.verify(windows)
                 row['bags']=beta25.bags(sv,windows)
                 content.observed(sv,'data block 47 200 45 Items[{id:"minecraft:emerald",count:13}]','U55_CHEST',40)
                 row['chestEmeralds']=13
@@ -94,4 +107,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     for k in ('out','dist','previous','cache','eula'):p.add_argument('--'+k,required=True,type=lambda x:Path(x).resolve())
     p.add_argument('--pair',action='store_true')
+    p.add_argument('--operational',action='store_true')
     run(p.parse_args())

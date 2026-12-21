@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.5.5-Beta";
+    static final String VERSION = "0.6.0-Beta";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -102,7 +102,12 @@ class Build {
             for(String row:Files.readAllLines(pluginDir.resolve("SHA256SUMS"))){
                 var fields=row.split("  ",2);var lib=pluginDir.resolve(fields[1]);
                 if(!checksum(lib).equals(fields[0]))throw new IOException("Changed Bukkit API dependency "+lib);
-                pluginClasspath.add(lib); Files.copy(lib,embedded.resolve(fields[1]));pluginIndex.add(row);
+                pluginClasspath.add(lib); Files.copy(lib,embedded.resolve(fields[1]));
+                try(var jar=new java.util.jar.JarFile(lib.toFile())){
+                    boolean nativeCode=jar.stream().map(java.util.zip.ZipEntry::getName)
+                        .anyMatch(n->n.endsWith(".dll") || n.endsWith(".so") || n.endsWith(".dylib"));
+                    pluginIndex.add(nativeCode?row+"  native":row);
+                }
             }
             pluginClasspath.addAll(game);
             var adapterClasses=work.resolve("plugin-classes");

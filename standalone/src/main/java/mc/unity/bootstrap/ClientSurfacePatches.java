@@ -11,6 +11,8 @@ final class ClientSurfacePatches {
     private static MethodTypeDesc mt(String s){return MethodTypeDesc.ofDescriptor(s);}
     static void add(TransformPlan p,boolean client){
         ContentHooks55.add(p);
+        GameplayHooks60.add(p);
+        PlatformEvents60.add(p,client);
         ChunkEntityPatches.add(p);
         PlatformLifecyclePatches.add(p,client);
         StoragePatches.add(p,client);

@@ -36,14 +36,16 @@ public class CommonChecks {
         }
     }
     public static void start(IEventBus bus) {
+        Gameplay60.install();
         var holder=DeferredHolder.<Item,Item>create(KEY);
         if(holder.isBound())throw new AssertionError("reference bound prematurely");
         bus.addListener(ModifyRegistriesEvent.class,e->{
             var registry=e.getRegistry(Registries.ITEM);
             try {
+                Gameplay60.registry(registry);
                 var add=Registry.class.getMethod("addCallback",RegistryCallback.class);
                 add.invoke(registry,(AddCallback<Item>)(r,id,key,item)->{if(key.equals(KEY)&&r.getId(item)==id)adds++;});
-                add.invoke(registry,(BakeCallback<Item>)r->bakes++);
+                add.invoke(registry,(BakeCallback<Item>)r->{Gameplay60.baked(r);bakes++;});
             }catch(ReflectiveOperationException err){throw new IllegalStateException(err);}
         });
         bus.addListener(RegisterEvent.class,e->e.register(Registries.BLOCK,ID,()->new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK,ID)))));
@@ -54,11 +56,12 @@ public class CommonChecks {
             e.add(EntityTypes.PIG, Attributes.MAX_HEALTH,29);
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent.class,e->{
+            if(e.getOriginal().is(Items.IRON_PICKAXE))return;
             if(e.getHand()!=net.minecraft.world.InteractionHand.OFF_HAND || !e.getOriginal().is(Items.STICK))
                 throw new AssertionError("destroy item arguments");
             destroyEvents++;
         });
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityMobGriefingEvent.class,e->e.setCanGrief(!e.isMobGriefingEnabled()));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityMobGriefingEvent.class,e->{if(!(e.getEntity() instanceof net.minecraft.world.entity.monster.Ravager))e.setCanGrief(!e.isMobGriefingEnabled());});
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class,e->{
             if(!(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer player))return;
             int before=destroyEvents;
@@ -71,6 +74,7 @@ public class CommonChecks {
             var intersection=new net.neoforged.neoforge.common.crafting.IntersectionIngredient(List.of(a,b));
             if(!intersection.test(new ItemStack(Items.DIAMOND)) || intersection.test(new ItemStack(Items.EMERALD)))
                 throw new AssertionError("intersection membership");
+            Gameplay60.joined(player);
             System.out.println("U55 HOOKS original offhand stack and grief override; ingredient intersection tested");
         });
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class,e->{

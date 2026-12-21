@@ -14,6 +14,7 @@ public final class ModList {
         scans.clear();allScans=null;
     }
     public static synchronized void clear(){containers=Map.of();scans.clear();allScans=null;}
+    public void forEachModInOrder(java.util.function.Consumer<ModContainer> visitor){containers.values().forEach(visitor);}
     public List<ModContainer> getSortedMods(){return List.copyOf(containers.values());}
     public List<net.neoforged.neoforgespi.language.IModFileInfo> getModFiles(){
         return List.copyOf(net.neoforged.fml.loading.LoadingModList.get().getModFiles());

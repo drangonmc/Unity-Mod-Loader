@@ -13,6 +13,8 @@ public final class BuildCreativeModeTabContentsEvent extends UnityNeoTabAccess i
         return (UnityTabContents) event.output();
     }
     public CreativeModeTab.ItemDisplayParameters getParameters(){return event.parameters();}
+    public net.minecraft.world.flag.FeatureFlagSet getFlags(){return getParameters().enabledFeatures();}
+    public boolean hasPermissions(){return getParameters().hasPermissions();}
     public CreativeModeTab getTab() {
         return event.tab();
     }

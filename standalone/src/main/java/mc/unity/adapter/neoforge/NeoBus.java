@@ -260,8 +260,12 @@ public final class NeoBus implements IEventBus {
             if(owner!=null && (kind==net.neoforged.neoforge.event.ModifyDefaultComponentsEvent.class ||
                     kind==net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent.class ||
                     kind==net.neoforged.neoforge.registries.ModifyRegistriesEvent.class))supported=true;
-            if(owner==null && (kind==net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent.class ||
-                    kind==net.neoforged.neoforge.event.entity.EntityMobGriefingEvent.class))supported=true;
+            if(owner==null){
+                for(var event:List.of(net.neoforged.neoforge.event.CommandEvent.class, net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent.class,
+                                      net.neoforged.neoforge.event.entity.EntityMobGriefingEvent.class)){
+                    if(kind.isAssignableFrom(event)){clientCallbacks.add(event.getName());supported=true;}
+                }
+            }
             if(owner==null){
                 for(var type:List.of(net.neoforged.neoforge.client.event.lifecycle.ClientStartedEvent.class,net.neoforged.neoforge.client.event.MovementInputUpdateEvent.class,net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.Clone.class))
                     if(kind.isAssignableFrom(type)){clientCallbacks.add(type.getName());supported=true;}
@@ -270,6 +274,7 @@ public final class NeoBus implements IEventBus {
                 clientCallbacks.add("net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent");supported=true;
             }
             if(owner!=null && (kind.getName().equals("net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent") ||
+                    kind.getName().equals("net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent") ||
                     kind.getName().equals("net.neoforged.neoforge.client.event.RegisterParticleGroupsEvent"))) {
                 clientCallbacks.add(kind.getName());supported=true;
             }

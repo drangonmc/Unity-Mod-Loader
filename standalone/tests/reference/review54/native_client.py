@@ -11,7 +11,7 @@ def execute(o):
     engine,=o.dist.glob('unity-loader-*.jar')
     home=o.cache/'client-home';bundle=o.cache/'mojang-server-26.2.jar'
     cp=os.pathsep.join(map(str,[o.sdk/n for n in ('neo.jar','neo-loader.jar','neo-bus.jar','dist.jar','forge.jar','fmlcore.jar','bus.jar')]+[engine,home/'versions/26.2/26.2.jar',*sorted((home/'libraries').rglob('*.jar'))]))
-    subprocess.run(['javac','--release','25','-proc:none','-cp',cp,'-d',classes,HERE/'ClientLanguage.java',HERE/'ClientMod.java',HERE.parent/'review55/CommonChecks.java',HERE.parent/'review55/PresentationChecks.java'],check=True)
+    subprocess.run(['javac','--release','25','-proc:none','-cp',cp,'-d',classes,HERE/'ClientLanguage.java',HERE/'ClientMod.java',HERE.parent/'review60/Gameplay60.java',HERE.parent/'review55/CommonChecks.java',HERE.parent/'review55/PresentationChecks.java'],check=True)
     server=o.out/'server';client=o.out/'client'
     for instance in (server,client):
         mods=instance/'mods';mods.mkdir(parents=True)
@@ -57,7 +57,10 @@ def execute(o):
     server55=[l.split('U55 ',1)[1] for l in (o.out/'native.log').read_text('utf8',errors='replace').splitlines() if 'U55 ' in l]
     assert 'COMMON deferred holder add=1 bake=1 maxHealth=29 featherLimit=23' in server55 and 'DATAGEN generated sound definition with world resource context' in server55,server55
     assert 'HOOKS original offhand stack and grief override; ingredient intersection tested' in server55,server55
-    (o.out/'result.json').write_text(json.dumps(dict(engine=acceptance.digest(engine),gpu=status['gpu'],installed=[p.name for p in (client/'mods').iterdir()],events=events,client55=client55,server55=server55),indent=2),'utf8')
+    server60=[l.split('U60 ',1)[1] for l in (o.out/'native.log').read_text('utf8',errors='replace').splitlines() if 'U60 ' in l]
+    assert any(l.startswith('GAME filtered=') for l in server60) and any(l.startswith('TAGS nonempty') for l in server60) and server60.count('BAKE lookup and tags readable')==1,server60
+    assert 'ATLAS READY' in client55,client55
+    (o.out/'result.json').write_text(json.dumps(dict(engine=acceptance.digest(engine),gpu=status['gpu'],installed=[p.name for p in (client/'mods').iterdir()],events=events,client55=client55,server55=server55,server60=server60),indent=2),'utf8')
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     for k in ('out','dist','cache','sdk','eula'):p.add_argument('--'+k,type=lambda x:Path(x).resolve(),required=True)

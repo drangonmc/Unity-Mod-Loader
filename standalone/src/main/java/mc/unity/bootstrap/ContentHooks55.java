@@ -15,8 +15,8 @@ final class ContentHooks55 {
         plan.add("net/minecraft/core/Registry",188,"NeoForge registry callbacks","registration",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{
             b.withMethodBody("addCallback",MethodTypeDesc.of(CD_void,callback),ClassFile.ACC_PUBLIC,c->c.aload(0).aload(1)
                 .invokestatic(hooks,"add",MethodTypeDesc.of(CD_void,registry,callback)).return_());
-            b.withMethodBody("addCallback",MethodTypeDesc.of(CD_void,CD_Class,callback),ClassFile.ACC_PUBLIC,c->c.aload(0).aload(2)
-                .invokestatic(hooks,"add",MethodTypeDesc.of(CD_void,registry,callback)).return_());
+            b.withMethodBody("addCallback",MethodTypeDesc.of(CD_void,CD_Class,callback),ClassFile.ACC_PUBLIC,c->c.aload(0).aload(1).aload(2)
+                .invokestatic(hooks,"add",MethodTypeDesc.of(CD_void,registry,CD_Class,callback)).return_());
         })));
         plan.add("net/minecraft/core/MappedRegistry",188,"NeoForge registry callbacks","add and bake",(cf,m)->{
             int[] hits={0,0};var data=cf.transformClass(m,ClassTransform.transformingMethods(md->true,(method,element)->{
@@ -26,9 +26,11 @@ final class ContentHooks55 {
                 if(!register && !name.equals("freeze")){method.with(element);return;}
                 method.transformCode(code,(b,e)->{
                     if(register && e instanceof ReturnInstruction){hits[0]++;b.aload(0).aload(1).aload(2).invokestatic(hooks,"added",MethodTypeDesc.of(CD_void,registry,key,CD_Object));}
-                    if(!register && e instanceof InvokeInstruction call && call.owner().asInternalName().equals("net/minecraft/core/MappedRegistry$TagSet") && call.name().equalsString("isBound")){
+                    b.with(e);
+                    if(!register && e instanceof InvokeInstruction call && call.owner().asInternalName().equals("net/minecraft/core/MappedRegistry")
+                            && call.name().equalsString("refreshTagsInHolders") && call.typeSymbol().equals(MethodTypeDesc.of(CD_void))){
                         hits[1]++;b.aload(0).invokestatic(hooks,"bake",MethodTypeDesc.of(CD_void,registry));
-                    }b.with(e);
+                    }
                 });
             }));if(hits[0]!=1 || hits[1]!=1)throw new IOException("Changed registry lifecycle");return data;
         });

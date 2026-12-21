@@ -40,7 +40,7 @@ final class PluginSession implements AutoCloseable {
             } catch (IOException e) { throw new ClassNotFoundException(name,e); }
         }
         private static boolean owned(String n) {
-            return n.startsWith("org.bukkit.") || n.startsWith("io.papermc.paper.") ||
+            return n.startsWith("org.sqlite.") || n.startsWith("org.bukkit.") || n.startsWith("io.papermc.paper.") ||
                 n.startsWith("com.destroystokyo.paper.") || n.startsWith("net.kyori.") ||
                 n.startsWith("org.eclipse.sisu.") || n.startsWith("org.json.simple.") || n.startsWith("org.apache.commons.lang.") || n.startsWith("org.apache.commons.codec.") ||
                 n.startsWith("javax.inject.") || n.startsWith("org.apache.commons.logging.") || n.startsWith("org.eclipse.aether.") || n.startsWith("org.apache.maven.") || n.startsWith("org.codehaus.plexus.") ||
@@ -70,13 +70,16 @@ final class PluginSession implements AutoCloseable {
             } catch(URISyntaxException|MalformedURLException e){throw new IllegalArgumentException(source.toString(),e);}
         }
         @Override public URL findResource(String name){return sessionResource(super.findResource(name));}
+        @Override public URL getResource(String name){
+            return owned(name.replace('/','.'))?findResource(name):super.getResource(name);
+        }
         @Override public Enumeration<URL> findResources(String name)throws IOException {
             var urls=Collections.list(super.findResources(name));
             urls.replaceAll(Domain::sessionResource);return Collections.enumeration(urls);
         }
         @Override
         public Enumeration<URL> getResources(String name) throws IOException {
-            if (name.startsWith("META-INF/services/") && owned(name.substring("META-INF/services/".length())))
+            if (owned(name.replace('/','.')) || name.startsWith("META-INF/services/") && owned(name.substring("META-INF/services/".length())))
                 return findResources(name);
             return super.getResources(name);
         }
@@ -104,16 +107,24 @@ final class PluginSession implements AutoCloseable {
                      Objects.requireNonNull(loader.getResourceAsStream("META-INF/unity/bukkit/index")),
                      java.nio.charset.StandardCharsets.UTF_8))) {
                 for (String row : index.lines().toList()) {
-                    var fields = row.split("  ", 2);
-                    if (fields.length != 2 || !fields[1].matches("[a-zA-Z0-9._+%-]+\\.jar"))
-                        throw new IOException("Invalid embedded plugin library: " + row);
-                    Path file = session.temporary.resolve(fields[1]);
-                    try (var input = Objects.requireNonNull(
-                             loader.getResourceAsStream("META-INF/unity/bukkit/" + fields[1]))) {
-                        Files.copy(input, file);
+                    var fields=row.split("  ",-1);
+                    if(fields.length<2 || fields.length>3 || !fields[0].matches("[0-9a-f]{64}") ||
+                            !fields[1].matches("[a-zA-Z0-9._+%-]+\\.jar") || (fields.length==3 && !fields[2].equals("native")))
+                        throw new IOException("Invalid embedded plugin library: "+row);
+                    // JNI providers may still own native resource handles when an integrated server closes.
+                    // Share immutable verified bytes across sessions; each Domain still defines its own classes.
+                    Path parent=fields.length==3?Files.createDirectories(game.resolve("unity-data/native-libraries").resolve(fields[0])):session.temporary;
+                    Path file=parent.resolve(fields[1]);
+                    if(!Files.exists(file)){
+                        Path staged=Files.createTempFile(parent,"unity-lib-",".tmp");
+                        try(var input=Objects.requireNonNull(loader.getResourceAsStream("META-INF/unity/bukkit/"+fields[1]))){
+                            Files.copy(input,staged,StandardCopyOption.REPLACE_EXISTING);
+                            if(!mc.unity.bootstrap.VanillaBundle.hash(staged).equals(fields[0]))throw new IOException("Invalid embedded library "+fields[1]);
+                            try{Files.move(staged,file,StandardCopyOption.ATOMIC_MOVE);}
+                            catch(FileAlreadyExistsException concurrent){ /* Verified below. */ }
+                        }finally{Files.deleteIfExists(staged);}
                     }
-                    if (!mc.unity.bootstrap.VanillaBundle.hash(file).equals(fields[0]))
-                        throw new IOException("Changed embedded plugin library " + file.getFileName());
+                    if(!mc.unity.bootstrap.VanillaBundle.hash(file).equals(fields[0]))throw new IOException("Changed plugin library "+file);
                     urls.add(file.toUri().toURL());
                 }
             }

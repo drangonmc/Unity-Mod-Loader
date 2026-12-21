@@ -53,8 +53,14 @@ public final class EventHooks {
     public static void onPlayerDestroyItem(net.minecraft.world.entity.player.Player player,ItemStack stack,net.minecraft.world.InteractionHand hand){
         NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent(player,stack,hand));
     }
+    public static Object unityMobGriefing(Object rule,net.minecraft.server.level.ServerLevel level,net.minecraft.world.entity.Entity entity){
+        if(entity==null || !mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.event.entity.EntityMobGriefingEvent.class))return rule;
+        var event=new net.neoforged.neoforge.event.entity.EntityMobGriefingEvent(level,entity);
+        event.setCanGrief((Boolean)rule);
+        return NeoForge.EVENT_BUS.post(event).canGrief();
+    }
     public static boolean canEntityGrief(net.minecraft.server.level.ServerLevel level,net.minecraft.world.entity.Entity entity){
-        if(entity==null)return level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING);
+        if(entity==null || !mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.event.entity.EntityMobGriefingEvent.class))return level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING);
         return NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityMobGriefingEvent(level,entity)).canGrief();
     }
     private EventHooks() {}

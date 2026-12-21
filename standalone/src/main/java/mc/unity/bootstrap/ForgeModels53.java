@@ -7,6 +7,7 @@ final class ForgeModels53 {
     static final String TYPE="net/minecraftforge/fluids/FluidType",FLUID="net/minecraft/world/level/material/Fluid",MAN="net/minecraftforge/client/model/data/ModelDataManager",DATA="net/minecraftforge/client/model/data/ModelData";
     static void add(TransformPlan plan,boolean client){
         for(String name:List.of(FLUID,FLUID+"State"))ForgeAction53.install(plan,name,n->{
+            if(name.equals(FLUID))n.interfaces.add("mc/unity/adapter/forge/FluidTypeAccess");
             var m=new MethodNode(ACC_PUBLIC,"getFluidType","()L"+TYPE+";",null,null);n.methods.add(m);m.visitVarInsn(ALOAD,0);
             if(name.equals(FLUID))m.visitMethodInsn(INVOKESTATIC,TYPE,"of","(L"+FLUID+";)L"+TYPE+";");
             else{m.visitMethodInsn(INVOKEVIRTUAL,name,"getType","()L"+FLUID+";");m.visitMethodInsn(INVOKEVIRTUAL,FLUID,"getFluidType","()L"+TYPE+";");}

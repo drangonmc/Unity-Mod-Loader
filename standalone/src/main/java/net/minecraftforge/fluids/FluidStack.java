@@ -16,6 +16,8 @@ public class FluidStack {
         this.tag = tag == null ? null : tag.copy();
     }
     public FluidStack(FluidStack stack, int amount) { this(stack.fluid, amount, stack.tag); }
+    public net.minecraft.network.chat.Component getDisplayName(){return ((mc.unity.adapter.forge.FluidTypeAccess)getFluid()).getFluidType().getDescription(this);}
+    public String getTranslationKey(){return ((mc.unity.adapter.forge.FluidTypeAccess)getFluid()).getFluidType().getDescriptionId(this);}
     public final Fluid getRawFluid() { return fluid; }
     public final Fluid getFluid() { return isEmpty() ? Fluids.EMPTY : fluid; }
     public boolean isEmpty() { return fluid == Fluids.EMPTY || amount <= 0; }

@@ -14,7 +14,7 @@ def run(o):
     subprocess.run(['javac','--release','25','-proc:none','-cp',cp,'-d',classes,HERE/'FabricTransfer.java'],check=True)
     test=o.out/'transfer-probe.jar'
     with zipfile.ZipFile(test,'w') as z:
-        z.writestr('fabric.mod.json',json.dumps(dict(id='transferwitness',version='1',schemaVersion=1,entrypoints={'main':['qa.fabric54.FabricTransfer']},depends={'minecraft':'26.2','fabricloader':'>=0.19.0'},breaks={'fabric-api':'<0.100.0','fabric-api-base':['<1.0','>=99']},conflicts={'fabric-transfer-api-v1':'<8.0.0'})))
+        z.writestr('fabric.mod.json',json.dumps(dict(id='transferwitness',version='1',schemaVersion=1,entrypoints={'main':['qa.fabric54.FabricTransfer'],'callbacks':['qa.fabric54.FabricTransfer$Contributor']},depends={'minecraft':'26.2','fabricloader':'>=0.19.0'},breaks={'fabric-api':'<0.100.0','fabric-api-base':['<1.0','>=99']},conflicts={'fabric-transfer-api-v1':'<8.0.0'})))
         for file in classes.rglob('*.class'):z.write(file,file.relative_to(classes).as_posix())
     results={}
     for case in ('independent','original','together'):
@@ -37,8 +37,9 @@ def run(o):
                 if p.poll() is None:p.kill();p.wait()
                 t.join()
         lines=(base/'server.log').read_text('utf8',errors='replace').splitlines()
-        results[case]=dict(exit=p.returncode,ready=any('Standalone ready' in x for x in lines),messages=[l[:750] for l in lines if 'U54 FABRIC' in l or 'Exception in thread' in l or 'Caused by:' in l][-10:])
+        results[case]=dict(exit=p.returncode,ready=any('Standalone ready' in x for x in lines),messages=[l[:750] for l in lines if 'U54 FABRIC' in l or 'U60 FABRIC' in l or 'Exception in thread' in l or 'Caused by:' in l][-10:])
         (o.out/'result.json').write_text(json.dumps(dict(engine=hashlib.sha256(o.engine.read_bytes()).hexdigest(),authorSHA256=hashlib.sha256(o.lithium.read_bytes()).hexdigest(),cases=results),ensure_ascii=False,indent=2),'utf8')
+    assert all(any('U60 FABRIC share and callbacks, metadata=5' in l for l in results[c]['messages']) for c in ('independent','together')),results
     assert results['independent']['exit']==0 and any('remaining=5' in l for l in results['independent']['messages']),results
 if __name__=='__main__':
     p=argparse.ArgumentParser()

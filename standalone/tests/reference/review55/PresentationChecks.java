@@ -50,6 +50,14 @@ public class PresentationChecks {
                 throw new AssertionError("select property decode");
             mark("SELECT MODEL");
         });
+        mod.addListener(net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent.class,e->{
+            try{
+                var textures=(java.util.Map<?,?>)e.getAtlas().getClass().getMethod("getTextures").invoke(e.getAtlas());
+                if(textures.isEmpty())throw new AssertionError("atlas sprite map is empty");
+                try{textures.clear();throw new AssertionError("atlas map is mutable");}catch(UnsupportedOperationException expected){}
+                mark("ATLAS READY");
+            }catch(ReflectiveOperationException error){throw new AssertionError(error);}
+        });
         mod.addListener(RegisterBlockModelsEvent.class,e->{
             try{
                 Object builder=e.getBuilder();
@@ -65,7 +73,7 @@ public class PresentationChecks {
             }catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}
         });
         mod.addListener(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent.class,e->{
-            if(e.getParameters()==null || e.getParameters().holders()==null)throw new AssertionError("creative parameters");
+            if(e.getParameters()==null || e.getParameters().holders()==null || e.getFlags()!=e.getParameters().enabledFeatures() || e.hasPermissions()!=e.getParameters().hasPermissions())throw new AssertionError("creative parameters");
             mark("CREATIVE PARAMETERS");
         });
         mod.addListener(EntityRenderersEvent.CreateSkullModels.class,e->e.registerSkullModel(HEAD,ModelLayers.SKELETON_SKULL,Identifier.parse("minecraft:textures/entity/skeleton/skeleton.png")));

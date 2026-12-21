@@ -599,6 +599,11 @@ public final class Host implements PluginHost {
                     } catch (java.io.IOException e) {
                         LOG.warning(e.toString());
                     }
+                java.sql.DriverManager.drivers().filter(d -> d.getClass().getClassLoader()==Host.class.getClassLoader())
+                    .forEach(d -> {
+                        try { java.sql.DriverManager.deregisterDriver(d); }
+                        catch (java.sql.SQLException failure) { LOG.warning(failure.toString()); }
+                    });
                 mc.unity.runtime.EntityPresentation.clear();
                 playerEvents.close();
                 providers.clear();
