@@ -93,6 +93,25 @@ public final class FabricAdapter {
                 else
                     deps.add(new FmlDescriptor.Dependency(key, range, true, "AFTER"));
             }
+        for (String relation : List.of("breaks","conflicts")) {
+            if (!json.has(relation)) continue;
+            for (var kv : json.getAsJsonObject(relation).entrySet()) {
+                var val=kv.getValue();
+                String range=val.isJsonArray()?String.join(" || ",val.getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList()):val.getAsString();
+                if(val.isJsonArray() && val.getAsJsonArray().isEmpty()) continue;
+                var dep=new FmlDescriptor.Dependency(kv.getKey(),range,relation.equals("breaks")?"incompatible":"discouraged","NONE");
+                String fixed=fixed(kv.getKey());
+                if(fixed!=null && (!LoaderView.upstream() || Set.of("minecraft","java","fabricloader").contains(kv.getKey())))validate(id,dep,fixed);
+                else deps.add(dep);
+            }
+        }
         return new Entry(id, json.get("version").getAsString(), names, Entry.Kind.FABRIC, file, deps, sided);
+    }
+    public static void validate(String owner,FmlDescriptor.Dependency dep,String version) throws IOException {
+        if(!dep.negative()){FabricVersions.check(version,dep.range());return;}
+        if(!FabricVersions.matches(version,dep.range()))return;
+        String message=owner+" declares "+dep.kind()+" dependency "+dep.id()+" "+dep.range()+"; installed "+version;
+        if(dep.kind().equals("incompatible"))throw new IOException(message);
+        System.getLogger("mc.unity").log(System.Logger.Level.WARNING,message);
     }
 }

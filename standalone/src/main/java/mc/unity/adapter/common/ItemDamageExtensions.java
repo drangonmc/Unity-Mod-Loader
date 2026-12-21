@@ -11,6 +11,31 @@ import net.minecraftforge.common.extensions.IForgeItemStack;
 import net.neoforged.neoforge.common.extensions.IItemExtension;
 
 public final class ItemDamageExtensions {
+    private static final ClassValue<Integer> DURABILITY_OVERRIDES = new ClassValue<>() {
+        @Override protected Integer computeValue(Class<?> itemClass) {
+            try {
+                int mask = 0;
+                String[] names = {"getMaxDamage","getDamage","setDamage","isDamaged"};
+                for (int i = 0; i < names.length; i++) {
+                    var declaring = (i == 2 ? itemClass.getMethod(names[i], ItemStack.class, int.class)
+                                           : itemClass.getMethod(names[i], ItemStack.class)).getDeclaringClass();
+                    if (declaring == IItemExtension.class) continue;
+                    var platform = Mining.ownerOf(declaring);
+                    if (platform == null || platform == mc.unity.adapter.Entry.Kind.NEOFORGE)
+                        mask |= 1 << i;
+                }
+                return mask;
+            } catch (LinkageError optionalSignature) {
+                // getMethod can resolve unrelated descriptors on a mod class. Virtual dispatch can still
+                // resolve these four SDK methods without loading the absent optional integration.
+                var owner = Mining.ownerOf(itemClass);
+                return owner == null || owner == mc.unity.adapter.Entry.Kind.NEOFORGE ? 15 : 0;
+            } catch (NoSuchMethodException e) { throw new IllegalStateException("Missing item durability extension",e); }
+        }
+    };
+    public static boolean overridesDurability(ItemStack stack, int flag) {
+        return (DURABILITY_OVERRIDES.get(stack.getItem().getClass()) & flag) != 0;
+    }
     private record EquippedOwner(LivingEntity entity,Consumer<Item> delegate) implements Consumer<Item>{
         @Override public void accept(Item item){delegate.accept(item);}
     }

@@ -13,6 +13,14 @@ public final class NestedArchives implements AutoCloseable {
     private record
         Node(Path file, String id, String version, boolean mod, List<Edge> deps, List<Requirement> requires) {
     }
+    private static final Properties HOSTED=hosted();
+    private static Properties hosted(){
+        var result=new Properties();
+        try(var stream=NestedArchives.class.getResourceAsStream("/META-INF/unity/hosted-libraries.properties")){
+            if(stream!=null)result.load(stream);
+        }catch(IOException e){throw new ExceptionInInitializerError(e);}
+        return result;
+    }
     private record Requirement(String id, String range, boolean fabric, boolean exclude) {}
     private record Edge(String key, String range, String version, Node offered) {}
     private record Selection(Node node, String version) {}
@@ -512,6 +520,13 @@ public final class NestedArchives implements AutoCloseable {
                     var v = child.getAsJsonObject("version");
                     if (child.has("isObfuscated") && child.get("isObfuscated").getAsBoolean())
                         throw new IOException("Obfuscated nested archive requires remapping");
+                    String coordinate=identifier.get("group").getAsString()+"/"+identifier.get("artifact").getAsString();
+                    String supplied=HOSTED.getProperty(coordinate);
+                    if(supplied!=null){
+                        try{FmlDescriptor.checkRange(supplied,v.get("range").getAsString());}
+                        catch(IOException mismatch){throw new IOException("Bundled library "+coordinate+" "+supplied+" cannot satisfy "+f,mismatch);}
+                        continue;
+                    }
                     var inner = extract(jar, child.get("path").getAsString(), depth);
                     if (inner != null)
                         add(edges,

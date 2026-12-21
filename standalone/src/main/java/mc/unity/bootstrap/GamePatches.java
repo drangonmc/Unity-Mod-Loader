@@ -89,6 +89,7 @@ final class GamePatches {
         PortalPatches.add(plan);
         LifePatches.add(plan);
         WorldActionPatches.add(plan);
+        WorldProtectionPatches.add(plan);
         AttachmentWirePatches.add(plan);
         if(client)ClientLevelPatches.add(plan);
         ActionPatches.add(plan, client);

@@ -33,7 +33,9 @@ public interface BusGroup {
                     || (!monitor && m.getParameterCount() != 1))
                     throw new IllegalArgumentException("Invalid event handler " + m);
                 var handle = lookup.unreflect(m);
-                final var call = instance == null ? handle : handle.bindTo(instance);
+                final var bound = instance == null ? handle : handle.bindTo(instance);
+                final var call=bound.asType(monitor?java.lang.invoke.MethodType.methodType(void.class,Object.class,boolean.class):
+                    java.lang.invoke.MethodType.methodType(m.getReturnType(),Object.class));
                 var evt = m.getParameterTypes()[0];
                 EventBus<Object> bus;
                 Method getter = null;
@@ -55,14 +57,14 @@ public interface BusGroup {
                     if (!(bus instanceof CancellableEventBus<Object> cb)
                         || m.getReturnType() != void.class || sub.alwaysCancelling())
                         throw new IllegalArgumentException("Invalid monitor " + m);
-                    token = cb.addListener((e, cancelled) -> invoke(call, e, cancelled));
+                    token = cb.addListener((e, cancelled) -> monitorCall(call,e,cancelled));
                 } else if (m.getReturnType() == boolean.class) {
                     if (!(bus instanceof CancellableEventBus<Object> cb) || sub.alwaysCancelling())
                         throw new IllegalArgumentException("Invalid predicate " + m);
                     token = cb.addListener(
-                        sub.priority(), (java.util.function.Predicate<Object>) e -> (boolean) invoke(call, e));
+                        sub.priority(), (java.util.function.Predicate<Object>) e -> predicate(call,e));
                 } else if (m.getReturnType() == void.class) {
-                    java.util.function.Consumer<Object> handler = e -> invoke(call, e);
+                    java.util.function.Consumer<Object> handler = e -> consume(call,e);
                     if (sub.alwaysCancelling()) {
                         if (!(bus instanceof CancellableEventBus<Object> cb))
                             throw new IllegalArgumentException("Not cancellable " + m);
@@ -79,15 +81,13 @@ public interface BusGroup {
             throw new IllegalArgumentException("Invalid event subscriber " + type, e);
         }
     }
-    private static Object invoke(MethodHandle handle, Object... args) {
-        try {
-            return handle.invokeWithArguments(args);
-        } catch (RuntimeException | Error e) {
-            throw e;
-        } catch (Throwable t) {
-            throw new IllegalStateException(t);
-        }
+    private static RuntimeException failure(Throwable t){
+        if(t instanceof Error error)throw error;
+        return t instanceof RuntimeException runtime?runtime:new IllegalStateException(t);
     }
+    private static void consume(MethodHandle call,Object event){try{call.invokeExact(event);}catch(Throwable t){throw failure(t);}}
+    private static boolean predicate(MethodHandle call,Object event){try{return (boolean)call.invokeExact(event);}catch(Throwable t){throw failure(t);}}
+    private static void monitorCall(MethodHandle call,Object event,boolean cancelled){try{call.invokeExact(event,cancelled);}catch(Throwable t){throw failure(t);}}
     default void unregister(Collection<EventListener> listeners) {
         for (var token : listeners) mc.unity.adapter.forge.CommandBus.remove(token);
     }

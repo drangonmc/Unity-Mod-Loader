@@ -15,7 +15,8 @@ public final class Dedicated {
                 "This directory belongs to the compatibility server. Choose a separate standalone instance.");
         if (!Files.exists(instance.resolve("server.properties"))) {
             try (var input = Dedicated.class.getResourceAsStream("/META-INF/unity/default-server.properties")) {
-                Files.copy(java.util.Objects.requireNonNull(input), instance.resolve("server.properties"));
+                var template=new String(java.util.Objects.requireNonNull(input).readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+                Files.writeString(instance.resolve("server.properties"),template.replace("@VERSION@",mc.unity.bootstrap.Main.VERSION),StandardOpenOption.CREATE_NEW);
             } catch (FileAlreadyExistsException ignored) { /* a concurrent starter created it */
             }
         }

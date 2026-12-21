@@ -1,3 +1,4 @@
+/* Portions copyright NeoForged and contributors. SPDX-License-Identifier: LGPL-2.1-only */
 package net.neoforged.neoforge.common.extensions;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Item;
@@ -14,6 +15,22 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.entity.FuelValues;
 
 public interface IItemExtension extends mc.unity.adapter.common.Mining.MiningItem {
+    default boolean isDamageable(ItemStack stack) {
+        return stack.has(net.minecraft.core.component.DataComponents.MAX_DAMAGE);
+    }
+    default boolean isDamaged(ItemStack stack) {
+        return stack.getDamageValue() > 0;
+    }
+    default int getMaxDamage(ItemStack stack) {
+        return stack.getOrDefault(net.minecraft.core.component.DataComponents.MAX_DAMAGE, 0);
+    }
+    default int getDamage(ItemStack stack) {
+        return net.minecraft.util.Mth.clamp(stack.getOrDefault(net.minecraft.core.component.DataComponents.DAMAGE, 0), 0, stack.getMaxDamage());
+    }
+    default void setDamage(ItemStack stack, int damage) {
+        stack.set(net.minecraft.core.component.DataComponents.DAMAGE, net.minecraft.util.Mth.clamp(damage, 0, stack.getMaxDamage()));
+    }
+    default float getXpRepairRatio(ItemStack stack) { return 1.0F; }
     default ItemStackTemplate getCraftingRemainder(ItemInstance instance) {
         return ((Item)this).getCraftingRemainder();
     }

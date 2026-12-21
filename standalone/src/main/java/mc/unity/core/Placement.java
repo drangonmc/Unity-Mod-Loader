@@ -41,6 +41,7 @@ public final class Placement {
         final Map<BlockPos, List<Removal>> effects = new LinkedHashMap<>();
         final Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> originalEntities =
             new HashMap<>();
+        final List<net.minecraft.world.entity.Entity> spawned=new ArrayList<>();
         Change writing;
         void defer(Runnable effect) {
             effects.computeIfAbsent(writing.pos, k -> new ArrayList<>()).add(new Removal(writing, effect));
@@ -125,13 +126,43 @@ public final class Placement {
         if (!capturing(level))
             state.onPlace(level, pos, old, moved);
     }
+    public static void spawned(net.minecraft.world.entity.Entity entity){
+        var capture=active.get();
+        if(capture!=null && capture.level==entity.level() && !(entity instanceof net.minecraft.world.entity.player.Player))
+            capture.spawned.add(entity);
+    }
     public static final class Use {
         final UseOnContext context;
         final ItemStack before;
         final Capture capture;
+        final List<ItemStack> inventory;
+        final ItemStack cursor;
+        List<ItemStack> afterUse;
+        ItemStack afterCursor;
+        void endCapture(){
+            var bag=context.getPlayer().getInventory();
+            afterUse=new ArrayList<>(bag.getContainerSize());
+            for(int i=0;i<bag.getContainerSize();i++)afterUse.add(bag.getItem(i).copy());
+            afterCursor=menu.getCarried().copy();
+        }
+        final net.minecraft.world.inventory.AbstractContainerMenu menu;
+        void restoreItems(){
+            for(var entity:capture.spawned)if(!entity.isRemoved())entity.discard();
+            var player=context.getPlayer();
+            for(int i=0;i<inventory.size();i++){
+                if((afterUse==null || ItemStack.matches(player.getInventory().getItem(i),afterUse.get(i))) && !ItemStack.matches(player.getInventory().getItem(i),inventory.get(i)))
+                    player.getInventory().setItem(i,inventory.get(i));
+            }
+            if(player.containerMenu==menu && (afterUse==null || ItemStack.matches(menu.getCarried(),afterCursor)) && !ItemStack.matches(menu.getCarried(),cursor))menu.setCarried(cursor);
+            player.getInventory().setChanged();
+        }
         Use(UseOnContext context) {
             this.context = context;
             before = context.getItemInHand().copy();
+            var bag=context.getPlayer().getInventory();
+            inventory=new ArrayList<>(bag.getContainerSize());
+            for(int i=0;i<bag.getContainerSize();i++)inventory.add(bag.getItem(i).copy());
+            menu=context.getPlayer().containerMenu;cursor=menu.getCarried().copy();
             capture = new Capture(context.getLevel());
         }
     }
@@ -150,7 +181,7 @@ public final class Placement {
         try {
             rollback(use.capture.changes);
         } finally {
-            use.context.getPlayer().setItemInHand(use.context.getHand(), use.before);
+            use.restoreItems();
             sync(use.context.getPlayer(), use.capture.changes);
         }
     }
@@ -181,6 +212,7 @@ public final class Placement {
             var net = netChanges(changes);
             commits = net.stream().filter(t -> t.end != t.start.old).toList();
             if (!commits.isEmpty() && Actions.active(Actions.Kind.PLACE)) {
+                use.endCapture();
                 var event = Actions.player(Actions.Kind.PLACE, player);
                 event.changes = commits.stream().map(Transition::start).toList();
                 event.pos = event.changes.getFirst().pos;
@@ -203,7 +235,7 @@ public final class Placement {
                 try {
                     rollback(changes);
                 } finally {
-                    player.setItemInHand(hand, before);
+                    use.restoreItems();
                     sync(player, changes);
                 }
         }

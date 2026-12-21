@@ -24,7 +24,7 @@ import org.bukkit.event.world.*;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
-public final class Host implements PluginHost {
+public final class Host implements PluginHost, BukkitProtection {
     static Host current;
     static Host active() {
         return Objects.requireNonNull(current);
@@ -57,6 +57,18 @@ public final class Host implements PluginHost {
     public net.minecraft.network.chat.Component deathMessage(ServerPlayer p,net.minecraft.network.chat.Component c){return life.message(p,c);}
     public void restored(ServerPlayer p,ServerPlayer old,boolean alive){life.restored(p,old,alive);}
     public net.minecraft.world.level.portal.TeleportTransition respawning(ServerPlayer p,net.minecraft.world.level.portal.TeleportTransition t,boolean alive){return life.respawn(p,t,alive);}
+    public void worldChanged(ServerPlayer player,ServerLevel from){
+        if(views!=null && org.bukkit.event.player.PlayerChangedWorldEvent.getHandlerList().getRegisteredListeners().length!=0)
+            fire(new org.bukkit.event.player.PlayerChangedWorldEvent(views.player(player),views.world(from)));
+    }
+    public String consoleCommand(CommandSourceStack source,String command,boolean remote){
+        var handlers=remote?org.bukkit.event.server.RemoteServerCommandEvent.getHandlerList():org.bukkit.event.server.ServerCommandEvent.getHandlerList();
+        if(views==null || handlers.getRegisteredListeners().length==0)return command;
+        var sender=views.sender(source);
+        var event=remote?new org.bukkit.event.server.RemoteServerCommandEvent(sender,command):new org.bukkit.event.server.ServerCommandEvent(sender,command);
+        fire(event);
+        return event.isCancelled()?null:event.getCommand();
+    }
     public boolean menuOpen(ServerPlayer p,net.minecraft.world.inventory.AbstractContainerMenu m,net.minecraft.world.MenuProvider provider){
         var title=provider.getDisplayName();
         if(org.bukkit.event.inventory.InventoryOpenEvent.getHandlerList().getRegisteredListeners().length!=0){
@@ -84,10 +96,38 @@ public final class Host implements PluginHost {
     final List<PaperHandler> paper = new ArrayList<>();
     private List<PluginFile> files;
     private CommandDispatcher<CommandSourceStack> dispatcher;
+    private final Map<String,org.bukkit.plugin.Plugin> boundCommands=new HashMap<>();
+    private final Map<String,com.mojang.brigadier.tree.LiteralCommandNode<CommandSourceStack>> displaced=new HashMap<>();
+    private void installCommand(String name,Plugin owner,com.mojang.brigadier.tree.LiteralCommandNode<CommandSourceStack> command){
+        if(boundCommands.containsKey(name))return;
+        var tree=dispatcher.getRoot();
+        var previous=tree.getChild(name);
+        if(previous!=null){
+            if(name.indexOf(':')>=0 || !(previous instanceof com.mojang.brigadier.tree.LiteralCommandNode<CommandSourceStack> literal))return;
+            String qualified="minecraft:"+name;
+            if(tree.getChild(qualified)==null){
+                var backup=new com.mojang.brigadier.tree.LiteralCommandNode<CommandSourceStack>(qualified,literal.getCommand(),literal.getRequirement(),literal.getRedirect(),literal.getRedirectModifier(),literal.isFork());
+                literal.getChildren().forEach(backup::addChild);tree.addChild(backup);
+            }
+            displaced.put(name,literal);
+            dropLiteral(tree,name);
+        }
+        tree.addChild(command);boundCommands.put(name,owner);
+    }
+    private static void dropLiteral(com.mojang.brigadier.tree.RootCommandNode<?> root,String name){
+        try{
+            var type=com.mojang.brigadier.tree.CommandNode.class;
+            var lookup=java.lang.invoke.MethodHandles.privateLookupIn(type,java.lang.invoke.MethodHandles.lookup());
+            for(String field:List.of("children","literals"))
+                ((Map<?,?>)lookup.findVarHandle(type,field,Map.class).get(root)).remove(name);
+        }catch(ReflectiveOperationException problem){throw new IllegalStateException("Brigadier command tree",problem);}
+    }
+
     private final Map<UUID, Integer> levels = new HashMap<>();
     final Map<String, PluginFile.Loader> providers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Set<String> failed=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
     private boolean worldsReady;
-    private Runnable detachGameplay;
+    private Runnable detachGameplay, detachRespawn;
     private boolean closed;
     private record PaperHandler(Plugin plugin, LifecycleEventHandler handler) {}
     public static final Logger LOG = Logger.getLogger("mc.unity.plugins");
@@ -114,6 +154,7 @@ public final class Host implements PluginHost {
     }
     @Override
     public void registerCommands(CommandDispatcher<CommandSourceStack> next) {
+        if(dispatcher!=next){boundCommands.clear();displaced.clear();}
         dispatcher = next;
         if (!enabled.isEmpty())
             bind();
@@ -128,16 +169,24 @@ public final class Host implements PluginHost {
             Thread.currentThread().setContextClassLoader(getClass().getClassLoader());
             views = new BukkitViews(this);
             server = ServerFacade.create(views.server(),game);
+            detachRespawn = mc.unity.core.Events.RESPAWNED.listen(r -> {
+                if(r.player().level()!=r.old().level())worldChanged(r.player(),r.old().level());
+            });
             detachGameplay = mc.unity.core.Actions.attachScoped(new GameplayEvents(this));
             Bukkit.setServer(server);
             views.bindCommands(server);
-            for (var f : files)
-                loaders.put(f.name(), new PluginFile.Loader(f, this));
-            PluginFile.providers(files).forEach((id, name) -> providers.put(id, loaders.get(name)));
-            for (var loader : loaders.values())
-                loader.link(providers);
+            for (var f : files) {
+                try{loaders.put(f.name(),new PluginFile.Loader(f,this));}
+                catch(Exception | LinkageError failure){failPlugin(f,failure);}
+            }
+            PluginFile.providers(files).forEach((id,name)->{var loader=loaders.get(name);if(loader!=null && !failed.contains(name))providers.put(id,loader);});
+            for (var loader : List.copyOf(loaders.values())){
+                try{loader.link(providers);}catch(Exception|LinkageError failure){failPlugin(loader.file,failure);}
+            }
             for (var f : files) {
                 var cl = loaders.get(f.name());
+                if(!available(f))continue;
+                try{
                 Thread.currentThread().setContextClassLoader(cl);
                 var plugin = Class.forName(f.description().getMain(), true, cl)
                                  .asSubclass(JavaPlugin.class)
@@ -147,6 +196,7 @@ public final class Host implements PluginHost {
                 if (!f.paper())
                     declare(plugin);
                 plugin.onLoad();
+                }catch(Throwable failure){failPlugin(f,failure);}
             }
             enable(org.bukkit.plugin.PluginLoadOrder.STARTUP);
         } catch (Exception | Error ex) {
@@ -162,10 +212,39 @@ public final class Host implements PluginHost {
             Thread.currentThread().setContextClassLoader(old);
         }
     }
+    private boolean available(PluginFile file){
+        if(failed.contains(file.name()))return false;
+        for(String dep:file.requires()){
+            var provider=providers.get(dep);
+            if(provider==null || failed.contains(provider.file.name())){
+                failPlugin(file,new IllegalStateException("Unavailable dependency "+dep));return false;
+            }
+        }
+        return true;
+    }
+    private void failPlugin(PluginFile file,Throwable problem){
+        if(problem instanceof VirtualMachineError fatal)throw fatal;
+        if(problem instanceof ThreadDeath death)throw death;
+        if(!failed.add(file.name()))return;
+        LOG.log(java.util.logging.Level.SEVERE,"Disabling failed plugin "+file.name()+" ("+file.jar()+")",problem);
+        var loader=loaders.get(file.name());
+        if(loader!=null && loader.plugin!=null){
+            var plugin=loader.plugin;
+            disable(plugin);
+            HandlerList.unregisterAll(plugin);
+            commands.values().removeIf(command->command instanceof PluginCommand c && c.getPlugin()==plugin);
+            paper.removeIf(row->row.plugin==plugin);
+        }
+        providers.values().removeIf(value->value==loader);
+        for(var dependent:files){
+            if(dependent.requires().stream().anyMatch(dep->dep.equalsIgnoreCase(file.name()) || file.description().getProvides().stream().anyMatch(dep::equalsIgnoreCase)))
+                failPlugin(dependent,new IllegalStateException("Failed dependency "+file.name()));
+        }
+    }
     private void enable(org.bukkit.plugin.PluginLoadOrder order) {
         for (var f : files) {
             var cl = loaders.get(f.name());
-            if (cl.plugin.getDescription().getLoad() != order || cl.plugin.isEnabled())
+            if (!available(f) || cl==null || cl.plugin==null || cl.plugin.getDescription().getLoad() != order || cl.plugin.isEnabled())
                 continue;
             Thread thread = Thread.currentThread();
             var previous = thread.getContextClassLoader();
@@ -176,7 +255,8 @@ public final class Host implements PluginHost {
                 if(!cl.plugin.isEnabled())continue;
                 fire(new org.bukkit.event.server.PluginEnableEvent(cl.plugin));
                 LOG.info("Enabled " + f.name() + " " + f.description().getVersion());
-            } finally {
+            } catch(Throwable failure){failPlugin(f,failure);}
+            finally {
                 thread.setContextClassLoader(previous);
             }
         }
@@ -191,6 +271,7 @@ public final class Host implements PluginHost {
         enable(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
         if (dispatcher != null)
             bind();
+        PluginEvents.reportCoverage();
         fire(new org.bukkit.event.server.ServerLoadEvent(
             org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
     }
@@ -234,7 +315,8 @@ public final class Host implements PluginHost {
         for (var entry : commands.entrySet()) {
             var cmd = entry.getValue();
             var name = entry.getKey();
-            register(name, cmd::testPermissionSilent,
+            if(!(cmd instanceof PluginCommand pc) || !pc.getPlugin().isEnabled())continue;
+            register(name, pc.getPlugin(),cmd::testPermissionSilent,
                      (source, args) -> cmd.execute(views.sender(source), name, args) ? 1 : 0,
                      (source,args)->cmd.tabComplete(views.sender(source),name,args));
         }
@@ -245,7 +327,7 @@ public final class Host implements PluginHost {
                         for(Object v:a)if(v instanceof com.mojang.brigadier.tree.LiteralCommandNode tree){
                             var labels=new LinkedHashSet<String>();labels.add(tree.getLiteral());labels.add(entry.plugin.getName().toLowerCase(Locale.ROOT)+":"+tree.getLiteral());
                             for(Object param:a)if(param instanceof Collection<?> aliases)for(var alias:aliases)labels.add(alias.toString());
-                            for(var label:labels)if(dispatcher.getRoot().getChild(label)==null)dispatcher.getRoot().addChild(PaperTree.convert(tree,label,this::paperSource));
+                            for(var label:labels)installCommand(label,entry.plugin,(com.mojang.brigadier.tree.LiteralCommandNode)PaperTree.convert(tree,label,this::paperSource));
                             return Set.copyOf(labels);
                         }
                     }
@@ -259,7 +341,7 @@ public final class Host implements PluginHost {
                                 for (var s : list)
                                     labels.add(s.toString());
                         for (var label : labels)
-                            register(label, cmd::canUse, (source, args) -> {
+                            register(label,entry.plugin,cmd::canUse, (source, args) -> {
                                 var paperSource=paperSource(source);
                                 cmd.execute(paperSource, args);
                                 return 1;
@@ -284,10 +366,9 @@ public final class Host implements PluginHost {
             default->throw Views.unsupported("Paper command source",m);
         });
     }
-    private void register(String name, Predicate<CommandSender> allowed,
+    private void register(String name,Plugin owner, Predicate<CommandSender> allowed,
                           ToIntBiFunction<CommandSourceStack, String[]> callback, java.util.function.BiFunction<CommandSourceStack,String[],java.util.Collection<String>> suggest) {
-        if (dispatcher.getRoot().getChild(name) != null)
-            return;
+        if(boundCommands.containsKey(name))return;
         var node =
             Commands.literal(name)
                 .requires(s -> allowed.test(views.sender(s)))
@@ -299,7 +380,7 @@ public final class Host implements PluginHost {
                           .executes(c
                                     -> callback.applyAsInt(
                                         c.getSource(), StringArgumentType.getString(c, "args").split(" +"))));
-        dispatcher.register(node);
+        installCommand(name,owner,node.build());
     }
     void listen(Listener listener, Plugin owner) {
         PluginEvents.listen(listener, owner);
@@ -550,6 +631,11 @@ public final class Host implements PluginHost {
     }
     void disable(JavaPlugin plugin){
         if(!enabled.remove(plugin))return;
+        if(dispatcher!=null)for(var name:List.copyOf(boundCommands.keySet())){
+            if(boundCommands.get(name)!=plugin)continue;
+            dropLiteral(dispatcher.getRoot(),name);boundCommands.remove(name);
+            var old=displaced.remove(name);if(old!=null)dispatcher.getRoot().addChild(old);
+        }
         long start=Boolean.getBoolean("mc.unity.shutdownDiagnostics")?System.nanoTime():0;
         try{
             fire(new org.bukkit.event.server.PluginDisableEvent(plugin));
@@ -581,6 +667,7 @@ public final class Host implements PluginHost {
         if (closed)
             return;
         closed = true;
+        if (detachRespawn != null) {detachRespawn.run();detachRespawn=null;}
         if (detachGameplay != null) {
             detachGameplay.run();
             detachGameplay = null;
@@ -606,6 +693,7 @@ public final class Host implements PluginHost {
                     });
                 mc.unity.runtime.EntityPresentation.clear();
                 playerEvents.close();
+                PluginEvents.clearCoverage();
                 providers.clear();
                 loaders.clear();
                 if (current == this)

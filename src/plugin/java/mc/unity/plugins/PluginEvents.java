@@ -72,6 +72,10 @@ final class PluginEvents {
         if (Boolean.getBoolean("mc.unity.strictBukkitEvents")) throw new IllegalPluginAccessException(message);
         if (warned.add(message)) Host.LOG.warning(message);
     }
+    static void reportCoverage(){
+        if(!warned.isEmpty())Host.LOG.warning("Plugins registered listeners without a verified game hook: "+new java.util.TreeSet<>(warned));
+    }
+    static void clearCoverage(){warned.clear();}
     static void listen(Listener listener, Plugin plugin) {
         ensureEnabled(plugin);
         var entries = declared(listener, plugin);

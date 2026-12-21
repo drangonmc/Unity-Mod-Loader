@@ -17,13 +17,16 @@ public final class Diagnostics {
             var matcher=SYMBOL.matcher(Objects.toString(ex.getMessage(),""));
             while(matcher.find() && messages.size()<30)messages.add(matcher.group());
         }
-        if(messages.isEmpty())messages.add("Startup exception: "+cause.getClass().getName());
+        if(messages.isEmpty()){
+            for(Throwable ex=cause;ex!=null && messages.size()<8;ex=ex.getCause())
+                messages.add(ex.getClass().getSimpleName()+": "+Objects.toString(ex.getMessage(),""));
+        }
         try{Path out=dir.resolve("unity-data/last-load-errors.txt");Files.createDirectories(out.getParent());Files.write(out,messages,StandardCharsets.UTF_8);}
         catch(IOException ignored){}
     }
     public static Path write(Path game,Collection<String> liveMods,Collection<String> livePlugins)throws IOException{
         var lines=new ArrayList<String>();
-        lines.add("Unity "+Main.VERSION+" | Minecraft 26.2 | Java "+Runtime.version());
+        lines.add("Unity "+Main.VERSION+" build "+Main.buildId()+" | Minecraft 26.2 | Java "+Runtime.version());
         if(liveMods!=null)lines.add("Loaded mods: "+String.join(", ",liveMods));
         if(livePlugins!=null)lines.add("Enabled plugins: "+String.join(", ",livePlugins));
         inspect(lines,game.resolve("mods"),false);

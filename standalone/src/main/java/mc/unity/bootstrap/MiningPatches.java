@@ -20,6 +20,57 @@ final class MiningPatches {
     private static final ClassDesc NEO_STATE=ClassDesc.of("net.neoforged.neoforge.common.extensions.IBlockStateExtension");
     private static final ClassDesc FLUID=ClassDesc.of("net.minecraft.world.level.material.FluidState");
     static void add(TransformPlan plan, boolean client) {
+        plan.add("net/minecraft/world/entity/ExperienceOrb", 194, "Experience", "mending repair ratio", (cf, model) -> {
+            int[] hits = {0};
+            byte[] bytes = cf.transformClass(model, ClassTransform.transformingMethodBodies(
+                m -> m.methodName().equalsString("repairPlayerItems"), (code, instruction) -> {
+                    if (instruction instanceof InvokeInstruction call && call.name().equalsString("modifyDurabilityToRepairFromXp")
+                            && call.owner().asInternalName().equals("net/minecraft/world/item/enchantment/EnchantmentHelper")) {
+                        int amount = code.allocateLocal(TypeKind.INT);
+                        code.istore(amount).dup().invokeinterface(ClassDesc.of("net.neoforged.neoforge.common.extensions.IItemStackExtension"),
+                            "getXpRepairRatio", MethodTypeDesc.of(CD_float)).iload(amount).i2f().fmul().f2i();
+                        hits[0]++;
+                    }
+                    code.with(instruction);
+                }));
+            if (hits[0] != 1) throw new IOException("Changed mending repair call count " + hits[0]);
+            return bytes;
+        });
+        plan.add("net/minecraft/world/item/ItemStack", 194, "Durability", "stack-sensitive item methods", (cf, model) -> {
+            var item=ClassDesc.of("net.minecraft.world.item.Item");
+            var ext=ClassDesc.of("net.neoforged.neoforge.common.extensions.IItemExtension");
+            var hooks=ClassDesc.of("mc.unity.adapter.common.ItemDamageExtensions");
+            var names=java.util.Map.of("getMaxDamage",1,"getDamageValue",2,"setDamageValue",4,"isDamaged",8);
+            int[] hits={0};
+            byte[] result=cf.transformClass(model,(out,el)->{
+                if (!(el instanceof MethodModel method) || !names.containsKey(method.methodName().stringValue())) {out.with(el);return;}
+                int flag=names.get(method.methodName().stringValue());
+                var expected=flag==4?MethodTypeDesc.of(CD_void,CD_int):MethodTypeDesc.of(flag==8?CD_boolean:CD_int);
+                if (!method.methodTypeSymbol().equals(expected)) {out.with(el);return;}
+                hits[0]++;
+                out.transformMethod(method,MethodTransform.transformingCode(new CodeTransform() {
+                    @Override public void atStart(CodeBuilder code) {
+                        var vanilla=code.newLabel();
+                        code.aload(0).loadConstant(flag).invokestatic(hooks,"overridesDurability",MethodTypeDesc.of(CD_boolean,STACK,CD_int)).ifeq(vanilla);
+                        if(flag==8) {
+                            var damageable=code.newLabel();
+                            code.aload(0).invokevirtual(STACK,"isDamageableItem",MethodTypeDesc.of(CD_boolean)).ifne(damageable).iconst_0().ireturn().labelBinding(damageable);
+                        }
+                        code.aload(0).invokevirtual(STACK,"getItem",MethodTypeDesc.of(item)).aload(0);
+                        switch(flag) {
+                            case 1 -> code.invokeinterface(ext,"getMaxDamage",MethodTypeDesc.of(CD_int,STACK)).ireturn();
+                            case 2 -> code.invokeinterface(ext,"getDamage",MethodTypeDesc.of(CD_int,STACK)).ireturn();
+                            case 4 -> code.iload(1).invokeinterface(ext,"setDamage",MethodTypeDesc.of(CD_void,STACK,CD_int)).return_();
+                            case 8 -> code.invokeinterface(ext,"isDamaged",MethodTypeDesc.of(CD_boolean,STACK)).ireturn();
+                        }
+                        code.labelBinding(vanilla);
+                    }
+                    @Override public void accept(CodeBuilder code, CodeElement element) {code.with(element);}
+                }));
+            });
+            if(hits[0]!=4)throw new IOException("Changed ItemStack durability methods: "+hits[0]);
+            return result;
+        });
         serverThread(plan);
         HarvestPatches.add(plan);
         SurfacePatches.add(plan,client);
@@ -66,7 +117,8 @@ final class MiningPatches {
                                 var block=ClassDesc.of("net.minecraft.world.level.block.Block");
                                 b.pop2().pop2().aload(harvestSlot).invokevirtual(HARVEST,"removalState",MethodTypeDesc.of(STATE))
                                     .invokevirtual(STATE,"getBlock",MethodTypeDesc.of(block)).aload(0).getfield(manager,"level",SERVER_LEVEL)
-                                    .aload(1).aload(harvestSlot).invokevirtual(HARVEST,"removalState",MethodTypeDesc.of(STATE)).with(e);
+                                    .aload(1).aload(harvestSlot).invokevirtual(HARVEST,"removalState",MethodTypeDesc.of(STATE)).with(e)
+                                    .aload(harvestSlot).invokevirtual(HARVEST,"afterDestroy",MethodTypeDesc.of(CD_void));
                                 hits[6]++;return;
                             }
                             if (call.owner().asSymbol().equals(STACK) && call.name().equalsString("copy")) {

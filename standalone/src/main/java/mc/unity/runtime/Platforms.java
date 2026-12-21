@@ -323,8 +323,14 @@ public final class Platforms implements AutoCloseable {
                     continue;
                 }
                 // The data namespace belongs to the registry or pack author, and may differ from the mod ID.
-                Content.source(e.id(), e.file(), !assetOnly || jar.versionedStream().anyMatch(
-                    member -> !member.isDirectory() && member.getName().startsWith(clientOnly ? "assets/" : "assets/"+e.id()+"/")));
+                boolean hasAssets = assetOnly && jar.versionedStream().anyMatch(member ->
+                    !member.isDirectory() && member.getName().startsWith("assets/"));
+                // A client texture override can target any namespace, including vanilla. Registering
+                // synchronized content later promotes the pack to a required owner via Content.include.
+                if (hasAssets && jar.versionedStream().noneMatch(member ->
+                        !member.isDirectory() && member.getName().startsWith("assets/" + e.id() + "/")))
+                    Content.localResources(e.id());
+                Content.source(e.id(), e.file(), !assetOnly || hasAssets);
             }
             net.minecraftforge.fml.loading.FMLPaths.setup(game);
             Content.dependencies(
@@ -430,7 +436,7 @@ public final class Platforms implements AutoCloseable {
                         if(event.unityCommit())Content.include(mod.getModId());
                     }
                 } catch (ReflectiveOperationException | IOException e) {
-                    throw new IllegalStateException("Platform initialization failed", e);
+                    throw new IllegalStateException("Platform initialization failed: "+e.getMessage(), e);
                 }
             });
             Content.own(session);
@@ -458,7 +464,7 @@ public final class Platforms implements AutoCloseable {
             for (var d : mod.deps()) {
                 var required = mods.get(d.id());
                 if (required == null && frameworks.containsKey(d.id())) {
-                    if(mod.kind()==Entry.Kind.FABRIC)FabricVersions.check(frameworks.get(d.id()),d.range());
+                    if(mod.kind()==Entry.Kind.FABRIC)FabricAdapter.validate(mod.id(),d,frameworks.get(d.id()));
                     else d.validate(mod.id(),frameworks.get(d.id()));
                     continue;
                 }
@@ -469,7 +475,7 @@ public final class Platforms implements AutoCloseable {
                     continue;
                 }
                 if (mod.kind() == Entry.Kind.FABRIC)
-                    FabricVersions.check(required.version(), d.range());
+                    FabricAdapter.validate(mod.id(),d,required.version());
                 else
                     d.validate(mod.id(),required.version());
                 if (d.negative()) continue;
@@ -520,6 +526,7 @@ public final class Platforms implements AutoCloseable {
     }
     public void initialize() throws ReflectiveOperationException, IOException {
         for (var e : ordered) {
+            try {
             if(e.kind()==Entry.Kind.FABRIC){
                 int before=Content.registrySize();
                 for(var point:LoaderView.INSTANCE.entriesFor(e.id(),"main",net.fabricmc.api.ModInitializer.class))point.getEntrypoint().onInitialize();
@@ -569,6 +576,9 @@ public final class Platforms implements AutoCloseable {
                     }
                 }
                 }
+            }
+            }catch(ReflectiveOperationException | IOException | RuntimeException | LinkageError failure){
+                throw new IOException("Initializing "+e.kind()+" mod "+e.id()+" from "+e.file().getFileName(),failure);
             }
         }
         for (var entry : ordered) {
@@ -668,10 +678,17 @@ public final class Platforms implements AutoCloseable {
         for(var e:ordered){
             if(e.kind()!=Entry.Kind.FABRIC || e.sideClasses().isEmpty())continue;
             int before=Content.registrySize();
-            if(client){
-                for(var point:LoaderView.INSTANCE.entriesFor(e.id(),"client",net.fabricmc.api.ClientModInitializer.class))point.getEntrypoint().onInitializeClient();
-            }else{
-                for(var point:LoaderView.INSTANCE.entriesFor(e.id(),"server",net.fabricmc.api.DedicatedServerModInitializer.class))point.getEntrypoint().onInitializeServer();
+            try {
+                if (client) {
+                    for (var point : LoaderView.INSTANCE.entriesFor(e.id(), "client", net.fabricmc.api.ClientModInitializer.class))
+                        point.getEntrypoint().onInitializeClient();
+                } else {
+                    for (var point : LoaderView.INSTANCE.entriesFor(e.id(), "server", net.fabricmc.api.DedicatedServerModInitializer.class))
+                        point.getEntrypoint().onInitializeServer();
+                }
+            } catch (RuntimeException | LinkageError failure) {
+                throw new IOException("Initializing Fabric " + (client ? "client" : "server") + " entrypoint for "
+                    + e.id() + " from " + e.file().getFileName(), failure);
             }
             if(before!=Content.registrySize())Content.include(e.id());
         }

@@ -34,7 +34,7 @@ public final class ClientEntry {
                     game = Path.of(args[++i]);
             loader.mixins(game.toAbsolutePath().normalize(), true);
             loader.bootstrapGraphics(args);
-            System.out.println("[Unity] " + Main.VERSION + " standalone client | Minecraft 26.2");
+            System.out.println("[Unity] " + Main.VERSION + " build " + Main.buildId() + " standalone client | Minecraft 26.2");
             try {
                 Class.forName("mc.unity.runtime.ClientHooks", true, loader)
                     .getMethod("initialize", Path.class)

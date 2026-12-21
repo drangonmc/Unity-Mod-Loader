@@ -103,6 +103,10 @@ public final class Mining {
         private final ItemStack tool;
         private final boolean drops;
         private BlockState removalState;
+        private mc.unity.core.Events.BrokenBlock broken;
+        public void afterDestroy() {
+            if (broken != null) mc.unity.core.Events.BLOCK_BROKEN.post(broken);
+        }
         private Harvest(ItemStack tool,boolean drops,BlockState state){this.tool=tool;this.drops=drops;this.removalState=state;}
         public ItemStack tool(){return tool;}
         public boolean drops(){return drops;}
@@ -138,6 +142,8 @@ public final class Mining {
         return ((net.neoforged.neoforge.common.extensions.IBlockStateExtension)state).onDestroyedByPlayer(level,pos,player,tool,harvest,fluid);
     }
     public static boolean remove(BlockState state,Level level,BlockPos pos,Player player,Harvest harvest,mc.unity.core.Actions.Action decision) {
+        if (mc.unity.core.Events.BLOCK_BROKEN.listening())
+            harvest.broken = new mc.unity.core.Events.BrokenBlock(level, player, pos, state, level.getBlockEntity(pos));
         if (forgeBlock(state)) {
             var current=level.getBlockState(pos);
             harvest.removalState=current;

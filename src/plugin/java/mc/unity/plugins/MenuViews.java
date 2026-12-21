@@ -54,6 +54,7 @@ final class MenuViews {
     private static InventoryType type(AbstractContainerMenu m) {
         if (m instanceof InventoryMenu) return InventoryType.CRAFTING;
         if (m instanceof ChestMenu c) return c.getContainer() instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity ? InventoryType.BARREL : InventoryType.CHEST;
+        if(m instanceof net.minecraft.world.inventory.HorseInventoryMenu)return InventoryType.CHEST;
         var id = net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(m.getType()).getPath();
         return switch(id) {
             case "generic_3x3" -> InventoryType.DISPENSER;

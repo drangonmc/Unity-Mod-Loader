@@ -13,6 +13,21 @@ public final class Main {
             throw failure;
         }
     }
+    private static Path optionPath(String[] args,int index){
+        if(index==args.length || args[index].isBlank() || args[index].startsWith("--"))
+            throw new IllegalArgumentException("Expected a path after "+args[index-1]);
+        Path value=Path.of(args[index]);
+        return value.isAbsolute()?value:Path.of(System.getProperty("mc.unity.argumentBase",".")).resolve(value).normalize();
+    }
+    public static String buildId(){return Identity.FINGERPRINT;}
+    private static final class Identity {static final String FINGERPRINT=readBuildId();}
+    private static String readBuildId(){
+        try{
+            var path=Path.of(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            if(Files.isRegularFile(path))return VanillaBundle.hash(path).substring(0,16);
+        }catch(Exception ignored){}
+        return "development";
+    }
     private static void launch(String[] args) throws Throwable {
         if(args.length==1 && args[0].equals("--diagnose")){
             System.out.println(Diagnostics.write(Path.of("."),null,null));return;
@@ -32,8 +47,8 @@ public final class Main {
         var gameArgs = new ArrayList<String>();
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
-                case "--server-jar" -> bundle = Path.of(args[++i]);
-                case "--runtime-dir" -> cache = Path.of(args[++i]);
+                case "--server-jar" -> bundle = optionPath(args, ++i);
+                case "--runtime-dir" -> cache = optionPath(args, ++i);
                 case "--prepare-only" -> prepareOnly = true;
                 default -> gameArgs.add(args[i]);
             }
@@ -52,7 +67,7 @@ public final class Main {
             Thread.currentThread().setContextClassLoader(loader);
             GamePatches.install(loader, runtime.game());
             loader.mixins(Path.of(".").toAbsolutePath().normalize(), false);
-            System.out.println("[Unity] " + VERSION
+            System.out.println("[Unity] " + VERSION + " build " + buildId()
                 + " standalone | Minecraft 26.2 | Mojang libraries: " + runtime.libraries().size());
             try {
                 Class.forName("mc.unity.runtime.Dedicated", true, loader)

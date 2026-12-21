@@ -39,7 +39,7 @@ final class HarvestPatches {
                 }
             }
         }
-        if(hits==0)throw new IOException("No remaining playerWillDestroy invocation in "+node.name+"; traced "+visited);
+        if(hits==0){System.getLogger("mc.unity").log(System.Logger.Level.WARNING,"No vanilla playerWillDestroy invocation remains in "+node.name+" after mixins; preserving transformed behavior. Traced "+visited);return bytes;}
         var writer=new ClassWriter(reader,0);node.accept(writer);return writer.toByteArray();
     }
     static void add(TransformPlan plan) {

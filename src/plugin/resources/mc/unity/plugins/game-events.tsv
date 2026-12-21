@@ -43,3 +43,19 @@ world.WorldInitEvent	Server adds the world before initial world preparation
 world.WorldLoadEvent	Initial world preparation completed
 world.WorldSaveEvent	ServerLevel.save before level data write
 world.WorldUnloadEvent	Lifecycle notification only; cancellable dynamic world unload pending
+player.AsyncPlayerPreLoginEvent	Asynchronous login verification
+player.PlayerLoginEvent	Main-thread player placement decision
+block.BlockIgniteEvent	Fire spread, lava, flint and steel, and fire charges
+block.BlockBurnEvent	Directional fire consumption
+block.BlockSpreadEvent	Natural fire placement
+block.BlockFromToEvent	Flowing fluids (down and sides)
+block.BlockPistonExtendEvent	Before powered piston movement
+block.BlockPistonRetractEvent	Before piston pull
+hanging.HangingPlaceEvent	HangingEntityItem placement
+hanging.HangingBreakEvent	Block-attached entity damage, survival checks and movement
+hanging.HangingBreakByEntityEvent	Block-attached entity damage with attacking entity
+entity.EntityChangeBlockEvent	Enderman pickup and placement
+player.PlayerDropItemEvent	LivingEntity.drop for a live server player
+server.ServerCommandEvent	Dedicated console input before command execution; supports cancellation and replacement
+server.RemoteServerCommandEvent	Dedicated remote console execution before command dispatch
+player.PlayerChangedWorldEvent	Completed dimension-changing teleport or respawn, with original world

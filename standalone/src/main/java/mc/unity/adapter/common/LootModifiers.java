@@ -56,24 +56,24 @@ public final class LootModifiers {
             for (var r : manager.getResourceStack(index))
                 try (var in = r.openAsReader()) {
                     var json = JsonParser.parseReader(in).getAsJsonObject();
-                    if (json.get("replace").getAsBoolean())
+                    if (!mc.unity.adapter.neoforge.ConditionalData.allows(json,manager,"neoforge:conditions","forge:conditions")) continue;
+                    var entries=new ArrayList<Identifier>();
+                    for (var entry:json.getAsJsonArray("entries")) entries.add(Identifier.parse(entry.getAsString()));
+                    if (json.has("replace") && json.get("replace").getAsBoolean())
                         ordered.clear();
-                    for (var e : json.getAsJsonArray("entries")) {
-                        var id = Identifier.parse(e.getAsString());
+                    for (var id : entries) {
                         ordered.remove(id);
                         ordered.add(id);
                     }
                 } catch (RuntimeException | IOException e) {
-                    throw new IllegalStateException("Invalid loot list " + index + " in " + r.sourcePackId(),
-                                                    e);
+                    System.getLogger("mc.unity").log(System.Logger.Level.WARNING,"Skipping invalid loot list "+index+" in "+r.sourcePackId(),e);
                 }
             var rules = new ArrayList<Rule>();
             for (var id : ordered) {
                 var path = id.withPath("loot_modifiers/" + id.getPath() + ".json");
                 try (var in = manager.getResourceOrThrow(path).openAsReader()) {
                     var json = JsonParser.parseReader(in).getAsJsonObject();
-                    if (json.has("neoforge:conditions") || json.has("forge:conditions"))
-                        throw new IllegalArgumentException("Unsupported conditional resource " + id);
+                    if(!mc.unity.adapter.neoforge.ConditionalData.allows(json,manager,"neoforge:conditions","forge:conditions"))continue;
                     if (platform.equals("forge")) {
                         var rule =
                             net.minecraftforge.common.loot.IGlobalLootModifier.DIRECT_CODEC.parse(ops, json)
@@ -86,8 +86,7 @@ public final class LootModifiers {
                         rules.add(new Rule(rule.priority(), (t, items, c) -> rule.apply(items, c)));
                     }
                 } catch (IOException | RuntimeException e) {
-                    throw new IllegalArgumentException(
-                        "Invalid " + platform + " global loot modifier " + path, e);
+                    System.getLogger("mc.unity").log(System.Logger.Level.WARNING,"Skipping invalid "+platform+" global loot modifier "+path,e);
                 }
             }
             rules.sort(Comparator.comparingInt(Rule::priority).reversed());

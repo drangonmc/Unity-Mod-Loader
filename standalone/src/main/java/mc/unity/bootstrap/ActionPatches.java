@@ -148,17 +148,25 @@ final class ActionPatches {
             result(b);
         });
         for (String owner : List.of(LE, SP))
-            patch(plan, owner, "die", "(" + t(SRC) + ")V", -1, (b, e, k) -> {
-                if (e instanceof Instruction i && i.opcode() == Opcode.RETURN) {
+            patch(plan, owner, "die", "(" + t(SRC) + ")V", 1, (b, e, k) -> {
+                if (invoke(e,"broadcastEntityEvent")) {
+                    b.with(e);
                     var skip = b.newLabel();
                     if (owner.equals(LE))
                         b.aload(0).instanceOf(ClassDesc.ofInternalName(SP)).ifne(skip);
                     call(b.aload(0).aload(1), "mc/unity/core/Events", "died", "(" + t(LE) + t(SRC) + ")V");
-                    b.labelBinding(skip).with(e);
+                    b.labelBinding(skip);
                     return true;
                 }
                 return false;
             });
+        patch(plan,SL,"addEntity","("+t(E)+")Z",2,(b,e,k)->{
+            if(e instanceof Instruction ins && ins.opcode()==Opcode.IRETURN){
+                var done=b.newLabel();b.dup().ifeq(done).aload(1);
+                call(b,"mc/unity/core/Placement","spawned","("+t(E)+")V");b.labelBinding(done).with(e);return true;
+            }
+            return false;
+        });
         right(plan, false);
         if (client)
             right(plan, true);

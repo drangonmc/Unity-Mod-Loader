@@ -1,6 +1,25 @@
 # Unity 维护索引
 
-## 0.6.2 候选恢复点
+## 0.6.2 Harvest 审查修订
+
+运行 JAR：`323414a6c528dfc00d1a94d628a6e59cf4fd7b25cb596ad32dd5c6a3244330cc`。源码工作目录为 `D:/测试/Unity-0.6.2-review`，构建、运行实例、证据和交付分别在 `E:/UnityQA/062-review/{rc10,runs,evidence,delivery}`。前一份 0.6.2 快照保存在 `E:/UnityQA/062/candidate`。
+
+| 子系统 | 修改和回归入口 |
+|---|---|
+| 插件加载、命令、调度与消息 | PluginFile、Host、PluginTasks、BukkitViews、MenuViews、DamageEvents。检查 review62fix/host.py、transaction.py 和 DrainProbe.java。 |
+| 动作与世界保护 | Actions、Placement、ActionPatches、WorldProtectionPatches、ProtectionHooks、BukkitProtection。新挂点和原有 ProtectionPatches 分开，避免两次注册同名转换。game-events.tsv 记录实际触发位置。 |
+| 注册、资源和配置 | Content、Platforms、DataMaps、LootModifiers、ModConfig、FabricVersions、FabricAdapter、GameLoader 和 NestedArchives。review62fix/data.py 验证上次有效快照，metadata.py 验证加载结果和官方谓词。 |
+| 平台扩展 | RecipeSync 转发 Forge 的上游数据包事件；MiningPatches 和 ItemDamageExtensions 转发 NeoForge 的经验修补与物品耐久查询；轻量 Fabric 的破坏事件经 Events 的会话信号收束；完整 Fabric 使用官方模块。platform.py 和 fabric.py 的参考运行复用同一份测试模组。 |
+| 混装与存档 | review62fix/matrix.py 复用 contracts62 的原断言，世界准备显式使用 minecraft:tp、minecraft:clear、minecraft:gamemode、minecraft:item。原版与插件同名命令由 host.py 独立对照。 |
+| 发布 | 交付包使用源码重建、Evidence 逐文件散列、分平台 JUnit 与 SDK 静态清单。SDK 符号存在仅证明二进制签名，运行结果最多证明对应场景。全部官方行为验收通过后才能打标签。 |
+
+审查 29 项、两条流程意见、各项用例及边界见 [AUDIT.md](standalone/tests/reference/review62fix/AUDIT.md)。Carry On 的 MixinExtras 重复类问题已解除，它随后命中 Forge 实体能力挂载事件缺口。专服和客户端的原包哈希在 Evidence 的 matrix/result.json。项目运行时代码继续使用通用接口。
+
+普通模式和严格模式的接受范围不同。LuckPerms 5.5.71 可在常规组合启用；严格模式仍缺 Paper AsyncTabCompleteEvent；常规模式另报告 AsyncPlayerSendCommandsEvent 缺少触发点。两种登录事件、维度完成通知与控制台命令均有单独测试。WorldGuard 的生物生成监听还会查询 Bukkit Tameable；动物与马分别通过原版 isTame 和 isTamed 读取状态，world/ 验证已驯服的马和未驯服的狼。
+
+本轮重扫 3×50 固定作者包与 222 份去重扩展样本，方块/物品扩展剩余 225/372。Evidence 的 corpus/top20.json、ranking/extensions-ranking.json 和 sdk/sdk-symbols.tsv 分别回答语料高频缺口、扩展成员调用位置、全 SDK 静态匹配。完整性未知的反射路径请用实际模组行为单独举证。
+
+## 0.6.2 首轮候选恢复点
 
 本轮 JAR `9e49d562ce363bb99c40c644eeb219d465d54593673cbbc45a692f575a5b0c7b`，源码在 D 盘版本目录，构建、测试和交付在 `E:/UnityQA/062/`。当前归档目录为 `candidate/`。两个平台的官方全量行为门槛仍未满足。
 

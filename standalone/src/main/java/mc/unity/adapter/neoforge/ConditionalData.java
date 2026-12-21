@@ -64,6 +64,14 @@ public final class ConditionalData {
             var found=values(key).get(key.location());return found==null?List.of():(Collection<net.minecraft.core.Holder<T>>)found;
         }
     }
+    public static boolean allows(JsonObject value,net.minecraft.server.packs.resources.ResourceManager manager,String... keys){
+        var tags=new Tags(manager);
+        for(String key:keys)if(value.has(key)){
+            for(var condition:value.getAsJsonArray(key))
+                if(!enabled(condition.getAsJsonObject(),tags))return false;
+        }
+        return true;
+    }
     public static Map<Identifier,Resource> select(Map<Identifier,Resource> input,net.minecraft.server.packs.resources.ResourceManager resources){
         Map<Identifier,Resource> selected=null;
         var tags=new Tags(resources);

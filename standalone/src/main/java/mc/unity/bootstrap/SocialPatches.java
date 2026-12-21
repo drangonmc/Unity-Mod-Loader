@@ -14,7 +14,11 @@ final class SocialPatches {
     private static MethodTypeDesc sig(String desc){return MethodTypeDesc.ofDescriptor(desc);}
     interface Patch {void emit(CodeBuilder b,InvokeInstruction call);}
     private static void invoke(TransformPlan plan,String owner,String method,String target,String called,String descriptor,Patch patch){
-        plan.add(owner,220,"Unity player events",method,(cf,model)->{
+        invoke(plan,owner,MethodTarget.named(method),target,called,descriptor,patch);
+    }
+    private static void invoke(TransformPlan plan,String owner,MethodTarget targetMethod,String target,String called,String descriptor,Patch patch){
+        plan.add(owner,220,"Unity player events",targetMethod.origin()+"."+targetMethod.description(),(cf,model)->{
+            String method=targetMethod.resolve(model);
             int[] hits={0};
             var data=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString(method),(b,e)->{
                 if(e instanceof InvokeInstruction i && i.owner().asInternalName().equals(target) && i.name().equalsString(called) && i.type().equalsString(descriptor)){
@@ -25,6 +29,38 @@ final class SocialPatches {
         });
     }
     static void add(TransformPlan plan){
+        String consoleDescriptor="(Lnet/minecraft/commands/CommandSourceStack;Ljava/lang/String;)V";
+        for(boolean remote:List.of(false,true)){
+            var target=remote?MethodTarget.callback("runCommand","performPrefixedCommand"):MethodTarget.named("handleConsoleInputs");
+            invoke(plan,"net/minecraft/server/dedicated/DedicatedServer",target,"net/minecraft/commands/Commands",
+                "performPrefixedCommand",consoleDescriptor,(code,call)->{
+                    var allowed=code.newLabel();var next=code.newLabel();
+                    int command=code.allocateLocal(TypeKind.REFERENCE);
+                    code.astore(command).dup().aload(command).loadConstant(remote?1:0)
+                        .invokestatic(HOOK,"consoleCommand",sig("(Lnet/minecraft/commands/CommandSourceStack;Ljava/lang/String;Z)Ljava/lang/String;"))
+                        .dup().ifnonnull(allowed).pop().pop2().goto_(next).labelBinding(allowed).with(call).labelBinding(next);
+                });
+        }
+        plan.add(PLAYER,220,"Unity player events","completed world change",(cf,model)->{
+            var serverLevel=ClassDesc.of("net.minecraft.server.level.ServerLevel");
+            int[] exits={0};
+            byte[] bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("teleport") &&
+                    m.methodType().equalsString("(Lnet/minecraft/world/level/portal/TeleportTransition;)"+P),new CodeTransform(){
+                int previous;
+                public void atStart(CodeBuilder code){
+                    previous=code.allocateLocal(TypeKind.REFERENCE);
+                    code.aload(0).invokevirtual(ClassDesc.ofInternalName(PLAYER),"level",MethodTypeDesc.of(serverLevel)).astore(previous);
+                }
+                public void accept(CodeBuilder code,CodeElement el){
+                    if(el instanceof ReturnInstruction){
+                        code.dup().aload(previous).invokestatic(HOOK,"worldChanged",sig("("+P+"Lnet/minecraft/server/level/ServerLevel;)V"));
+                        exits[0]++;
+                    }
+                    code.with(el);
+                }
+            }));
+            if(exits[0]<3)throw new IOException("Missing ServerPlayer teleport exits: "+exits[0]);return bytes;
+        });
         String list="net/minecraft/server/players/PlayerList";
         String args="(Lnet/minecraft/network/chat/PlayerChatMessage;"+P+"Lnet/minecraft/network/chat/ChatType$Bound;)V";
         invoke(plan,GAME,"broadcastChatMessage",list,"broadcastChatMessage",args,(b,i)->

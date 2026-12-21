@@ -25,6 +25,9 @@ public final class DataMaps {
     private static volatile MinecraftServer currentServer;
     private static ResourceManager resources;
     private static Packet snapshot;
+    private record Staged(Map<DataMapType<?,?>,Map<ResourceKey<?>,Object>> values,Packet packet){}
+    private static final Map<ResourceManager,Staged> pending=Collections.synchronizedMap(new WeakHashMap<>());
+
     private record Packet(String json) implements CustomPacketPayload {
         static final Type<Packet> ID = new Type<>(Identifier.parse("unity:registry_data_maps"));
         public Type<Packet> type() { return ID; }
@@ -44,11 +47,18 @@ public final class DataMaps {
             }catch(IllegalAccessException invalid){throw new IllegalStateException(invalid);}
         }
         boolean optional=types.values().stream().noneMatch(DataMapType::mandatorySync);
-        Events.SERVER_STARTED.listen(server -> {currentServer=server; reload(server);});
+        Reloads.COLLECT.listen(reload -> reload.listeners().add((net.minecraft.server.packs.resources.ResourceManagerReloadListener)manager -> {
+            try {pending.put(manager,readMaps(manager,reload.registries()));}
+            catch(RuntimeException invalid){
+                pending.remove(manager);
+                System.getLogger("mc.unity").log(System.Logger.Level.WARNING,"Retaining active data maps after rejected resource pack",invalid);
+            }
+        }));
+        Events.SERVER_STARTED.listen(server -> {currentServer=server; publish(server);});
         Events.SERVER_STOPPED.listen(server -> {if (currentServer==server) clearWorld();});
         Events.SERVER_TICK_PRE.listen((server, timer) -> {
             if (resources != server.getResourceManager())
-                reload(server);
+                publish(server);
         });
         if (types.values().stream().noneMatch(t -> t.networkCodec() != null))
             return;
@@ -71,18 +81,26 @@ public final class DataMaps {
                 p.connection.send(new ClientboundCustomPayloadPacket(snapshot));
         });
     }
-    private static void reload(MinecraftServer server) {
-        var manager = server.getResourceManager();
-        Map<DataMapType<?, ?>, Map<ResourceKey<?>, Object>> result = new HashMap<>();
-        JsonArray wire = new JsonArray();
-        for (var type : types.values())
-            load(type, server.registryAccess(), manager, result, wire);
-        serverValues = Map.copyOf(result);
-        resources = manager;
-        snapshot = new Packet(wire.toString());
-        if (!wire.isEmpty())
-            for (var p : server.getPlayerList().getPlayers())
-                if(types.values().stream().anyMatch(DataMapType::mandatorySync) || ((PlayNetwork.Peer)p.connection).hasChannel(Packet.ID))p.connection.send(new ClientboundCustomPayloadPacket(snapshot));
+    private static Staged readMaps(ResourceManager manager,RegistryAccess access){
+        Map<DataMapType<?,?>, Map<ResourceKey<?>,Object>> result=new HashMap<>();
+        JsonArray wire=new JsonArray();
+        for(var type:types.values())load(type,access,manager,result,wire);
+        String text=wire.toString();
+        if(text.length()>262144 || text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>262144*3)
+            throw new IllegalArgumentException("Data-map snapshot exceeds network limit");
+        return new Staged(Map.copyOf(result),new Packet(text));
+    }
+    private static void publish(MinecraftServer server){
+        var manager=server.getResourceManager();
+        var staged=pending.remove(manager);
+        resources=manager;
+        if(staged==null)return;
+        serverValues=staged.values;
+        snapshot=staged.packet;
+        boolean mandatory=types.values().stream().anyMatch(DataMapType::mandatorySync);
+        for(var p:server.getPlayerList().getPlayers())
+            if(mandatory || ((PlayNetwork.Peer)p.connection).hasChannel(Packet.ID))
+                p.connection.send(new ClientboundCustomPayloadPacket(snapshot));
     }
     private static <R, T> void load(DataMapType<R, T> type, RegistryAccess access, ResourceManager manager,
                                     Map<DataMapType<?, ?>, Map<ResourceKey<?>, Object>> result,
@@ -98,12 +116,13 @@ public final class DataMaps {
         for (var resource : manager.getResourceStack(file))
             try (var reader = resource.openAsReader()) {
                 var doc = JsonParser.parseReader(reader).getAsJsonObject();
-                if (doc.has("neoforge:conditions") || doc.has("conditions"))
-                    throw new IOException("Unsupported conditional data map " + file);
+                if (!ConditionalData.allows(doc,manager,"neoforge:conditions","forge:conditions","conditions"))continue;
                 if (doc.has("replace") && doc.get("replace").getAsBoolean())
                     data.clear();
-                for (var e : doc.getAsJsonObject("values").entrySet()) {
+                for (var e : (doc.has("values") ? doc.getAsJsonObject("values") : new com.google.gson.JsonObject()).entrySet()) {
                     var v = e.getValue();
+                    if (v.isJsonObject() && !ConditionalData.allows(v.getAsJsonObject(), manager,
+                            "neoforge:conditions", "forge:conditions")) continue;
                     if (v.isJsonObject() && v.getAsJsonObject().has("value"))
                         v = v.getAsJsonObject().get("value");
                     T parsed = type.codec().parse(ops, v).getOrThrow();
@@ -115,7 +134,7 @@ public final class DataMaps {
                         for (var key : keys(registry, e.getAsString()))
                             data.remove(key);
             } catch (IOException | RuntimeException e) {
-                throw new IllegalArgumentException("Data map " + file, e);
+                throw new IllegalArgumentException("Data map " + file+" in "+resource.sourcePackId(), e);
             }
         result.put(type, Map.copyOf(data));
         if (type.networkCodec() != null) {
@@ -186,6 +205,7 @@ public final class DataMaps {
     private static void clearWorld() {
         currentServer=null;
         serverValues = Map.of();
+        pending.clear();
         resources = null;
         snapshot = null;
     }

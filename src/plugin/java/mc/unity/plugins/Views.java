@@ -62,6 +62,7 @@ public final class Views {
             }
             case "getLocation" -> p.length == 0 ? "getLocation" : "getLocation/into";
             case "sendMessage", "sendPlainMessage", "sendRichMessage" -> {
+                if(m.getName().equals("sendRichMessage") && p.length>0 && p[0]==String.class)yield m.getName();
                 boolean legacy = p.length == 1 || (p.length == 2 && p[0] == java.util.UUID.class);
                 var last = p.length == 0 ? void.class : p[p.length - 1];
                 if (legacy && (last == String.class || last == String[].class ||

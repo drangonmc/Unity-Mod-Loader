@@ -186,6 +186,16 @@ final class BukkitViews {
             case "getEntity" -> levels().stream().map(level->level.getEntity((UUID)a[0])).filter(Objects::nonNull).findFirst().map(this::entity).orElse(null);
             case "getOnlinePlayers" ->
                 host.game.getPlayerList().getPlayers().stream().map(this::player).toList();
+            case "matchPlayer" -> {
+                String query = (String) Objects.requireNonNull(a[0], "name");
+                var players = host.game.getPlayerList();
+                var exact = players.getPlayerByName(query);
+                if (exact != null) yield new ArrayList<>(List.of(player(exact)));
+                String partial = query.toLowerCase(Locale.ROOT);
+                yield players.getPlayers().stream().filter(candidate -> candidate.getGameProfile().name()
+                    .toLowerCase(Locale.ROOT).contains(partial)).map(this::player)
+                    .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+            }
             case "getPlayer", "getPlayerExact" -> {
                 var p = a[0] instanceof UUID id ? host.game.getPlayerList().getPlayer(id)
                                                 : host.game.getPlayerList().getPlayerByName(a[0].toString());
@@ -248,9 +258,9 @@ final class BukkitViews {
                 yield l == null ? null : l.plugin;
             }
             case "getPlugins" ->
-                host.loaders.values()
+                host.providers.values()
                     .stream()
-                    .map(l -> l.plugin)
+                    .distinct().map(l -> l.plugin)
                     .filter(Objects::nonNull)
                     .toArray(Plugin[] ::new);
             case "disablePlugin" -> {host.disable((org.bukkit.plugin.java.JavaPlugin)a[0]);yield null;}
@@ -294,6 +304,9 @@ final class BukkitViews {
             return player(p);
         if (SOURCE.get(src) == host.game)
             return Views.of(ConsoleCommandSender.class, "Console", host.game, (m, a) -> senderCall(src, null, m, a));
+        if (SOURCE.get(src) instanceof net.minecraft.server.rcon.RconConsoleSource remote)
+            return Views.of(org.bukkit.command.RemoteConsoleCommandSender.class, src.getTextName(), remote,
+                (m,a)->senderCall(src,null,m,a));
         return Views.of(CommandSender.class, src.getTextName(), (m, a) -> senderCall(src, null, m, a));
     }
     org.bukkit.entity.Entity entity(net.minecraft.world.entity.Entity raw) {
@@ -365,6 +378,11 @@ final class BukkitViews {
                 new Location(world((ServerLevel)raw.level()), raw.getX(), raw.getY(), raw.getZ(),
                              raw.getYRot(), raw.getXRot());
             case "remove" -> {raw.discard();yield null;}
+            case "isTamed" -> {
+                if (raw instanceof net.minecraft.world.entity.TamableAnimal animal) yield animal.isTame();
+                if (raw instanceof net.minecraft.world.entity.animal.equine.AbstractHorse horse) yield horse.isTamed();
+                throw Views.unsupported("Entity", m);
+            }
             case "getItemStack" -> new BlockViews.Stack(((net.minecraft.world.entity.item.ItemEntity)raw).getItem());
             case "setItemStack" -> {((net.minecraft.world.entity.item.ItemEntity)raw).setItem(BlockViews.Stack.nativeCopy((org.bukkit.inventory.ItemStack)a[0]));yield null;}
             case "getSource" -> {
@@ -460,16 +478,16 @@ final class BukkitViews {
                 };
             }
             case "sendMessage", "sendPlainMessage", "sendRichMessage" -> {
-                Object message = a[a.length - 1];
-                if (message instanceof String[] lines)
-                    for (var s : lines)
-                        send(src, p, s);
-                else if (message instanceof net.kyori.adventure.text.Component c)
-                    send(src, p,
-                         net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
-                             .serialize(c));
-                else
-                    send(src, p, message.toString());
+                if(m.equals("sendRichMessage")){
+                    var resolvers=a.length>1 && a[1] instanceof net.kyori.adventure.text.minimessage.tag.resolver.TagResolver[] values?values:new net.kyori.adventure.text.minimessage.tag.resolver.TagResolver[0];
+                    rich(src,p,net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize((String)a[0],resolvers));
+                }else{
+                    for(Object part:a){
+                        if(part instanceof String[] lines)for(String line:lines)send(src,p,line);
+                        else if(part instanceof String line)send(src,p,line);
+                        else if(part instanceof net.kyori.adventure.text.Component c)rich(src,p,c);
+                    }
+                }
                 yield null;
             }
             case "getInventory" -> new MenuViews(host,Objects.requireNonNull(p)).bottom;
@@ -640,6 +658,11 @@ final class BukkitViews {
         if(effect==Effect.SMOKE && value instanceof org.bukkit.block.BlockFace face && face.isCartesian())
             return net.minecraft.core.Direction.valueOf(face.name()).get3DDataValue();
         throw Views.unsupported("Effect",effect.name()+" with "+value.getClass().getSimpleName());
+    }
+    private void rich(CommandSourceStack src,ServerPlayer p,net.kyori.adventure.text.Component message){
+        var ops=host.game.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        var nativeText=net.minecraft.network.chat.ComponentSerialization.CODEC.parse(ops,net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serializeToTree(message)).getOrThrow();
+        if(p!=null)p.sendSystemMessage(nativeText);else src.sendSystemMessage(nativeText);
     }
     private void send(CommandSourceStack src, ServerPlayer p, String value) {
         var text = net.minecraft.network.chat.Component.literal(value);

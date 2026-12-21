@@ -102,7 +102,16 @@ public final class ModConfig {
                 throw new IOException("Config leaves game directory");
             boolean exists = Files.exists(path);
             previousText = exists ? read() : null;
-            var values = exists ? new TomlParser().parse(new StringReader(previousText)) : TomlFormat.newConfig();
+            CommentedConfig values;
+            try {
+                values=exists?new TomlParser().parse(new StringReader(previousText)):TomlFormat.newConfig();
+                if(exists && previousText.isBlank() && !spec.isCorrect(values))throw new com.electronwill.nightconfig.core.io.ParsingException("Empty config");
+            } catch(com.electronwill.nightconfig.core.io.ParsingException malformed) {
+                Path backup=Files.createTempFile(path.getParent(),path.getFileName()+".",".bak");
+                Files.copy(path,backup,StandardCopyOption.REPLACE_EXISTING);
+                System.getLogger("mc.unity").log(System.Logger.Level.WARNING,"Preserved invalid config "+path+" in "+backup,malformed);
+                values=TomlFormat.newConfig();exists=false;
+            }
             if (!exists || !spec.isCorrect(values)) {
                 spec.correct(values);
                 previousText=write(values);

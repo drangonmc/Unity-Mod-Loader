@@ -27,6 +27,10 @@ public final class Events {
         if(riding)entity.rideTick();else entity.tick();
         if(ENTITY_TICK_POST.listening())ENTITY_TICK_POST.post(entity);
     }
+    public record BrokenBlock(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.block.entity.BlockEntity entity) {}
+    public static final Signal<BrokenBlock> BLOCK_BROKEN = new Signal<>(), BLOCK_BREAK_CANCELED = new Signal<>();
     public static final Signal<net.minecraft.core.Registry<?>> REGISTRY = new Signal<>();
     public static final class TickSignal {
         private final CopyOnWriteArrayList<java.util.function.BiConsumer<
@@ -295,7 +299,7 @@ public final class Events {
         LEVEL_LOAD.clear();
         LEVEL_SAVE.clear();CLIENT_LEVEL_LOAD.clear();CLIENT_LEVEL_UNLOAD.clear();
         LEVEL_UNLOAD.clear();
-        REGISTRY.clear();
+        REGISTRY.clear(); BLOCK_BROKEN.clear(); BLOCK_BREAK_CANCELED.clear();
         CLIENT_BREAK.clear();LEVEL_TIME_PRE.clear();LEVEL_TIME_POST.clear();CHUNK_LOAD.clear();CHUNK_UNLOAD.clear();XP_PICKUP.clear();ENTITY_JOIN.clear();ENTITY_LOADED.clear();ENTITY_UNLOADING.clear();ENTITY_LEFT.clear();EQUIPMENT.clear();START_TRACKING.clear();STOP_TRACKING.clear();
         LEVEL_TICK_PRE.clear();
         LEVEL_TICK_POST.clear();

@@ -1,6 +1,10 @@
 # Unity 0.6.2 Beta 开发候选
 
-MC 26.2、Java 25、Forge 65.1.5、NeoForge 26.2.0.93。候选单 JAR 的 SHA-256 为 `9e49d562ce363bb99c40c644eeb219d465d54593673cbbc45a692f575a5b0c7b`。本地交付位于 `E:/UnityQA/062/candidate/`。正式标签须等 Forge 与 NeoForge 全部官方 API 的行为验收通过。
+MC 26.2、Java 25、Forge 65.1.5、NeoForge 26.2.0.93、Fabric Loader 0.19.5。本次 Harvest 审查修订的 JAR SHA-256 为 `323414a6c528dfc00d1a94d628a6e59cf4fd7b25cb596ad32dd5c6a3244330cc`。本地交付目录为 `E:/UnityQA/062-review/delivery/`。
+
+这次新增 Forge 数据包重载事件、NeoForge 物品耐久及经验修补扩展、轻量 Fabric 的破坏完成和取消通知。Bukkit 宿主隔离插件启动失败，新增火焰、流体、活塞、悬挂实体、末影人和玩家丢物的保护路径。具体支持范围及验收方法见[逐项审查表](standalone/tests/reference/review62fix/AUDIT.md)。
+
+同一候选用 106 个服务端模组、18 个插件和两个真实客户端回归。Forge 与 NeoForge 的官方 SDK 仍有未验收部分；正式标签须等全部官方 API 行为验收通过。严格 Bukkit 模式可派发两个登录事件，LuckPerms 5.5.71 在该模式仍因缺少 Paper AsyncTabCompleteEvent 而被拒。以下保留 0.6.2 首轮功能基线。
 
 ## 方块经验
 

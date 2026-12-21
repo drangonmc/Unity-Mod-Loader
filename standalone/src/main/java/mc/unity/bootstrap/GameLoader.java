@@ -192,14 +192,29 @@ public final class GameLoader extends URLClassLoader {
                             fabricModule =
                                 jar.getEntry("fabric.mod.json") != null &&
                                 (upstreamModules.contains(file) || trustedFabricModules.contains(VanillaBundle.hash(file)));
-                        if (n.endsWith(".class") &&
-                            ((reserved(n) && !(fabricClass && Boolean.TRUE.equals(fabricModule))) ||
-                             index.containsKey(n) ||
-                             super.findResource(n) != null &&
-                                 !(fullFabricApi && fabricClass && Boolean.TRUE.equals(fabricModule) &&
-                                   findLoadedClass(n.substring(0, n.length() - 6).replace('/', '.')) ==
-                                       null)))
-                            throw new IOException("Duplicate or reserved mod class " + n + " in " + file);
+                        if(n.endsWith(".class")){
+                            boolean trusted=fabricClass && Boolean.TRUE.equals(fabricModule);
+                            if(reserved(n) && !trusted)throw new IOException("Reserved platform class "+n+" in "+file);
+                            var earlier=index.get(n);
+                            if(earlier!=null){
+                                var first=earlier.getFirst();
+                                try(var left=first.getInputStream(first.getJarEntry(n));var right=jar.getInputStream(entry)){
+                                    if(java.util.Arrays.equals(left.readAllBytes(),right.readAllBytes()))continue;
+                                }
+                                if(first.getJarEntry("fabric.mod.json")!=null && jar.getJarEntry("fabric.mod.json")!=null && !reserved(n)){
+                                    System.getLogger("mc.unity").log(System.Logger.Level.WARNING,"Duplicate Fabric class "+n+"; using "+first.getName()+" before "+file);
+                                    continue;
+                                }
+                                throw new IOException("Conflicting class "+n+" in "+first.getName()+" and "+file);
+                            }
+                            var library=super.findResource(n);
+                            if(library!=null && !(fullFabricApi && trusted && findLoadedClass(n.substring(0,n.length()-6).replace('/','.'))==null)){
+                                try(var left=library.openStream();var right=jar.getInputStream(entry)){
+                                    if(java.util.Arrays.equals(left.readAllBytes(),right.readAllBytes()))continue;
+                                }
+                                throw new IOException("Conflicting class "+n+" in "+library+" and "+file);
+                            }
+                        }
                         index.computeIfAbsent(n, k -> new ArrayList<>()).add(jar);
                     }
                 }

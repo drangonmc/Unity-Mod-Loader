@@ -49,6 +49,7 @@ class Build {
             var sources = javaFiles(src.resolve("main/java"));
             sources.add(root.resolve("src/main/java/mc/unity/api/UnityMod.java"));
             sources.add(root.resolve("src/main/java/mc/unity/api/PluginHost.java"));
+            sources.add(root.resolve("src/main/java/mc/unity/api/ProtectionEvents.java"));
             sources.add(root.resolve("src/main/java/mc/unity/loader/NativeLoader.java"));
             sources.add(root.resolve("src/main/java/net/minecraftforge/fml/common/Mod.java"));
             var libraryDir=root.resolve("standalone/lib");
@@ -63,6 +64,14 @@ class Build {
                 var part=row.split("  ");var file=libraryDir.resolve(part[1]);var md=java.security.MessageDigest.getInstance("SHA-256");
                 if(!HexFormat.of().formatHex(md.digest(Files.readAllBytes(file))).equals(part[0]))throw new IOException("Changed bytecode library "+file);
                 game.add(file);
+                if(part[1].startsWith("mixinextras-common-")){
+                    var version=part[1].substring("mixinextras-common-".length(),part[1].length()-4);
+                    var input=bundled.resolve("META-INF/unity/hosted-libraries.properties");
+                    Files.createDirectories(input.getParent());
+                    Files.writeString(input,"io.github.llamalad7/mixinextras-common="+version+"\n"+
+                        "io.github.llamalad7/mixinextras-forge="+version+"\n"+
+                        "io.github.llamalad7/mixinextras-neoforge="+version+"\n");
+                }
                 try(var jar=new JarFile(file.toFile(),true)){for(var e:Collections.list(jar.entries())){
                     var n=e.getName();if(e.isDirectory()||n.endsWith("module-info.class")||n.startsWith("META-INF/versions/"))continue;
                     boolean license=n.toLowerCase(Locale.ROOT).contains("license")||n.toLowerCase(Locale.ROOT).contains("notice");

@@ -172,8 +172,14 @@ public final class Content {
             for (Registry registry : registries()) {
                 Events.REGISTRY.post(registry);
                 for (var group : groups)
-                    if (registry.key().equals(group.type))
-                        group.register.accept(registry);
+                    if (registry.key().equals(group.type)) {
+                        try {
+                            group.register.accept(registry);
+                        } catch (RuntimeException | LinkageError failure) {
+                            throw new IllegalStateException("Registering " + registry.key().identifier() + " for "
+                                + group.owner + " (" + sources.get(group.owner) + ")", failure);
+                        }
+                    }
             }
             Attachments.register(PluginData.KEY);
             Attachments.register(AuxiliaryLights.VALUES);
@@ -182,8 +188,9 @@ public final class Content {
             frozen = true;
 
         } catch (Exception | LinkageError e) {
+            mc.unity.bootstrap.ModDiagnostics.failure(Path.of("."), "初始化模组与注册内容", e, Map.of());
             abort(e);
-            throw new IllegalStateException("Content registration failed", e);
+            throw new IllegalStateException("Content registration failed: " + e.getMessage(), e);
         }
     }
     public static void finish() {

@@ -21,6 +21,8 @@ public final class RecipeSync {
         registered=true;
     }
     public static OnDatapackSyncEvent event(PlayerList list,ServerPlayer player) {
+        var forge=net.minecraftforge.event.OnDatapackSyncEvent.BUS;
+        if(forge.hasListeners())forge.post(new net.minecraftforge.event.OnDatapackSyncEvent(list,player));
         mc.unity.adapter.fabric.LightRecipes.send(list,player);
         if(!NeoBus.clientEvent(OnDatapackSyncEvent.class))return null;
         return NeoForge.EVENT_BUS.post(new OnDatapackSyncEvent(list,player));
@@ -37,5 +39,5 @@ public final class RecipeSync {
         var packet=new ClientboundCustomPayloadPacket(new RecipeContentPayload(Set.copyOf(types),recipes));
         peers.forEach(player->player.connection.send(packet));
     }
-    public static void clear(){registered=false;}
+    public static void clear(){registered=false;((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.OnDatapackSyncEvent.BUS).clear();}
 }

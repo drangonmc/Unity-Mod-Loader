@@ -12,13 +12,34 @@ public final class PlayerBlockBreakEvents {
         boolean beforeBlockBreak(Level world, Player player, BlockPos pos, BlockState state,
                                  BlockEntity entity);
     }
+    public interface After {
+        void afterBlockBreak(Level level, Player player, BlockPos pos, BlockState state, BlockEntity entity);
+    }
+    public interface Canceled {
+        void onBlockBreakCanceled(Level level, Player player, BlockPos pos, BlockState state, BlockEntity entity);
+    }
+    public static final Event<After> AFTER = new Event<>() {
+        public void register(After cb) {
+            Events.BLOCK_BROKEN.listen(e -> cb.afterBlockBreak(e.level(), e.player(), e.pos(), e.state(), e.entity()));
+        }
+    };
+    public static final Event<Canceled> CANCELED = new Event<>() {
+        public void register(Canceled cb) {
+            Events.BLOCK_BREAK_CANCELED.listen(e -> cb.onBlockBreakCanceled(e.level(), e.player(), e.pos(), e.state(), e.entity()));
+        }
+    };
     public static final Event<Before> BEFORE = new Event<>() {
         public void register(Before cb) {
             Actions.attach(new Actions.Adapter() {
                 public boolean handles(Actions.Kind kind) { return kind == Actions.Kind.BREAK; }
                 public void accept(Actions.Action a) {
-                    if (!a.cancelled && !cb.beforeBlockBreak(a.level, a.player, a.pos, a.state, a.level.getBlockEntity(a.pos)))
+                    if (a.cancelled) return;
+                    var entity = a.level.getBlockEntity(a.pos);
+                    if (!cb.beforeBlockBreak(a.level, a.player, a.pos, a.state, entity)) {
                         a.cancelled = true;
+                        if (Events.BLOCK_BREAK_CANCELED.listening())
+                            Events.BLOCK_BREAK_CANCELED.post(new Events.BrokenBlock(a.level, a.player, a.pos, a.state, entity));
+                    }
                 }
             });
         }

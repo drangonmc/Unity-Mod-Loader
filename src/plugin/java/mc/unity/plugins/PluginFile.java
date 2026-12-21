@@ -78,14 +78,25 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
                                               p.toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
                                .sorted()
                                .toList()) {
-                var file = read(jar);
+                PluginFile file;
+                try {file=read(jar);} catch(Exception invalid){
+                    Host.LOG.log(java.util.logging.Level.WARNING,"Skipping invalid plugin "+jar,invalid);continue;
+                }
                 var previous=files.putIfAbsent(file.name(),file);
-                if(previous!=null && !previous.jar.getParent().equals(jar.getParent()) && Files.mismatch(previous.jar,jar)==-1)continue;
-                if (previous!=null)
-                    throw new IOException("Duplicate plugin " + file.name());
+                if(previous!=null)Host.LOG.warning("Skipping duplicate "+file.name()+" in "+jar+"; using "+previous.jar);
+
             }
         }
-        var names = providers(files.values());
+        Map<String,String> names;
+        boolean removed;
+        do {
+            removed=false;
+            names=providers(files.values());
+            for(var it=files.values().iterator();it.hasNext();){
+                var f=it.next();var missing=new ArrayList<>(f.requires);missing.removeIf(names::containsKey);
+                if(!missing.isEmpty()){Host.LOG.warning("Skipping "+f.name()+"; missing dependencies "+missing);it.remove();removed=true;}
+            }
+        } while(removed);
         var edges = new TreeMap<String, Set<String>>(String.CASE_INSENSITIVE_ORDER);
         var preferred = new TreeMap<String, Set<String>>(String.CASE_INSENSITIVE_ORDER);
         files.keySet().forEach(n -> {
@@ -114,7 +125,8 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
                            .map(Map.Entry::getKey)
                            .min(Comparator.<String>comparingInt(n -> preferred.get(n).size())
                                     .thenComparing(String.CASE_INSENSITIVE_ORDER))
-                           .orElseThrow(() -> new IOException("Plugin dependency cycle: " + edges));
+                           .orElse(null);
+            if(next==null){Host.LOG.warning("Skipping plugins blocked by mandatory dependency cycle: "+edges);break;}
             result.add(files.get(next));
             edges.remove(next);
             edges.values().forEach(d -> d.remove(next));
@@ -132,7 +144,7 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
                 String previous = names.putIfAbsent(alias, file.name());
                 if (previous != null && !previous.equalsIgnoreCase(file.name()) &&
                     files.stream().noneMatch(f -> f.name().equalsIgnoreCase(alias)))
-                    throw new IOException("Ambiguous plugin provider " + alias + ": " + previous + ", " + file.name());
+                    Host.LOG.warning("Ignoring duplicate provider for "+alias+" from "+file.name()+"; using "+previous);
             }
         }
         return names;
@@ -215,6 +227,11 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
             }
         }
         private URL ownResource(String name) {return super.findResource(name);}
+        @Override public URL getResource(String name) {
+            if(name.endsWith(".class"))return super.getResource(name);
+            var local=ownResource(name);
+            return local!=null?local:super.getResource(name);
+        }
         @Override public URL findResource(String name) {
             var local=ownResource(name);
             return local!=null || libraries==null?local:libraries.findResource(name);

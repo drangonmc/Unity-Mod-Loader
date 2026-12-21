@@ -15,6 +15,14 @@ public final class SocialHooks {
         var host=ServerHooks.pluginHost();
         if(host==null || !host.chat(sender,message,bound)) list.broadcastChatMessage(message,sender,bound);
     }
+    public static String consoleCommand(CommandSourceStack source,String command,boolean remote) {
+        var host=ServerHooks.pluginHost();
+        return host==null ? command : host.consoleCommand(source,command,remote);
+    }
+    public static void worldChanged(ServerPlayer player,ServerLevel from){
+        var host=ServerHooks.pluginHost();
+        if(host!=null && player!=null && player.level()!=from)host.worldChanged(player,from);
+    }
     public static void command(Commands commands,ParseResults<CommandSourceStack> parsed,String original,ServerPlayer player) {
         var host=ServerHooks.pluginHost();
         String result=host==null?original:host.command(player,original);

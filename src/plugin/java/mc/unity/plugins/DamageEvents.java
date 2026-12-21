@@ -7,7 +7,7 @@ import net.minecraft.tags.DamageTypeTags;
 
 final class DamageEvents {
     static float fire(Host host, net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.damagesource.DamageSource nativeSource, float amount, float previous) {
-        String id = nativeSource.typeHolder().unwrapKey().orElseThrow().identifier().toString();
+        String id = nativeSource.typeHolder().unwrapKey().map(k->k.identifier().toString()).orElse("minecraft:generic");
         var cause = cause(nativeSource,id);
         var target = host.views.entity(entity);
         var direct = nativeSource.getDirectEntity();
@@ -35,8 +35,8 @@ final class DamageEvents {
         return (float)Math.max(0,event.getFinalDamage()) + previous;
     }
 
-    static org.bukkit.damage.DamageSource source(Host host,net.minecraft.world.entity.LivingEntity entity,net.minecraft.world.damagesource.DamageSource nativeSource){
-        var id=nativeSource.typeHolder().unwrapKey().orElseThrow().identifier().toString();
+    static org.bukkit.damage.DamageSource source(Host host,net.minecraft.world.entity.Entity entity,net.minecraft.world.damagesource.DamageSource nativeSource){
+        var id=nativeSource.typeHolder().unwrapKey().map(k->k.identifier().toString()).orElse("minecraft:generic");
         var target=host.views.entity(entity);var direct=nativeSource.getDirectEntity();var attacker=nativeSource.getEntity();
         return Views.of(org.bukkit.damage.DamageSource.class, id, (method,args) -> switch(method) {
             case "getDamageType" -> org.bukkit.Registry.DAMAGE_TYPE.getOrThrow(org.bukkit.NamespacedKey.fromString(id));

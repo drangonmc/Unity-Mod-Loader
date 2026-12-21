@@ -113,6 +113,7 @@ public final class Actions {
         e.hardDenied = p.blockActionRestricted(level,pos,p.gameMode.getGameModeForPlayer()) ||
             state.getBlock() instanceof net.minecraft.world.level.block.GameMasterBlock && !p.canUseGameMasterBlocks();
         e.initiallyDenied = !vanilla || e.hardDenied;
+        e.cancelled = e.initiallyDenied;
         if (mc.unity.adapter.common.Mining.forgeBlock(state) && net.minecraft.world.level.block.UnityBlockExperience.managed(state))
             e.experience=net.minecraft.world.level.block.UnityBlockExperience.sample(p,level,pos,state);
         post(e);

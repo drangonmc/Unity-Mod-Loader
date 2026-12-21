@@ -22,6 +22,7 @@ final class PluginTasks implements AutoCloseable {
         final boolean async;
         final long period;
         long due;
+        FutureTask<?> future;
         int running;
         boolean queued = true, cancelled;
         Task(int id, Plugin plugin, Consumer<BukkitTask> action, boolean async, long delay, long period) {
@@ -49,6 +50,7 @@ final class PluginTasks implements AutoCloseable {
         public void cancel() {
             synchronized (PluginTasks.this) {
                 cancelled = true;
+                if (future!=null)future.cancel(false);
                 if (queued)
                     pending.remove(this);
                 queued = false;
@@ -60,6 +62,15 @@ final class PluginTasks implements AutoCloseable {
     @SuppressWarnings("unchecked")
     synchronized Object call(String name, Object[] args) {
         switch (name) {
+        case "getMainThreadExecutor":
+            Plugin owner = (Plugin)Objects.requireNonNull(args[0], "plugin");
+            return (Executor) command -> call("runTask", new Object[]{owner, Objects.requireNonNull(command)});
+        case "callSyncMethod":
+            if(closed || !(args[0] instanceof Plugin plugin) || !plugin.isEnabled())throw new IllegalStateException("Inactive plugin scheduler");
+            var future=new FutureTask<>((Callable<?>)args[1]);
+            var task=new Task(++sequence,plugin,ignored->future.run(),false,1,-1);
+            task.future=future;tasks.put(task.id,task);pending.add(task);
+            return future;
         case "cancelTasks":
             for (var t : List.copyOf(tasks.values()))
                 if (t.owner == args[0])
@@ -187,11 +198,14 @@ final class PluginTasks implements AutoCloseable {
             for (var t : List.copyOf(tasks.values()))
                 t.cancel();
         }
-        executor.shutdownNow();
+        executor.shutdown();
         try {
-            if (!executor.awaitTermination(2, TimeUnit.SECONDS))
-                Host.LOG.warning("A plugin task is still stopping");
+            if (!executor.awaitTermination(30,TimeUnit.SECONDS)){
+                synchronized(this){Host.LOG.warning("Timed out waiting for plugin tasks: "+workers.stream().map(w->w.getOwner().getName()+"#"+w.getTaskId()).toList());}
+                executor.shutdownNow();
+            }
         } catch (InterruptedException e) {
+            executor.shutdownNow();
             Thread.currentThread().interrupt();
         }
     }
