@@ -18,6 +18,8 @@ import net.minecraft.tags.TagKey;
 import net.neoforged.neoforge.registries.datamaps.*;
 
 public final class DataMaps {
+    private static final net.neoforged.neoforge.registries.datamaps.DataMapType<net.minecraft.world.item.Item,net.neoforged.neoforge.registries.datamaps.builtin.Compostable> COMPOSTABLES=
+        net.neoforged.neoforge.registries.datamaps.DataMapType.builder(Identifier.parse("neoforge:compostables"),net.minecraft.core.registries.Registries.ITEM,net.neoforged.neoforge.registries.datamaps.builtin.Compostable.CODEC).synced(net.neoforged.neoforge.registries.datamaps.builtin.Compostable.CHANCE_CODEC,false).build();
     private record Id(Identifier registry, Identifier map) {}
     private static final Map<Id, DataMapType<?, ?>> types = new LinkedHashMap<>();
     private static volatile Map<DataMapType<?, ?>, Map<ResourceKey<?>, Object>> serverValues = Map.of(), clientValues = Map.of();
@@ -34,8 +36,9 @@ public final class DataMaps {
             throw new IllegalArgumentException("Duplicate data map " + id);
     }
     public static void start() {
-        if (types.isEmpty())
-            return;
+        var compost=COMPOSTABLES;
+        types.putIfAbsent(new Id(compost.registryKey().identifier(),compost.id()),compost);
+        boolean optional=types.values().stream().noneMatch(DataMapType::mandatorySync);
         Events.SERVER_STARTED.listen(server -> {currentServer=server; reload(server);});
         Events.SERVER_STOPPED.listen(server -> {if (currentServer==server) clearWorld();});
         Events.SERVER_TICK_PRE.listen((server, timer) -> {
@@ -55,10 +58,11 @@ public final class DataMaps {
             public void encode(RegistryFriendlyByteBuf buf, Packet p) { buf.writeUtf(p.json, 262144); }
             public Packet decode(RegistryFriendlyByteBuf buf) { return new Packet(buf.readUtf(262144)); }
         };
-        PlayNetwork.register(Packet.ID.id(), version, PacketFlow.CLIENTBOUND, Packet.ID, codec,
+        if(optional)PlayNetwork.registerOptionalService(Packet.ID.id(),version,PacketFlow.CLIENTBOUND,Packet.ID,codec,(p,context)->receive(p,PlayNetwork.localPlayer().registryAccess()),true);
+        else PlayNetwork.register(Packet.ID.id(), version, PacketFlow.CLIENTBOUND, Packet.ID, codec,
                              (p, context) -> receive(p, PlayNetwork.localPlayer().registryAccess()), true);
         Events.PLAYER_LOGIN.listen(p -> {
-            if (snapshot != null)
+            if (snapshot!=null && (!optional || ((PlayNetwork.Peer)p.connection).hasChannel(Packet.ID)))
                 p.connection.send(new ClientboundCustomPayloadPacket(snapshot));
         });
     }
@@ -73,7 +77,7 @@ public final class DataMaps {
         snapshot = new Packet(wire.toString());
         if (!wire.isEmpty())
             for (var p : server.getPlayerList().getPlayers())
-                p.connection.send(new ClientboundCustomPayloadPacket(snapshot));
+                if(types.values().stream().anyMatch(DataMapType::mandatorySync) || ((PlayNetwork.Peer)p.connection).hasChannel(Packet.ID))p.connection.send(new ClientboundCustomPayloadPacket(snapshot));
     }
     private static <R, T> void load(DataMapType<R, T> type, RegistryAccess access, ResourceManager manager,
                                     Map<DataMapType<?, ?>, Map<ResourceKey<?>, Object>> result,
@@ -154,6 +158,10 @@ public final class DataMaps {
         if (types.values().stream().anyMatch(t -> t.mandatorySync() && !result.containsKey(t)))
             throw new IllegalArgumentException("Missing mandatory registry data map");
         clientValues = Map.copyOf(result);
+    }
+    public static float compost(net.minecraft.world.item.ItemStack item){
+        var value=(net.neoforged.neoforge.registries.datamaps.builtin.Compostable)holder(item.typeHolder(),COMPOSTABLES);
+        return value==null?net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.getOrDefault(item.getItem(),-1f):value.chance();
     }
     public static Object holder(Holder<?> holder, DataMapType<?, ?> type) {
         return holder.unwrapKey().map(k -> lookup(type, k)).orElse(null);

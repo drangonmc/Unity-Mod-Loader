@@ -12,7 +12,7 @@ public final class FabricAdapter {
         return switch (key) {
             case "minecraft" -> "26.2";
             case "java" -> "25";
-            case "fabricloader" -> "0.19.3";
+            case "fabricloader" -> "0.19.5";
             case "fabric", "fabric-api" -> "0.161.0+26.2";
             case "fabric-lifecycle-events-v1" -> "4.1.4+29b6eb019e";
             case "fabric-entity-events-v1" -> "5.0.5+06488ac19e";

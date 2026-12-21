@@ -27,7 +27,7 @@ public final class TooltipBridge {
     public static ClientTooltipComponent component(TooltipComponent source){
         var factory=factories.get(source.getClass());return factory==null?null:Objects.requireNonNull(factory.apply(source));
     }
-    private static void scoped(ItemStack stack,Runnable action){
+    static void scoped(ItemStack stack,Runnable action){
         var old=current.get();current.set(stack);
         try{action.run();}finally{if(old==null)current.remove();else current.set(old);}
     }

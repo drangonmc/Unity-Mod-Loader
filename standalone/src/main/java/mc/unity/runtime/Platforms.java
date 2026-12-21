@@ -107,7 +107,8 @@ public final class Platforms implements AutoCloseable {
                         if (entry.getName().endsWith(".class") &&
                             !entry.getName().equals("module-info.class")) {
                             try (var in = jar.getInputStream(entry)) {
-                                var m = ClassFile.of().parse(kffService && entry.getName().equals(mc.unity.bootstrap.KffLanguage.CONTAINER+".class")?mc.unity.bootstrap.KffLanguage.container():in.readAllBytes());
+                                byte[] bytes=kffService && entry.getName().equals(mc.unity.bootstrap.KffLanguage.CONTAINER+".class")?mc.unity.bootstrap.KffLanguage.container():in.readAllBytes();
+                                var m=ClassFile.of().parse(f?mc.unity.bootstrap.FabricSides.members(bytes,session.client,domain()):bytes);
                                 if (!(m.thisClass().asInternalName() + ".class").equals(entry.getName()))
                                     throw new IOException("Class name/path mismatch " + entry.getName());
                                 models.add(m);
@@ -299,7 +300,10 @@ public final class Platforms implements AutoCloseable {
                 net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.COMMON_SETUP.getDeferredWorkQueue().runTasks();
                 session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent::new);
                 if (!session.client){
+                    session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLDedicatedServerSetupEvent::new);
                     net.minecraftforge.fml.event.lifecycle.FMLDedicatedServerSetupEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.SIDED_SETUP.getDeferredWorkQueue().runTasks();
+                    net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.ENQUEUE_IMC.getDeferredWorkQueue().runTasks();
+                    net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.PROCESS_IMC.getDeferredWorkQueue().runTasks();
                     net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(session.forgeContexts);
                     net.minecraftforge.fml.ModLoadingStage.COMPLETE.getDeferredWorkQueue().runTasks();
                     session.dispatchNeo(net.neoforged.fml.event.lifecycle.InterModEnqueueEvent::new);
@@ -307,7 +311,9 @@ public final class Platforms implements AutoCloseable {
                     session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent::new);
                 }
             });
-            if(session.client)Events.CLIENT_SETUP.listen(Byte.MIN_VALUE,v->{net.minecraftforge.fml.ModLoadingStage.SIDED_SETUP.getDeferredWorkQueue().runTasks();net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.COMPLETE.getDeferredWorkQueue().runTasks();});
+            if(session.client)Events.CLIENT_SETUP.listen(Byte.MIN_VALUE,v->{net.minecraftforge.fml.ModLoadingStage.SIDED_SETUP.getDeferredWorkQueue().runTasks();net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.ENQUEUE_IMC.getDeferredWorkQueue().runTasks();
+                    net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.PROCESS_IMC.getDeferredWorkQueue().runTasks();
+                    net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.fire(session.forgeContexts);net.minecraftforge.fml.ModLoadingStage.COMPLETE.getDeferredWorkQueue().runTasks();});
             if (session.client)
                 Events.CLIENT_SETUP.listen(v -> {
                     session.dispatchNeo(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent::new);
@@ -621,7 +627,7 @@ public final class Platforms implements AutoCloseable {
     }
     public void close() throws IOException {
         mc.unity.adapter.neoforge.ConditionalData.clear();mc.unity.core.AuxiliaryLights.clear();
-        mc.unity.adapter.fabric.LightRecipes.clear();net.neoforged.neoforge.server.permission.PermissionAPI.unityClose();mc.unity.adapter.forge.SpawnHooks.clear();mc.unity.adapter.neoforge.RecipeSync.clear();mc.unity.adapter.neoforge.CapabilityChanges.clear();net.neoforged.fml.InterModComms.clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.AddPackFindersEvent.BUS).clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.TagsUpdatedEvent.BUS).clear();net.minecraftforge.fml.ModLoadingStage.clearQueues();net.minecraftforge.registries.RegisterEvent.clear();forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
+        mc.unity.adapter.fabric.LightRecipes.clear();net.neoforged.neoforge.server.permission.PermissionAPI.unityClose();mc.unity.adapter.forge.SpawnHooks.clear();mc.unity.adapter.neoforge.RecipeSync.clear();mc.unity.adapter.neoforge.CapabilityChanges.clear();net.neoforged.fml.InterModComms.clear();net.minecraftforge.fml.InterModComms.clear();net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.clear();net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.AddPackFindersEvent.BUS).clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.TagsUpdatedEvent.BUS).clear();net.minecraftforge.fml.ModLoadingStage.clearQueues();net.minecraftforge.registries.RegisterEvent.clear();forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
         if (closed)
             return;
         closed = true;
@@ -638,7 +644,7 @@ public final class Platforms implements AutoCloseable {
                     SidedFluids.bind(null);
                     SidedItems.bind(null);
                     DataMaps.close();
-                    net.neoforged.fml.ModList.bind(Map.of());
+                    net.neoforged.fml.ModList.clear();
                     OptionalLinkage.clear();
                     neoContainers.clear();
                     net.neoforged.fml.loading.FMLPaths.bind(null);

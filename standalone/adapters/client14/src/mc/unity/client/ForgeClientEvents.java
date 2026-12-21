@@ -41,8 +41,13 @@ public final class ForgeClientEvents {
         if(bakery!=null)ModelEvent.BakingCompleted.BUS.post(new ModelEvent.BakingCompleted(manager,bakery));
     }
     public static String outgoing(String text){
-        var bus=ClientChatEvent.BUS;if(!bus.hasListeners())return text;
-        var event=new ClientChatEvent(text);return bus.post(event)?null:event.getMessage();
+        var bus=ClientChatEvent.BUS;boolean cancelled=false;
+        if(bus.hasListeners()){var event=new ClientChatEvent(text);cancelled=bus.post(event);text=event.getMessage();}
+        if(mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.ClientChatEvent.class)){
+            var event=new net.neoforged.neoforge.client.event.ClientChatEvent(text);event.setCanceled(cancelled);
+            return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()?null:event.getMessage();
+        }
+        return cancelled?null:text;
     }
     public static Component received(Component text,ChatType.Bound bound,PlayerChatMessage signed){
         var base=ClientChatReceivedEvent.BUS;
@@ -113,6 +118,6 @@ public final class ForgeClientEvents {
         for(var bus:List.of(net.minecraftforge.client.event.ScreenEvent.Closing.BUS,net.minecraftforge.client.event.ScreenEvent.MouseDragged.Post.BUS,net.minecraftforge.client.event.ScreenEvent.MouseScrolled.Post.BUS))
             ((mc.unity.adapter.forge.CommandBus<?>)bus).clear();
         TooltipBridge.clear();
-        net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent.clear();
+        
     }
 }

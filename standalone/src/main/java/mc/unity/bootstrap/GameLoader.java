@@ -19,6 +19,7 @@ public final class GameLoader extends URLClassLoader {
     private Map<String, byte[]> patches = Map.of();
     private boolean mixinStarted;
     private boolean fullFabricApi;
+    private boolean physicalClient;
     private BiFunction<String,byte[],byte[]> optionalGuard;
     public boolean alreadyDefined(String name) {return findLoadedClass(name)!=null;}
     private Map<Path,String> childLocations=Map.of();
@@ -134,7 +135,7 @@ public final class GameLoader extends URLClassLoader {
                 throw new IOException("Loader already assigned to " + mounted);
             return Map.copyOf(mods);
         }
-        mounted = game;
+        mounted = game;physicalClient=client;
         var configs = new LinkedHashSet<String>();
         var clientApiOnly=new HashMap<String,JarFile>();
         var index = new HashMap<String, List<JarFile>>();
@@ -460,6 +461,7 @@ public final class GameLoader extends URLClassLoader {
         Path file=owners==null?null:Path.of(owners.getFirst().getName());
         bytes = patches.getOrDefault(key, bytes);
         if(key.equals(KffLanguage.CONTAINER) && file!=null && file.equals(kffService))bytes=KffLanguage.container();
+        if(owners!=null && owners.getFirst().getJarEntry("fabric.mod.json")!=null)bytes=FabricSides.members(bytes,physicalClient,this);
         if (owners != null && optionalGuard != null) bytes=optionalGuard.apply(file.getFileName().toString(),bytes);
         if (owners != null && puzzlesGuard != null && file.equals(puzzles))
             bytes = puzzlesGuard.apply(bytes);

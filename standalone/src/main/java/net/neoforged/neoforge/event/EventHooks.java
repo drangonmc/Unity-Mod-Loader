@@ -40,6 +40,12 @@ public final class EventHooks {
         if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck.class))return vanilla;
         return NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck(player,state,level,pos,vanilla)).canHarvest();
     }
+    public static net.neoforged.neoforge.event.entity.player.FluidTooltipEvent onFluidTooltip(
+            net.neoforged.neoforge.fluids.FluidStack fluid, net.minecraft.world.entity.player.Player player,
+            java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flags,
+            net.minecraft.world.item.Item.TooltipContext context) {
+        return NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.FluidTooltipEvent(fluid, player, lines, flags, context));
+    }
     private EventHooks() {}
     public static int getItemBurnTime(ItemStack stack, int original, RecipeType<?> recipe, FuelValues fuels) {
         return NeoForge.EVENT_BUS.post(new FurnaceFuelBurnTimeEvent(stack, original, recipe, fuels)).getBurnTime();

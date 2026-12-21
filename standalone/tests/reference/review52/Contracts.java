@@ -63,6 +63,7 @@ public class Contracts {
         game.addListener(PermissionGatherEvent.Nodes.class,e->e.addNodes(NODE));
         game.addListener(RegisterCommandsEvent.class,e->e.getDispatcher().register(Commands.literal("unity52check").requires(s->s.getEntity()==null).executes(ctx->{
             var fabric=net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("jei").orElseThrow();
+            if(fabric.findPath("fabric.mod.json").isEmpty())fabric=net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("architectury").orElseThrow();
             var root=fabric.getRootPath();
             check(root.equals(fabric.getRootPaths().getFirst()) && java.nio.file.Files.isRegularFile(root.resolve("fabric.mod.json"))
                 && root.resolve("fabric.mod.json").equals(fabric.findPath("fabric.mod.json").orElseThrow()),"mod archive root");

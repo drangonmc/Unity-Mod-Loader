@@ -33,6 +33,8 @@ public final class Content {
     }
     private static boolean frozen;
     private static volatile String digest = "";
+    private static volatile Set<String> serializerPrefixes=Set.of();
+    public static boolean matchesServer(String value){return serializerPrefixes.contains(value);}
     private static int nextColumn = 7;
     private static final Map<CreativeModeTab.Builder, List<ResourceKey<CreativeModeTab>>> requestedOrder =
         new IdentityHashMap<>();
@@ -219,12 +221,18 @@ public final class Content {
                     line(hash, "S " + Block.getId(state) + " " + state);
                 }
             }
+            var serializerRows=new ArrayList<String>();
+            int requiredSerializers=0;
             for (Registry registry : registries()) {
                 var byName = MessageDigest.getInstance("SHA-256");
                 for (Object value : registry) {
                     String row = registry.key().identifier() + " " + registry.getId(value) + " " +
                                  registry.getKey(value);
-                    line(hash, row);
+                    if(Boolean.getBoolean("mc.unity.registryQA") && registry.key().equals(net.minecraft.core.registries.Registries.RECIPE_SERIALIZER))System.out.println("[Unity registry QA] "+row);
+                    if(registry.key().equals(net.minecraft.core.registries.Registries.RECIPE_SERIALIZER)){
+                        serializerRows.add(row);
+                        if("minecraft".equals(registry.getKey(value).getNamespace()))requiredSerializers=serializerRows.size();
+                    }else line(hash,row);
                     line(byName, row);
                 }
                 registriesByName.put(registry.key().identifier().toString(),
@@ -237,7 +245,14 @@ public final class Content {
                 line(hash, "configuration " + channel);
             for (String channel : PlayNetwork.manifest())
                 line(hash, "play " + channel);
-            digest = HexFormat.of().formatHex(hash.digest());
+            // The server supplies recipes. A client may own extra display-only serializers at
+            // the tail. Commit every common numeric ID and name, all other registries and mods.
+            var prefixes=new HashSet<String>();byte[] state=hash.digest();
+            for(int i=0;i<serializerRows.size();i++){
+                hash.update(state);line(hash,serializerRows.get(i));state=hash.digest();
+                if(i+1>=requiredSerializers)prefixes.add(HexFormat.of().formatHex(state));
+            }
+            serializerPrefixes=Set.copyOf(prefixes);digest=HexFormat.of().formatHex(state);
             System.out.println("[Unity] Registered content " + packs.keySet() + " registry " + digest);
         } catch (Exception | LinkageError e) {
             abort(e);
@@ -354,7 +369,7 @@ public final class Content {
         inventory = LoginInventory.snapshot(Map.of(), Map.of());
         dependencyStamps = Map.of();
         frozen = false;
-        digest = "";
+        digest = "";serializerPrefixes=Set.of();
         nextColumn = 7;
         requestedOrder.clear();
         tabOrder.clear();

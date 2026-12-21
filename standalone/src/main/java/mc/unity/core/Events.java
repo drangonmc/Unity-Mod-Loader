@@ -18,11 +18,13 @@ public final class Events {
     }
     public static final Signal<EntityTick> ENTITY_TICK_PRE=new Signal<>();
     public static final Signal<net.minecraft.world.entity.Entity> ENTITY_TICK_POST=new Signal<>();
-    public static void tickEntity(net.minecraft.world.entity.Entity entity){
+    public static void tickEntity(net.minecraft.world.entity.Entity entity){tickEntity(entity,false);}
+    public static void tickPassengerEntity(net.minecraft.world.entity.Entity entity){tickEntity(entity,true);}
+    private static void tickEntity(net.minecraft.world.entity.Entity entity,boolean riding){
         if(ENTITY_TICK_PRE.listening()){
             var event=new EntityTick(entity);ENTITY_TICK_PRE.post(event);if(event.cancelled)return;
         }
-        entity.tick();
+        if(riding)entity.rideTick();else entity.tick();
         if(ENTITY_TICK_POST.listening())ENTITY_TICK_POST.post(entity);
     }
     public static final Signal<net.minecraft.core.Registry<?>> REGISTRY = new Signal<>();

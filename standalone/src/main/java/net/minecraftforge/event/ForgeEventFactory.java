@@ -5,7 +5,27 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraftforge.event.entity.living.MobSpawnEvent.FinalizeSpawn;
 
+import java.util.Optional;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.portal.PortalShape;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraftforge.common.ToolAction;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.BlockEvent.BlockToolModificationEvent;
 public final class ForgeEventFactory {
+    public static Optional<PortalShape> onTrySpawnPortal(LevelAccessor level, BlockPos pos, Optional<PortalShape> size) {
+        if (size.isEmpty()) return size;
+        return BlockEvent.PortalSpawnEvent.BUS.post(new BlockEvent.PortalSpawnEvent(level, pos, level.getBlockState(pos), size.get())) ? Optional.empty() : size;
+    }
+    public static boolean fireFarmlandTrampleEvent(ServerLevel level, BlockPos pos, BlockState state, double fallDistance, Entity entity) {
+        return BlockEvent.FarmlandTrampleEvent.BUS.post(new BlockEvent.FarmlandTrampleEvent(level, pos, state, fallDistance, entity));
+    }
+    public static BlockState onToolUse(BlockState originalState, UseOnContext context, ToolAction toolAction, boolean simulate) {
+        var event = new BlockToolModificationEvent(originalState, context, toolAction, simulate);
+        return BlockToolModificationEvent.BUS.post(event) ? null : event.getFinalState();
+    }
     public static SpawnGroupData onFinalizeSpawn(Mob mob,ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,SpawnGroupData data){
         if(!FinalizeSpawn.BUS.hasListeners())return mob.finalizeSpawn(level,difficulty,reason,data);
         var event=new FinalizeSpawn(mob,level,mob.getX(),mob.getY(),mob.getZ(),difficulty,reason,data,null,null);

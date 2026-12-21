@@ -1,6 +1,8 @@
 package net.neoforged.neoforge.transfer.fluid;
 
 import net.minecraft.core.*;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
@@ -12,7 +14,36 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** Native bucket exchange against an opted-in NeoForge block capability. One bucket is 1,000 mB. */
 public final class FluidUtil {
+    public interface BucketContents { Fluid unityContainedFluid(); }
     private FluidUtil(){}
+    public static FluidStack getStack(ResourceHandler<FluidResource> handler, int index) {
+        var resource = handler.getResource(index);
+        if (resource.isEmpty()) {
+            return FluidStack.EMPTY;
+        }
+        return resource.toStack(handler.getAmountAsInt(index));
+    }
+    public static FluidStack getFirstStackContained(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return FluidStack.EMPTY;
+        }
+        var handler = ItemAccess.forStack(stack).oneByOne().getCapability(Capabilities.Fluid.ITEM);
+        if (handler == null) {
+            if(stack.getItem() instanceof BucketItem bucket && (Object)bucket instanceof BucketContents contents){
+                var fluid=contents.unityContainedFluid();
+                return fluid==Fluids.EMPTY?FluidStack.EMPTY:new FluidStack(fluid,net.neoforged.neoforge.fluids.FluidType.BUCKET_VOLUME);
+            }
+            return FluidStack.EMPTY;
+        }
+        int size = handler.size();
+        for (int index = 0; index < size; ++index) {
+            var fluidStack = getStack(handler, index);
+            if (!fluidStack.isEmpty()) {
+                return fluidStack;
+            }
+        }
+        return FluidStack.EMPTY;
+    }
     public static boolean interactWithFluidHandler(Player player,InteractionHand hand,Level level,BlockPos pos,Direction side) {
         var handler=Capabilities.Fluid.BLOCK.getCapability(level,pos,null,null,side);
         if(handler==null)return false;

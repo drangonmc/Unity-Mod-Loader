@@ -99,6 +99,22 @@ public final class NestedArchives implements AutoCloseable {
     private Path tmp;
     private long remaining = 512L << 20;
     private final boolean client;
+    private static final class Baseline {
+        static final Map<String,String> versions=load();
+        private static Map<String,String> load(){
+            try(var in=NestedArchives.class.getResourceAsStream("/META-INF/unity/fabric-api-modules.sha256");
+                var r=new BufferedReader(new InputStreamReader(Objects.requireNonNull(in),java.nio.charset.StandardCharsets.UTF_8))){
+                var map=new HashMap<String,String>();for(String l:r.lines().toList()){var fields=l.split(" ");map.put(fields[1],fields[2]);}
+                return Map.copyOf(map);
+            }catch(IOException failure){throw new UncheckedIOException(failure);}
+        }
+        static boolean satisfies(Node node){
+            for(var req:node.requires){
+                var version=versions.get(req.id);if(version==null || !req.fabric || req.exclude)continue;
+                try{mc.unity.adapter.fabric.FabricVersions.check(version,req.range);return true;}catch(IOException mismatch){}
+            }return false;
+        }
+    }
     private NestedArchives(boolean client) {
         this.client = client;
     }
@@ -123,12 +139,19 @@ public final class NestedArchives implements AutoCloseable {
             if(!result.topIds.containsKey("fabric-api")){
                 var active=new LinkedHashSet<>(result.roots);
                 if(solution!=null)solution.values().forEach(choice->active.add(choice.node));
+                else {
+                    var pending=new ArrayDeque<>(result.roots);
+                    while(!pending.isEmpty())for(var edge:pending.removeFirst().deps){
+                        var top=result.topIds.get(edge.offered.id);var candidate=top==null?edge.offered:top;
+                        if(active.add(candidate))pending.addLast(candidate);
+                    }
+                }
                 var provided=new LinkedHashMap<String,Path>();active.forEach(node->{if(node.id!=null)provided.putIfAbsent(node.id,node.file);});
                 try(var inspector=new mc.unity.adapter.fabric.FabricApiBundle.Inspection(provided)){
                 for(var root:active){
                     if(result.kinds.get(root.file)!=mc.unity.adapter.Entry.Kind.FABRIC)continue;
                     try(var candidate=new JarFile(root.file.toFile())){
-                        if(!inspector.needs(candidate))continue;
+                        if(!inspector.needs(candidate) && !(solution==null && Baseline.satisfies(root)))continue;
                     }
                     if(result.tmp==null)result.tmp=Files.createTempDirectory("unity-nested-");
                     var bundle=result.tmp.resolve("fabric-api-0.161.0+26.2.jar");result.owned.add(bundle);

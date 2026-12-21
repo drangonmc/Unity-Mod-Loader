@@ -35,6 +35,12 @@ public final class NeoForgeMod {
     private static <T extends BiomeModifier> DeferredHolder<MapCodec<? extends BiomeModifier>,MapCodec<T>> builtin(String id,Supplier<MapCodec<T>> codec){
         return DeferredHolder.unityBuiltin(NeoForgeRegistries.BIOME_MODIFIER_SERIALIZERS,net.minecraft.resources.Identifier.fromNamespaceAndPath("neoforge",id),codec);
     }
+    public static final DeferredHolder<net.minecraft.world.item.crafting.display.SlotDisplay.Type<?>,net.minecraft.world.item.crafting.display.SlotDisplay.Type<net.neoforged.neoforge.fluids.crafting.display.FluidSlotDisplay>> FLUID_SLOT_DISPLAY=DeferredHolder.unityBuiltin(
+        net.minecraft.core.registries.BuiltInRegistries.SLOT_DISPLAY,net.minecraft.resources.Identifier.parse("neoforge:fluid"),()->new net.minecraft.world.item.crafting.display.SlotDisplay.Type<>(net.neoforged.neoforge.fluids.crafting.display.FluidSlotDisplay.MAP_CODEC,net.neoforged.neoforge.fluids.crafting.display.FluidSlotDisplay.STREAM_CODEC));
+    public static final DeferredHolder<net.minecraft.world.item.crafting.display.SlotDisplay.Type<?>,net.minecraft.world.item.crafting.display.SlotDisplay.Type<net.neoforged.neoforge.fluids.crafting.display.FluidStackSlotDisplay>> FLUID_STACK_SLOT_DISPLAY=DeferredHolder.unityBuiltin(
+        net.minecraft.core.registries.BuiltInRegistries.SLOT_DISPLAY,net.minecraft.resources.Identifier.parse("neoforge:fluid_stack"),()->new net.minecraft.world.item.crafting.display.SlotDisplay.Type<>(net.neoforged.neoforge.fluids.crafting.display.FluidStackSlotDisplay.MAP_CODEC,net.neoforged.neoforge.fluids.crafting.display.FluidStackSlotDisplay.STREAM_CODEC));
+    public static final DeferredHolder<net.minecraft.world.item.crafting.display.SlotDisplay.Type<?>,net.minecraft.world.item.crafting.display.SlotDisplay.Type<net.neoforged.neoforge.fluids.crafting.display.FluidTagSlotDisplay>> FLUID_TAG_SLOT_DISPLAY=DeferredHolder.unityBuiltin(
+        net.minecraft.core.registries.BuiltInRegistries.SLOT_DISPLAY,net.minecraft.resources.Identifier.parse("neoforge:fluid_tag"),()->new net.minecraft.world.item.crafting.display.SlotDisplay.Type<>(net.neoforged.neoforge.fluids.crafting.display.FluidTagSlotDisplay.MAP_CODEC,net.neoforged.neoforge.fluids.crafting.display.FluidTagSlotDisplay.STREAM_CODEC));
     public static void initializeBiomeCodecs(){}
     public static final DeferredHolder<MapCodec<? extends BiomeModifier>, MapCodec<AddFeaturesBiomeModifier>> ADD_FEATURES_BIOME_MODIFIER_TYPE = builtin("add_features", () -> RecordCodecBuilder.mapCodec(
             builder -> builder

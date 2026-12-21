@@ -31,7 +31,7 @@ public final class StorageClient {
         }
     }
     public static void extensions() {
-        Platforms.clientModEvent(new RegisterClientExtensionsEvent());
+        net.neoforged.neoforge.client.extensions.common.ClientExtensionsManager.init();
         try {
             var method=java.lang.invoke.MethodHandles.privateLookupIn(RenderPipelines.class,java.lang.invoke.MethodHandles.lookup())
                 .findStatic(RenderPipelines.class,"register",java.lang.invoke.MethodType.methodType(RenderPipeline.class,RenderPipeline.class));

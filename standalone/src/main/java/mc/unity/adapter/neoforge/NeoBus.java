@@ -110,6 +110,20 @@ public final class NeoBus implements IEventBus {
             if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre.class)){
                 clientCallbacks.add(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre.class.getName());supported=true;
             }
+            if(owner==null && (kind.getName().startsWith("net.neoforged.neoforge.client.event.RenderLevelStageEvent") || kind==net.neoforged.bus.api.Event.class)){
+                for(var stage:net.neoforged.neoforge.client.event.RenderLevelStageEvent.class.getDeclaredClasses())
+                    if(kind.isAssignableFrom(stage)){clientCallbacks.add(stage.getName());supported=true;}
+            }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.client.event.RenderNameTagEvent.CanRender.class)){
+                clientCallbacks.add(net.neoforged.neoforge.client.event.RenderNameTagEvent.CanRender.class.getName());supported=true;
+            }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.client.event.ClientChatEvent.class)){
+                clientCallbacks.add(net.neoforged.neoforge.client.event.ClientChatEvent.class.getName());supported=true;
+            }
+            if (owner == null && kind.isAssignableFrom(net.neoforged.neoforge.event.entity.player.FluidTooltipEvent.class)) supported = true;
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.ItemAttributeModifierEvent.class)){clientCallbacks.add(net.neoforged.neoforge.event.ItemAttributeModifierEvent.class.getName());supported=true;}
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent.class))supported=true;
+            if(owner!=null && kind.isAssignableFrom(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent.class))supported=true;
             if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.client.event.RenderNameTagEvent.DoRender.class)){
                 clientCallbacks.add(net.neoforged.neoforge.client.event.RenderNameTagEvent.DoRender.class.getName());supported=true;
             }
@@ -127,7 +141,7 @@ public final class NeoBus implements IEventBus {
             if(owner==null && Gameplay52.listens(kind,clientCallbacks))supported=true;
             if(owner==null && Gameplay50.listen(kind,clientCallbacks))supported=true;
             if(owner==null && kind.getName().startsWith("net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent")){clientCallbacks.add(kind.getName());supported=true;}
-            if(owner!=null && (kind.getName().equals("net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterFluidModelsEvent")))supported=true;
+            if(owner!=null && (kind.getName().equals("net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterFluidModelsEvent")))supported=true;
             if (owner == null)
                 for (var phase : LIFECYCLE) {
                     if (kind.isAssignableFrom(phase.type)) {

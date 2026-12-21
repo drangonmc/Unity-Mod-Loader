@@ -23,13 +23,17 @@ final class Expansion52Patches {
     private static MethodNode method(ClassNode n,String name,String desc){var m=new MethodNode(ACC_PUBLIC,name,desc,null,null);n.methods.add(m);return m;}
     static void add(TransformPlan plan,boolean client){
         var levels=client?List.of("net/minecraft/server/level/ServerLevel","net/minecraft/client/multiplayer/ClientLevel"):List.of("net/minecraft/server/level/ServerLevel");
-        for(String level:levels)patch(plan,level,"non-passenger entity tick",node->{
-            int hits=0;
-            for(var m:node.methods)if(m.name.equals("tickNonPassenger"))for(var ins:m.instructions.toArray())
-                if(ins instanceof MethodInsnNode i && i.name.equals("tick") && i.owner.equals("net/minecraft/world/entity/Entity") && i.desc.equals("()V")){
-                    m.instructions.set(i,new MethodInsnNode(INVOKESTATIC,"mc/unity/core/Events","tickEntity","(Lnet/minecraft/world/entity/Entity;)V"));hits++;
-                }
-            require(hits==1,level+" tick");
+        patch(plan,"net/minecraft/world/item/TooltipFlag","NeoForge tooltip extension",n->n.interfaces.add("net/neoforged/neoforge/common/extensions/TooltipFlagExtension"));
+        for(String level:levels)patch(plan,level,"native entity tick",node->{
+            for(boolean passenger:List.of(false,true)){
+                String name=passenger?"tickPassenger":"tickNonPassenger",call=passenger?"rideTick":"tick";
+                int hits=0;
+                for(var m:node.methods)if(m.name.equals(name))for(var ins:m.instructions.toArray())
+                    if(ins instanceof MethodInsnNode i && i.name.equals(call) && i.owner.equals("net/minecraft/world/entity/Entity") && i.desc.equals("()V")){
+                        m.instructions.set(i,new MethodInsnNode(INVOKESTATIC,"mc/unity/core/Events",passenger?"tickPassengerEntity":"tickEntity","(Lnet/minecraft/world/entity/Entity;)V"));hits++;
+                    }
+                require(hits==1,level+" "+name);
+            }
         });
         patch(plan,"net/minecraft/world/level/gamerules/GameRules","official game rule registration access",n->{
             var required=new HashSet<>(List.of(
@@ -106,7 +110,17 @@ final class Expansion52Patches {
                 n.interfaces.add("mc/unity/client/NeoNameTags$Frame");n.fields.add(new FieldNode(ACC_PUBLIC,"unityNameTagDelta","F",null,null));
                 var m=method(n,"unityNamePartialTick","()F");m.visitVarInsn(ALOAD,0);m.visitFieldInsn(GETFIELD,state,"unityNameTagDelta","F");m.visitInsn(FRETURN);
             });
+            patch(plan,"net/minecraft/client/gui/screens/Screen","screen Minecraft instance",n->{
+                var m=method(n,"getMinecraft","()Lnet/minecraft/client/Minecraft;");
+                m.visitVarInsn(ALOAD,0);m.visitFieldInsn(GETFIELD,n.name,"minecraft","Lnet/minecraft/client/Minecraft;");m.visitInsn(ARETURN);
+            });
+            NameTagPatches.add(plan);RenderStagePatches.add(plan);
             patch(plan,renderer,"name tag submissions",n->{
+                n.interfaces.add("mc/unity/client/NeoNameTags$Renderer");
+                var name=method(n,"unityName","(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/network/chat/Component;");
+                name.visitVarInsn(ALOAD,0);name.visitVarInsn(ALOAD,1);name.visitMethodInsn(INVOKEVIRTUAL,renderer,"getNameTag",name.desc);name.visitInsn(ARETURN);
+                var show=method(n,"unityShowName","(Lnet/minecraft/world/entity/Entity;D)Z");
+                show.visitVarInsn(ALOAD,0);show.visitVarInsn(ALOAD,1);show.visitVarInsn(DLOAD,2);show.visitMethodInsn(INVOKEVIRTUAL,renderer,"shouldShowName",show.desc);show.visitInsn(IRETURN);
                 int reads=0,draws=0;
                 for(var m:n.methods){
                     if(m.name.equals("extractRenderState") && m.desc.equals("(Lnet/minecraft/world/entity/Entity;L"+state+";F)V")){
@@ -114,10 +128,13 @@ final class Expansion52Patches {
                         m.instructions.insert(init);reads++;
                     }
                     if(m.name.equals("submitNameDisplay"))for(var ins:m.instructions.toArray())if(ins instanceof MethodInsnNode i && i.name.equals("submitNameTag")){
+                        var previous=ins.getPrevious();while(previous!=null && !(previous instanceof FieldInsnNode f && f.owner.equals(state) && (f.name.equals("nameTag")||f.name.equals("scoreText"))))previous=previous.getPrevious();
+                        require(previous!=null,"text source of name tag");
+                        if(((FieldInsnNode)previous).name.equals("scoreText"))continue;
                         var extra=new InsnList();extra.add(new VarInsnNode(ALOAD,0));extra.add(new VarInsnNode(ALOAD,1));m.instructions.insertBefore(i,extra);
                         m.instructions.set(i,new MethodInsnNode(INVOKESTATIC,"mc/unity/client/NeoNameTags","submit","(L"+i.owner+";"+i.desc.substring(1,i.desc.length()-2)+"L"+renderer+";L"+state+";)V"));draws++;
                     }
-                }require(reads==1 && draws==2,"name display");
+                }require(reads==1 && draws==1,"name display");
             });
         }
         for(var entry:Map.of("BiomeGenerationSettings$PlainBuilder",Set.of("carvers","features"),"MobSpawnSettings$Builder",Set.of("spawners","mobSpawnCosts","creatureGenerationProbability"),

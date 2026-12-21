@@ -15,10 +15,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
 
+@mezz.jei.api.JeiPlugin
 public final class JeiUi implements IModPlugin {
     private static volatile IJeiRuntime runtime;
     public Identifier getPluginUid(){return Identifier.parse("unity51qa:observer");}
-    public void onRuntimeAvailable(IJeiRuntime active){runtime=active;}
+    public void onRuntimeAvailable(IJeiRuntime active){runtime=active;System.out.println("U53 JEI observer received runtime");}
     public void onRuntimeUnavailable(){runtime=null;}
     private static Object field(Object owner,String name)throws ReflectiveOperationException{
         var field=owner.getClass().getDeclaredField(name);field.setAccessible(true);return field.get(owner);
@@ -33,12 +34,12 @@ public final class JeiUi implements IModPlugin {
     }
     public static boolean action(Minecraft mc,String action,JsonObject req,JsonObject out,boolean first,int elapsed)throws Exception{
         var api=runtime;
-        if(api==null)return false;
+        if(api==null){if(elapsed==25)System.out.println("U53 JEI runtime still missing");return false;}
         var menu=mc.player.containerMenu;
         switch(action){
         case "qaJeiSearch51" -> {
             var overlay=api.getIngredientListOverlay();
-            if(!overlay.isListDisplayed())return false;
+            if(!overlay.isListDisplayed()){if(elapsed==25)System.out.println("U53 JEI overlay hidden "+mc.gui.screen());return false;}
             var input=(EditBox)field(overlay,"searchField");
             if(first){
                 api.getIngredientFilter().setFilterText("");
@@ -48,6 +49,7 @@ public final class JeiUi implements IModPlugin {
                 for(int c:"block of iron".toCharArray())typed.invoke(mc.keyboardHandler,mc.getWindow().handle(),new net.minecraft.client.input.CharacterEvent(c));
                 return false;
             }
+            if(elapsed==25)System.out.println("U53 JEI search field="+input.getValue()+" filter="+api.getIngredientFilter().getFilterText()+" visible="+overlay.getVisibleIngredients(VanillaTypes.ITEM_STACK).size());
             if(!input.getValue().equals("block of iron") || !api.getIngredientFilter().getFilterText().equals(input.getValue()))return false;
             var visible=overlay.getVisibleIngredients(VanillaTypes.ITEM_STACK);
             if(visible.stream().noneMatch(stack->stack.is(Items.IRON_BLOCK)))return false;

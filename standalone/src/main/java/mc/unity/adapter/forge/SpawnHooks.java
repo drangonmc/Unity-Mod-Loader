@@ -32,6 +32,9 @@ public final class SpawnHooks {
             bus.post(new TickEvent.LevelTickEvent.Post(t.level().isClientSide()?LogicalSide.CLIENT:LogicalSide.SERVER,t.level(),t.time()));});
     }
     public static void clear(){
+        ((CancelBus<?>)net.minecraftforge.event.level.BlockEvent.FarmlandTrampleEvent.BUS).clearFamily();
+        ((CancelBus<?>)net.minecraftforge.event.level.BlockEvent.PortalSpawnEvent.BUS).clearFamily();
+        ((CancelBus<?>)net.minecraftforge.event.level.BlockEvent.BlockToolModificationEvent.BUS).clearFamily();
         ((CancelBus<?>)LivingDeathEvent.BUS).clearFamily();((CancelBus<?>)MobSpawnEvent.FinalizeSpawn.BUS).clearFamily();
         ((CancelBus<?>)PlayerEvent.BreakSpeed.BUS).clearFamily();((CancelBus<?>)net.minecraftforge.event.level.BlockEvent.NeighborNotifyEvent.BUS).clearFamily();
         ((CommandBus<?>)TickEvent.LevelTickEvent.Pre.BUS).clear();((CommandBus<?>)TickEvent.LevelTickEvent.Post.BUS).clear();

@@ -14,7 +14,7 @@ def launch(home,game,port,installed,io,phase,log,name=NAME,dual=False):
     native=game/"natives";native.mkdir(exist_ok=True)
     args=["java","-Xms384m","-Xmx2304m","--enable-native-access=ALL-UNNAMED",
           "-Dstdout.encoding=UTF-8","-Dstderr.encoding=UTF-8",f"-Djava.library.path={native}",
-          f"-Dmc.unity.dualQA={str(dual).lower()}",f"-Dmc.unity.clientHome={home}",f"-Dunity.qa.io={io}","-Dmc.unity.standaloneQA=true","-Dmc.unity.hiddenQA=true",f"-Xlog:class+load=info:file={phase}-classes.log",
+          f"-Dmc.unity.dualQA={str(dual).lower()}",f"-Dmc.unity.clientHome={home}",f"-Dunity.qa.io={io}","-Dmc.unity.standaloneQA=true","-Dmc.unity.hiddenQA=true","-Dmc.unity.registryQA="+os.environ.get("UNITY_FIXTURE_REGISTRY_QA","false"),f"-Xlog:class+load=info:file={phase}-classes.log",
           "-cp",str(installed),"mc.unity.bootstrap.ClientEntry","--username",name,
           "--version","26.2","--versionType","release","--gameDir",str(game),
           "--assetsDir",str(home/"assets"),"--assetIndex","32","--uuid",uuid.uuid5(uuid.NAMESPACE_DNS,name).hex,

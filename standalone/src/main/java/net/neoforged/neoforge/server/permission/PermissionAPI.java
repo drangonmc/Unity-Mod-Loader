@@ -92,32 +92,33 @@ public final class PermissionAPI {
             return;
         }
 
-        PermissionAPI.activeHandler = null;
 
         PermissionGatherEvent.Handler handlerEvent = new PermissionGatherEvent.Handler();
         NeoForge.EVENT_BUS.post(handlerEvent);
         Map<Identifier, IPermissionHandlerFactory> availableHandlers = handlerEvent.getAvailablePermissionHandlerFactories();
 
-        try {
-            Identifier selectedPermissionHandler = Identifier.parse(System.getProperty("mc.unity.neoforgePermissionHandler",DefaultPermissionHandler.IDENTIFIER.toString()));
-            if (!availableHandlers.containsKey(selectedPermissionHandler)) {
-                LOGGER.error("Unable to find configured permission handler {}, will use {}", selectedPermissionHandler, DefaultPermissionHandler.IDENTIFIER);
-                selectedPermissionHandler = DefaultPermissionHandler.IDENTIFIER;
-            }
-
-            IPermissionHandlerFactory factory = availableHandlers.get(selectedPermissionHandler);
-
-            PermissionGatherEvent.Nodes nodesEvent = new PermissionGatherEvent.Nodes();
-            NeoForge.EVENT_BUS.post(nodesEvent);
-
-            PermissionAPI.activeHandler = factory.create(nodesEvent.getNodes());
-
-            if (!selectedPermissionHandler.equals(activeHandler.getIdentifier()))
-                LOGGER.warn("Identifier for permission handler {} does not match registered one {}", activeHandler.getIdentifier(), selectedPermissionHandler);
-
-            LOGGER.info("Successfully initialized permission handler {}", PermissionAPI.activeHandler.getIdentifier());
-        } catch (IdentifierException e) {
-            LOGGER.error("Error parsing config value 'permissionHandler'", e);
+        String setting=System.getProperty("mc.unity.neoforgePermissionHandler",DefaultPermissionHandler.IDENTIFIER.toString());
+        Identifier selectedPermissionHandler;
+        try {selectedPermissionHandler=Identifier.parse(setting);}
+        catch(IdentifierException invalid){
+            LOGGER.error("Invalid permission handler identifier '{}'; using {}",setting,DefaultPermissionHandler.IDENTIFIER);
+            selectedPermissionHandler=DefaultPermissionHandler.IDENTIFIER;
         }
+        if (!availableHandlers.containsKey(selectedPermissionHandler)) {
+            LOGGER.error("Unable to find configured permission handler {}, will use {}", selectedPermissionHandler, DefaultPermissionHandler.IDENTIFIER);
+            selectedPermissionHandler = DefaultPermissionHandler.IDENTIFIER;
+        }
+
+        IPermissionHandlerFactory factory = availableHandlers.get(selectedPermissionHandler);
+
+        PermissionGatherEvent.Nodes nodesEvent = new PermissionGatherEvent.Nodes();
+        NeoForge.EVENT_BUS.post(nodesEvent);
+
+        PermissionAPI.activeHandler = factory.create(nodesEvent.getNodes());
+
+        if (!selectedPermissionHandler.equals(activeHandler.getIdentifier()))
+            LOGGER.warn("Identifier for permission handler {} does not match registered one {}", activeHandler.getIdentifier(), selectedPermissionHandler);
+
+        LOGGER.info("Successfully initialized permission handler {}", PermissionAPI.activeHandler.getIdentifier());
     }
 }

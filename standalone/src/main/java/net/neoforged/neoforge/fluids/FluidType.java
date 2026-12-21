@@ -15,6 +15,9 @@ public class FluidType {
         Fluid source=liquid instanceof net.minecraft.world.level.material.FlowingFluid f?f.getSource():liquid;
         return types.computeIfAbsent(source,FluidType::new);
     }
+    public int getViscosity(){return fluid==Fluids.EMPTY?0:fluid==Fluids.LAVA?6000:1000;}
+    public int getViscosity(FluidStack stack){return getViscosity();}
+    public int getViscosity(net.minecraft.world.level.material.FluidState state,net.minecraft.world.level.BlockAndLightGetter level,net.minecraft.core.BlockPos pos){return getViscosity();}
     public boolean isLighterThanAir(){return false;}
     public String getDescriptionId(){return BuiltInRegistries.FLUID.getKey(fluid).toLanguageKey("block");}
     public String getDescriptionId(FluidStack stack){return getDescriptionId();}

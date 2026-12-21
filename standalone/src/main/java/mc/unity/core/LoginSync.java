@@ -266,7 +266,10 @@ public final class LoginSync {
         if (packet.transactionId() != TX || !id.getNamespace().equals("unity") ||
             !id.getPath().startsWith("registry/"))
             return false;
-        var reply = negotiate(id.getPath(), wireDigest(),
+        String accepted=wireDigest();
+        var parts=id.getPath().split("/",3);
+        if(parts.length>=2 && parts[0].equals("registry") && Content.matchesServer(parts[1]))accepted=parts[1];
+        var reply = negotiate(id.getPath(), accepted,
                               Offer.local(net.minecraft.network.protocol.PacketFlow.CLIENTBOUND));
         if (reply != null) {
             PlayNetwork.agree(connection, reply.optional());

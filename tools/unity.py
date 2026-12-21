@@ -11,7 +11,7 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.5.2-Beta"
+VERSION = "0.5.3-Beta"
 DIST = ROOT / "versions" / VERSION
 CACHE = ROOT / "cache" / VERSION
 JAR = DIST / f"unity-loader-{VERSION}.jar"

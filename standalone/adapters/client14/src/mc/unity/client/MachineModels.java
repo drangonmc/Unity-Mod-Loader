@@ -45,7 +45,10 @@ public final class MachineModels {
     }
     public static void submit(LevelRenderState state,SubmitNodeCollector collector,PoseStack pose,Iterable<RenderSection> visible) {
         if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(SubmitCustomGeometryEvent.class))return;
-        Iterable<IRenderableSection> sections=()->new Iterator<>(){
+        NeoForge.EVENT_BUS.post(new SubmitCustomGeometryEvent(state,collector,pose,sections(visible)));
+    }
+    static Iterable<IRenderableSection> sections(Iterable<RenderSection> visible){
+        return ()->new Iterator<>(){
             final Iterator<RenderSection> it=visible.iterator();
             public boolean hasNext(){return it.hasNext();}
             public IRenderableSection next(){var sec=it.next();return new IRenderableSection(){
@@ -54,6 +57,6 @@ public final class MachineModels {
                 public boolean isEmpty(){return !sec.getSectionMesh().hasRenderableLayers();}
             };}
         };
-        NeoForge.EVENT_BUS.post(new SubmitCustomGeometryEvent(state,collector,pose,sections));
+
     }
 }

@@ -14,6 +14,27 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /** Tooltip entry points used by author screens outside the vanilla item-tooltip path. */
 public final class ClientHooks {
+    public static void copyModelProperties(net.minecraft.client.model.HumanoidModel<?> original, net.minecraft.client.model.HumanoidModel<?> replacement) {
+        copyModelPartProperties(original.head, replacement.head);
+        copyModelPartProperties(original.hat, replacement.hat);
+        copyModelPartProperties(original.body, replacement.body);
+        copyModelPartProperties(original.rightArm, replacement.rightArm);
+        copyModelPartProperties(original.leftArm, replacement.leftArm);
+        copyModelPartProperties(original.rightLeg, replacement.rightLeg);
+        copyModelPartProperties(original.leftLeg, replacement.leftLeg);
+    }
+    private static void copyModelPartProperties(net.minecraft.client.model.geom.ModelPart original, net.minecraft.client.model.geom.ModelPart replacement) {
+        replacement.visible = original.visible;
+        replacement.x = original.x;
+        replacement.y = original.y;
+        replacement.z = original.z;
+        replacement.xRot = original.xRot;
+        replacement.yRot = original.yRot;
+        replacement.zRot = original.zRot;
+        replacement.xScale = original.xScale;
+        replacement.yScale = original.yScale;
+        replacement.zScale = original.zScale;
+    }
     public static Map<net.minecraft.world.level.material.Fluid,net.minecraft.client.renderer.block.FluidModel> gatherFluidModels(Map<net.minecraft.world.level.material.Fluid,net.minecraft.client.renderer.block.FluidModel> originals,net.minecraft.client.resources.model.sprite.MaterialBaker materials){
         var models=new HashMap<>(originals);
         mc.unity.runtime.Platforms.clientModEvent(new net.neoforged.neoforge.client.event.RegisterFluidModelsEvent(models,materials));

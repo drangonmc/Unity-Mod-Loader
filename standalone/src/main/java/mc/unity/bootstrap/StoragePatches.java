@@ -133,7 +133,7 @@ final class StoragePatches {
             var modelData=ClassDesc.of("net.neoforged.neoforge.model.data.ModelData");var tile=ClassDesc.of("net.minecraft.world.level.block.entity.BlockEntity");
             plan.add("net/minecraft/world/level/block/entity/BlockEntity",170,"NeoForge models","block entity rendering data",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->{
                 c.withMethodBody("getModelData",MethodTypeDesc.of(modelData),ACC_PUBLIC,b->b.getstatic(modelData,"EMPTY",modelData).areturn());
-                c.withMethodBody("requestModelDataUpdate",mt("()V"),ACC_PUBLIC,b->b.aload(0).invokestatic(ClassDesc.of("mc.unity.client.StorageClient"),"redraw",MethodTypeDesc.of(CD_void,tile)).return_());
+                c.withMethodBody("requestModelDataUpdate",mt("()V"),ACC_PUBLIC,b->b.aload(0).invokestatic(ClassDesc.of("net.minecraftforge.client.model.data.ModelDataManager"),"refresh",MethodTypeDesc.of(CD_void,tile)).aload(0).invokestatic(ClassDesc.of("mc.unity.client.StorageClient"),"redraw",MethodTypeDesc.of(CD_void,tile)).return_());
             })));
             plan.add("net/minecraft/client/renderer/block/BlockAndTintGetter",170,"NeoForge models","position data",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->
                 c.withMethodBody("getModelData",mt("("+pos+")"+modelData.descriptorString()),ACC_PUBLIC,b->{

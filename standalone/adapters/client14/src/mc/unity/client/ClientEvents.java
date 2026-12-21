@@ -14,6 +14,8 @@ public final class ClientEvents {
         });
     }
     public static void wire() {
+        Events.CHUNK_UNLOAD.listen(chunk->{if(chunk.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel local)
+            ((net.minecraftforge.client.model.data.ModelDataManager.World)local).getModelDataManager().unload(chunk.getPos());});
         Events.CLIENT_SETUP.listen(v->net.neoforged.neoforge.client.ItemDecoratorHandler.init());
         Events.CLIENT_TICK_PRE.listen(v->{if(mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.ClientTickEvent.Pre.class) || mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.ClientTickEvent.class))net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ClientTickEvent.Pre());});
         Events.CLIENT_TICK_POST.listen(v->{if(mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class) || mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.ClientTickEvent.class))net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ClientTickEvent.Post());});

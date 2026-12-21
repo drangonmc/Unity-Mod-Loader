@@ -1,40 +1,36 @@
-# Unity 0.5.2 Beta
+# Unity 0.5.3 Beta
 
-Minecraft Java 26.2，Java 25，Unity 独立内核。解压 Standalone ZIP 后运行 `Start-Unity.cmd`。服务端模组放入 `standalone-instance/mods/`，插件及前置放入启动脚本旁的 `plugins/`。客户端先安装原版 26.2，再运行 `Install-Unity-Client.cmd`，按脚本提示选择启动器配置和游戏目录。
-
-## 已验证的 API
-
-| 能力 | 实现与实际行为 |
-| --- | --- |
-| NeoForge 模组扫描 | `ModList.getAllScanData()` 与逐文件 `getScanResult()` 共用按会话缓存的扫描结果。保留类的父类型、接口、类/字段/方法注解及枚举、数组值。以 FML 11.0.16 为对照，三个作者 JAR 的完整规范化扫描结果逐字节一致。 |
-| 实体 Tick | 两端的非乘客实体均在原版 `Entity.tick()` 前后派发 Pre/Post。取消时跳过原版 tick 与 Post，允许时顺序为 Pre、原版、Post。空监听路径直接执行原版 tick。 |
-| NeoForge 权限 | 支持权限节点收集、已登记处理器、在线/离线查询和动态上下文。实测 owner 与 visitor 结果不同、离线按默认解析器求值、未注册节点查询抛错。默认使用 `neoforge:default_handler`，可用 JVM 参数 `-Dmc.unity.neoforgePermissionHandler=命名空间:标识` 选择已登记处理器。 |
-| 群系修改器 | 从数据包加载 `neoforge:biome_modifier`，支持八种上游内建修改器和模组注册的 MapCodec。按上游五个 Phase 执行，重建区块生成器的特征索引。实测平原添加生成特征与猪的生成项，自定义修改器改变水色，两个客户端均读回 ARGB `ff12bc61`。带 conditions 的群系修改器会在解码时报出范围限制。 |
-| Fabric 和 Forge 配置 | `ModContainer.getRootPath()` 在真实模组归档中返回可读根目录。Forge 65.1.5 的 72 个公开 `Builder.define*` 签名全部匹配，覆盖枚举、范围、供应函数、列表及空列表。在真实模组中通过 TOML 写回并重启读回 SECOND、41、blue。 |
+Minecraft Java 26.2，Java 25。解压 Standalone ZIP 后运行 `Start-Unity.cmd`。服务端模组放在 `standalone-instance/mods/`，Bukkit、Spigot 和 Paper 插件及前置放在启动脚本旁的 `plugins/`。客户端先安装原版 26.2，再运行 `Install-Unity-Client.cmd`。
 
 ## 作者原包兼容清单
 
-| 作者原包 | 0.5.2 验收范围 |
+| 原包 | 0.5.3 实机验收 |
 | --- | --- |
-| **Simple Voice Chat NeoForge 2.6.22+26.2** | 与 Sound Physics Remastered 同服。作者代码发现并初始化扩展插件，注册 `voicechat.*` 权限节点。双方收到密钥并通过回环语音服务鉴权。使用静默音频设备，未测真人通话质量。 |
-| **Jade NeoForge 26.2.10** | 作者代码发现公共端和客户端插件；两位真实客户端打开配置页，在世界中对准 Tom’s Simple Storage 终端时执行 Jade 方块提示回调。 |
-| **JEI Fabric 30.42.0.236** | 保留 0.5.1 搜索、配方查看和点击原按钮合成转移回归。两名玩家分别将九枚铁锭合成一个铁块，服务端核对合成格、箱子及双方背包，重启读档一致。 |
-| **JEI NeoForge 30.42.0.236** | 作者原包的 1,136 个类、377 条注解与上游扫描一致。原始发现器在独立 Unity 类加载域中找到并构造四个插件。完整专服原包仍在启动预检阶段被拒；剩余 12 条缺失引用涉及酿造、流体配方展示和客户端物品/效果扩展。 |
-| **Architectury Fabric 21.2.14** | 固定样本的缺失符号从 1 降到 0。其元数据要求 Fabric Loader 至少 0.19.5，本版基线为 0.19.3，实际启动保留版本拒载。 |
-| **ForgeConfigAPIPort 26.2.1** | NeoForge 包的静态缺失引用从 109 降至 0，Fabric 包从 276 降至 166。两份原包均内置了与 Unity 平台域重名的配置类，实际加载会报重复或保留类。本版保留该类加载边界。 |
+| JEI NeoForge 30.42.0.236 | 作者 JAR 和它内嵌的 Mezz Config 0.6.6 在独立 Unity 上启动。两个客户端分别在工作台搜索铁块、打开九格配方、点击 JEI 的转移按钮并拿取成品。服务端核对转移前后数量。 |
+| JEI Fabric 30.42.0.236 | 同一份 Unity JAR，另一份世界副本，换用作者的 Fabric 版 JEI，重复同一套双人操作。两个版本各自占用模组 ID `jei`，分两轮验收。 |
+| Architectury Fabric 21.2.14 | 在上述两组的专服和客户端初始化。探针调用作者实现的 `GameInstance.getServer()`，核对返回对象就是当前运行的专服。 |
+| Jade NeoForge 26.2.10、Simple Voice Chat NeoForge 2.6.22+26.2 | 双端观察到 Jade 的世界内方块提示，打开作者配置页。两端收到语音密钥并完成本机鉴权，使用静默音频设备。 |
 
-## 固定语料与审查回归
+每组用两个隐藏窗口中的真实客户端连接本机专服。输入清单各含服务端 98 个模组 JAR、每个客户端 106 个，另有 18 个服务端插件，包括 WorldEdit、WorldGuard、Residence、Dominion、LuckPerms、Vault 和 EssentialsX。测试探针另行装载。数量统计表示共同加载的输入，本轮逐项验证的玩法见上表。
 
-每个平台沿用相同的 50 个顶层原包。静态清零要求缺失符号和描述符错误同时为零。物理平台分组中包含多平台包，因此数字也会受实际选择的 Fabric API 模式影响。
+合成前每人背包 18 枚铁锭。转移后服务端数到合成格中 9 枚、背包中 9 枚。每人合成一个铁块，A 把铁块放进共享箱子，B 保留自己的铁块。重启后两名玩家重新进服，客户端和服务端核对双方背包与同一箱子，数量一致。
 
-| 平台 | 0.5.1 → 0.5.2 静态清零 | 缺失引用 |
+## 平台行为
+
+- **NeoForge**。接入两类实体/区块追踪分发器和仅追踪实体的分发器、专服 setup 与延迟任务、客户端聊天、八个世界渲染阶段，以及 JEI 涉及的酿造、流体配方展示、堆肥数据、工具提示和物品扩展。分发测试包含同区块、离开追踪范围、实体自身和多个连续载荷。水桶查询返回 1,000 mB 水。
+- **名牌与骑乘**。`CanRender` 支持强制显示、隐藏和替换文字。`DoRender` 只作用于主名牌，计分行保留原版位置。乘客的 `rideTick()` 在两端派发 Pre/Post，Pre 取消时跳过实际更新和 Post。这里采用 Unity 的明确行为。锁定的 NeoForge 26.2.0.93 补丁也会包裹计分行，并未包裹乘客的 `rideTick()`。[上游名牌补丁](https://github.com/neoforged/NeoForge/blob/b6c967adb1ed258f36639204cdea70800d198c0f/patches/net/minecraft/client/renderer/entity/EntityRenderer.java.patch) [上游服务端实体补丁](https://github.com/neoforged/NeoForge/blob/b6c967adb1ed258f36639204cdea70800d198c0f/patches/net/minecraft/server/level/ServerLevel.java.patch)
+- **Forge**。斧、锹和锄的实际使用支持替换结果与取消，耕地践踏、传送门生成支持放行与拦截。完成 IMC 入队与处理、客户端流体外观接口和模型数据查询。回归使用工具交互、两条 IMC 消息和原版水纹理；大型渲染模组的完整行为仍需逐包验证。
+- **Fabric**。Loader 兼容基线升至 0.19.5。对照官方 0.19.3 与 0.19.5，公开与受保护的类型和成员签名均为 207 项。补齐成员级 `@Environment` 处理，初次嵌套求解失败时也会考虑随包 Fabric API 模块。随包 Fabric API 为 0.161.0+26.2。[Fabric Loader 0.19.5 官方发行目录](https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.19.5/)
+- **审查回归**。非法权限处理器标识会回退至默认实现并继续收集权限节点。NeoForge 的模组容器、逐文件扫描和整表扫描缓存随会话释放。登录时按服务端登记的配方序列化器逐项校验名称和数字 ID，允许客户端在末尾追加 JEI 展示用序列化器。
+
+## 固定样本扫描
+
+每个平台使用与 0.5.2 相同的 50 个原始 JAR。清零同时要求平台符号与模组描述符通过。JEI NeoForge 的 12 项缺失已清零，另外检查了它直接引用的 1,012 个 Minecraft/Mojang 成员。
+
+| 平台 | 静态清零，0.5.2 → 0.5.3 | 缺失引用，0.5.2 → 0.5.3 |
 | --- | ---: | ---: |
-| Forge | 33 → 33 / 50 | 291 → 281 |
-| NeoForge | 31 → 35 / 50 | 453 → 266 |
-| Fabric | 39 → 41 / 50 | 313 → 193 |
+| Forge | 33 → 33 / 50 | 281 → 266 |
+| NeoForge | 35 → 36 / 50 | 266 → 226 |
+| Fabric | 41 → 42 / 50 | 193 → 192 |
 
-Fabric 按需装配会核对公共类型、方法、字段、声明引用和父接口，检查选中的嵌套模组，识别遗留 fabric 依赖键、建议依赖及实际内嵌的官方模块。Iris 与 MoreCulling 的本批静态缺失均清零。单装模块与所需整包冲突时，诊断会列出触发模组与两个提供者的版本。服务端使用固定 26.2 客户端的声明索引验证跨端继承成员，不定义客户端游戏类。
-
-预览世界可沿用原版实体查询。拾取统计以 Pre 回调结束后真正插入背包的数量为准。可选 Mixin 的侧别数组、私有辅助方法和显式零命中的 Redirect 已纳入回归。预检结束会释放客户端字节码查询闭包。性能包中七个 Fabric 成员、字节码库散列和随包许可证均已核对。
-
-Evidence 包含两轮混装记录、Jade 与 JEI 界面截图、三个原包的扫描对照、启动边界、150 个原包的静态结果、独立重编校验、四组原版客户端连接和发行 ZIP 解压复验。
+三组均无未解释的新增缺失。Evidence 提供两版 JEI 的混装清单、游戏截图、重启前后实际数量、静态扫描与 Top 20、八个适配器从源码或锁定 SDK 重建的散列、四组无 Unity 客户端连接测试与发行 ZIP 解压复验。ForgeConfigAPIPort 的重名类限制、其他游戏版本、正版在线鉴权及公网语音质量均在本版验收范围之外。
