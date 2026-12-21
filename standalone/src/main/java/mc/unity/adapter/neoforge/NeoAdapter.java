@@ -47,6 +47,8 @@ public final class NeoAdapter {
     }
 
     public static Entry read(Path file, String side, List<ClassModel> annotated, FmlDescriptor.Meta meta)
+        throws IOException {return read(file,side,annotated,meta,true);}
+    public static Entry read(Path file, String side, List<ClassModel> annotated, FmlDescriptor.Meta meta,boolean soleMod)
         throws IOException {
         var names = new ArrayList<String>();
         boolean declared = false;
@@ -79,7 +81,7 @@ public final class NeoAdapter {
                             names.add(m.thisClass().asInternalName().replace('/', '.'));
                     }
         }
-        if (!declared)
+        if (!declared && soleMod)
             throw new IOException("Expected NeoForge entry point " + meta.id());
         return new Entry(meta.id(), meta.version(), names, Entry.Kind.NEOFORGE, file, meta.dependencies());
     }

@@ -1,9 +1,8 @@
 package mc.unity.adapter.common;
-import java.io.IOException;
+import java.io.*;
 import java.lang.classfile.*;
 import java.lang.classfile.attribute.*;
 import java.lang.classfile.constantpool.*;
-import java.io.InputStream;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -117,15 +116,62 @@ public final class PlatformAbi {
         var m = TYPE.matcher(d);
         while (m.find()) type(m.group(1));
     }
-    private ClassModel type(String internal) throws IOException {
+    private ClassModel type(String internal)throws IOException{
+        var model=findType(internal);if(model==null)missing("Unsupported platform type: "+internal);return model;
+    }
+    private ClassModel findType(String internal) throws IOException {
         var existing = definitions.get(internal);
         if (existing != null) return existing;
         try (var input = resources.apply(internal + ".class")) {
-            if (input == null) {missing("Unsupported platform type: " + internal); return null;}
+            if (input == null) return null;
             var parsed = ClassFile.of().parse(input.readAllBytes());
             definitions.put(internal, parsed);
             return parsed;
         }
+    }
+    public boolean providesSupertype(String owner,String parent)throws IOException{
+        var previous=deferred;deferred=reason->true;
+        try{
+            var pending=new ArrayDeque<String>();var seen=new HashSet<String>();pending.add(owner);
+            while(!pending.isEmpty()){
+                var n=pending.removeFirst();if(parent.equals(n))return true;if(!seen.add(n))continue;
+                var cls=type(n);if(cls==null)continue;
+                cls.interfaces().forEach(f->pending.add(f.asInternalName()));cls.superclass().ifPresent(f->pending.add(f.asInternalName()));
+            }
+            return false;
+        }finally{deferred=previous;}
+    }
+    /** Structural query used while choosing a profile. Missing ancestors are not exposed as failures. */
+    public boolean providesMember(String owner,String name,String descriptor)throws IOException{
+        var previous=deferred;deferred=reason->true;
+        try{return member(type(owner),name,descriptor,new HashSet<>());}
+        finally{deferred=previous;}
+    }
+    private static final class ClientParents {
+        static final Map<String,List<String>> parents=new HashMap<>();
+        static final Map<String,Set<String>> members=new HashMap<>();
+        static {
+            try(var raw=PlatformAbi.class.getResourceAsStream("/META-INF/unity/26.2-client-parents.tsv");
+                var reader=new BufferedReader(new InputStreamReader(Objects.requireNonNull(raw),java.nio.charset.StandardCharsets.UTF_8))){
+                for(String line:reader.lines().toList()){
+                    var entry=line.split("\\t",-1);
+                    if(entry[1].equals("parents"))parents.put(entry[0],entry[2].isEmpty()?List.of():List.of(entry[2].split(",")));
+                    else members.computeIfAbsent(entry[0],k->new HashSet<>()).add(entry[2]);
+                }
+            }catch(IOException e){throw new UncheckedIOException(e);}
+        }
+    }
+    private boolean inherited(String owner,String name,String sig,Set<String> seen)throws IOException{
+        var model=findType(owner);if(model!=null)return member(model,name,sig,seen);
+        // A dedicated JVM has no native client bytecode. Verify inherited members from the pinned
+        // client declarations without defining a client class or accepting arbitrary missing methods.
+        if((owner.startsWith("net/minecraft/client/")||owner.startsWith("com/mojang/blaze3d/")) && ClientParents.parents.containsKey(owner)){
+            if(!seen.add(owner))return false;
+            if(ClientParents.members.getOrDefault(owner,Set.of()).contains(name+":"+sig))return true;
+            for(String parent:ClientParents.parents.get(owner))if(inherited(parent,name,sig,seen))return true;
+            return false;
+        }
+        missing("Unsupported platform type: "+owner);return false;
     }
     private boolean member(ClassModel model, String name, String sig, Set<String> seen) throws IOException {
         if (model == null || !seen.add(model.thisClass().asInternalName())) return false;
@@ -134,8 +180,8 @@ public final class PlatformAbi {
             return true;
         if (name.equals("<init>")) return false;
         for (var face : model.interfaces())
-            if (member(type(face.asInternalName()), name, sig, seen)) return true;
+            if (inherited(face.asInternalName(), name, sig, seen)) return true;
         var parent = model.superclass();
-        return parent.isPresent() && member(type(parent.get().asInternalName()), name, sig, seen);
+        return parent.isPresent() && inherited(parent.get().asInternalName(), name, sig, seen);
     }
 }

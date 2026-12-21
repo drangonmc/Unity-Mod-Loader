@@ -119,9 +119,9 @@ final class GameplayEventPatches {
                         if(n.equals("getCount")&&c[0]==0)counted=true;
                         if(n.equals("getInventory")){c[1]++;b.labelBinding(allowed);}
                         if(n.equals("add")&&i.owner().asInternalName().equals(W+"entity/player/Inventory")){
-                            c[2]++;var skip=b.newLabel();b.dup().invokestatic(HOOK,"copyPickup",mt("("+obj(ITEM)+")"+obj(ITEM))).astore(before).with(e)
-                                .pop().iload(prior).aload(stack).invokevirtual(ClassDesc.ofInternalName(ITEM),"getCount",mt("()I")).isub().istore(prior).iload(prior).dup().ifeq(skip).aload(0).aload(1).aload(before).invokestatic(HOOK,"picked",mt("("+obj(DROP)+obj(P)+obj(ITEM)+")V"))
-                                .labelBinding(skip);
+                            c[2]++;var skip=b.newLabel();var done=b.newLabel();b.dup().invokevirtual(ClassDesc.ofInternalName(ITEM),"getCount",mt("()I")).istore(prior).dup().invokestatic(HOOK,"copyPickup",mt("("+obj(ITEM)+")"+obj(ITEM))).astore(before).with(e)
+                                .pop().iload(prior).aload(stack).invokevirtual(ClassDesc.ofInternalName(ITEM),"getCount",mt("()I")).isub().istore(prior).iload(prior).ifle(skip).aload(0).aload(1).aload(before).invokestatic(HOOK,"picked",mt("("+obj(DROP)+obj(P)+obj(ITEM)+")V"))
+                                .iconst_1().goto_(done).labelBinding(skip).iconst_0().labelBinding(done);
                             return;
                         }
                     }

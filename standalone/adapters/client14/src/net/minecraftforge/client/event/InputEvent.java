@@ -14,7 +14,11 @@ public interface InputEvent {
             implements MouseButton, RecordEvent, net.minecraftforge.eventbus.api.event.characteristic.Cancellable {
             public static final net.minecraftforge.eventbus.api.bus.CancellableEventBus<Pre> BUS = new mc.unity.adapter.forge.CancelBus<>(Pre.class);
             public static boolean fire(net.minecraft.client.input.MouseButtonInfo info,int action) {
-                return BUS.hasListeners() && BUS.post(new Pre(info,action));
+                boolean cancelled=BUS.hasListeners() && BUS.post(new Pre(info,action));
+                var kind=net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre.class;
+                if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(kind))return cancelled;
+                var event=new net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre(info,action);
+                event.setCanceled(cancelled);return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();
             }
         }
     }

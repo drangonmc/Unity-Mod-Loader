@@ -14,6 +14,44 @@ public final class AccessTransforms {
     private static final int VIS = ACC_PUBLIC | ACC_PROTECTED | ACC_PRIVATE;
     private static final Pattern AT = Pattern.compile("(public|protected|private|default)([+-]f)?");
     private final Map<String, Map<String, String>> interfaces = new LinkedHashMap<>();
+    private final Map<String,JarFile> declarations=new HashMap<>();
+    private boolean dormantClientTarget(String owner,List<Rule> applies)throws IOException{
+        if(!(owner.startsWith("net/minecraft/client/") || owner.startsWith("com/mojang/blaze3d/")) || applies.isEmpty() || interfaces.containsKey(owner))return false;
+        var sources=new LinkedHashSet<JarFile>();
+        for(var rule:applies){
+            if(rule.widen)return false;
+            int split=rule.source.lastIndexOf('!');
+            var jar=split<0?null:declarations.get(rule.source.substring(0,split));
+            if(jar==null)return false;sources.add(jar);
+        }
+        // An access transformer has no effect on a class that does not exist. Preserve hard
+        // failures if the author also refers to it (including descriptors or reflective strings).
+        for(var jar:sources)for(var it=jar.versionedStream().iterator();it.hasNext();){
+            var entry=it.next();if(!entry.getName().endsWith(".class"))continue;
+            try(var in=jar.getInputStream(entry)){
+                for(var c:java.lang.classfile.ClassFile.of().parse(in.readAllBytes()).constantPool())
+                    if(c instanceof java.lang.classfile.constantpool.Utf8Entry utf && (utf.stringValue().contains(owner)||utf.stringValue().contains(owner.replace('/','.'))))return false;
+            }
+        }
+        return true;
+    }
+    private boolean dormantClientMember(Rule rule)throws IOException{
+        if(rule.widen || rule.name.equals("*") || !(rule.owner.startsWith("net/minecraft/client/") || rule.owner.startsWith("com/mojang/blaze3d/")))return false;
+        int split=rule.source.lastIndexOf('!');var jar=split<0?null:declarations.get(rule.source.substring(0,split));
+        if(jar==null)return false;
+        for(var it=jar.versionedStream().iterator();it.hasNext();){
+            var entry=it.next();if(!entry.getName().endsWith(".class"))continue;
+            try(var in=jar.getInputStream(entry)){
+                for(var cp:java.lang.classfile.ClassFile.of().parse(in.readAllBytes()).constantPool()){
+                    if(cp instanceof java.lang.classfile.constantpool.MemberRefEntry member &&
+                        member.name().equalsString(rule.name) && (rule.desc.isEmpty() || member.type().equalsString(rule.desc)) &&
+                        (member.owner().asInternalName().equals(rule.owner) || rule.target==Target.METHOD))return false;
+                    if(cp instanceof java.lang.classfile.constantpool.StringEntry literal && literal.stringValue().equals(rule.name))return false;
+                }
+            }
+        }
+        return true;
+    }
     private final List<Rule> rules = new ArrayList<>();
     private static String read(JarFile jar, String name) throws IOException {
         if (name.startsWith("/") || name.contains("\\") || name.contains(".."))
@@ -115,6 +153,7 @@ public final class AccessTransforms {
     public static Map<String, byte[]> prepare(Collection<JarFile> jars, ClassLoader domain, boolean client)
         throws IOException {
         var plan = new AccessTransforms();
+        for(var jar:jars)plan.declarations.put(jar.getName(),jar);
         if (jars.stream().anyMatch(j -> j.getJarEntry("fabric.mod.json") != null)) {
             try (var origin = new JarFile(
                      new File(
@@ -201,6 +240,10 @@ public final class AccessTransforms {
                     if (!client && (owner.startsWith("net/minecraft/client/") ||
                                     owner.startsWith("com/mojang/blaze3d/")))
                         continue;
+                    if(dormantClientTarget(owner,applies)){
+                        System.getLogger("mc.unity").log(System.Logger.Level.WARNING,"Unused client access transform for absent "+owner+" at "+applies.getFirst().source);
+                        continue;
+                    }
                     throw new IOException("Missing access target " + owner + " " + applies);
                 }
                 for (var name : interfaces.getOrDefault(owner, Map.of()).keySet())
@@ -316,6 +359,10 @@ public final class AccessTransforms {
                         if (!found.contains(r) && !r.name.equals("*")) {
                             // Fabric applies wideners while visiting existing members. Some cross-version files
                             // intentionally name members absent in this game version.
+                            if(dormantClientMember(r)){
+                                System.getLogger("mc.unity").log(System.Logger.Level.WARNING,"Unused client access member "+r.owner+"."+r.name+r.desc+" at "+r.source);
+                                continue;
+                            }
                             if (!r.widen || Boolean.getBoolean("mc.unity.strictAccessWideners"))
                                 throw new IOException("Missing access member: " + r);
                             System.getLogger("mc.unity").log(System.Logger.Level.DEBUG,"Unused Fabric access widener: " + r);

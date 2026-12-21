@@ -107,9 +107,27 @@ public final class NeoBus implements IEventBus {
                 clientCallbacks.add(net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent.class.getName());
                 supported=true;
             }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre.class)){
+                clientCallbacks.add(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre.class.getName());supported=true;
+            }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.client.event.RenderNameTagEvent.DoRender.class)){
+                clientCallbacks.add(net.neoforged.neoforge.client.event.RenderNameTagEvent.DoRender.class.getName());supported=true;
+            }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre.class)){
+                bridges.computeIfAbsent(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre.class,k->Events.ENTITY_TICK_PRE.listen(v->{
+                    var event=new net.neoforged.neoforge.event.tick.EntityTickEvent.Pre(v.entity);event.setCanceled(v.cancelled);
+                    v.cancelled=post(event).isCanceled();
+                }));supported=true;
+            }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.tick.EntityTickEvent.Post.class)){
+                bridges.computeIfAbsent(net.neoforged.neoforge.event.tick.EntityTickEvent.Post.class,k->Events.ENTITY_TICK_POST.listen(entity->post(new net.neoforged.neoforge.event.tick.EntityTickEvent.Post(entity))));
+                supported=true;
+            }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck.class)){clientCallbacks.add(net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck.class.getName());supported=true;}
+            if(owner==null && Gameplay52.listens(kind,clientCallbacks))supported=true;
             if(owner==null && Gameplay50.listen(kind,clientCallbacks))supported=true;
             if(owner==null && kind.getName().startsWith("net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent")){clientCallbacks.add(kind.getName());supported=true;}
-            if(owner!=null && (kind.getName().equals("net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterFluidModelsEvent")))supported=true;
+            if(owner!=null && (kind.getName().equals("net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent") || kind.getName().equals("net.neoforged.neoforge.client.event.RegisterFluidModelsEvent")))supported=true;
             if (owner == null)
                 for (var phase : LIFECYCLE) {
                     if (kind.isAssignableFrom(phase.type)) {
@@ -201,7 +219,7 @@ public final class NeoBus implements IEventBus {
             if (owner != null && kind.isAssignableFrom(RegisterPayloadHandlersEvent.class)) {
                 bridges.computeIfAbsent(
                     RegisterPayloadHandlersEvent.class,
-                    k -> Events.PLAY_REGISTRATION.listen(v -> post(new RegisterPayloadHandlersEvent())));
+                    k -> Events.PLAY_HANDLERS.listen(v -> post(new RegisterPayloadHandlersEvent())));
                 supported = true;
             }
             if(owner==null) supported |= gameplay(kind);

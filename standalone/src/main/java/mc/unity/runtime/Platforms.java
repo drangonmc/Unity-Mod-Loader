@@ -193,7 +193,7 @@ public final class Platforms implements AutoCloseable {
                             if (n) session.neoSubscribers.put(meta.id(),
                                 NeoAdapter.subscribers(annotated, inactive, meta.id(), metas.size() == 1));
                             entries.add(
-                                n ? NeoAdapter.read(file, side, annotated, meta)
+                                n ? NeoAdapter.read(file, side, annotated, meta,metas.size()==1)
                                   : ForgeCommands.read(file, side, annotated, meta, metas.size() == 1));
                         }
                     }
@@ -351,9 +351,11 @@ public final class Platforms implements AutoCloseable {
             if (!LoaderView.upstream())
                 FabricGameEvents.wire();
             ForgeCommands.wire(side);
+            mc.unity.adapter.neoforge.Gameplay52.install();
             Events.INIT.listen(ignored -> {
                 try {
                     net.neoforged.neoforge.registries.NeoForgeRegistries.initialize();
+                    mc.unity.adapter.neoforge.NeoBiomes.install();
                     LootModifiers.install();
                     session.initialize();
                     net.minecraftforge.fml.event.lifecycle.FMLConstructModEvent.fire(session.forgeContexts);
@@ -619,7 +621,7 @@ public final class Platforms implements AutoCloseable {
     }
     public void close() throws IOException {
         mc.unity.adapter.neoforge.ConditionalData.clear();mc.unity.core.AuxiliaryLights.clear();
-        mc.unity.adapter.fabric.LightRecipes.clear();mc.unity.adapter.forge.SpawnHooks.clear();mc.unity.adapter.neoforge.RecipeSync.clear();mc.unity.adapter.neoforge.CapabilityChanges.clear();net.neoforged.fml.InterModComms.clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.AddPackFindersEvent.BUS).clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.TagsUpdatedEvent.BUS).clear();net.minecraftforge.fml.ModLoadingStage.clearQueues();net.minecraftforge.registries.RegisterEvent.clear();forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
+        mc.unity.adapter.fabric.LightRecipes.clear();net.neoforged.neoforge.server.permission.PermissionAPI.unityClose();mc.unity.adapter.forge.SpawnHooks.clear();mc.unity.adapter.neoforge.RecipeSync.clear();mc.unity.adapter.neoforge.CapabilityChanges.clear();net.neoforged.fml.InterModComms.clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.AddPackFindersEvent.BUS).clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.TagsUpdatedEvent.BUS).clear();net.minecraftforge.fml.ModLoadingStage.clearQueues();net.minecraftforge.registries.RegisterEvent.clear();forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
         if (closed)
             return;
         closed = true;

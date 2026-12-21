@@ -35,6 +35,7 @@ public final class LootModifiers {
         }
     }
     public static void install() {
+        Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE,Identifier.parse("neoforge:can_item_perform_ability"),net.neoforged.neoforge.common.loot.CanItemPerformAbility.CODEC);
         for (String platform : List.of("forge", "neoforge"))
             Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE,
                               Identifier.fromNamespaceAndPath(platform, "loot_table_id"),

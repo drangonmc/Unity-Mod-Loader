@@ -11,6 +11,20 @@ public final class Events {
         if (failure instanceof ThreadDeath fatal) throw fatal;
         System.getLogger("mc.unity").log(System.Logger.Level.ERROR, "Stopping callback " + owner, failure);
     }
+    public static final class EntityTick {
+        public final net.minecraft.world.entity.Entity entity;
+        public boolean cancelled;
+        EntityTick(net.minecraft.world.entity.Entity entity){this.entity=entity;}
+    }
+    public static final Signal<EntityTick> ENTITY_TICK_PRE=new Signal<>();
+    public static final Signal<net.minecraft.world.entity.Entity> ENTITY_TICK_POST=new Signal<>();
+    public static void tickEntity(net.minecraft.world.entity.Entity entity){
+        if(ENTITY_TICK_PRE.listening()){
+            var event=new EntityTick(entity);ENTITY_TICK_PRE.post(event);if(event.cancelled)return;
+        }
+        entity.tick();
+        if(ENTITY_TICK_POST.listening())ENTITY_TICK_POST.post(entity);
+    }
     public static final Signal<net.minecraft.core.Registry<?>> REGISTRY = new Signal<>();
     public static final class TickSignal {
         private final CopyOnWriteArrayList<java.util.function.BiConsumer<
@@ -200,6 +214,7 @@ public final class Events {
         CLIENT_BEFORE_OPTIONS.post(null);
     }
     public static final Signal<Void> PLAY_REGISTRATION = new Signal<>();
+    public static final Signal<Void> PLAY_HANDLERS = new Signal<>();
     public record CommandsReady(CommandDispatcher<CommandSourceStack> dispatcher,
                                 Commands.CommandSelection selection, CommandBuildContext context) {}
     public record Tooltip(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player,
@@ -242,6 +257,7 @@ public final class Events {
         public Runnable listen(Consumer<T> listener) {
             return listen((byte)0, listener);
         }
+        public boolean listening(){return !listeners.isEmpty();}
         public void postDuringShutdown(T event) {
             for (var slot : listeners) {
                 try { slot.consumer.accept(event); }
@@ -257,7 +273,7 @@ public final class Events {
         }
     }
     static void clear() {
-        for (var s : java.util.List.of(SERVER_ABOUT_TO_START, SERVER_STARTING, SERVER_STARTED,
+        for (var s : java.util.List.of(ENTITY_TICK_PRE,ENTITY_TICK_POST,SERVER_ABOUT_TO_START, SERVER_STARTING, SERVER_STARTED,
                                        SERVER_STOPPING, SERVER_STOPPED, CLIENT_TICK_PRE, CLIENT_TICK_POST,
                                        PLAYER_LOGIN, PLAYER_LOGOUT, RESTORED, RESPAWNED, PLAY_INIT))
             s.clear();
@@ -276,7 +292,7 @@ public final class Events {
         TOOLTIP.clear();
         AFTER_DEATH.clear();
         Actions.clear();
-        PLAY_REGISTRATION.clear();
+        PLAY_REGISTRATION.clear();PLAY_HANDLERS.clear();
         INIT.clear();
         CLIENT_SETUP.clear();
         CLIENT_BEFORE_OPTIONS.clear();

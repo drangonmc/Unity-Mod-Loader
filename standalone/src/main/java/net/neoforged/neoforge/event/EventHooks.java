@@ -34,6 +34,12 @@ public final class EventHooks {
         return java.util.Arrays.stream(net.minecraft.world.level.redstone.NeighborUpdater.UPDATE_ORDER)
             .filter(allowed::contains).toArray(net.minecraft.core.Direction[]::new);
     }
+    public static boolean doPlayerHarvestCheck(net.minecraft.world.entity.player.Player player,net.minecraft.world.level.block.state.BlockState state,
+                                               net.minecraft.world.level.BlockGetter level,net.minecraft.core.BlockPos pos){
+        boolean vanilla=player.hasCorrectToolForDrops(state);
+        if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck.class))return vanilla;
+        return NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck(player,state,level,pos,vanilla)).canHarvest();
+    }
     private EventHooks() {}
     public static int getItemBurnTime(ItemStack stack, int original, RecipeType<?> recipe, FuelValues fuels) {
         return NeoForge.EVENT_BUS.post(new FurnaceFuelBurnTimeEvent(stack, original, recipe, fuels)).getBurnTime();

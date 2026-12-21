@@ -191,7 +191,7 @@ public final class Content {
                 block.registerBlocks(Item.BY_BLOCK, item);
 
         // Register wire schemas after the built-in registries freeze and before sealing the login digest.
-        try{Events.PLAY_REGISTRATION.post(null);}catch(RuntimeException|Error failure){abort(failure);throw failure;}
+        try{Events.PLAY_REGISTRATION.post(null);Events.PLAY_HANDLERS.post(null);}catch(RuntimeException|Error failure){abort(failure);throw failure;}
         if (localResourcePacks.containsAll(packs.keySet()) && WorldRegistries.networkKeys().isEmpty() &&
             ConfigurationNetwork.manifest().isEmpty() && PlayNetwork.manifest().isEmpty())
             return;

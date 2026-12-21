@@ -314,6 +314,11 @@ public final class GameLoader extends URLClassLoader {
         kffService=null;
         puzzles = null;
         puzzlesGuard = null;
+        var linkage=findLoadedClass("mc.unity.adapter.common.OptionalLinkage");
+        if(linkage!=null){
+            try{linkage.getMethod("clear").invoke(null);}
+            catch(ReflectiveOperationException e){var ex=new IOException("Clearing optional ABI state",e);if(metadataFailure==null)metadataFailure=ex;else metadataFailure.addSuppressed(ex);}
+        }
         optionalGuard = null;
         generatedLibraries=Map.of();plainLibraries = Set.of();
         dependencyStamps = Map.of();

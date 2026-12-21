@@ -6,9 +6,9 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 public final class NeoForgeRegistries {
     public static final class Keys {
         public static final ResourceKey<Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.conditions.ICondition>>> CONDITION_CODECS=ResourceKey.createRegistryKey(Identifier.parse("neoforge:condition_codecs"));
-        public static final ResourceKey<? extends Registry<?>> BIOME_MODIFIERS =
+        public static final ResourceKey<Registry<net.neoforged.neoforge.common.world.BiomeModifier>> BIOME_MODIFIERS =
             ResourceKey.createRegistryKey(Identifier.parse("neoforge:biome_modifier"));
-        public static final ResourceKey<? extends Registry<?>> BIOME_MODIFIER_SERIALIZERS =
+        public static final ResourceKey<Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.world.BiomeModifier>>> BIOME_MODIFIER_SERIALIZERS =
             ResourceKey.createRegistryKey(Identifier.parse("neoforge:biome_modifier_serializers"));
         public static final ResourceKey<? extends Registry<?>> ENTITY_DATA_SERIALIZERS =
             ResourceKey.createRegistryKey(Identifier.parse("neoforge:entity_data_serializers"));
@@ -25,5 +25,6 @@ public final class NeoForgeRegistries {
         com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>>
         GLOBAL_LOOT_MODIFIER_SERIALIZERS = mc.unity.adapter.common.LootModifiers.NEO;
     public static final Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.conditions.ICondition>> CONDITION_SERIALIZERS=ExtraRegistries.create(Keys.CONDITION_CODECS);
+    public static final Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.world.BiomeModifier>> BIOME_MODIFIER_SERIALIZERS=ExtraRegistries.create(Keys.BIOME_MODIFIER_SERIALIZERS);
     public static void initialize() {}
 }

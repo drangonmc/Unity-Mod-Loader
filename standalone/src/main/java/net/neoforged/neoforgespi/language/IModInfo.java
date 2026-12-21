@@ -3,6 +3,9 @@ public interface IModInfo {
     org.apache.maven.artifact.versioning.ArtifactVersion getVersion();
     String getModId();
     String getDisplayName();
+    default java.util.Optional<String> getLogoFile(){
+        return getConfig().<String>getConfigElement("logoFile").or(()->java.util.Optional.ofNullable(getOwningFile()).flatMap(f->f.getConfig().getConfigElement("logoFile")));
+    }
     String getDescription();
     default java.util.Map<String,Object> getModProperties(){
         Object value=getConfig().getConfigElement("properties").orElse(null);

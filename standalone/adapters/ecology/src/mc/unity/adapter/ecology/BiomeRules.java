@@ -89,7 +89,7 @@ public final class BiomeRules {
                                             "BiomeSelectionContextImpl.dynamicRegistries（RegistryAccess）",
                                             e);
         }
-        for (String platform : List.of("forge", "neoforge")) {
+        for (String platform : List.of("forge")) {
             var key = ResourceKey.<Rule>createRegistryKey(
                 Identifier.fromNamespaceAndPath(platform, "biome_modifier"));
             WorldRegistries.add(key, codec(platform), null, false);

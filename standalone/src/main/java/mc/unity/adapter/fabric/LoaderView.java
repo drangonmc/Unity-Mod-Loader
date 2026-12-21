@@ -437,10 +437,10 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         }
     }
     public boolean isModLoaded(String id) {
-        return mods.containsKey(id) || mc.unity.runtime.Platforms.present(id);
+        return mods.containsKey(id.equals("fabric")?"fabric-api":id) || mc.unity.runtime.Platforms.present(id);
     }
     public Optional<ModContainer> getModContainer(String id) {
-        return Optional.ofNullable(mods.get(id));
+        return Optional.ofNullable(mods.get(id.equals("fabric")?"fabric-api":id));
     }
     public Collection<ModContainer> getAllMods() {
         return List.copyOf(mods.values());

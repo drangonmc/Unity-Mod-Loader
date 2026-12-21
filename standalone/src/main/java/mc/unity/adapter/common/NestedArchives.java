@@ -62,7 +62,7 @@ public final class NestedArchives implements AutoCloseable {
             }
             Path actual=selectedById.get(child.id);
             if (actual==null || !actual.equals(child.file) && !hash(actual).equals(hash(child.file)))
-                throw new IOException("Conflicting provider for bundled Fabric module "+child.id);
+                throw new IOException("Fabric API "+bundle.version+" expects "+child.id+" "+child.version+" SHA-256 "+hash(child.file)+", actual provider: "+actual+". Install matching standalone modules or the complete matching bundle.");
             providers.add(actual);
         }
         if (!ids.containsAll(Set.of("fabric-api-base","fabric-lifecycle-events-v1","fabric-networking-api-v1")))
@@ -119,26 +119,36 @@ public final class NestedArchives implements AutoCloseable {
                     if (result.topIds.putIfAbsent(id, node) != null)
                         throw new IOException("Duplicate top-level mod " + id);
             }
+            var solution=result.resolveChoices();
             if(!result.topIds.containsKey("fabric-api")){
-                for(var root:List.copyOf(result.roots)){
+                var active=new LinkedHashSet<>(result.roots);
+                if(solution!=null)solution.values().forEach(choice->active.add(choice.node));
+                var provided=new LinkedHashMap<String,Path>();active.forEach(node->{if(node.id!=null)provided.putIfAbsent(node.id,node.file);});
+                try(var inspector=new mc.unity.adapter.fabric.FabricApiBundle.Inspection(provided)){
+                for(var root:active){
                     if(result.kinds.get(root.file)!=mc.unity.adapter.Entry.Kind.FABRIC)continue;
                     try(var candidate=new JarFile(root.file.toFile())){
-                        if(!mc.unity.adapter.fabric.FabricApiBundle.needs(candidate,result.topIds.keySet()))continue;
+                        if(!inspector.needs(candidate))continue;
                     }
                     if(result.tmp==null)result.tmp=Files.createTempDirectory("unity-nested-");
                     var bundle=result.tmp.resolve("fabric-api-0.161.0+26.2.jar");result.owned.add(bundle);
                     mc.unity.adapter.fabric.FabricApiBundle.materialize(bundle);
                     var node=result.scan(bundle,null,0);result.roots.add(node);result.indexCoordinates(node);
                     result.topIds.put("fabric-api",node);
+                    for(var edge:node.deps){
+                        var other=result.topIds.get(edge.offered.id);
+                        if(other!=null && !hash(other.file).equals(hash(edge.offered.file)))
+                            throw new IOException("Mod "+root.id+" requires the bundled Fabric API "+node.version+
+                                "; standalone "+other.file.getFileName()+" provides "+other.id+" "+other.version+
+                                ", but the matching bundle module is "+edge.offered.version+". Install one consistent Fabric API distribution.");
+                    }
                     System.out.println("[Unity] Selected bundled Fabric API for "+root.id);
+                    solution=result.resolveChoices();
                     break;
                 }
+                }
             }
-            result.choices.values().forEach(list -> list.sort((a, b) -> compare(b.version, a.version)));
-            var solution = result.solve(new TreeMap<>());
-            if (solution == null)
-                throw new IOException("Incompatible nested artifact requirements: " +
-                                      result.choices.keySet());
+            if(solution==null)throw new IOException("Incompatible nested artifact requirements: "+result.choices.keySet());
             result.shareGeneratedLibraries(solution);
             var all = new LinkedHashMap<Path,Node>();
             result.roots.forEach(n->all.put(n.file,n));
@@ -237,6 +247,10 @@ public final class NestedArchives implements AutoCloseable {
                     throw new IOException("Duplicate top-level Maven coordinate " + key);
             }
         }
+    }
+    private Map<String,Selection> resolveChoices() throws IOException{
+        choices.values().forEach(list->list.sort((a,b)->compare(b.version,a.version)));
+        return solve(new TreeMap<>());
     }
     private Map<String, Selection> solve(TreeMap<String, Selection> selected) throws IOException {
         if (++searchSteps > 100000)
@@ -342,6 +356,10 @@ public final class NestedArchives implements AutoCloseable {
                 if (result == null)
                     result = new Selection(root, provided.get(root.file).get(id));
             }
+        }
+        if(result==null){
+            var bundle=topIds.get("fabric-api");
+            if(bundle!=null)for(var edge:bundle.deps)if(edge.key.equals(key))return new Selection(edge.offered,edge.version);
         }
         return result;
     }

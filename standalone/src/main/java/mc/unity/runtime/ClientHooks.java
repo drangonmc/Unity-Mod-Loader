@@ -52,6 +52,7 @@ public final class ClientHooks {
             ((mc.unity.adapter.forge.CancelBus<?>)net.minecraftforge.client.event.RenderNameTagEvent.BUS).clear();
             ((mc.unity.adapter.forge.CancelBus<?>)net.minecraftforge.client.event.InputEvent.MouseButton.Pre.BUS).clear();
             mc.unity.client.ConnectionEvents.clear();
+            net.neoforged.neoforge.client.ItemDecoratorHandler.clear();
             ServerHooks.detachClient();
             mc.unity.client.Renderers.close();
             try {

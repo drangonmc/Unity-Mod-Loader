@@ -30,15 +30,15 @@
     "sha256": "03f0065023bfc3045d71bfb99872451d9ad5a0800a5a0dac34ab8c7d5c134f5d"
   },
   {
-    "name": "io.github.llamalad7:mixinextras-common:0.5.3",
-    "url": "https://repo.maven.apache.org/maven2/io/github/llamalad7/mixinextras-common/0.5.3/mixinextras-common-0.5.3.jar",
-    "sha256": "30e7538eb27d8f7e78e4745dc0c56c857464a6f03fcacfd3101d2fce29cf8890"
+    "name": "io.github.llamalad7:mixinextras-common:0.5.5",
+    "url": "https://repo.maven.apache.org/maven2/io/github/llamalad7/mixinextras-common/0.5.5/mixinextras-common-0.5.5.jar",
+    "sha256": "6aca5ce982d7924413c0a65fb8709735c09a59cc2354fc0430932549b5ca24ce"
   },
   {
-    "name": "net.fabricmc.fabric-api:fabric-api-base:2.0.4+ece063239c",
-    "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.152.1+26.2/fabric-api-0.152.1+26.2.jar",
-    "member": "META-INF/jars/fabric-api-base-2.0.4+ece063239c.jar",
-    "sha256": "ed2828c21a41e1de67438a0740d5f61ecc1c12258acdb4133938500de79e78e9"
+    "name": "net.fabricmc.fabric-api:fabric-api-base:2.0.4+ece063239e",
+    "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.161.0+26.2/fabric-api-0.161.0+26.2.jar",
+    "member": "META-INF/jars/fabric-api-base-2.0.4+ece063239e.jar",
+    "sha256": "91679a213120ca9fe8681461f4e9ff65f296a80a844d50c7dfc2113787b8b41a"
   },
   {
     "name": "com.electronwill.night-config:core:3.9.0",

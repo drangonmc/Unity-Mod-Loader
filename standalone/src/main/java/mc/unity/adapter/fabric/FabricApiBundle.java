@@ -17,13 +17,16 @@ public final class FabricApiBundle {
     private static final String PREFIX="net/fabricmc/fabric/api/";
     private static final ClassLoader DOMAIN=FabricApiBundle.class.getClassLoader();
     private static final class Exports {
+        static final Map<String,List<String>> parents=new HashMap<>();
         static final Map<String,String> owners=read();
+        static final Set<String> moduleIds=Set.copyOf(owners.values());
         private static Map<String,String> read(){
             try(var input=FabricApiBundle.class.getResourceAsStream("/META-INF/unity/baseline/exports.tsv")){
                 var result=new HashMap<String,String>();
                 if(input==null)throw new IOException("Missing Fabric API export index");
                 for(String line:new String(input.readAllBytes(),StandardCharsets.UTF_8).lines().toList()){
-                    String[] parts=line.split("\t",2);result.put(parts[0],parts[1]);
+                    String[] parts=line.split("\t",-1);result.put(parts[0],parts[1]);
+                    if(parts.length>2 && !parts[2].isEmpty())parents.put(parts[0],List.of(parts[2].split(",")));
                 }
                 return Map.copyOf(result);
             }catch(IOException e){throw new UncheckedIOException(e);}
@@ -37,24 +40,98 @@ public final class FabricApiBundle {
     }
     /** A supplied standalone module takes precedence over auto-selecting the umbrella. */
     public static boolean needs(JarFile jar,Set<String> provided)throws IOException{
+        return needs(jar,provided,new PlatformAbi(),DOMAIN::getResourceAsStream);
+    }
+    public static final class Inspection implements AutoCloseable {
+        private final Map<String,JarFile> modules=new LinkedHashMap<>();
+        private final PlatformAbi light=new PlatformAbi(this::read);
+        public Inspection(Map<String,Path> active)throws IOException{
+            try{
+                for(var item:active.entrySet())if(Exports.moduleIds.contains(item.getKey()))
+                    modules.put(item.getKey(),new JarFile(item.getValue().toFile(),true,JarFile.OPEN_READ,Runtime.version()));
+            }catch(IOException|RuntimeException failure){try{close();}catch(IOException cleanup){failure.addSuppressed(cleanup);}throw failure;}
+        }
+        private InputStream read(String path){
+            if(path.startsWith("net/fabricmc/fabric/") && path.endsWith(".class")){
+                var owner=modules.get(Exports.owners.get(path.substring(0,path.length()-6)));
+                try{
+                    if(owner!=null){
+                        var entry=owner.getJarEntry(path);
+                        if(entry!=null)return owner.getInputStream(entry);
+                    }else for(var module:modules.values()){
+                        var entry=module.getJarEntry(path);if(entry!=null)return module.getInputStream(entry);
+                    }
+                }catch(IOException ex){throw new UncheckedIOException(ex);}
+            }
+            return DOMAIN.getResourceAsStream(path);
+        }
+        public boolean needs(JarFile jar)throws IOException{return FabricApiBundle.needs(jar,Set.of(),light,this::read);}
+        public void close()throws IOException{
+            IOException failure=null;
+            for(var module:modules.values())try{module.close();}catch(IOException ex){if(failure==null)failure=ex;else failure.addSuppressed(ex);}
+            modules.clear();if(failure!=null)throw failure;
+        }
+    }
+    private static boolean needs(JarFile jar,Set<String> provided,PlatformAbi light,java.util.function.Function<String,InputStream> resources)throws IOException{
         var meta=jar.getJarEntry("fabric.mod.json");if(meta==null)return false;
         try(var reader=new InputStreamReader(jar.getInputStream(meta),StandardCharsets.UTF_8)){
             var doc=JsonParser.parseReader(reader).getAsJsonObject();
-            var deps=doc.getAsJsonObject("depends");
-            if(deps==null || deps.keySet().stream().noneMatch(id->id.equals("fabric-api") || Exports.owners.containsValue(id)))return false;
-            if(doc.get("id").getAsString().startsWith("fabric-") && Exports.owners.containsValue(doc.get("id").getAsString()))return false;
+            boolean declares=List.of("depends","recommends","suggests").stream().map(doc::getAsJsonObject).filter(Objects::nonNull)
+                .flatMap(deps->deps.keySet().stream()).anyMatch(id->id.equals("fabric") || id.equals("fabric-api") || Exports.moduleIds.contains(id));
+            if(!declares){
+                var children=doc.getAsJsonArray("jars");if(children==null)return false;
+                boolean includesModule=false;
+                for(var child:children){
+                    String path=child.getAsJsonObject().get("file").getAsString();
+                    String file=path.substring(path.lastIndexOf('/')+1);
+                    if(Exports.moduleIds.stream().noneMatch(id->file.startsWith(id+"-")))continue;
+                    var entry=jar.getJarEntry(path);if(entry==null)continue;
+                    try(var nested=new ZipInputStream(jar.getInputStream(entry))){
+                        for(ZipEntry e;(e=nested.getNextEntry())!=null;)if(e.getName().equals("fabric.mod.json")){
+                            var json=JsonParser.parseString(new String(nested.readNBytes(1024*1024),StandardCharsets.UTF_8)).getAsJsonObject();
+                            includesModule=Exports.moduleIds.contains(json.get("id").getAsString());break;
+                        }
+                    }
+                    if(includesModule)break;
+                }
+                if(!includesModule)return false;
+            }
+            if(doc.get("id").getAsString().startsWith("fabric-") && Exports.moduleIds.contains(doc.get("id").getAsString()))return false;
         }
-        var checked=new HashSet<String>();
+        var checked=new HashSet<String>();var testedMembers=new HashSet<String>();
+        PlatformAbi official=null;
         for(var it=jar.versionedStream().iterator();it.hasNext();){
             var entry=it.next();if(!entry.getName().endsWith(".class"))continue;
             try(var in=jar.getInputStream(entry)){
                 var model=ClassFile.of().parse(in.readAllBytes());
+                // Field/method declarations, signatures and annotations can name a Fabric type
+                // without producing a CONSTANT_Class or CONSTANT_NameAndType entry.
+                boolean[] headerDemand={false};
+                light.headers(model,reason->{
+                    final String prefix="Unsupported platform type: ";
+                    if(reason.startsWith(prefix)){
+                        String module=Exports.owners.get(reason.substring(prefix.length()));
+                        if(module!=null && !provided.contains(module))headerDemand[0]=true;
+                    }
+                    return true;
+                });
+                if(headerDemand[0])return true;
                 for(var c:model.constantPool()){
-                    if(c instanceof ClassEntry cls && missing(cls.asInternalName(),provided,checked))return true;
+                    if(c instanceof ClassEntry cls && missing(cls.asInternalName(),provided,checked,light,resources))return true;
+                    if(c instanceof MemberRefEntry ref){
+                        var owner=ref.owner().asInternalName();var module=Exports.owners.get(owner);
+                        if(module!=null && !provided.contains(module)){
+                            var member=ref.name().stringValue();var signature=ref.type().stringValue();
+                            if(testedMembers.add(owner+"."+member+signature) && !light.providesMember(owner,member,signature)){
+                                if(official==null)official=survey();
+                                if(official.providesMember(owner,member,signature))return true;
+                            }
+                        }
+                    }
                     if(c instanceof NameAndTypeEntry member){
                         var desc=member.type().stringValue();
                         for(int at=desc.indexOf("L"+PREFIX);at>=0;at=desc.indexOf("L"+PREFIX,at+1)){
-                            int end=desc.indexOf(';',at);if(end>at && missing(desc.substring(at+1,end),provided,checked))return true;
+                            int end=desc.indexOf(';',at);if(end>at && missing(desc.substring(at+1,end),provided,checked,light,resources))return true;
                         }
                     }
                 }
@@ -62,13 +139,21 @@ public final class FabricApiBundle {
         }
         return false;
     }
-    private static boolean missing(String name,Set<String> provided,Set<String> checked){
+    private static boolean missing(String name,Set<String> provided,Set<String> checked,PlatformAbi light,java.util.function.Function<String,InputStream> resources)throws IOException{
         if(!name.startsWith(PREFIX)||!checked.add(name))return false;
         var owner=Exports.owners.get(name);
-        return owner!=null && !provided.contains(owner) && DOMAIN.getResource(name+".class")==null;
+        if(owner==null || provided.contains(owner))return false;
+        try(var in=resources.apply(name+".class")){if(in==null)return true;}
+        for(String parent:Exports.parents.getOrDefault(name,List.of()))if(!light.providesSupertype(name,parent))return true;
+        return false;
     }
     private static final class Survey {
-        static final Map<String,byte[]> classes=read();
+        private static java.lang.ref.SoftReference<Map<String,byte[]>> cache=new java.lang.ref.SoftReference<>(null);
+        static synchronized Map<String,byte[]> classes(){
+            var data=cache.get();
+            if(data==null){data=read();cache=new java.lang.ref.SoftReference<>(data);}
+            return data;
+        }
         private static Map<String,byte[]> read(){
             var result=new HashMap<String,byte[]>();
             try(var zip=new ZipInputStream(FabricApiBundle.class.getResourceAsStream(ARCHIVE))){
@@ -82,8 +167,9 @@ public final class FabricApiBundle {
         }
     }
     public static PlatformAbi survey(){
+        var classes=Survey.classes();
         return new PlatformAbi(path->{
-            var bytes=Survey.classes.get(path);
+            var bytes=classes.get(path);
             return bytes==null?DOMAIN.getResourceAsStream(path):new ByteArrayInputStream(bytes);
         });
     }

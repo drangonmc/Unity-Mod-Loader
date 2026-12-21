@@ -144,6 +144,8 @@ final class StoragePatches {
         plan.add("net/minecraft/world/entity/Entity",166,"NeoForge capabilities","entity lookup",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->{
             if(model.methods().stream().noneMatch(m->m.methodName().equalsString("getCapability") && m.methodTypeSymbol().equals(MethodTypeDesc.of(CD_Object,cap))))
                 c.withMethodBody("getCapability",MethodTypeDesc.of(CD_Object,cap),ACC_PUBLIC,b->b.aload(1).aload(0).aconst_null().invokevirtual(cap,"getCapability",MethodTypeDesc.of(CD_Object,entity,CD_Object)).areturn());
+            c.withMethodBody("getCapability",MethodTypeDesc.of(CD_Object,cap,CD_Object),ACC_PUBLIC,b->b.aload(1).aload(0).aload(2)
+                .invokevirtual(cap,"getCapability",MethodTypeDesc.of(CD_Object,entity,CD_Object)).areturn());
         })));
         plan.add("net/minecraft/world/item/ItemStack",169,"NeoForge tooltips","after native tooltip details",(cf,m)->{
             int[] hits={0};var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("getTooltipLines"),
@@ -166,7 +168,7 @@ final class StoragePatches {
                 var sig=MethodTypeDesc.of(CD_boolean,action);
                 var item=ClassDesc.of("net.minecraft.world.item.Item");
                 c.withMethodBody("canPerformAction",sig,ACC_PUBLIC,b->b.aload(0).invokevirtual(stack,"getItem",MethodTypeDesc.of(item))
-                    .aload(0).aload(1).invokevirtual(item,"canPerformAction",MethodTypeDesc.of(CD_boolean,stack,action)).ireturn());
+                    .aload(0).aload(1).invokevirtual(item,"canPerformAction",MethodTypeDesc.of(CD_boolean,action.equals(ability)?ClassDesc.of("net.minecraft.world.item.ItemInstance"):stack,action)).ireturn());
             }
         })));
     }

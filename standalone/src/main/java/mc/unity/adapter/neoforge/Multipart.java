@@ -14,18 +14,18 @@ public final class Multipart {
     }
     public interface Index {Map<Integer,PartEntity<?>> unityPartIndex();}
     public static void track(Entity entity,boolean add){
-        if(entity instanceof EnderDragon || !((Parent)entity).isMultipartEntity())return;
+        if(entity instanceof EnderDragon || !(entity.level() instanceof Index owner) || !((Parent)entity).isMultipartEntity())return;
         var parts=Objects.requireNonNull(((Parent)entity).getParts(),"Multipart entity with no parts");
-        var index=((Index)entity.level()).unityPartIndex();
+        var index=owner.unityPartIndex();
         for(var part:parts){
             if(part.getParent()!=entity)throw new IllegalArgumentException("Mismatched multipart parent");
             if(add)index.put(part.getId(),part);else index.remove(part.getId(),part);
         }
     }
     public static Entity byId(Entity vanilla, Level level,int id){
-        return vanilla!=null?vanilla:((Index)level).unityPartIndex().get(id);
+        return vanilla==null && level instanceof Index index?index.unityPartIndex().get(id):vanilla;
     }
-    private static Collection<PartEntity<?>> parts(Level level){return ((Index)level).unityPartIndex().values();}
+    private static Collection<PartEntity<?>> parts(Level level){return level instanceof Index index?index.unityPartIndex().values():List.of();}
     public static List<Entity> appendUntyped(List<Entity> out,Level level,Entity except,AABB box,Predicate<? super Entity> filter){
         for(var p:parts(level))if(p!=except && p.getParent()!=except && box.intersects(p.getBoundingBox()) && filter.test(p))out.add(p);
         return out;

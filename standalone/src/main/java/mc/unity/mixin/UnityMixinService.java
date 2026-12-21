@@ -25,8 +25,7 @@ public final class UnityMixinService
                 if (in == null) throw new FileNotFoundException(name);
                 var config = com.google.gson.JsonParser.parseReader(new InputStreamReader(in,
                     java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
-                var common = config.getAsJsonArray("mixins");
-                if (common == null) continue;
+
                 boolean changed = false;
                 boolean suggestsAmecs=false;
                 try(var metadata=(InputStream)domain.getClass().getMethod("mixinFabricMetadata",String.class).invoke(domain,name)){
@@ -37,7 +36,9 @@ public final class UnityMixinService
                     }
                 }catch(ReflectiveOperationException ex){throw new IOException("Reading Mixin owner "+name,ex);}
                 final boolean absentAmecs=suggestsAmecs;
-                for (var iterator = common.iterator(); iterator.hasNext();) {
+                for(String section:List.of("mixins",client?"client":"server")){
+                    var list=config.getAsJsonArray(section);if(list==null)continue;
+                    for (var iterator = list.iterator(); iterator.hasNext();) {
                     String prefix = config.has("package") ? config.get("package").getAsString() : "";
                     var mixinName = (prefix.isEmpty() ? "" : prefix + ".") + iterator.next().getAsString();
                     var node = getClassNode(mixinName, false, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG);
@@ -61,6 +62,7 @@ public final class UnityMixinService
                         }
                     }
                 }
+                }
                 if (changed) overrides.put(name, config.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
         }
@@ -71,9 +73,13 @@ public final class UnityMixinService
         boolean any=false;
         for(var method:node.methods){
             if(method.name.equals("<init>"))continue;
+            boolean helper=method.invisibleAnnotations!=null && method.invisibleAnnotations.stream().anyMatch(a->a.desc.equals("Lorg/spongepowered/asm/mixin/Unique;"))
+                || method.visibleAnnotations!=null && method.visibleAnnotations.stream().anyMatch(a->a.desc.equals("Lorg/spongepowered/asm/mixin/Unique;"));
+            if((method.access&Opcodes.ACC_PRIVATE)!=0 && (helper || (method.access&Opcodes.ACC_SYNTHETIC)!=0) &&
+                (method.visibleAnnotations==null || method.visibleAnnotations.stream().noneMatch(a->a.desc.contains("/injection/"))))continue;
             if(method.visibleAnnotations==null || method.visibleAnnotations.size()!=1)return false;
             var ann=method.visibleAnnotations.getFirst();
-            if(!ann.desc.equals("Lorg/spongepowered/asm/mixin/injection/Inject;") || ann.values==null)return false;
+            if(!Set.of("Lorg/spongepowered/asm/mixin/injection/Inject;","Lorg/spongepowered/asm/mixin/injection/Redirect;").contains(ann.desc) || ann.values==null)return false;
             boolean optional=false;
             for(int i=0;i<ann.values.size();i+=2)if(ann.values.get(i).equals("require") && Integer.valueOf(0).equals(ann.values.get(i+1)))optional=true;
             if(!optional)return false;

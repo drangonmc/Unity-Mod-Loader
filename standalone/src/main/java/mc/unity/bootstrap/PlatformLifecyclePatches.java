@@ -12,6 +12,7 @@ final class PlatformLifecyclePatches {
         MC="net/minecraft/client/Minecraft", FIND="mc.unity.adapter.common.PackFinders";
     private static MethodTypeDesc sig(String s){return MethodTypeDesc.ofDescriptor(s);}
     static void add(TransformPlan plan,boolean client){
+        Expansion52Patches.add(plan,client);
         var dye=ClassDesc.of("net.minecraft.world.item.DyeColor");
         var tag=ClassDesc.of("net.minecraft.tags.TagKey");
         plan.add("net/minecraft/world/item/DyeColor",176,"Common tags","dye and dyed tags",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(b->{

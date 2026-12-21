@@ -53,6 +53,10 @@ public class DeferredHolder<R, T extends R> implements net.minecraft.core.Holder
         this.key = key;
         this.factory = factory;
     }
+    public static <R,T extends R> DeferredHolder<R,T> unityBuiltin(net.minecraft.core.Registry<R> registry,Identifier id,Supplier<T> factory){
+        var holder=new DeferredHolder<R,T>(ResourceKey.create(registry.key(),id),factory);
+        holder.bind(registry);return holder;
+    }
     public T get() {
         return java.util.Objects.requireNonNull(value, "Unbound " + key);
     }

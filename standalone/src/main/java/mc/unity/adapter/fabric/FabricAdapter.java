@@ -13,7 +13,7 @@ public final class FabricAdapter {
             case "minecraft" -> "26.2";
             case "java" -> "25";
             case "fabricloader" -> "0.19.3";
-            case "fabric-api" -> "0.161.0+26.2";
+            case "fabric", "fabric-api" -> "0.161.0+26.2";
             case "fabric-lifecycle-events-v1" -> "4.1.4+29b6eb019e";
             case "fabric-entity-events-v1" -> "5.0.5+06488ac19e";
             case "fabric-data-attachment-api-v1" -> "2.2.19+515ac5339e";

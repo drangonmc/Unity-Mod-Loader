@@ -25,3 +25,9 @@ Forge 65.1.5 与 ForgeSPI 8.0.0 的权限、客户端命令、事件和扫描元
 本版使用 OpenJDK Nashorn Core 15.7 读取 Forge METHOD 脚本，按 GPLv2 with Classpath Exception 分发。许可位于主 JAR 的 `META-INF/licenses/nashorn-core-15.7.jar/LICENSE`。[OpenJDK 15.7 源码](https://github.com/openjdk/nashorn/tree/release-15.7)。Xaero、Tiny Pipes、Tiny Redstone、Residence 和 Dominion 的作者 JAR 只用于本机验收，各自的原始散列见 Evidence。
 
 0.5.1 随包的官方 Fabric API 0.161.0+26.2 保存在主 JAR 内的 `META-INF/unity/baseline/fabric-api.jar`，保留其原始模块、签名及 Apache-2.0 许可。Fabric Loader 0.19.3 的 EntrypointException 原始类和许可证随客户端接口适配器保留。
+
+0.5.2 使用 FancyModLoader 11.0.16 的扫描记录与 ASM 访问器、Forge 65.1.5 的配置构建器，以及 NeoForge 26.2.0.93 的群系修改器、构建器、事件与权限接口。对应的 LGPL-2.1-only 源码随加载器保存在 `META-INF/unity-sources/`。[FancyModLoader 11.0.16 源码](https://maven.neoforged.net/releases/net/neoforged/fancymodloader/loader/11.0.16/loader-11.0.16-sources.jar)
+
+OW2 ASM 9.10.1 的 BSD 三条款许可位于 `META-INF/licenses/ASM-LICENSE.txt`。NightConfig 3.9.0 的上游 LGPLv3 许可文本位于 `META-INF/licenses/NightConfig-LGPL-3.0.txt`。NeoForge 公共标签的声明位于 `META-INF/licenses/NeoForge-COMMON-TAGS-LICENSE.txt`。[NightConfig 3.9.0 许可证](https://github.com/TheElectronWill/night-config/blob/v3.9.0/LICENSE)
+
+Tom’s Simple Storage、JEI Fabric 30.42.0.236（内嵌 Mezz Config 0.6.6）、Simple Voice Chat 和 Jade 的作者发布文件用于本机测试。发行 ZIP 和 Evidence 中仅提供 Unity 运行包与测试结果；作者模组需通过各自发布渠道获取。

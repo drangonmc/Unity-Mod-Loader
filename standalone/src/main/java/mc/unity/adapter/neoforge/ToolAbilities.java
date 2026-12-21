@@ -2,6 +2,11 @@ package mc.unity.adapter.neoforge;
 import net.minecraft.world.item.*;
 import net.neoforged.neoforge.common.*;
 public final class ToolAbilities {
+    public static ItemStack stack(ItemInstance instance){
+        if(instance instanceof ItemStack s)return s;
+        if(instance instanceof ItemStackTemplate template)return template.create();
+        return new ItemStack(instance.typeHolder(),instance.count());
+    }
     public static boolean test(ItemStack stack,net.minecraftforge.common.ToolAction action){return switch(action.name()){
             case "axe_dig" -> stack.is(net.minecraft.tags.ItemTags.AXES);
             case "pickaxe_dig" -> stack.is(net.minecraft.tags.ItemTags.PICKAXES);

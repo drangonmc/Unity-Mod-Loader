@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.5.1-Beta";
+    static final String VERSION = "0.5.2-Beta";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -192,7 +192,11 @@ class Build {
                     for(java.util.zip.ZipEntry file;(file=module.getNextEntry())!=null;){
                         String name=file.getName();
                         if(name.startsWith("net/fabricmc/fabric/api/") && name.endsWith(".class") && !name.endsWith("package-info.class")){
-                            if(names.put(name.substring(0,name.length()-6),id)!=null)throw new IOException("Duplicate Fabric export "+name);
+                            var cls=java.lang.classfile.ClassFile.of().parse(module.readAllBytes());
+                            var parents=new ArrayList<String>();
+                            cls.superclass().map(c->c.asInternalName()).filter(c->!c.equals("java/lang/Object")).ifPresent(parents::add);
+                            cls.interfaces().forEach(c->parents.add(c.asInternalName()));
+                            if(names.put(name.substring(0,name.length()-6),id+"\t"+String.join(",",parents))!=null)throw new IOException("Duplicate Fabric export "+name);
                         }
                     }
                 }

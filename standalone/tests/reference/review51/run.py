@@ -47,8 +47,9 @@ def prepare(o):
     for side in ('server',*names):shutil.copy2(probe,root/side/'mods')
     dump(o.out/'inputs.json' ,dict(engine=verify(engine),jei=dict(version=meta['version'],sha256=verify(o.jei),nested=nested,nestedSHA256=inner),matrix=matrix,plugins=old['plugins']))
     return root,engine
-def run(o):
+def run(o,extension=None):
     root,engine=prepare(o);names=beta25.NAMES;bundle=o.cache/'mojang-server-26.2.jar'
+    if extension:extension.prepare(o,root,engine)
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     prop=root/'server/server.properties';text=prop.read_text('utf8');assert 'server-ip=127.0.0.1' in text;prop.write_text(re.sub(r'(?m)^server-port=\d+$','server-port='+str(port),text),'utf8')
     acceptance.EVIDENCE=content.EVIDENCE=o.out
@@ -72,6 +73,7 @@ def run(o):
                     st=w.act('status',timeout=200);assert st['remote'] and not st['visible'] and st['gpu'];ws.append(w)
                     row['players'][name]={'gpu':st['gpu']}
                 sv.send('gamemode survival '+names[0])
+                if extension:row['extension']=extension.online(o,sv,first,ws)
                 row['review']=sv.send('unity51review','U51 REVIEW pickup=4 remaining=6 post=1',25).strip()
                 if not first:
                     row['restoredBags']=beta25.bags(sv,ws);assert row['restoredBags']==runs[0]['bags']

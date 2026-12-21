@@ -1,0 +1,56 @@
+{
+  "028-ForgeConfigAPIPort-v26.2.1-mc26.2.x-NeoForge.jar": {
+    "project": "ohNO6lps",
+    "versionId": "DZCpByDO",
+    "version": "26.2.1",
+    "filename": "ForgeConfigAPIPort-v26.2.1-mc26.2.x-NeoForge.jar",
+    "url": "https://cdn.modrinth.com/data/ohNO6lps/versions/DZCpByDO/ForgeConfigAPIPort-v26.2.1-mc26.2.x-NeoForge.jar",
+    "sha512": "95284fc07b50f36a671d5a0459728919742eeedf84cc4914ccbbec7f61db0572e81f0353f6c1b0ad6b495aee6e2a70fb5df72097573cb78eab9594131e92e77f",
+    "sha256": "5cf9de648d6249f240f244b4ee78e1c2339a48c0031307e8c988a9622c892366"
+  },
+  "033-ForgeConfigAPIPort-v26.2.1-mc26.2.x-Fabric.jar": {
+    "project": "ohNO6lps",
+    "versionId": "rSd3GiG8",
+    "version": "26.2.1",
+    "filename": "ForgeConfigAPIPort-v26.2.1-mc26.2.x-Fabric.jar",
+    "url": "https://cdn.modrinth.com/data/ohNO6lps/versions/rSd3GiG8/ForgeConfigAPIPort-v26.2.1-mc26.2.x-Fabric.jar",
+    "sha512": "948b8d83de61a11aad2fc0bb0744a8b4848c9b2f0663c9aa015389d9560b3fa78518e609c44ec90278de0e159a92ebd721ccbdebb453aa455c353e5cd19413bf",
+    "sha256": "1b4b17fc4150481447201152604688c74726d6631c9a626dd21f2c5e2b3df1ac"
+  },
+  "014-architectury-fabric-21.2.14.jar": {
+    "project": "lhGA9TYQ",
+    "versionId": "h0lxxX0G",
+    "version": "21.2.14+fabric",
+    "filename": "architectury-fabric-21.2.14.jar",
+    "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/h0lxxX0G/architectury-fabric-21.2.14.jar",
+    "sha512": "e9ad3c506d032d4f02573e687e744152d5b0a0fb2ae28e0ab4f603bd6fe5e07a74685f4d091654080643bad391f2656e332ad173670423c0da7377516ae82eb0",
+    "sha256": "2ddce7fbe9fc3537a0e51344ef03aa70cab191389577ee9bff7c82e772a831a5"
+  },
+  "025-Jade-mc26.2-NeoForge-26.2.10.jar": {
+    "project": "nvQzSEkH",
+    "versionId": "GBES6etT",
+    "version": "26.2.10+neoforge",
+    "filename": "Jade-mc26.2-NeoForge-26.2.10.jar",
+    "url": "https://cdn.modrinth.com/data/nvQzSEkH/versions/GBES6etT/Jade-mc26.2-NeoForge-26.2.10.jar",
+    "sha512": "23c4ce0e0aec0d70b38ba5c8a346e5233aaa3923a94f54dc1b412e48ef98d394d3a1ac3ceaa9fe674dc1653bbef489a228be167f011d163db7ae6e4a947051b9",
+    "sha256": "4827911473610ff1529abb5cfe1a74ece2d838f297c57591a82d211222623417"
+  },
+  "019-jei-26.2-neoforge-30.42.0.236.jar": {
+    "project": "u6dRKJwZ",
+    "versionId": "h2GAr04O",
+    "version": "30.42.0.236",
+    "filename": "jei-26.2-neoforge-30.42.0.236.jar",
+    "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/h2GAr04O/jei-26.2-neoforge-30.42.0.236.jar",
+    "sha512": "c7c19a00147473996f4a2197c6b38774e759f492b414f70c80f81b46ba3650e5853cc4b11d5f702a2fb4746941f8ce3b3a9d0faf3fcf6e52fdfe3a595685e380",
+    "sha256": "6b48ca37c1f61cdadde832b2bd5b0d1e85edf550daff866739ffa6cd1025977d"
+  },
+  "023-voicechat-neoforge-2.6.22+26.2.jar": {
+    "project": "9eGKb6K1",
+    "versionId": "VzbpJP1i",
+    "version": "neoforge-2.6.22+26.2",
+    "filename": "voicechat-neoforge-2.6.22+26.2.jar",
+    "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/VzbpJP1i/voicechat-neoforge-2.6.22%2B26.2.jar",
+    "sha512": "b9bdd81784136743042343a480aa9fd70b936aefbc033039aa39f92b55f4215c9e04c8b74ffa0d556be4d2008179a8b87a53f5bcb8b87630cc3c8392e4b69395",
+    "sha256": "96c5532288b960dcd5c806ed14ce31cb1f286389fcae4f8b8f24407ab221eb9b"
+  }
+}

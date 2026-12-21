@@ -16,6 +16,8 @@ public final class ModConfigSpec implements IConfigSpec {
         private final T initial;
         private final Function<Object, T> decode;
         private ModConfigSpec spec;
+        private Builder builder;
+        public Builder next(){return builder;}
         ConfigValue(T initial, Function<Object, T> decode) {
             this.initial = Objects.requireNonNull(initial);
             this.decode = decode;
@@ -128,6 +130,7 @@ public final class ModConfigSpec implements IConfigSpec {
             ConfigValue<?> entry = value;
             var full = new ArrayList<>(path);
             full.addAll(key);
+            entry.builder=this;
             entry.path = List.copyOf(full);
             if (!entry.accepts(entry.initial) || values.putIfAbsent(entry.path, entry) != null)
                 throw new IllegalArgumentException("Invalid default or duplicate config path " + full);

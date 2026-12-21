@@ -34,10 +34,16 @@ public final class ModConfig {
             public boolean isCorrect(UnmodifiableCommentedConfig values) {
                 return spec.isCorrect((CommentedConfig)values);
             }
+            public boolean unityValuesCorrect(UnmodifiableCommentedConfig values){
+                if(spec instanceof net.minecraftforge.common.ForgeConfigSpec forge)return forge.unityValuesCorrect((CommentedConfig)values);
+                return isCorrect(values);
+            }
             public void correct(CommentedConfig values) { spec.correct(values); }
             public void acceptConfig(ILoadedConfig loaded) {
-                if (spec instanceof net.minecraftforge.common.ForgeConfigSpec forge)
+                if (spec instanceof net.minecraftforge.common.ForgeConfigSpec forge){
                     forge.unitySave(loaded == null ? null : loaded::save);
+                    forge.unityAccept(loaded==null?null:loaded.config());return;
+                }
                 spec.acceptConfig(loaded == null ? null : loaded.config());
                 if (loaded != null)
                     spec.afterReload();
