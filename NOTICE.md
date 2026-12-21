@@ -59,3 +59,4 @@ Bus 使用 TypeTools 0.6.3 解析泛型监听器，适用 Apache License 2.0，�
 
 0.6.7 保留了对 NeoForge `transfer/transaction/Transaction.java` 的事务准备、递归关闭检查、日志归属检查和逆序回滚，并在 `transfer/ResourceHandlerUtil.java` 接入同步跨平台批量移动。主 JAR 的 `META-INF/unity-sources/net/neoforged/neoforge/` 随附这两份实际编译的修改源码。
 
+0.7.0 继续使用 Forge 65.1.5 与 NeoForge 26.2.0.93 的 LGPL-2.1-only 源码，相关修改源随主 JAR 的 `META-INF/unity-sources/` 归档。轻量查询 API 依据 Fabric API 0.161.0+26.2 的 lookup 模块适配，修改文件保留 Apache-2.0 声明，源码包包含实现与变更说明。

@@ -4,6 +4,18 @@
  */
 
 package net.neoforged.neoforge.common;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.crafting.CompoundFluidIngredient;
+import net.neoforged.neoforge.fluids.crafting.CustomDisplayFluidIngredient;
+import net.neoforged.neoforge.fluids.crafting.DataComponentFluidIngredient;
+import net.neoforged.neoforge.fluids.crafting.DifferenceFluidIngredient;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredientCodecs;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredientType;
+import net.neoforged.neoforge.fluids.crafting.IntersectionFluidIngredient;
+import net.neoforged.neoforge.fluids.crafting.SimpleFluidIngredient;
+import net.minecraft.world.level.material.Fluids;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -31,6 +43,16 @@ import net.neoforged.neoforge.common.world.BiomeModifiers.RemoveSpawnsBiomeModif
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import java.util.function.Supplier;
+import net.neoforged.neoforge.common.conditions.AlwaysCondition;
+import net.neoforged.neoforge.common.conditions.AndCondition;
+import net.neoforged.neoforge.common.conditions.FeatureFlagsEnabledCondition;
+import net.neoforged.neoforge.common.conditions.ICondition;
+import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
+import net.neoforged.neoforge.common.conditions.NeverCondition;
+import net.neoforged.neoforge.common.conditions.NotCondition;
+import net.neoforged.neoforge.common.conditions.OrCondition;
+import net.neoforged.neoforge.common.conditions.RegisteredCondition;
+import net.neoforged.neoforge.common.conditions.TagEmptyCondition;
 public final class NeoForgeMod {
     private static <T extends BiomeModifier> DeferredHolder<MapCodec<? extends BiomeModifier>,MapCodec<T>> builtin(String id,Supplier<MapCodec<T>> codec){
         return DeferredHolder.unityBuiltin(NeoForgeRegistries.BIOME_MODIFIER_SERIALIZERS,net.minecraft.resources.Identifier.fromNamespaceAndPath("neoforge",id),codec);
@@ -42,6 +64,39 @@ public final class NeoForgeMod {
     public static final DeferredHolder<net.minecraft.world.item.crafting.display.SlotDisplay.Type<?>,net.minecraft.world.item.crafting.display.SlotDisplay.Type<net.neoforged.neoforge.fluids.crafting.display.FluidTagSlotDisplay>> FLUID_TAG_SLOT_DISPLAY=DeferredHolder.unityBuiltin(
         net.minecraft.core.registries.BuiltInRegistries.SLOT_DISPLAY,net.minecraft.resources.Identifier.parse("neoforge:fluid_tag"),()->new net.minecraft.world.item.crafting.display.SlotDisplay.Type<>(net.neoforged.neoforge.fluids.crafting.display.FluidTagSlotDisplay.MAP_CODEC,net.neoforged.neoforge.fluids.crafting.display.FluidTagSlotDisplay.STREAM_CODEC));
     public static void initializeBiomeCodecs(){}
+
+    private static <T extends ICondition> DeferredHolder<MapCodec<? extends ICondition>, MapCodec<T>> condition(String path, Supplier<MapCodec<T>> factory) {
+        return DeferredHolder.unityBuiltin(NeoForgeRegistries.CONDITION_SERIALIZERS, Identifier.fromNamespaceAndPath(MOD_ID, path), factory);
+    }
+    public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<AndCondition>> AND_CONDITION = condition("and", () -> AndCondition.CODEC);
+    public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<NeverCondition>> NEVER_CONDITION = condition("never", () -> NeverCondition.CODEC);
+    public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<RegisteredCondition<?>>> REGISTERED_CONDITION = condition("registered", () -> RegisteredCondition.CODEC);
+    public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<ModLoadedCondition>> MOD_LOADED_CONDITION = condition("mod_loaded", () -> ModLoadedCondition.CODEC);
+    public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<NotCondition>> NOT_CONDITION = condition("not", () -> NotCondition.CODEC);
+    public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<OrCondition>> OR_CONDITION = condition("or", () -> OrCondition.CODEC);
+    public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<TagEmptyCondition<?>>> TAG_EMPTY_CONDITION = condition("tag_empty", () -> TagEmptyCondition.CODEC);
+    public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<AlwaysCondition>> ALWAYS_CONDITION = condition("always", () -> AlwaysCondition.CODEC);
+    public static final DeferredHolder<MapCodec<? extends ICondition>, MapCodec<FeatureFlagsEnabledCondition>> FEATURE_FLAGS_ENABLED_CONDITION = condition("feature_flags_enabled", () -> FeatureFlagsEnabledCondition.CODEC);
+
+    public static final String MOD_ID = "neoforge";
+    public static final Holder<FluidType> EMPTY_TYPE = DeferredHolder.unityBuiltin(
+            NeoForgeRegistries.FLUID_TYPES, Identifier.withDefaultNamespace("empty"), () -> FluidType.of(Fluids.EMPTY));
+    public static final Holder<FluidType> WATER_TYPE = DeferredHolder.unityBuiltin(
+            NeoForgeRegistries.FLUID_TYPES, Identifier.withDefaultNamespace("water"), () -> FluidType.of(Fluids.WATER));
+    public static final Holder<FluidType> LAVA_TYPE = DeferredHolder.unityBuiltin(
+            NeoForgeRegistries.FLUID_TYPES, Identifier.withDefaultNamespace("lava"), () -> FluidType.of(Fluids.LAVA));
+
+    private static <T extends net.neoforged.neoforge.fluids.crafting.FluidIngredient>
+            DeferredHolder<FluidIngredientType<?>, FluidIngredientType<T>> fluidIngredient(String path, Supplier<FluidIngredientType<T>> factory) {
+        return DeferredHolder.unityBuiltin(NeoForgeRegistries.FLUID_INGREDIENT_TYPES, Identifier.fromNamespaceAndPath(MOD_ID, path), factory);
+    }
+    public static final DeferredHolder<FluidIngredientType<?>, FluidIngredientType<SimpleFluidIngredient>> SIMPLE_FLUID_INGREDIENT_TYPE = fluidIngredient("simple", FluidIngredientCodecs::simpleType);
+    public static final DeferredHolder<FluidIngredientType<?>, FluidIngredientType<CompoundFluidIngredient>> COMPOUND_FLUID_INGREDIENT_TYPE = fluidIngredient("compound", () -> new FluidIngredientType<>(CompoundFluidIngredient.CODEC));
+    public static final DeferredHolder<FluidIngredientType<?>, FluidIngredientType<DataComponentFluidIngredient>> DATA_COMPONENT_FLUID_INGREDIENT_TYPE = fluidIngredient("components", () -> new FluidIngredientType<>(DataComponentFluidIngredient.CODEC));
+    public static final DeferredHolder<FluidIngredientType<?>, FluidIngredientType<DifferenceFluidIngredient>> DIFFERENCE_FLUID_INGREDIENT_TYPE = fluidIngredient("difference", () -> new FluidIngredientType<>(DifferenceFluidIngredient.CODEC));
+    public static final DeferredHolder<FluidIngredientType<?>, FluidIngredientType<IntersectionFluidIngredient>> INTERSECTION_FLUID_INGREDIENT_TYPE = fluidIngredient("intersection", () -> new FluidIngredientType<>(IntersectionFluidIngredient.CODEC));
+    public static final DeferredHolder<FluidIngredientType<?>, FluidIngredientType<CustomDisplayFluidIngredient>> CUSTOM_DISPLAY_FLUID_INGREDIENT = fluidIngredient("custom_display", () -> new FluidIngredientType<>(CustomDisplayFluidIngredient.CODEC, CustomDisplayFluidIngredient.STREAM_CODEC));
+
     public static final DeferredHolder<MapCodec<? extends BiomeModifier>, MapCodec<AddFeaturesBiomeModifier>> ADD_FEATURES_BIOME_MODIFIER_TYPE = builtin("add_features", () -> RecordCodecBuilder.mapCodec(
             builder -> builder
                     .group(

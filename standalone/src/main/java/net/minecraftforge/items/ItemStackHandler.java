@@ -42,6 +42,7 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
     @Override
     public void setStackInSlot(int slot, @NotNull ItemStack stack) {
         validateSlotIndex(slot);
+        mc.unity.adapter.forge.BackingWrites.before(this,slot);
         this.stacks.set(slot, stack);
         onContentsChanged(slot);
     }
@@ -86,6 +87,7 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
         boolean reachedLimit = stack.getCount() > limit;
 
         if (!simulate) {
+            mc.unity.adapter.forge.BackingWrites.before(this,slot);
             if (existing.isEmpty()) {
                 this.stacks.set(slot, reachedLimit ? ItemHandlerHelper.copyStackWithSize(stack, limit) : stack);
             } else {
@@ -112,6 +114,7 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
 
         int toExtract = Math.min(amount, existing.getMaxStackSize());
 
+        if (!simulate) mc.unity.adapter.forge.BackingWrites.before(this,slot);
         if (existing.getCount() <= toExtract) {
             if (!simulate) {
                 this.stacks.set(slot, ItemStack.EMPTY);

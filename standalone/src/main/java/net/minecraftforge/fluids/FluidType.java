@@ -30,6 +30,15 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.material.Fluids;
 
 public class FluidType {
     public static final int BUCKET_VOLUME=1000;
@@ -123,8 +132,13 @@ public class FluidType {
         this.viscosity = properties.viscosity;
         this.rarity = properties.rarity;
 
-        if(net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient())
-            initializeClient(value->renderProperties=java.util.Objects.requireNonNull(value));
+        if (FMLEnvironment.dist.isClient()) {
+            initializeClient(propertiesExtension -> {
+                if (propertiesExtension == this)
+                    throw new IllegalStateException("A fluid must supply a separate client extension instance");
+                renderProperties = java.util.Objects.requireNonNull(propertiesExtension);
+            });
+        }
     }
     private Object renderProperties;
     public Object getRenderPropertiesInternal(){return renderProperties;}
@@ -263,6 +277,72 @@ public class FluidType {
     public final boolean isLighterThanAir() {
         return this.getDensity() <= 0;
     }
+    public static FluidType resolve(Fluid fluid) {
+        if (fluid instanceof mc.unity.adapter.forge.FluidTypeAccess access) return access.getFluidType();
+        return of(fluid);
+    }
+
+    public boolean move(FluidState state, LivingEntity entity, Vec3 movementVector, double gravity) {
+        return false;
+    }
+
+    public void setItemMovement(ItemEntity entity) {
+        Vec3 vec3 = entity.getDeltaMovement();
+        entity.setDeltaMovement(vec3.x * (double)0.99F, vec3.y + (double)(vec3.y < (double)0.06F ? 5.0E-4F : 0.0F), vec3.z * (double)0.99F);
+    }
+
+    public boolean shouldUpdateWhileBoating(FluidState state, AbstractBoat boat, Entity rider) {
+        return !this.supportsBoating(state, boat);
+    }
+
+    public boolean canRideVehicleUnder(Entity vehicle, Entity rider) {
+        if (this == of(Fluids.WATER)) return !vehicle.dismountsUnderwater();
+        return true;
+    }
+
+    public final boolean isAir() {
+        return this == of(Fluids.EMPTY);
+    }
+
+    public final boolean isVanilla() {
+        return this == of(Fluids.LAVA) || this == of(Fluids.WATER);
+    }
+
+    public ItemStack getBucket(FluidStack stack) {
+        return new ItemStack(stack.getFluid().getBucket());
+    }
+
+    public BlockState getBlockForFluidState(LevelReader getter, BlockPos pos, FluidState state) {
+        return state.createLegacyBlock();
+    }
+
+    public FluidState getStateForPlacement(LevelReader getter, BlockPos pos, FluidStack stack) {
+        return stack.getFluid().defaultFluidState();
+    }
+
+    public final boolean canBePlacedInLevel(LevelReader getter, BlockPos pos, FluidState state) {
+        return !this.getBlockForFluidState(getter, pos, state).isAir();
+    }
+
+    public final boolean canBePlacedInLevel(LevelReader getter, BlockPos pos, FluidStack stack) {
+        return this.canBePlacedInLevel(getter, pos, this.getStateForPlacement(getter, pos, stack));
+    }
+
+    public boolean isVaporizedOnPlacement(Level level, BlockPos pos, FluidStack stack) {
+        if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)) {
+            return this == of(Fluids.WATER) || this.getStateForPlacement(level, pos, stack).is(FluidTags.WATER);
+        }
+        return false;
+    }
+
+    public void onVaporize(@Nullable LivingEntity entity, Level level, BlockPos pos, FluidStack stack) {
+        SoundEvent sound = this.getSound(entity, level, pos, SoundActions.FLUID_VAPORIZE);
+        level.playSound(entity, pos, sound != null ? sound : SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.8F);
+
+        for (int l = 0; l < 8; ++l)
+            level.addAlwaysVisibleParticle(ParticleTypes.LARGE_SMOKE, (double) pos.getX() + Math.random(), (double) pos.getY() + Math.random(), (double) pos.getZ() + Math.random(), 0.0D, 0.0D, 0.0D);
+    }
+
     public static final class Properties {
         private String descriptionId;
         private double motionScale = 0.014D;

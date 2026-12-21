@@ -273,7 +273,7 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         }
         Path own = Path.of(LoaderView.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         for (String id :
-             List.of("fabricloader", "fabric-api", "fabric-lifecycle-events-v1", "fabric-entity-events-v1",
+             List.of("fabricloader", "fabric-api", "fabric-api-lookup-api-v1", "fabric-lifecycle-events-v1", "fabric-entity-events-v1",
                      "fabric-api-base", "fabric-resource-loader-v1", "fabric-data-attachment-api-v1",
                      "fabric-resource-conditions-api-v1","fabric-screen-api-v1","fabric-object-builder-api-v1", "fabric-networking-api-v1", "fabric-command-api-v2",
                      "fabric-creative-tab-api-v1", "fabric-registry-sync-v0", "fabric-rendering-v1",
@@ -510,6 +510,11 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         } finally {
             share=net.fabricmc.loader.impl.UnityObjectShare.create();
             adapters=Map.of();mods=Map.of();aliases=Map.of();
+            if (side != null && !upstream) {
+                net.fabricmc.fabric.impl.lookup.block.BlockApiLookupImpl.clearSession();
+                net.fabricmc.fabric.impl.lookup.entity.EntityApiLookupImpl.clearSession();
+                net.fabricmc.fabric.impl.lookup.item.ItemApiLookupImpl.clearSession();
+            }
             upstream = false;
             game = null;
             side = null;

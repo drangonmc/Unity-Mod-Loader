@@ -136,6 +136,10 @@ public final class InventoryRoutes {
         var previous = reading.get();
         var level = owner.getLevel();
         var trace = world(level).traces.computeIfAbsent(owner, unused -> new Reads(level,owner.getBlockPos().asLong()));
+        if (previous != null && previous != trace) {
+            if (previous.world == level) previous.add(trace.origin);
+            else { previous.overflow=true; previous.expanded=true; }
+        }
         reading.set(trace);
         return previous;
     }
@@ -143,7 +147,7 @@ public final class InventoryRoutes {
     public static void leave(Object previous) {
         if(previous==NO_SCOPE)return;
         var active=reading.get();
-        if(active.expanded){
+        if(active != previous && active.expanded){
             active.expanded=false;
             world(active.world).change(active.origin,false);
         }
@@ -163,8 +167,10 @@ public final class InventoryRoutes {
         var world = world(level);
         long start;
         synchronized (world) { start = world.revision; }
-        var own = world.traces.get(origin);
-        if (own == null || own.positions.size() < 2 || own.overflow) return new Watch(world,null,start);
+        // A non-ticking endpoint may have no discovery pass. Its own position and chunk
+        // still have invalidation signals. Extend that footprint as the provider performs reads.
+        var own = world.traces.computeIfAbsent(origin, key -> new Reads(level,key.getBlockPos().asLong()));
+        if (own.overflow) return new Watch(world,null,start);
         if (own.cached!=null && own.cached.valid())return own.cached;
         var positions = new LongOpenHashSet();
         positions.add(origin.getBlockPos().asLong());

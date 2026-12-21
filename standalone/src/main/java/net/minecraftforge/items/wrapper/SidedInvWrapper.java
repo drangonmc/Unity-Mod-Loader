@@ -205,6 +205,7 @@ public class SidedInvWrapper implements IItemHandlerModifiable
 
     private void setInventorySlotContents(int slot, ItemStack stack) {
       inv.setChanged(); //Notify vanilla of updates, We change the handler to be responsible for this instead of the caller. So mimic vanilla behavior
+      mc.unity.adapter.forge.BackingWrites.before(inv,slot);
       inv.setItem(slot, stack);
     }
 
@@ -244,6 +245,7 @@ public class SidedInvWrapper implements IItemHandlerModifiable
         else
         {
             int m = Math.min(stackInSlot.getCount(), amount);
+            mc.unity.adapter.forge.BackingWrites.before(inv,slot1);
             ItemStack ret = inv.removeItem(slot1, m);
             inv.setChanged();
             return ret;

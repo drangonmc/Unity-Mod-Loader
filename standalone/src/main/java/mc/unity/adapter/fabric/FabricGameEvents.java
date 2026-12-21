@@ -23,6 +23,7 @@ public final class FabricGameEvents implements Actions.Adapter {
         Events.PLAYER_LOGOUT.listen(p->{ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(p.connection,p.level().getServer());ServerPlayerEvents.LEAVE.invoker().onLeave(p);});
         Events.SERVER_ABOUT_TO_START.listen(
             s -> ServerLifecycleEvents.SERVER_STARTING.invoker().onServerStarting(s));
+        Events.SERVER_STARTED.listen(net.fabricmc.fabric.impl.lookup.entity.EntityApiLookupImpl::checkSelfImplementingTypes);
         Events.SERVER_STARTED.listen(s -> ServerLifecycleEvents.SERVER_STARTED.invoker().onServerStarted(s));
         Events.SERVER_STOPPING.listen(s -> ServerLifecycleEvents.SERVER_STOPPING.invoker().onServerStopping(s));
         Events.SERVER_STOPPED.listen(s -> ServerLifecycleEvents.SERVER_STOPPED.invoker().onServerStopped(s));

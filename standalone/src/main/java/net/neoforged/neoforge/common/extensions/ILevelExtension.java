@@ -1,3 +1,4 @@
+/* Portions copyright NeoForged and contributors. SPDX-License-Identifier: LGPL-2.1-only */
 package net.neoforged.neoforge.common.extensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -5,6 +6,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 public interface ILevelExtension {
+    String TRANSLATION_PREFIX = "dimension";
     default void registerCapabilityListener(BlockPos pos,net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener listener) {
         if (this instanceof net.minecraft.server.level.ServerLevel level)
             mc.unity.adapter.neoforge.CapabilityChanges.listen(level,pos,listener);

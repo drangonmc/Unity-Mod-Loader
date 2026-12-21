@@ -1,5 +1,21 @@
 # Unity 维护索引
 
+## 0.7.0 Beta 开发候选
+
+源码 `D:/测试/Unity-0.7.0`，构建与测试 `E:/UnityQA/070/`，主服 `runs/acceptance/`，轻量隔离服 `runs/light-live-beta1/`。候选 beta1 的 JAR SHA-256 为 `1b7de7b676c8218fff0ed858f485665b02dd1ae460446e571eaa2dd77f5f781a`。
+
+| 位置 | 行为及维护要点 |
+| --- | --- |
+| BackingWrites、ForgeWriteJournal、PlainItemTransactions | 执行 Forge 写入时采集 ItemStackHandler 和容器包装器的实际槽位。失败时先恢复捕获的底层变化，再处理仍未恢复的公开槽位，复验数量与组件。单写入和多写入共用撤销流程。未知提供者仍需可观察、可逆的操作。 |
+| InventoryRoutes、PlainItemTransactions.stage | 非 tick 端点起始监听其坐标与区块，在能力查询和模拟期间补入实际读取的下游坐标。跨维度或超过 2048 个位置时保守失效。本次同区块无关挖掘复测中直接访问了独立抽屉。 |
+| Forge 的 fluids、common/util | 新增 FluidType 属性、方块和桶包装器、容器收纳等接口。收纳实写拒绝时按差量恢复流体；不支持反向恢复的处理器会报错。工具类独立对照 47 项，另有共用数据层的 17 项和 Unity 专项 40 项。 |
+| NeoForgeRegistries、FluidIngredientCodecs、ConditionContext | 真实世界验证 3/6/9 类流体、配方类型和条件注册。流体配方通过同步的额外注册表按数字 ID 编解码。升级时核查待绑定标签内部字段及 500 单位流体往返。 |
+| Fabric lookup/v1、BlockSupport、PlayerLookup | 轻量模式按会话维护 provider，BlockApiCache 复用方块能力失效通知。完整 Fabric API 使用官方模块。单独用 light.py 验证缓存从空到有、替换、移除与双客户端玩家查询。 |
+| review70/session.py、MultiProbe.java、SavedMulti.java | 22 个首轮库存观测点和完整重启。停服后独立核对四个网络端点、两个抽屉、木桶、双方背包及三类物品总数。NeoApiWire 在真实服务端检查流体配方、条件及协商。 |
+| review70/delivery.py | 复编观察插件并核对原包、证据、SDK 清单和源包。ForgeApiCompare.py、NeoApiCompare.py、FabricApiCheck.py 的实测结果分别位于 Evidence 的 api 子目录。 |
+
+与 0.6.9 相同的 22134 项 SDK 声明中，Forge 新增匹配 23 个类型、173 个成员；NeoForge 新增 42 个类型、471 个成员。上版已匹配项无退化。静态匹配、独立上游对照和原包联机验收是三类证据。正式标签条件仍为全部官方 API 完成行为验收。
+
 ## 0.6.9 Beta 开发候选
 
 源码位于 `D:/测试/Unity-0.6.9`，构建和双端实测在 `E:/UnityQA/069/`。候选 `beta1` 的实测加载器 SHA-256 为 `eaa866db8de75128bcb45fd755d10deab54cee34ee607513c68c2aea45c675df`。

@@ -108,23 +108,16 @@ public final class PlainItemTransactions {
             throw new IllegalStateException("Invalid Forge inventory result");
         return insert ? count-result.getCount() : result.getCount();
     }
-    // The provider has just simulated this exact request on the server thread. A short
-    // write breaks the quote. Restore only a verified delta, never an entire container.
+    // A single write can also return a short count or throw after mutating a one-way slot.
     static void settleExact(IItemHandler handler,int index,ItemResource item,int count,
                             boolean insert,ItemStack before) {
-        int actual=move(handler,index,item,count,insert,false);
-        if(actual==count)return;
-        if(actual>0){
-            var now=handler.getStackInSlot(index);
-            long expected=(long)before.getCount()+(insert ? actual : -actual);
-            if(now.getCount()!=expected || !now.isEmpty() && !item.matches(now) ||
-                    move(handler,index,item,actual,!insert,true)!=actual ||
-                    move(handler,index,item,actual,!insert,false)!=actual ||
-                    !ItemStack.matches(before,handler.getStackInSlot(index)))
-                throw new IllegalStateException("Forge provider changed its quote and could not reverse the exact delta: "+
-                    handler.getClass().getName()+" slot "+index+" expected "+count+" actual "+actual);
+        if (!ItemStack.matches(before,handler.getStackInSlot(index)))throw conflict();
+        var journal = new ForgeWriteJournal();
+        try { journal.apply(handler,index,item,count,insert); }
+        catch (RuntimeException | Error failure) {
+            journal.rollback(failure);
+            throw failure;
         }
-        throw conflict();
     }
     private static int move(ResourceHandler<ItemResource> h,int i,ItemResource item,int count,boolean insert,TransactionContext tx) {
         return insert ? h.insert(i,item,count,tx) : h.extract(i,item,count,tx);
@@ -176,8 +169,7 @@ public final class PlainItemTransactions {
         var batch=current.get();
         if(batch!=null && !batch.accepts(slot,item,insert))return 0;
         var previous=batch==null ? null : batch.prior(slot);
-        var route=previous==null ? InventoryRoutes.watch(port.owner) : previous.route;
-        route.validate();
+        if(previous!=null)previous.validateRoute();
         int reserved=previous==null ? 0 : previous.count;
         int limit=port.forge ? Math.min(Item.ABSOLUTE_MAX_STACK_SIZE,item.toStack().getMaxStackSize()) : Integer.MAX_VALUE;
         int remaining=Math.min(requested,limit-reserved);
@@ -187,29 +179,36 @@ public final class PlainItemTransactions {
         Class<?> type;
         int size,offered;
         long initialAmount;
-        if(port.forge) {
-            var handler=port.forgeHandler();
-            if(handler==null || i<0 || i>=handler.getSlots())return 0;
-            type=handler.getClass();
-            size=handler.getSlots();
-            before=handler.getStackInSlot(i).copy();
-            initialAmount=before.getCount();
-            if(!suitable(before,item,insert))return 0;
-            offered=move(handler,i,item,reserved+remaining,insert,true);
-            if(offered>reserved && offered<reserved+remaining &&
-                move(handler,i,item,offered,insert,true)!=offered)return 0;
-        } else {
-            var handler=port.neoHandler();
-            if(handler==null || i<0 || i>=handler.size())return 0;
-            type=handler.getClass();
-            size=handler.size();
-            before=stack(handler,i).copy();
-            initialAmount=handler.getAmountAsLong(i);
-            if(!suitable(before,item,insert))return 0;
-            try(var probe=Transaction.open(context)){
-                offered=move(handler,i,item,reserved+remaining,insert,probe);
+        var discovery=InventoryRoutes.enterTicker(port.owner);
+        try {
+            if(port.forge) {
+                var handler=port.forgeHandler();
+                if(handler==null || i<0 || i>=handler.getSlots())return 0;
+                type=handler.getClass();
+                size=handler.getSlots();
+                before=handler.getStackInSlot(i).copy();
+                initialAmount=before.getCount();
+                if(!suitable(before,item,insert))return 0;
+                offered=move(handler,i,item,reserved+remaining,insert,true);
+                if(offered>reserved && offered<reserved+remaining &&
+                    move(handler,i,item,offered,insert,true)!=offered)return 0;
+            } else {
+                var handler=port.neoHandler();
+                if(handler==null || i<0 || i>=handler.size())return 0;
+                type=handler.getClass();
+                size=handler.size();
+                before=stack(handler,i).copy();
+                initialAmount=handler.getAmountAsLong(i);
+                if(!suitable(before,item,insert))return 0;
+                try(var probe=Transaction.open(context)){
+                    offered=move(handler,i,item,reserved+remaining,insert,probe);
+                }
             }
+        } finally {
+            InventoryRoutes.leave(discovery);
         }
+        var route=previous==null ? InventoryRoutes.watch(port.owner) : previous.route;
+        route.validate();
         if(previous!=null && (!previous.valid.getAsBoolean() || !previous.unchanged(size,before,type)
                 || previous.initialAmount!=initialAmount))throw conflict();
         if(offered<0 || offered>reserved+remaining)throw new IllegalStateException("Invalid simulated item count");

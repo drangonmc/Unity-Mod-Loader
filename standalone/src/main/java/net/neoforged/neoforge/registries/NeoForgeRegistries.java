@@ -1,5 +1,8 @@
+/* Portions copyright NeoForged and contributors. SPDX-License-Identifier: LGPL-2.1-only */
 package net.neoforged.neoforge.registries;
 import mc.unity.core.ExtraRegistries;
+import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredientType;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.*;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -7,6 +10,8 @@ public final class NeoForgeRegistries {
     public static void unityModify(){mc.unity.runtime.Platforms.modEvent(new ModifyRegistriesEvent());}
 
     public static final class Keys {
+        public static final ResourceKey<Registry<FluidType>> FLUID_TYPES = ResourceKey.createRegistryKey(Identifier.parse("neoforge:fluid_type"));
+        public static final ResourceKey<Registry<FluidIngredientType<?>>> FLUID_INGREDIENT_TYPES = ResourceKey.createRegistryKey(Identifier.parse("neoforge:fluid_ingredient_type"));
         public static final ResourceKey<Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.conditions.ICondition>>> CONDITION_CODECS=ResourceKey.createRegistryKey(Identifier.parse("neoforge:condition_codecs"));
         public static final ResourceKey<Registry<net.neoforged.neoforge.common.world.BiomeModifier>> BIOME_MODIFIERS =
             ResourceKey.createRegistryKey(Identifier.parse("neoforge:biome_modifier"));
@@ -28,5 +33,7 @@ public final class NeoForgeRegistries {
         GLOBAL_LOOT_MODIFIER_SERIALIZERS = mc.unity.adapter.common.LootModifiers.NEO;
     public static final Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.conditions.ICondition>> CONDITION_SERIALIZERS=ExtraRegistries.create(Keys.CONDITION_CODECS);
     public static final Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.world.BiomeModifier>> BIOME_MODIFIER_SERIALIZERS=ExtraRegistries.create(Keys.BIOME_MODIFIER_SERIALIZERS);
+    public static final Registry<FluidType> FLUID_TYPES = ExtraRegistries.create(Keys.FLUID_TYPES);
+    public static final Registry<FluidIngredientType<?>> FLUID_INGREDIENT_TYPES = ExtraRegistries.create(Keys.FLUID_INGREDIENT_TYPES);
     public static void initialize() {}
 }

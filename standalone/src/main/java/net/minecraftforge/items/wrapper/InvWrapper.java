@@ -82,6 +82,7 @@ public class InvWrapper implements IItemHandlerModifiable
                 {
                     ItemStack copy = stack.copy();
                     copy.grow(stackInSlot.getCount());
+                    mc.unity.adapter.forge.BackingWrites.before(getInv(),slot);
                     getInv().setItem(slot, copy);
                     getInv().setChanged();
                 }
@@ -96,6 +97,7 @@ public class InvWrapper implements IItemHandlerModifiable
                 {
                     ItemStack copy = stack.split(m);
                     copy.grow(stackInSlot.getCount());
+                    mc.unity.adapter.forge.BackingWrites.before(getInv(),slot);
                     getInv().setItem(slot, copy);
                     getInv().setChanged();
                     return stack;
@@ -119,6 +121,7 @@ public class InvWrapper implements IItemHandlerModifiable
                 stack = stack.copy();
                 if (!simulate)
                 {
+                    mc.unity.adapter.forge.BackingWrites.before(getInv(),slot);
                     getInv().setItem(slot, stack.split(m));
                     getInv().setChanged();
                     return stack;
@@ -133,6 +136,7 @@ public class InvWrapper implements IItemHandlerModifiable
             {
                 if (!simulate)
                 {
+                    mc.unity.adapter.forge.BackingWrites.before(getInv(),slot);
                     getInv().setItem(slot, stack);
                     getInv().setChanged();
                 }
@@ -171,6 +175,7 @@ public class InvWrapper implements IItemHandlerModifiable
         {
             int m = Math.min(stackInSlot.getCount(), amount);
 
+            mc.unity.adapter.forge.BackingWrites.before(getInv(),slot);
             ItemStack decrStackSize = getInv().removeItem(slot, m);
             getInv().setChanged();
             return decrStackSize;
@@ -180,6 +185,7 @@ public class InvWrapper implements IItemHandlerModifiable
     @Override
     public void setStackInSlot(int slot, @NotNull ItemStack stack)
     {
+        mc.unity.adapter.forge.BackingWrites.before(getInv(),slot);
         getInv().setItem(slot, stack);
     }
 
