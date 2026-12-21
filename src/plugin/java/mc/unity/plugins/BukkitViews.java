@@ -793,6 +793,8 @@ final class BukkitViews {
                     throw new IllegalArgumentException("Block outside chunk bounds: "+localX+", "+y+", "+localZ);
                 yield blocks.block(level,new net.minecraft.core.BlockPos((x<<4)|localX,y,(z<<4)|localZ));
             }
+            case "isEntitiesLoaded" -> mc.unity.runtime.ChunkEntityReads.loaded(level,x,z);
+            case "getEntities" -> mc.unity.runtime.ChunkEntityReads.get(level,x,z).stream().map(this::entity).toArray(org.bukkit.entity.Entity[]::new);
             case "getWorld" -> world(level);
             case "isLoaded" -> level.hasChunk(x, z);
             default -> throw Views.unsupported("Chunk", m);

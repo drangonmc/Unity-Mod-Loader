@@ -7,6 +7,8 @@ import net.minecraft.client.model.*;
 import net.minecraft.client.renderer.entity.state.*;
 import net.minecraft.world.entity.EquipmentSlot;
 public interface IClientItemExtensions {
+    enum FontContext { ITEM_COUNT, TOOLTIP, SELECTED_ITEM_NAME }
+    default net.minecraft.client.gui.Font getFont(ItemStack stack,FontContext context){return null;}
     IClientItemExtensions DEFAULT=new IClientItemExtensions(){};
     static IClientItemExtensions of(ItemStack stack){return of(stack.getItem());}
     static IClientItemExtensions of(Item item){return Cache.of(item);}

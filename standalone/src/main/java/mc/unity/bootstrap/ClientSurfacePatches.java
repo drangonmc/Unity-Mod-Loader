@@ -10,6 +10,7 @@ final class ClientSurfacePatches {
     private static final ClassDesc HOOK=ClassDesc.of("mc.unity.client.ClientSurface");
     private static MethodTypeDesc mt(String s){return MethodTypeDesc.ofDescriptor(s);}
     static void add(TransformPlan p,boolean client){
+        ChunkEntityPatches.add(p);
         PlatformLifecyclePatches.add(p,client);
         StoragePatches.add(p,client);
         if(client)TooltipPatches.add(p);
@@ -107,18 +108,21 @@ final class ClientSurfacePatches {
             c.withMethodBody("getLightEmission",mt("("+getter+pos+")I"),ClassFile.ACC_PUBLIC,b->b.aload(0).invokevirtual(ClassDesc.ofInternalName(bstate),"getBlock",mt("()L"+block+";"))
                 .aload(0).aload(1).aload(2).invokevirtual(ClassDesc.ofInternalName(block),"getLightEmission",mt("(L"+bstate+";"+getter+pos+")I")).ireturn()))));
         if(!client)return;
-        String range=C+"renderer/item/properties/numeric/RangeSelectItemModelProperties";
+        ClientExtractionPatches.add(p);
+        for(boolean numeric:java.util.List.of(true,false)){
+        String range=C+"renderer/item/properties/"+(numeric?"numeric/RangeSelectItemModelProperties":"conditional/ConditionalItemModelProperties");
         p.add(range,182,"NeoForge item model properties","bootstrap",(cf,model)->{
             int[] hits={0};var mapper=ClassDesc.of("net.minecraft.util.ExtraCodecs$LateBoundIdMapper");
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("bootstrap") && m.methodType().equalsString("()V"),(b,e)->{
                 if(e instanceof ReturnInstruction){
                     hits[0]++;b.getstatic(ClassDesc.ofInternalName(range),"ID_MAPPER",mapper)
-                        .invokestatic(ClassDesc.of("mc.unity.client.MachineModels"),"rangeProperties",MethodTypeDesc.of(CD_void,mapper));
+                        .invokestatic(ClassDesc.of("mc.unity.client.MachineModels"),numeric?"rangeProperties":"conditionalProperties",MethodTypeDesc.of(CD_void,mapper));
                 }
                 b.with(e);
             }));
-            if(hits[0]!=1)throw new IOException("Changed range-select model bootstrap");return bytes;
+            if(hits[0]!=1)throw new IOException("Changed item model property bootstrap");return bytes;
         });
+        }
         p.add(C+"player/AbstractClientPlayer",182,"NeoForge player FOV","getFieldOfViewModifier",(cf,model)->{
             int[] hits={0};
             var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("getFieldOfViewModifier") && m.methodType().equalsString("(ZF)F"),(b,e)->{

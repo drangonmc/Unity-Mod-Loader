@@ -2,7 +2,7 @@
 import argparse,hashlib,json,os,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-VERSION="0.5.3-Beta.2"
+VERSION="0.5.4-Beta"
 def digest(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def build(engine,evidence,out):

@@ -71,6 +71,7 @@ def run(o,extension=None):
         first=phase=='fresh';row={'players':{}};sv=acceptance.Server(root/'server',phase,engine,bundle,o.cache,cmd)
         try:
             sv.expect('Standalone ready',200)
+            if extension and hasattr(extension,'world_ready'):extension.world_ready(o,sv,first)
             def obs(condition,k):content.observed(sv,condition,'U51_'+k,40)
             sv.send('forceload add 496 96 527 111');obs('loaded 506 82 104','CHUNK')
             if first:

@@ -1,38 +1,34 @@
-# Unity 0.5.3 Beta.2
+# Unity 0.5.4 Beta
 
-Minecraft Java 26.2，Java 25，Unity 独立内核。解压单 JAR 发行包，运行 `Start-Unity.cmd` 启动专服。模组放在 `standalone-instance/mods/`，Bukkit、Spigot、Paper 插件和前置放在 `plugins/`。客户端先安装原版 26.2，再运行 `Install-Unity-Client.cmd`。
+Minecraft Java 26.2，Java 25，Unity 独立内核。解压 Standalone ZIP 后运行 `Start-Unity.cmd`。服务端模组放入 `standalone-instance/mods/`，Bukkit、Spigot 和 Paper 插件及前置放在启动脚本旁的 `plugins/`。客户端先安装原版 26.2，再运行 `Install-Unity-Client.cmd`。
 
-## 插件加载与关服
+## 本轮修复
 
-插件字节码改写保留作者的 `StackMapTable`。资源跟踪和 Bukkit Material 兼容分别筛选需要改写的方法。测试夹具在同一方法中包含可选依赖类型的分支合并、Material 查询与定时器分配，并从运行时类路径移除可选类型。旧版在加载时报告无法解析类型，修订版通过 JDK 25 的 `-Xverify:all`。如果 JVM 验证原始类本身就需要一个缺失的父类或类型，这一限制仍然适用。
+标准 FML 语言服务可返回使用上游 EventBus 的模组容器。HUD 图层、客户端重载监听器和调试项这三个启动期事件现在考虑第三方语言容器。普通游戏事件仍沿用已有的监听器快速判断。渲染器注册统一经过容器的安全派发入口，允许纯数据容器返回空总线。同一文件声明多个模组时，文件的首个模组和模块名依据描述符顺序确定，初始化仍按依赖排序。
 
-插件域强引用其创建的 Timer 和 ExecutorService，弱引用 Thread。关闭时取消 Timer、中断未完成的执行器任务，释放这些引用。测试中插件没有保存周期 Timer 和单线程执行器包装器。强制 GC 后，旧版关闭时定时线程和阻塞的工作线程仍存活；修订版两条线程均已退出。测试还覆盖父类构造器、long 参数、虚拟线程执行器和已终止池的回收。签名插件的原始类仍保留签名，跟踪范围是由 Unity 实际改写的插件类直接创建的资源。
+隔离测试只安装了一个标准语言提供者 JAR 和一个双模组目标 JAR。真实客户端进服后绘制了注册的 HUD 图层，从游戏注册表读回了调试项，第一次加载与手动重载各执行一次资源监听器。另一个容器返回空总线。测试使用的游戏运行包与发行包的 SHA-256 相同。
 
-## 标准语言服务
+构建按许可证文本收录对应源码，兼容旧式 Minecraft Forge 文件头。发行检查将本地 LGPL 源文件、适配器 JAR 中的对应源码与主 JAR 的 `META-INF/unity-sources/` 逐字节核对。Beta.2 漏收的 `IModLanguageLoader.java` 已收录。
 
-Unity 使用 NeoForge `IModLanguageLoader` 与 Java `ServiceLoader` 发现服务，按名字和版本范围选择提供者，传递文件元数据、注解扫描结果和目标模组的命名模块层。提供者返回的容器接收验证、构造和模组事件。相同模组文件内的多个容器共享该文件的模块；缺少服务、重复服务、版本不符与提供者主动报告错误，都在启动期给出诊断。
+## 平台兼容清单
 
-Kotlin for Forge **6.5.0** 使用作者原始 JAR；通过 Kotlin 编译器生成的测试模组由作者提供者构造，并收到专服 setup 事件。第二个独立提供者在同一个目标 JAR 中构造两个模组，均收到网络注册事件。验收使用独立的小型 Kotlin 测试模组，商业或大型 Kotlin 内容模组、其他 KFF 版本、复杂显式模块依赖图需要另行验证。
+| 平台 | 新增能力与实测范围 |
+| --- | --- |
+| NeoForge | 在原版世界渲染状态提取阶段派发 `ExtractLevelRenderStateEvent`，提供当前世界、相机、视锥、帧计时和渲染状态。条件物品模型属性通过作者注册的编解码器解码。粒子组注册同时接入引擎的工厂和绘制顺序，测试粒子进入了自定义组并执行了渲染状态提取。 |
+| Forge | `ExistingFileHelper` 支持从目录、ZIP 和已装模组读取资源，识别生成中的资源。实测重名资源按顺序覆盖，资源栈保留两个来源，显式关闭或会话结束时释放文件。补入 `ModList.applyForEachModContainer` 和客户端物品字体查询；实机验证选中物品名称绘制时使用 Forge 字体回调。本轮没有验收完整 Forge 数据生成器。 |
+| Fabric | 当 Fabric 模组直接链接到轻量实现缺少、随包官方 Fabric API 实际提供的公开成员时，加载器可按需启用原始 Fabric API 0.161.0+26.2，覆盖未声明 API 依赖的模组。只出现类名字符串不会触发这条规则。原始 Lithium 0.25.3+mc26.2 的查找和物品存储两项静态缺口清零。无 API 依赖声明的测试模组通过 `ItemStorage.SIDED` 找到原版箱子，事务回滚后箱内为 0，提交 9 件再取出 4 件后实存 5 件。 |
+| Paper | 补齐 `Chunk.getEntities()` 与 `isEntitiesLoaded()`，在服务端线程使用原版区块实体加载流程，按区块的实体 section 构造快照。测试在相邻两个区块的边界各保存一只盔甲架，重启后按 UUID 校验归属。取得 Chunk 后、调用 getEntities() 前，Paper 对照服已载入实体，Unity 当时尚未载入；调用完成后双方返回相同的区块成员。新增 `Registry.PARTICLE_TYPE` 的查询和枚举，返回 Bukkit Particle 枚举能表示的原版条目。BIOME、ENCHANTMENT 与 ATTRIBUTE 一并回归。 |
 
-## 客户端与 Paper
+每个平台仍使用与 Beta.2 相同的 50 个原始 JAR 扫描。缺失符号和描述符错误均为零时记为静态清零。
 
-- 眼部流体覆盖层先查询 NeoForge 扩展，再查询适用的 Forge 扩展。原版水保留原生水下绘制。两名真实客户端分别记录了原版水下方法、Forge 自定义流体提交的纹理，以及 NeoForge 自定义熔岩覆盖层的调用。
-- 接入 NeoForge 的 `ComputeFovModifierEvent` 与 `RegisterRangeSelectItemModelPropertyEvent`。实测监听器修改的视野值由原版客户端返回，注册的模型属性可由原版分派编解码器解析。
-- 对 50 个插件原包做静态扫描，4 个直接引用 `Chunk.getBlock(x,y,z)`，2 个直接引用 `Registry.ATTRIBUTE`。本版补齐这两个入口。用同一个测试插件在 Unity 与 Paper 26.2 build 121 检查负区块坐标、四项边界拒绝、默认最大生命值及属性的情感值与翻译键。两端输出收录于 Evidence。
-- 两组真实客户端使用 JEI NeoForge 和 Fabric 30.42.0.236 原包，分别验证搜索、配方、合成转移和重启。服务端与两个客户端核对背包和箱子中的物品。
-
-## 兼容范围
-
-同一批 150 个作者 JAR 的静态扫描如下。清零要求平台引用与描述符检查均通过。
-
-| 平台 | 清零 | 缺失引用，Beta.1 → Beta.2 |
+| 平台 | 静态清零，Beta.2 → 0.5.4 | 缺失引用 |
 | --- | ---: | ---: |
-| Forge | 33 / 50 | 266 → 266 |
-| NeoForge | 36 / 50 | 226 → 221 |
-| Fabric | 42 / 50 | 192 → 192 |
+| Forge | 33 → 33 / 50 | 266 → 261 |
+| NeoForge | 36 → 36 / 50 | 221 → 217 |
+| Fabric | 42 → 43 / 50 | 192 → 190 |
 
-其中 Puzzles Lib 与 Balm 各减少两个客户端事件缺口，Bookshelf 减少一个容器类型缺口。该统计只计静态缺失。Puzzles Lib 的其他平台接口、依赖第三方适配器的完整 WorldEdit 批量编辑、直接写区块或容器的机器领地规则，仍须按实际玩法验证。生产包继续递归检查作者专用代码指纹；作者模组和测试插件均不随运行包分发。
+Evidence 中的 `top20.json` 保留每个缺失符号对应的作者包，`paper-symbol-usage.tsv` 保留 50 个插件的入口引用统计。运行验收使用两个静默客户端、作者原包、旧存档重启和单独的 Paper 26.2 build 121 对照。旧版 98 个服务端模组原样混装时，当前仍在 Puzzles Lib 26.2.5 预检处停止，日志列出 20 种按类汇总的首项错误。旧整合包的冷启动边界见 `startup-boundaries.json`。机器直接修改世界时的领地保护、完整 WorldEdit 批量编辑及 Puzzles Lib 的其余平台依赖仍按既有边界处理。
 
-许可证和对应源码的位置见 `NOTICE.md`。
+发行包只含一个 Unity JAR 和启动、安装脚本等文件。测试模组和作者包由各自的作者发布。第三方组件声明见 `NOTICE.md`。
 
-旧版 98 个服务端模组原样冷启动仍会在 Puzzles Lib 26.2.5 的预检处停止，报告了 21 种按类汇总的首项错误，其中包括数据生成接口。具体失败的类和错误列在 Evidence 的 `startup-boundaries.json`。
+Lithium 原包与 JEI Fabric 在同一组双客户端测试中共同加载。搜索结果、配方、合成转移和重启后的箱子与背包数量均已核对。该验收覆盖此组合的玩法与存档，不提供性能提升百分比。

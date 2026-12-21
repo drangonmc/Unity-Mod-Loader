@@ -3,6 +3,7 @@ package mc.unity.client;
 import java.util.*;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.extract.LevelExtractor;
@@ -39,7 +40,15 @@ public final class MachineModels {
     @SuppressWarnings("unchecked")
     public static void rangeProperties(ExtraCodecs.LateBoundIdMapper mapper) {
         submit(new RegisterRangeSelectItemModelPropertyEvent(mapper));
-    }    public static boolean outline(LevelExtractor extractor,ClientLevel level,BlockPos pos,BlockState state,BlockHitResult hit,
+    }    @SuppressWarnings("unchecked")
+    public static void conditionalProperties(ExtraCodecs.LateBoundIdMapper mapper){
+        submit(new RegisterConditionalItemModelPropertyEvent(mapper));
+    }
+    public static void extracted(LevelExtractor extractor,LevelRenderState state,ClientLevel level,Camera camera,Frustum frustum,net.minecraft.client.DeltaTracker delta){
+        if(mc.unity.adapter.neoforge.NeoBus.clientEvent(ExtractLevelRenderStateEvent.class))
+            NeoForge.EVENT_BUS.post(new ExtractLevelRenderStateEvent(extractor,state,level,camera,frustum,delta));
+    }
+    public static boolean outline(LevelExtractor extractor,ClientLevel level,BlockPos pos,BlockState state,BlockHitResult hit,
                                   CollisionContext context,boolean translucent,boolean contrast,Camera camera,LevelRenderState renderState){
         if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(ExtractBlockOutlineRenderStateEvent.class))return false;
         var event=new ExtractBlockOutlineRenderStateEvent(extractor,level,pos,state,hit,context,translucent,contrast,camera,renderState);

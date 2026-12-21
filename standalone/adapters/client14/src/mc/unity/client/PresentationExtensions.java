@@ -17,7 +17,10 @@ public final class PresentationExtensions {
     private PresentationExtensions() {}
     public static Font selectedItemFont(Font vanilla, ItemStack stack) {
         var custom=IClientItemExtensions.of(stack).getFont(stack,IClientItemExtensions.FontContext.SELECTED_ITEM_NAME);
-        return custom==null ? vanilla : custom;
+        if(custom!=null)return custom;
+        var forge=net.minecraftforge.client.extensions.common.IClientItemExtensions.of(stack);
+        var font=forge.getFont(stack,net.minecraftforge.client.extensions.common.IClientItemExtensions.FontContext.SELECTED_ITEM_NAME);
+        return font==null ? vanilla : font;
     }
     public static boolean showIcon(MobEffectInstance effect) {
         return effect.showIcon() && IClientMobEffectExtensions.of(effect).isVisibleInGui(effect);

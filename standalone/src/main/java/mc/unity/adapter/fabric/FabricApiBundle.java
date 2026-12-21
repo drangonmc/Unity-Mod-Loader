@@ -74,28 +74,28 @@ public final class FabricApiBundle {
     }
     private static boolean needs(JarFile jar,Set<String> provided,PlatformAbi light,java.util.function.Function<String,InputStream> resources)throws IOException{
         var meta=jar.getJarEntry("fabric.mod.json");if(meta==null)return false;
+        boolean declared;
         try(var reader=new InputStreamReader(jar.getInputStream(meta),StandardCharsets.UTF_8)){
             var doc=JsonParser.parseReader(reader).getAsJsonObject();
-            boolean declares=List.of("depends","recommends","suggests").stream().map(doc::getAsJsonObject).filter(Objects::nonNull)
+            // Standalone modules also serve mods that link their public API without declaring it.
+            // For an undeclared dependency require an actual missing public member in the official SDK.
+            declared=List.of("depends","recommends","suggests").stream().map(doc::getAsJsonObject).filter(Objects::nonNull)
                 .flatMap(deps->deps.keySet().stream()).anyMatch(id->id.equals("fabric") || id.equals("fabric-api") || Exports.moduleIds.contains(id));
-            if(!declares){
-                var children=doc.getAsJsonArray("jars");if(children==null)return false;
-                boolean includesModule=false;
-                for(var child:children){
-                    String path=child.getAsJsonObject().get("file").getAsString();
-                    String file=path.substring(path.lastIndexOf('/')+1);
-                    if(Exports.moduleIds.stream().noneMatch(id->file.startsWith(id+"-")))continue;
-                    var entry=jar.getJarEntry(path);if(entry==null)continue;
+            if (!declared && doc.has("jars")) {
+                for(var child:doc.getAsJsonArray("jars")){
+                    var entry=jar.getJarEntry(child.getAsJsonObject().get("file").getAsString());
+                    if(entry==null)continue;
                     try(var nested=new ZipInputStream(jar.getInputStream(entry))){
                         for(ZipEntry e;(e=nested.getNextEntry())!=null;)if(e.getName().equals("fabric.mod.json")){
-                            var json=JsonParser.parseString(new String(nested.readNBytes(1024*1024),StandardCharsets.UTF_8)).getAsJsonObject();
-                            includesModule=Exports.moduleIds.contains(json.get("id").getAsString());break;
+                            var nestedDoc=JsonParser.parseString(new String(nested.readNBytes(1024*1024),StandardCharsets.UTF_8)).getAsJsonObject();
+                            declared=Exports.moduleIds.contains(nestedDoc.get("id").getAsString());break;
                         }
                     }
-                    if(includesModule)break;
+                    if(declared)break;
                 }
-                if(!includesModule)return false;
             }
+            if (!declared && List.of("breaks","conflicts").stream().map(doc::getAsJsonObject).filter(Objects::nonNull)
+                    .flatMap(d->d.keySet().stream()).anyMatch(k->k.equals("fabric")||k.equals("fabric-api")||Exports.moduleIds.contains(k)))return false;
             if(doc.get("id").getAsString().startsWith("fabric-") && Exports.moduleIds.contains(doc.get("id").getAsString()))return false;
         }
         var checked=new HashSet<String>();var testedMembers=new HashSet<String>();
@@ -107,7 +107,7 @@ public final class FabricApiBundle {
                 // Field/method declarations, signatures and annotations can name a Fabric type
                 // without producing a CONSTANT_Class or CONSTANT_NameAndType entry.
                 boolean[] headerDemand={false};
-                light.headers(model,reason->{
+                if(declared)light.headers(model,reason->{
                     final String prefix="Unsupported platform type: ";
                     if(reason.startsWith(prefix)){
                         String module=Exports.owners.get(reason.substring(prefix.length()));
@@ -117,7 +117,7 @@ public final class FabricApiBundle {
                 });
                 if(headerDemand[0])return true;
                 for(var c:model.constantPool()){
-                    if(c instanceof ClassEntry cls && missing(cls.asInternalName(),provided,checked,light,resources))return true;
+                    if(declared && c instanceof ClassEntry cls && missing(cls.asInternalName(),provided,checked,light,resources))return true;
                     if(c instanceof MemberRefEntry ref){
                         var owner=ref.owner().asInternalName();var module=Exports.owners.get(owner);
                         if(module!=null && !provided.contains(module)){
@@ -128,7 +128,7 @@ public final class FabricApiBundle {
                             }
                         }
                     }
-                    if(c instanceof NameAndTypeEntry member){
+                    if(declared && c instanceof NameAndTypeEntry member){
                         var desc=member.type().stringValue();
                         for(int at=desc.indexOf("L"+PREFIX);at>=0;at=desc.indexOf("L"+PREFIX,at+1)){
                             int end=desc.indexOf(';',at);if(end>at && missing(desc.substring(at+1,end),provided,checked,light,resources))return true;

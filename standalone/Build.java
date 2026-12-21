@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.5.3-Beta.2";
+    static final String VERSION = "0.5.4-Beta";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -61,26 +61,11 @@ class Build {
                 try(var jar=new JarFile(file.toFile(),true)){for(var e:Collections.list(jar.entries())){
                     var n=e.getName();if(e.isDirectory()||n.endsWith("module-info.class")||n.startsWith("META-INF/versions/"))continue;
                     boolean license=n.toLowerCase(Locale.ROOT).contains("license")||n.toLowerCase(Locale.ROOT).contains("notice");
-                    boolean neoSource=(part[1].startsWith("unity-neo-transfer-") || part[1].startsWith("unity-forge-fluid-")) && n.startsWith("META-INF/unity-sources/") && n.endsWith(".java");
-                    if(!n.endsWith(".class")&&!n.equals("org/spongepowered/asm/mixin/refmap/mixin.refmap.json")&&!license&&!neoSource&&!(part[1].startsWith("nashorn-core-")&&n.startsWith("org/openjdk/nashorn/")))continue;
+                    boolean correspondingSource= n.startsWith("META-INF/unity-sources/") && n.endsWith(".java");
+                    if(!n.endsWith(".class")&&!n.equals("org/spongepowered/asm/mixin/refmap/mixin.refmap.json")&&!license&&!correspondingSource&&!(part[1].startsWith("nashorn-core-")&&n.startsWith("org/openjdk/nashorn/")))continue;
                     var out=license?bundled.resolve("META-INF/licenses/"+part[1]+"/"+n):bundled.resolve(n);
                     Files.createDirectories(out.getParent());try(var in=jar.getInputStream(e)){Files.copy(in,out);}
                 }}
-            }
-            // Ship corresponding source for the upstream Forge/ForgeSPI classes adapted into the loader.
-            for (var sourceRoot : List.of(root.resolve("standalone/src/main/java"),root.resolve("standalone/adapters/client14/src"))) {
-                try(var forgeSourcePaths=Files.walk(sourceRoot)) {
-                    for(var source:forgeSourcePaths.filter(p->p.toString().endsWith(".java")).toList()){
-                        String notice=Files.readString(source);
-                        String relative=sourceRoot.relativize(source).toString().replace('\\','/');
-                        boolean bundledBus=relative.startsWith("net/neoforged/bus/") || relative.startsWith("net/jodah/typetools/");
-                        boolean upstreamNotice=(notice.contains("Forge Development LLC") || notice.contains("NeoForged and contributors"))
-                                && (notice.contains("LGPL") || notice.contains("Lesser General Public"));
-                        if(!bundledBus && !upstreamNotice)continue;
-                        var out=bundled.resolve("META-INF/unity-sources").resolve(sourceRoot.relativize(source));
-                        Files.createDirectories(out.getParent());Files.copy(source,out);
-                    }
-                }
             }
             List<Path> compileGame = new ArrayList<>(game);
             if (args.length == 3) {
@@ -132,6 +117,25 @@ class Build {
             pack(adapter,metadata,adapterClasses,root.resolve("src/plugin/resources"));
             pluginIndex.add(checksum(adapter)+"  unity-bukkit.jar");
             Files.writeString(embedded.resolve("index"),String.join("\n",pluginIndex)+"\n");
+            var sourceRoots=new ArrayList<>(List.of(src.resolve("main/java"), root.resolve("src/main/java"),root.resolve("src/plugin/java")));
+            try(var directories=Files.list(root.resolve("standalone/adapters"))){
+                directories.map(dir->dir.resolve("src")).filter(Files::isDirectory).forEach(sourceRoots::add);
+            }
+            for(var sourceRoot:sourceRoots)for(var source:javaFiles(sourceRoot)){
+                var relative=sourceRoot.relativize(source);
+                String name=relative.toString().replace('\\','/');
+                var compiled=name.substring(0,name.length()-5)+".class";
+                if(!Files.exists(classes.resolve(compiled)) && !Files.exists(adapterClasses.resolve(compiled)) && !Files.exists(bundled.resolve(compiled)))continue;
+                String notice=Files.readString(source).toLowerCase(Locale.ROOT);
+                boolean corresponding=name.startsWith("net/neoforged/bus/") || name.startsWith("net/jodah/typetools/")
+                    || notice.contains("lgpl") || notice.contains("lesser general public");
+                if(corresponding){
+                    var out=bundled.resolve("META-INF/unity-sources").resolve(relative);
+                    Files.createDirectories(out.getParent());
+                    if(!Files.exists(out))Files.copy(source,out);
+                    else if(Files.mismatch(source,out)!=-1)throw new IOException("Conflicting corresponding source "+name);
+                }
+            }
             Path artifact = work.resolve("unity-loader-" + VERSION + ".jar");
             pack(artifact, manifest, classes, src.resolve("main/resources"),bundled);
             game.add(0, artifact);

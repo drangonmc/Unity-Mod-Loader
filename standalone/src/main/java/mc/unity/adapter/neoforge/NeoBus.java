@@ -257,6 +257,13 @@ public final class NeoBus implements IEventBus {
                     || kind==net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class || kind==net.neoforged.neoforge.event.OnDatapackSyncEvent.class)){
                 clientCallbacks.add(kind.getName());supported=true;
             }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class)){
+                clientCallbacks.add("net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent");supported=true;
+            }
+            if(owner!=null && (kind.getName().equals("net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent") ||
+                    kind.getName().equals("net.neoforged.neoforge.client.event.RegisterParticleGroupsEvent"))) {
+                clientCallbacks.add(kind.getName());supported=true;
+            }
             if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.client.event.ComputeFovModifierEvent.class)){
                 clientCallbacks.add("net.neoforged.neoforge.client.event.ComputeFovModifierEvent");supported=true;
             }

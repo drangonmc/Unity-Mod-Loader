@@ -39,12 +39,29 @@ jobs:
           $jarPath = (Get-ChildItem -LiteralPath "$output/dist" -Filter 'unity-loader-*.jar' -File).FullName
           python -X utf8 standalone/tests/reference/resource-review/offline.py --engine $jarPath --cache "$env:UNITY_CACHE" --out "$output/plugin-resources"
           exit $LASTEXITCODE
+      - name: Verify foreign mod buses on a rendered client
+        shell: pwsh
+        env:
+          UNITY_CACHE: ${{ vars.UNITY_26_2_CACHE }}
+          UNITY_SDK: ${{ vars.UNITY_26_2_NEO_SDK }}
+          UNITY_LOCAL_EULA: ${{ vars.UNITY_TEST_EULA_FILE }}
+        run: |
+          $output = ".work/stock-ci-${{ github.run_id }}-${{ github.run_attempt }}"
+          $qa = [IO.Path]::GetFullPath("$output/qa-dist")
+          java "-Dmc.unity.buildOutput=$qa" "-Dmc.unity.buildClientWitness=true" standalone/Build.java . "$env:UNITY_CACHE/mojang-server-26.2.jar" "$env:UNITY_CACHE/client-home"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $original = Get-ChildItem "$output/dist/unity-loader-*.jar" -File
+          $copy = Get-ChildItem "$qa/unity-loader-*.jar" -File
+          if ((Get-FileHash $original.FullName).Hash -ne (Get-FileHash $copy.FullName).Hash) { throw 'Runtime JAR differs from stock CI build' }
+          python -X utf8 standalone/tests/reference/review54/native_client.py --out "$output/native-client" --dist "$qa" --cache "$env:UNITY_CACHE" --sdk "$env:UNITY_SDK" --eula "$env:UNITY_LOCAL_EULA"
+          exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
         with:
           name: stock-client-receipt
           path: |
             .work/stock-ci-*/vanilla/result.json
             .work/stock-ci-*/purity.json
+            .work/stock-ci-*/native-client/result.json
             .work/stock-ci-*/plugin-resources/result.json
           if-no-files-found: error
 

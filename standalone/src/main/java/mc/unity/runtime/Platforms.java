@@ -14,7 +14,7 @@ import mc.unity.core.*;
 import net.minecraftforge.eventbus.api.bus.BusGroup;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 public final class Platforms implements AutoCloseable {
-    private static Platforms active;
+    private static volatile Platforms active;
     private boolean client;
     private final Map<String, List<String>> neoSubscribers = new HashMap<>();
     private final Map<String, net.neoforged.fml.ModContainer> neoContainers = new LinkedHashMap<>();
@@ -27,9 +27,27 @@ public final class Platforms implements AutoCloseable {
     public static boolean present(String id) {
         return "minecraft".equals(id) || active != null && active.ids.contains(id);
     }
+    /** A provider-owned bus can register listeners without passing through NeoBus. */
+    public static boolean mayHaveClientModListener(Class<? extends net.neoforged.fml.event.IModBusEvent> type) {
+        var session=active;
+        return session!=null && session.client && (!session.languages.isEmpty() || NeoBus.clientEvent(type));
+    }
     public static void clientModEvent(net.neoforged.bus.api.Event event){
         var session=active;if(session==null || !session.client)return;
         modEvent(event);
+    }
+    private final Set<java.io.Closeable> resources=Collections.newSetFromMap(new IdentityHashMap<>());
+    public static void ownResource(java.io.Closeable resource){
+        var session=active;
+        if(session==null)return; // A standalone data provider can close its helper explicitly.
+        synchronized(session.resources){
+            if(session.closed)throw new IllegalStateException("Mod session already closed");
+            session.resources.add(resource);
+        }
+    }
+    public static void releaseResource(java.io.Closeable resource){
+        var session=active;
+        if(session!=null)synchronized(session.resources){session.resources.remove(resource);}
     }
     public static boolean available(){return active!=null;}
     public static void modEvent(net.neoforged.bus.api.Event event){
@@ -596,10 +614,15 @@ public final class Platforms implements AutoCloseable {
     public void close() throws IOException {
         mc.unity.adapter.neoforge.ConditionalData.clear();mc.unity.core.AuxiliaryLights.clear();
         mc.unity.adapter.fabric.LightRecipes.clear();net.neoforged.neoforge.server.permission.PermissionAPI.unityClose();mc.unity.adapter.forge.SpawnHooks.clear();mc.unity.adapter.neoforge.RecipeSync.clear();mc.unity.adapter.neoforge.CapabilityChanges.clear();net.neoforged.fml.InterModComms.clear();net.minecraftforge.fml.InterModComms.clear();net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.clear();net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.AddPackFindersEvent.BUS).clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.TagsUpdatedEvent.BUS).clear();net.minecraftforge.fml.ModLoadingStage.clearQueues();net.minecraftforge.registries.RegisterEvent.clear();forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
-        if (closed)
-            return;
-        closed = true;
+        List<java.io.Closeable> owned;
+        synchronized(resources){
+            if(closed)return;
+            closed=true;owned=List.copyOf(resources);resources.clear();
+        }
         try {
+            for(var resource:owned)try{resource.close();}catch(IOException|RuntimeException failure){
+                com.mojang.logging.LogUtils.getLogger().warn("Closing resources owned by mod session",failure);
+            }
             try {
                 try {
                     net.neoforged.fml.config.ModConfigs.close();

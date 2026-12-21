@@ -31,7 +31,7 @@ public final class NeoHud {
         boolean base=NeoBus.clientEvent(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.class);
         boolean before=base||NeoBus.clientEvent(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre.class);
         boolean after=base||NeoBus.clientEvent(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post.class);
-        if(!NeoBus.clientEvent(RegisterGuiLayersEvent.class)&&!before&&!after)return;
+        if(!mc.unity.runtime.Platforms.mayHaveClientModListener(RegisterGuiLayersEvent.class)&&!before&&!after)return;
         var targets=new LinkedHashMap<Identifier,Target>();
         targets.put(CAMERA_OVERLAYS,new Target(pre,ForgeLayeredDraw.CAMERA_OVERLAY,null));
         targets.put(CROSSHAIR,new Target(pre,ForgeLayeredDraw.CROSSHAIR,null));

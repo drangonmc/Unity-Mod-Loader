@@ -25,7 +25,21 @@ public final class ModList {
     private static final class FileInfo implements IModFileInfo,IModFile {
         private final Path path;private final List<IModInfo> mods=new ArrayList<>();
         private String license;
-        FileInfo(Path path){this.path=path;}
+        private final Map<String,Integer> positions=new HashMap<>();
+        FileInfo(Path path,String id){
+            this.path=path;
+            var doc=documents.get(id);
+            if(doc!=null && doc.getRaw("mods") instanceof List<?> entries){
+                for(var entry:entries)if(entry instanceof com.electronwill.nightconfig.core.UnmodifiableConfig table)
+                    positions.put(table.get("modId"),positions.size());
+            }
+        }
+        void add(Info info){
+            int order=positions.getOrDefault(info.getModId(),Integer.MAX_VALUE);
+            int at=mods.size();
+            while(at>0 && positions.getOrDefault(mods.get(at-1).getModId(),Integer.MAX_VALUE)>order)at--;
+            mods.add(at,info);
+        }
         public String getLicense(){return license;}
         public List<IModInfo> getMods(){return List.copyOf(mods);}
         public IModFile getFile(){return this;}
@@ -41,10 +55,10 @@ public final class ModList {
     }
     public static synchronized void register(String id,String title,String description,String version,Path path,ModContainer container,String license,String issueTracker){
         if(issueTracker!=null)issueTrackers.put(id,issueTracker);
-        var file=files.computeIfAbsent(path.toAbsolutePath().normalize(),FileInfo::new);
+        var file=files.computeIfAbsent(path.toAbsolutePath().normalize(),filePath->new FileInfo(filePath,id));
         file.license=license;
         var info=new Info(id,title,description,new DefaultArtifactVersion(version),file);
-        infos.put(id,info);file.mods.add(info);containers.put(id,container);
+        infos.put(id,info);file.add(info);containers.put(id,container);
     }
     public static synchronized void config(String id,Map<String,Object> data){configs.put(id,data);}
     private static final Map<String,com.electronwill.nightconfig.core.UnmodifiableConfig> documents=new HashMap<>();
@@ -67,6 +81,9 @@ public final class ModList {
     static synchronized IModInfo info(String id){return Objects.requireNonNull(infos.get(id),"Unknown mod "+id);}
     public static List<IModInfo> getMods(){return List.copyOf(infos.values());}
     public static List<IModFileInfo> getModFiles(){return List.copyOf(files.values());}
+    public static <T> java.util.stream.Stream<T> applyForEachModContainer(java.util.function.Function<ModContainer,T> action){
+        return containers.values().stream().map(action);
+    }
     public static IModFileInfo getModFileById(String id){var info=infos.get(id);return info==null?null:info.getOwningFile();}
     public static Optional<? extends ModContainer> getModContainerById(String id){return Optional.ofNullable(containers.get(id));}
     public static boolean isLoaded(String id){return Platforms.present(id);}

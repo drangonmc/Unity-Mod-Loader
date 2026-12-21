@@ -27,6 +27,7 @@ public final class PluginRegistries implements RegistryAccess {
         if (type==org.bukkit.potion.PotionEffectType.class)return registry(RegistryKey.MOB_EFFECT);
         if(type==org.bukkit.enchantments.Enchantment.class)return registry(RegistryKey.ENCHANTMENT);
         if(type==org.bukkit.GameRule.class)return registry(RegistryKey.GAME_RULE);
+        if (type==org.bukkit.Particle.class)return registry(RegistryKey.PARTICLE_TYPE);
         if (type==org.bukkit.Fluid.class)return registry(RegistryKey.FLUID);
         if (type==org.bukkit.GameEvent.class)return registry(RegistryKey.GAME_EVENT);
         if (type==org.bukkit.block.Biome.class)return registry(RegistryKey.BIOME);
@@ -49,6 +50,7 @@ public final class PluginRegistries implements RegistryAccess {
             else if(key==RegistryKey.MENU)source=BuiltInRegistries.MENU;
             else if(key==RegistryKey.MOB_EFFECT)source=BuiltInRegistries.MOB_EFFECT;
             else if(key==RegistryKey.ATTRIBUTE)source=BuiltInRegistries.ATTRIBUTE;
+            else if(key==RegistryKey.PARTICLE_TYPE)source=BuiltInRegistries.PARTICLE_TYPE;
             else if(key==RegistryKey.FLUID)source=BuiltInRegistries.FLUID;
             else if(key==RegistryKey.GAME_EVENT)source=BuiltInRegistries.GAME_EVENT;
             else if(key==RegistryKey.BIOME)source=Host.active().game.registryAccess().lookupOrThrow(Registries.BIOME);
@@ -64,8 +66,8 @@ public final class PluginRegistries implements RegistryAccess {
                     yield source.containsKey(Identifier.parse(name.toString())) ? value(key,name) : null;
                 }
                 case "getKey" -> ((Keyed)a[0]).getKey();
-                case "size" -> key==RegistryKey.ENTITY_TYPE ? (int)source.keySet().stream().filter(id->entityType(id.toString())!=null).count() : source.size();
-                case "keyStream" -> source.keySet().stream().filter(id->key!=RegistryKey.ENTITY_TYPE || entityType(id.toString())!=null).map(id->NamespacedKey.fromString(id.toString()));
+                case "size" -> (key==RegistryKey.ENTITY_TYPE || key==RegistryKey.PARTICLE_TYPE) ? (int)source.keySet().stream().filter(id->represented(key,id)).count() : source.size();
+                case "keyStream" -> source.keySet().stream().filter(id->represented(key,id)).map(id->NamespacedKey.fromString(id.toString()));
                 case "stream","iterator" -> {
                     var entries=source.keySet().stream().map(id->value(key,NamespacedKey.fromString(id.toString()))).filter(Objects::nonNull);
                     yield m.equals("stream") ? entries : entries.iterator();
@@ -74,6 +76,19 @@ public final class PluginRegistries implements RegistryAccess {
             };
         });
         var existing=registries.putIfAbsent(kind,view);return (Registry<T>)(existing==null?view:existing);
+    }
+    private static final class Particles {
+        static final Map<String,org.bukkit.Particle> byName=new HashMap<>();
+        static {
+            for(var particle:org.bukkit.Particle.values()){
+                try{byName.put(particle.getKey().toString(),particle);}
+                catch(UnsupportedOperationException legacyParticle){ /* Enum constants without registry keys. */ }
+            }
+        }
+    }
+    private static boolean represented(Object key,Identifier id){
+        if(key==RegistryKey.ENTITY_TYPE)return entityType(id.toString())!=null;
+        return key!=RegistryKey.PARTICLE_TYPE || Particles.byName.containsKey(id.toString());
     }
     private static final class Entities {
         static final Map<String,org.bukkit.entity.EntityType> byName=new HashMap<>();
@@ -94,6 +109,7 @@ public final class PluginRegistries implements RegistryAccess {
             var value=new BukkitAttribute(name,nativeValue,BuiltInRegistries.ATTRIBUTE.getId(nativeValue));
             var existing=attributes.putIfAbsent(name,value);return existing==null?value:existing;
         }
+        if(key==RegistryKey.PARTICLE_TYPE)return Particles.byName.get(name.toString());
         if(key==RegistryKey.ENCHANTMENT){
             var entry=Host.active().game.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Identifier.parse(name.toString())).orElseThrow();
             var old=enchantments.get(name);if(old!=null && old.holder==entry)return old;

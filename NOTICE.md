@@ -37,3 +37,5 @@ NightConfig 所用 LGPLv3 引用的 GPLv3 完整条款位于 `META-INF/licenses/
 0.5.3-Beta.2 使用 FancyModLoader 11.0.16 的语言 SPI、加载问题记录和版本查询，使用 NeoForge Bus 8.0.5 的事件总线构建器及实现，适用 LGPL-2.1-only。Unity 在共享类加载域中编译这些实现，对跨包密封声明作了调整。对应源码随主 JAR 保存在 `META-INF/unity-sources/net/neoforged/`。[FML 源码包](https://maven.neoforged.net/releases/net/neoforged/fancymodloader/loader/11.0.16/loader-11.0.16-sources.jar) [Bus 源码包](https://maven.neoforged.net/releases/net/neoforged/bus/8.0.5/bus-8.0.5-sources.jar)
 
 Bus 使用 TypeTools 0.6.3 解析泛型监听器，适用 Apache License 2.0，完整条款见主 JAR 的 `META-INF/licenses/Apache-2.0.txt`。对应源码与原版权声明随主 JAR 保存在 `META-INF/unity-sources/net/jodah/typetools/`。[TypeTools 源码包](https://repo.maven.apache.org/maven2/net/jodah/typetools/0.6.3/typetools-0.6.3-sources.jar)
+
+0.5.4 随包提供的 Forge 65.1.5 资源文件查询类，以及 NeoForge 26.2.0.93 的渲染提取、条件模型属性和粒子组事件，均附有对应的 Java 源码。原有 FML 11.0.16 的 `IModLanguageLoader.java` 旧式 LGPL 声明也已归档。主 JAR 内的位置为 `META-INF/unity-sources/`，证据包的 `corresponding-source.json` 记录了接口的源码 SHA-256。

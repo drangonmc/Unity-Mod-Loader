@@ -38,12 +38,34 @@ def package(o):
     require(hashfile(o.neo/'instance/server/plugins/resource-witness.jar')==paper['pluginSHA256'],'Paper and Unity plugin hash')
     require(hashfile(o.bounds/'prior-mod-set/mods/kotlinforforge-6.5.0-all.jar')==language['authorSHA256'],'KFF original bundle hash')
     require(paper['response']==paper['unity'] and 'rejected=4 minecraft:max_health 20.0 POSITIVE' in paper['response'],'Paper comparison')
+    foreign=read(o.native_client/'result.json')
+    require(foreign['engine']==digest and set(foreign['installed'])=={'provider.jar','target.jar'},'isolated native bus')
+    for tag in ('NULL BUS constructed','CONDITIONAL DECODE','DEBUG REGISTER','DEBUG READ','RELOAD REGISTER','RELOAD APPLY 1','RELOAD APPLY 2','RELOAD COMPLETE','LEVEL EXTRACT','PARTICLE REGISTER','PARTICLE FACTORY','PARTICLE EXTRACT','HUD REGISTER','HUD DRAW'):
+        require(foreign['events'].count(tag)==1,'native client '+tag)
+    require([e for e in foreign['events'] if e.startswith('RELOAD APPLY ')]==['RELOAD APPLY 1','RELOAD APPLY 2'],'one application per resource reload')
+    transfers=read(o.transfer/'result.json');require(transfers['engine']==digest,'transaction binary')
+    require(all(transfers['cases'][k]['ready'] and transfers['cases'][k]['exit']==0 for k in ('independent','original','together')),'Fabric original and inferred dependencies')
+    require(all(any('rollback=0 inserted=9 extracted=4 remaining=5' in line for line in transfers['cases'][k]['messages']) for k in ('independent','together')),'committed storage')
+    require(len(paper['chunks'])==2 and paper['chunks']['restart']['unity'].endswith('loadedBefore=false'),'cold chunk entity lookup')
+    require(audit['checkedLesserGPL']>0 and audit['checkedAdapterSources']>0 and not audit['missingOrChangedSources'],'corresponding source byte comparison')
+    relative='net/neoforged/neoforgespi/language/IModLanguageLoader.java'
+    member='META-INF/unity-sources/'+relative
+    with zipfile.ZipFile(o.previous_engine) as previous,zipfile.ZipFile(engine) as current:
+        require(member not in previous.namelist() and current.read(member)==(ROOT/'standalone/src/main/java'/relative).read_bytes(),'old vs new SPI source')
+        sourceReceipt=dict(oldLoaderSHA256=hashfile(o.previous_engine),newLoaderSHA256=digest,oldPresent=False,newPresent=True,
+            sourceSHA256=hashlib.sha256(current.read(member)).hexdigest(),reviewedFiles=audit['checkedLesserGPL'],adapterSources=audit['checkedAdapterSources'])
     with tempfile.TemporaryDirectory(dir=ROOT/'.work') as tmp:
         stage=Path(tmp);ev=stage/'evidence';ev.mkdir()
         for src,name in [(o.audit,'production-audit.json'),(o.baseline,'old-production-audit.json'),(o.owners,'author-symbols.json'),(o.survey/'result.json','static-comparison.json'),(o.bounds/'result.json','startup-boundaries.json'),(o.adapters/'result.json','adapter-rebuild.json'),(o.stock/'vanilla/result.json','stock-client.json'),(HERE.parents[3]/'README.md','compatibility.md')]:
             shutil.copy2(src,ev/name)
         for src,name in [(o.language/'result.json','fml-language-spi.json'),(o.gc/'result.json','resource-lifecycle.json'),(o.old_gc/'result.json','resource-lifecycle-baseline.json'),(o.paper/'result.json','paper-26.2-comparison.json'),(HERE.parent/'resource-review/upstream.json','upstream-source-hashes.json'),(o.paper_usage,'paper-symbol-usage.tsv')]:
             shutil.copy2(src,ev/name)
+        write(ev/'corresponding-source.json',sourceReceipt)
+        write(ev/'native-client-mod-events.json',foreign)
+        write(ev/'inferred-fabric-api.json',transfers)
+        sys.path.insert(0,str(HERE.parent/'review41'))
+        from ranking import rankings
+        write(ev/'top20.json',rankings(o.survey))
         if o.concurrent:
             for f in o.concurrent:shutil.copy2(f,ev/f.name)
         oldrows={p.name:check(p,template) for p in old.glob('*.png') if p.name.startswith(('fresh-','restart-')) and p.stem.endswith(('-search','-recipe'))}
@@ -59,15 +81,16 @@ def package(o):
             require(all(hashfile(root/n)==v for n,v in result['logs'].items()),'log hash')
             for phase in ('fresh','restart'):
                 s=(root/(phase+'.log')).read_text('utf8',errors='replace')
-                for tag in ('Omitted inactive mixin qa.purity.mixin.OptionalMixin','PURITY scheduled three independently owned resources','PURITY sent','U53 FORGE imc=2','Standalone stopped'):
+                for tag in ('U54 CHUNKS left=1 right=1 cross=0','U54 FORGE directory+zip+mod generated=true stack=2','Omitted inactive mixin qa.purity.mixin.OptionalMixin','PURITY scheduled three independently owned resources','PURITY sent','U53 FORGE imc=2','Standalone stopped'):
                     require(tag in s,tag)
                 (ev/f'{family}-{phase}-server.txt').write_text('\n'.join(line for line in s.splitlines()
-                    if any(term in line for term in ('RESOURCE PAPER','PURITY scheduled','PURITY sent','shutdown callbacks and vanilla save','Standalone stopped')))+'\n','utf8')
+                    if any(term in line for term in ('U54 ','RESOURCE PAPER','PURITY scheduled','PURITY sent','shutdown callbacks and vanilla save','Standalone stopped')))+'\n','utf8')
                 for who,base in [('VolumeA',[1,2,3,5,6]),('VolumeB',[1,2,3,4,5,6])]:
                     log=(root/(phase+who+'-client.log')).read_text('utf8',errors='replace')
                     import re
                     for k,want in [('BASE',base),('OPT',base if who=='VolumeA' else [])]:
                         require(list(map(int,re.findall('PURITY '+k+r' (\d+)',log)))==want,'route '+who)
+                    if phase=='fresh':require('U54 FORGE selected-item font' in log,'Forge font')
                     if family=='neo':
                         for view in ('net.minecraft.client.gui.screens.inventory.CraftingScreen','mezz.jei.gui.recipes.RecipesGui'):
                             require('PURITY FRAME '+view+' completed=3 foreground=3' in log,view)
@@ -75,7 +98,7 @@ def package(o):
                             for ext in ('eye-fluid','effect-hud','selected-item-font','range-property-codec','fov-return'):require('PURITY EXT '+ext in log,ext)
                             for marker in ('RESOURCE VANILLA underwater','RESOURCE FORGE overlay','RESOURCE FORGE rendered minecraft:textures/misc/underwater.png'):
                                 require(marker in log,marker)
-                    (ev/f'{family}-{phase}-{who}.txt').write_text('\n'.join(l for l in log.splitlines() if any(k in l for k in ('RESOURCE ','PURITY ','UNITY FOREGROUND','Omitted inactive mixin qa.purity')))+'\n','utf8')
+                    (ev/f'{family}-{phase}-{who}.txt').write_text('\n'.join(l for l in log.splitlines() if any(k in l for k in ('U54 ','RESOURCE ','PURITY ','UNITY FOREGROUND','Omitted inactive mixin qa.purity')))+'\n','utf8')
             shutil.copy2(root/'result.json',ev/(family+'-mixed.json'))
             images=[p for p in root.glob('*.png') if p.stem.endswith(('-search','-recipe'))]
             pixel={p.name:check(p,template) for p in images}
@@ -100,6 +123,6 @@ def package(o):
         print((dest/'SHA256SUMS').read_text())
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    for k in ('dist','reference','audit','baseline','owners','survey','adapters','stock','bounds','neo','fabric','language','gc','old-gc','paper','paper-usage','unpacked','eula','bundle'):p.add_argument('--'+k,required=True,type=lambda v:Path(v).resolve())
+    for k in ('dist','reference','audit','baseline','owners','survey','adapters','stock','bounds','neo','fabric','language','gc','old-gc','paper','paper-usage','native-client','transfer','previous-engine','unpacked','eula','bundle'):p.add_argument('--'+k,required=True,type=lambda v:Path(v).resolve())
     p.add_argument('--concurrent',nargs='*',type=Path)
     package(p.parse_args())

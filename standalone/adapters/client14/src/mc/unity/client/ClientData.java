@@ -25,7 +25,7 @@ public final class ClientData {
         if(type!=PackType.CLIENT_RESOURCES)return original;
         var bus=net.minecraftforge.client.event.RegisterClientReloadListenersEvent.BUS;
         if(bus.hasListeners() && forgeInstalled.add(manager))bus.post(new net.minecraftforge.client.event.RegisterClientReloadListenersEvent(manager));
-        if(NeoBus.clientEvent(AddClientReloadListenersEvent.class) && !installed.contains(manager)){
+        if(mc.unity.runtime.Platforms.mayHaveClientModListener(AddClientReloadListenersEvent.class) && !installed.contains(manager)){
             var event=new AddClientReloadListenersEvent(manager);
             mc.unity.runtime.Platforms.clientModEvent(event);var sorted=event.unityOrder();
             original.clear();original.addAll(sorted);installed.add(manager);
@@ -40,7 +40,7 @@ public final class ClientData {
     }
     private static boolean registered;
     public static void debug(){
-        if(registered || !NeoBus.clientEvent(RegisterDebugEntriesEvent.class))return;
+        if(registered || !mc.unity.runtime.Platforms.mayHaveClientModListener(RegisterDebugEntriesEvent.class))return;
         try{Class.forName(DebugScreenEntries.class.getName(),true,DebugScreenEntries.class.getClassLoader());}catch(ClassNotFoundException e){throw new AssertionError(e);}
         var event=new RegisterDebugEntriesEvent(debugEntries,profiles);
         mc.unity.runtime.Platforms.clientModEvent(event);profiles.putAll(event.validateProfiles());registered=true;

@@ -34,15 +34,38 @@ def inspect(engine,source):
         archive('loader',z)
         sourcePath='META-INF/unity-sources/net/minecraftforge/event/level/BlockEvent.java'
         notice=sourcePath in z.namelist() and 'SPDX-License-Identifier: LGPL-2.1-only' in z.read(sourcePath).decode()
+        source_count=0
+        missing_sources=[]
+        adapter_source_count=0
+        if source:
+            roots=[ROOT/'standalone/src/main/java',ROOT/'src/main/java',ROOT/'src/plugin/java',*(ROOT/'standalone/adapters').glob('*/src')]
+            for directory in roots:
+                if directory.parent.name=='editregions':continue
+                for file in directory.rglob('*.java'):
+                    data=file.read_bytes()
+                    license_text=data.lower()
+                    if b'lgpl' not in license_text and b'lesser general public' not in license_text:continue
+                    key=file.relative_to(directory).as_posix()
+                    source_count+=1
+                    member='META-INF/unity-sources/'+key
+                    if member not in z.NameToInfo or z.read(member)!=data:missing_sources.append(key)
+            for row in (ROOT/'standalone/lib/SHA256SUMS').read_text('utf8').splitlines():
+                _,filename=row.split('  ',1)
+                with zipfile.ZipFile(ROOT/'standalone/lib'/filename) as adapter:
+                    for member in adapter.namelist():
+                        if member.startswith('META-INF/unity-sources/') and member.endswith('.java'):
+                            adapter_source_count+=1
+                            if member not in z.NameToInfo or z.read(member)!=adapter.read(member):
+                                missing_sources.append(filename+'!'+member)
     if source:
         for directory in ('src/main','src/plugin','standalone/src/main','standalone/adapters'):
             for p in (ROOT/directory).rglob('*.java'):
                 if 'editregions' in p.parts:continue  # external reference plugin, checked separately from shipping code
                 count['productionSourceFiles']+=1;match(p.relative_to(ROOT).as_posix(),p.read_bytes())
-    return dict(sha256=hashlib.sha256(engine.read_bytes()).hexdigest(),**count,forgeBlockSource=notice,matches=matches)
+    return dict(sha256=hashlib.sha256(engine.read_bytes()).hexdigest(),**count,forgeBlockSource=notice,checkedLesserGPL=source_count,checkedAdapterSources=adapter_source_count,missingOrChangedSources=missing_sources,matches=matches)
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('engine',type=Path);p.add_argument('out',type=Path);p.add_argument('--baseline',action='store_true');o=p.parse_args()
     result=inspect(o.engine,not o.baseline)
     o.out.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n','utf8')
     print({k:len(v) for k,v in result['matches'].items()},result['archives'],result['classes'],result['forgeBlockSource'])
-    if not o.baseline and (any(result['matches'].values()) or not result['forgeBlockSource']):raise SystemExit(1)
+    if not o.baseline and (any(result['matches'].values()) or result['missingOrChangedSources'] or not result['forgeBlockSource']):raise SystemExit(1)
