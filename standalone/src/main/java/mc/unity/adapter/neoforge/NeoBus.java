@@ -28,14 +28,17 @@ public final class NeoBus implements IEventBus {
 
     public void register(Object target, boolean splitByBus) {
         Objects.requireNonNull(target);
-        boolean statics = target instanceof Class<?>;
-        var type = statics ? (Class<?>) target : target.getClass();
+        var single=target instanceof java.lang.reflect.Method m ? m : null;
+        if(single!=null && !java.lang.reflect.Modifier.isStatic(single.getModifiers()))throw new IllegalArgumentException("A directly registered listener method must be static: "+single);
+        boolean statics = target instanceof Class<?> || single!=null;
+        var type = single!=null ? single.getDeclaringClass() : statics ? (Class<?>) target : target.getClass();
         synchronized (sessions) {
             if (subscriptions.containsKey(target)) return;
             List<Runnable> removed = new ArrayList<>();
             try {
-                var methods = new LinkedHashSet<>(Arrays.asList(type.getMethods()));
-                methods.addAll(Arrays.asList(type.getDeclaredMethods()));
+                var methods=new LinkedHashSet<java.lang.reflect.Method>();
+                if(single!=null)methods.add(single);
+                else { methods.addAll(Arrays.asList(type.getMethods()));methods.addAll(Arrays.asList(type.getDeclaredMethods())); }
                 for (var method : methods) {
                     var annotation = method.getAnnotation(SubscribeEvent.class);
                     if (annotation == null || method.isBridge() || method.isSynthetic()) continue;
@@ -254,6 +257,10 @@ public final class NeoBus implements IEventBus {
                     || kind==net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class || kind==net.neoforged.neoforge.event.OnDatapackSyncEvent.class)){
                 clientCallbacks.add(kind.getName());supported=true;
             }
+            if(owner==null && kind.isAssignableFrom(net.neoforged.neoforge.client.event.ComputeFovModifierEvent.class)){
+                clientCallbacks.add("net.neoforged.neoforge.client.event.ComputeFovModifierEvent");supported=true;
+            }
+            if(owner!=null && kind.getName().equals("net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent"))supported=true;
             if(owner==null && net.neoforged.neoforge.event.TagsUpdatedEvent.class.isAssignableFrom(kind)){clientCallbacks.add(kind.getName());supported=true;}
             if (owner == null && isScreenInput(kind.getName())) {
                 clientCallbacks.add(kind.getName());
@@ -397,6 +404,12 @@ public final class NeoBus implements IEventBus {
         }
         return bound;
     }
+    public <T extends Event> T post(EventPriority priority,T event) {
+        if(owner==null)throw new IllegalStateException("Per-phase posting is not enabled on the game bus");
+        handlers.postAt((byte)(2-priority.ordinal()),event);
+        return event;
+    }
+    @Override
     public <T extends Event> T post(T event) {
         handlers.post(event);
         return event;

@@ -51,7 +51,6 @@ public final class NeoAdapter {
     public static Entry read(Path file, String side, List<ClassModel> annotated, FmlDescriptor.Meta meta,boolean soleMod)
         throws IOException {
         var names = new ArrayList<String>();
-        boolean declared = false;
         for (var m : annotated) {
             var ann = m.findAttribute(java.lang.classfile.Attributes.runtimeVisibleAnnotations());
             if (ann.isPresent())
@@ -63,7 +62,6 @@ public final class NeoAdapter {
                                                                        AnnotationValue.OfString v &&
                                                                    v.stringValue().equals(meta.id())))
                             continue;
-                        declared = true;
                         boolean relevant =
                             a.elements()
                                 .stream()
@@ -81,8 +79,7 @@ public final class NeoAdapter {
                             names.add(m.thisClass().asInternalName().replace('/', '.'));
                     }
         }
-        if (!declared && soleMod)
-            throw new IOException("Expected NeoForge entry point " + meta.id());
+        // FML 11 also uses the Java language for declarative mods with no entrypoint.
         return new Entry(meta.id(), meta.version(), names, Entry.Kind.NEOFORGE, file, meta.dependencies());
     }
 }

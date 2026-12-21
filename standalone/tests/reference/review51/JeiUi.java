@@ -24,6 +24,10 @@ public final class JeiUi implements IModPlugin {
     private static Object field(Object owner,String name)throws ReflectiveOperationException{
         var field=owner.getClass().getDeclaredField(name);field.setAccessible(true);return field.get(owner);
     }
+    private static boolean toastAreaClear(Minecraft client)throws ReflectiveOperationException {
+        var manager=client.gui.toastManager();
+        return ((Collection<?>)field(manager,"visibleToasts")).isEmpty() && ((Collection<?>)field(manager,"queued")).isEmpty();
+    }
     private static void click(Minecraft mc,double x,double y)throws ReflectiveOperationException{
         var mouse=mc.mouseHandler;var w=mc.getWindow();
         var move=mouse.getClass().getDeclaredMethod("onMove",long.class,double.class,double.class);
@@ -53,6 +57,7 @@ public final class JeiUi implements IModPlugin {
             if(!input.getValue().equals("block of iron") || !api.getIngredientFilter().getFilterText().equals(input.getValue()))return false;
             var visible=overlay.getVisibleIngredients(VanillaTypes.ITEM_STACK);
             if(visible.stream().noneMatch(stack->stack.is(Items.IRON_BLOCK)))return false;
+            if(!toastAreaClear(mc))return false;
             out.addProperty("field",input.getValue());out.addProperty("visibleResults",visible.size());out.addProperty("match","minecraft:iron_block");
         }
         case "qaJeiRecipe51" -> {
@@ -60,6 +65,7 @@ public final class JeiUi implements IModPlugin {
                 api.getRecipesGui().show(focus);return false;}
             if(!(mc.gui.screen() instanceof RecipesGui gui))return false;
             var layout=ironLayout(gui);if(layout==null)return false;
+            if(!toastAreaClear(mc))return false;
             out.addProperty("screen",gui.getClass().getName());out.addProperty("inputSlots",9);out.addProperty("output","minecraft:iron_block");
         }
         case "qaJeiTransfer51" -> {

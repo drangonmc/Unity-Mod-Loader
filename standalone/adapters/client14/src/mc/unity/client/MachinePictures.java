@@ -10,7 +10,7 @@ public final class MachinePictures {
         var entries=new ArrayList<PictureInPictureRendererRegistration<?>>();
         var event=new RegisterPictureInPictureRenderersEvent(entries);
         var mods=ModList.get();
-        for(var info:mods.getMods())mods.getModContainerById(info.getModId()).orElseThrow().getEventBus().post(event);
+        for(var info:mods.getMods())mods.getModContainerById(info.getModId()).orElseThrow().unityPost(event);
         if(entries.isEmpty())return vanilla;
         var result=new ArrayList<>(vanilla);
         for(var entry:entries){

@@ -21,21 +21,25 @@ import net.neoforged.fml.ModList;
 
 public final class MachineModels {
     private static boolean ready;
-    private static final Map<Boolean,ExtraCodecs.LateBoundIdMapper> pending=new LinkedHashMap<>();
-    public static void ready(){ready=true;pending.forEach((special,mapper)->dispatch(mapper,special));pending.clear();}
+    private static final Map<Class<?>,Event> pending=new LinkedHashMap<>();
+    public static void ready(){
+        ready=true;
+        pending.values().forEach(mc.unity.runtime.Platforms::clientModEvent);
+        pending.clear();
+    }
     public static void clear(){ready=false;pending.clear();}
+    private static void submit(Event event){
+        if(ready)mc.unity.runtime.Platforms.clientModEvent(event);
+        else pending.put(event.getClass(),event);
+    }
     @SuppressWarnings("unchecked")
     public static void models(ExtraCodecs.LateBoundIdMapper mapper,boolean special) {
-        if(!ready){pending.put(special,mapper);return;}
-        dispatch(mapper,special);
+        submit(special?new RegisterSpecialModelRendererEvent(mapper):new RegisterItemModelsEvent(mapper));
     }
     @SuppressWarnings("unchecked")
-    private static void dispatch(ExtraCodecs.LateBoundIdMapper mapper,boolean special) {
-        Event event=special?new RegisterSpecialModelRendererEvent(mapper):new RegisterItemModelsEvent(mapper);
-        var mods=ModList.get();
-        for(var info:mods.getMods())mods.getModContainerById(info.getModId()).orElseThrow().getEventBus().post(event);
-    }
-    public static boolean outline(LevelExtractor extractor,ClientLevel level,BlockPos pos,BlockState state,BlockHitResult hit,
+    public static void rangeProperties(ExtraCodecs.LateBoundIdMapper mapper) {
+        submit(new RegisterRangeSelectItemModelPropertyEvent(mapper));
+    }    public static boolean outline(LevelExtractor extractor,ClientLevel level,BlockPos pos,BlockState state,BlockHitResult hit,
                                   CollisionContext context,boolean translucent,boolean contrast,Camera camera,LevelRenderState renderState){
         if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(ExtractBlockOutlineRenderStateEvent.class))return false;
         var event=new ExtractBlockOutlineRenderStateEvent(extractor,level,pos,state,hit,context,translucent,contrast,camera,renderState);

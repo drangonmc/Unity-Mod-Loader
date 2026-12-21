@@ -69,6 +69,8 @@ public final class NestedArchives implements AutoCloseable {
             throw new IOException("Incomplete Fabric API module graph");
         return Set.copyOf(providers);
     }
+    private final Map<Path,String> languageModules=new LinkedHashMap<>();
+    public Map<Path,String> languageModules(){return Map.copyOf(languageModules);}
     public boolean officialFabricApi() throws IOException { return !fabricProviders().isEmpty(); }
     public int searchSteps() {
         return searchSteps;
@@ -430,6 +432,16 @@ public final class NestedArchives implements AutoCloseable {
             if (MixinDeclarations.read(jar, client) == null)
                 return null;
             JsonObject fabric = json(jar, "fabric.mod.json");
+            var languageService="net.neoforged.neoforgespi.language.IModLanguageLoader";
+            boolean provider=jar.getJarEntry("META-INF/services/"+languageService)!=null;
+            var moduleInfo=jar.getJarEntry("module-info.class");
+            if (moduleInfo!=null)try(var bytes=jar.getInputStream(moduleInfo)){
+                var descriptor=java.lang.module.ModuleDescriptor.read(bytes);
+                if(descriptor.provides().stream().anyMatch(spec->spec.service().equals(languageService))){
+                    languageModules.put(f,descriptor.name());provider=true;
+                }
+            }
+            if(provider)containersOnly.add(f);
             boolean isMod = fabric != null || jar.getEntry("META-INF/mods.toml") != null ||
                             jar.getEntry("META-INF/neoforge.mods.toml") != null;
             var edges = new ArrayList<Edge>();
@@ -440,6 +452,7 @@ public final class NestedArchives implements AutoCloseable {
                 boolean neo = jar.getEntry("META-INF/neoforge.mods.toml") != null;
                 var metas = FmlDescriptor.mods(jar, client ? "CLIENT" : "SERVER", neo);
                 id = metas.getFirst().id();
+                if (neo && !FmlDescriptor.language(jar).name().equals("javafml")) languageModules.put(f,id);
                 version = metas.getFirst().version();
                 var ids = new LinkedHashMap<String, String>();
                 metas.forEach(m -> ids.put(m.id(), m.version()));

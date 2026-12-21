@@ -30,11 +30,21 @@ jobs:
           $jarPath = $engine[0].FullName
           python -X utf8 standalone/tests/reference/purity/artifact.py $jarPath "$output/purity.json"
           exit $LASTEXITCODE
+      - name: Verify plugin classes and ownership through a forced GC
+        shell: pwsh
+        env:
+          UNITY_CACHE: ${{ vars.UNITY_26_2_CACHE }}
+        run: |
+          $output = ".work/stock-ci-${{ github.run_id }}-${{ github.run_attempt }}"
+          $jarPath = (Get-ChildItem -LiteralPath "$output/dist" -Filter 'unity-loader-*.jar' -File).FullName
+          python -X utf8 standalone/tests/reference/resource-review/offline.py --engine $jarPath --cache "$env:UNITY_CACHE" --out "$output/plugin-resources"
+          exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
         with:
           name: stock-client-receipt
           path: |
             .work/stock-ci-*/vanilla/result.json
             .work/stock-ci-*/purity.json
+            .work/stock-ci-*/plugin-resources/result.json
           if-no-files-found: error
 

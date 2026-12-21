@@ -36,12 +36,20 @@ public final class Platforms implements AutoCloseable {
         var session=active;if(session==null)return;
         for(var owner:session.neoContainers.values()){
             var previous=net.neoforged.fml.ModLoadingContext.enter(owner);
-            try{owner.getEventBus().post(event);}finally{net.neoforged.fml.ModLoadingContext.enter(previous);}
+            try{owner.unityPost(event);}finally{net.neoforged.fml.ModLoadingContext.enter(previous);}
         }
     }
     public List<String> ids() {
         return ordered.stream().map(Entry::id).toList();
     }
+    private final Map<String,net.neoforged.neoforgespi.language.IModLanguageLoader> languageProviders=new HashMap<>();
+    private JavaLanguage javaLanguage;
+    public static net.neoforged.neoforgespi.language.IModLanguageLoader language(String id){
+        var current=active;
+        if(current==null)throw new IllegalStateException("Language lookup outside a mod session");
+        return current.languageProviders.getOrDefault(id,current.javaLanguage);
+    }
+    private final Map<String,FmlDescriptor.Language> languages=new LinkedHashMap<>();
     private static ClassLoader domain() {
         return Platforms.class.getClassLoader();
     }
@@ -178,6 +186,14 @@ public final class Platforms implements AutoCloseable {
                             }
                         for (var meta : metas) {
                             metadata.put(meta.id(), meta);
+                            if (n) {
+                                var language=FmlDescriptor.language(jar);
+                                if(!language.name().equals("javafml")){
+                                    session.languages.put(meta.id(),language);
+                                    entries.add(new Entry(meta.id(),meta.version(),List.of(),Entry.Kind.NEOFORGE,file,meta.dependencies()));
+                                    continue;
+                                }
+                            }
                             if (n) session.neoSubscribers.put(meta.id(),
                                 NeoAdapter.subscribers(annotated, inactive, meta.id(), metas.size() == 1));
                             entries.add(
@@ -215,6 +231,7 @@ public final class Platforms implements AutoCloseable {
             OptionalLinkage.finishPreflight();
             session.ids = Set.copyOf(seen);
             session.ordered = order(byId);
+            session.javaLanguage=new JavaLanguage(byId,domain());
             for (var e : session.ordered) {
                 Content.version(e.id(), e.version());
                 var forgeContext=new FMLJavaModLoadingContext(BusGroup.create(e.id()));
@@ -225,10 +242,10 @@ public final class Platforms implements AutoCloseable {
                 net.minecraftforge.fml.ModList.register(e.id(),sourceInfo==null?e.id():sourceInfo.title(),sourceInfo==null?"":sourceInfo.description(),e.version(),e.file(),forgeContext.getActiveContainer(),sourceInfo==null?"":FmlDescriptor.license(jars.get(e.file()),e.kind()==Entry.Kind.NEOFORGE),
                         sourceInfo==null?null:FmlDescriptor.issueTracker(jars.get(e.file()),e.kind()==Entry.Kind.NEOFORGE));
                 var jar = jars.get(e.file());
-                if (e.kind() == Entry.Kind.NEOFORGE) {
-                    var meta = metadata.get(e.id());
-                    var bus=new NeoBus(e.id());
-                    var container=new net.neoforged.fml.ModContainer(e.id(),bus,meta.title(),meta.description(),e.version());
+                if (e.kind() == Entry.Kind.NEOFORGE && !session.languages.containsKey(e.id())) {
+                    var fileInfo=net.neoforged.fml.loading.LoadingModList.get().getModFileById(e.id());
+                    var info=fileInfo.getMods().stream().filter(m->m.getModId().equals(e.id())).findFirst().orElseThrow();
+                    var container=session.javaLanguage.container(info);
                     session.neoContainers.put(e.id(),container);
                 }
                 boolean clientOnly=e.kind()==Entry.Kind.FORGE && FmlDescriptor.clientSideOnly(jar);
@@ -265,6 +282,10 @@ public final class Platforms implements AutoCloseable {
             net.minecraftforge.fml.loading.FMLPaths.setup(game);
             Content.dependencies(
                 (Map<Path, String>)domain().getClass().getMethod("dependencyStamps").invoke(domain()));
+            if(!session.languages.isEmpty()) {
+                var layer=(ModuleLayer)domain().getClass().getMethod("modLanguageLayer").invoke(domain());
+                LanguageServices.load(session.languages,session.ordered,session.neoContainers,session.languageProviders,layer,domain());
+            }
             net.neoforged.fml.ModList.bind(session.neoContainers);
             net.neoforged.fml.loading.FMLPaths.bind(game);
             net.neoforged.fml.config.ModConfigs.bind(game, session.client);
@@ -305,7 +326,7 @@ public final class Platforms implements AutoCloseable {
                 });
             mc.unity.core.EntityAttributes.REGISTRATION.listen(values -> {
                 for (var mod : session.neoContainers.values())
-                    mod.getEventBus().post(
+                    mod.unityPost(
                         new net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent());
                 var spawnBus = net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.BUS;
                 if (spawnBus.hasListeners())
@@ -328,12 +349,12 @@ public final class Platforms implements AutoCloseable {
                                                                     new net.neoforged.neoforge.event.entity
                                                                         .RegisterSpawnPlacementsEvent(rows);
                                                                 for (var mod : session.neoContainers.values())
-                                                                    mod.getEventBus().post(event);
+                                                                    mod.unityPost(event);
                                                             });
                 var forgeEvent = new net.minecraftforge.event.entity.EntityAttributeCreationEvent(values);
                 net.minecraftforge.event.entity.EntityAttributeCreationEvent.BUS.post(forgeEvent);
                 for (var mod : session.neoContainers.values())
-                    mod.getEventBus().post(
+                    mod.unityPost(
                         new net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent(values));
             });
             if (!LoaderView.upstream())
@@ -351,7 +372,7 @@ public final class Platforms implements AutoCloseable {
                     net.minecraftforge.registries.NewRegistryEvent.fire();
                     for(var mod:session.neoContainers.values()){
                         var event=new net.neoforged.neoforge.registries.NewRegistryEvent();
-                        mod.getEventBus().post(event);
+                        mod.unityPost(event);
                         if(event.unityCommit())Content.include(mod.getModId());
                     }
                 } catch (ReflectiveOperationException | IOException e) {
@@ -452,6 +473,13 @@ public final class Platforms implements AutoCloseable {
                 continue;
             }
             int registrationsBefore=Content.registrySize();
+            if(e.kind()==Entry.Kind.NEOFORGE){
+                var container=neoContainers.get(e.id());
+                var previous=net.neoforged.fml.ModLoadingContext.enter(container);
+                try { container.unityConstructMod(); } finally { net.neoforged.fml.ModLoadingContext.enter(previous); }
+                if(Content.registrySize()!=registrationsBefore)Content.include(e.id());
+                continue;
+            }
             for (String entry : e.classes()) {
                 Class<?> type = Class.forName(entry.split("::", 2)[0], false, domain());
                 if (type.getClassLoader() != domain() ||
@@ -461,30 +489,6 @@ public final class Platforms implements AutoCloseable {
                             type.getProtectionDomain().getCodeSource().getLocation().toExternalForm()))))
                     throw new IOException("Foreign entrypoint " + entry);
                 switch (e.kind()) {
-                case NEOFORGE -> {
-                    var container = neoContainers.get(e.id());
-                    var bus = container.getEventBus();
-                    var ctor = NeoAdapter.constructor(type);
-                    var args = new ArrayList<Object>();
-                    for (var param : ctor.getParameterTypes()) {
-                        if (param == net.neoforged.bus.api.IEventBus.class)
-                            args.add(bus);
-                        else if (param == net.neoforged.fml.ModContainer.class)
-                            args.add(container);
-                        else if (param == net.neoforged.api.distmarker.Dist.class)
-                            args.add(client ? net.neoforged.api.distmarker.Dist.CLIENT
-                                            : net.neoforged.api.distmarker.Dist.DEDICATED_SERVER);
-                        else
-                            throw new IOException("Unsupported NeoForge constructor argument " +
-                                                  param.getName());
-                    }
-                    var previous = net.neoforged.fml.ModLoadingContext.enter(container);
-                    try {
-                        ctor.newInstance(args.toArray());
-                    } finally {
-                        net.neoforged.fml.ModLoadingContext.enter(previous);
-                    }
-                }
                 case FORGE -> {
                     var context=forgeById.get(e.id());
                     var bus=context.getModBusGroup();
@@ -529,9 +533,9 @@ public final class Platforms implements AutoCloseable {
         for (var container : neoContainers.values()) {
             var previous = net.neoforged.fml.ModLoadingContext.enter(container);
             try {
-                container.getEventBus().post(
+                container.unityPost(
                     new net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry());
-                container.getEventBus().post(
+                container.unityPost(
                     new net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent());
             } finally {
                 net.neoforged.fml.ModLoadingContext.enter(previous);
@@ -568,7 +572,7 @@ public final class Platforms implements AutoCloseable {
             if (owner == null)continue;
             var previous=net.neoforged.fml.ModLoadingContext.enter(owner);
             try {
-                owner.getEventBus().post(phase.apply(owner, task -> work.add(() -> {
+                owner.unityPost(phase.apply(owner, task -> work.add(() -> {
                     var outer=net.neoforged.fml.ModLoadingContext.enter(owner);
                     try{task.run();}finally{net.neoforged.fml.ModLoadingContext.enter(outer);}
                 })));
@@ -610,7 +614,7 @@ public final class Platforms implements AutoCloseable {
                     DataMaps.close();
                     net.neoforged.fml.ModList.clear();
                     OptionalLinkage.clear();
-                    neoContainers.clear();
+                    neoContainers.clear();languages.clear();languageProviders.clear();javaLanguage=null;
                     net.neoforged.fml.loading.FMLPaths.bind(null);
                     LoaderView.INSTANCE.close();
                 }

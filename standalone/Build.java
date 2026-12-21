@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.5.3-Beta.1";
+    static final String VERSION = "0.5.3-Beta.2";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -72,7 +72,11 @@ class Build {
                 try(var forgeSourcePaths=Files.walk(sourceRoot)) {
                     for(var source:forgeSourcePaths.filter(p->p.toString().endsWith(".java")).toList()){
                         String notice=Files.readString(source);
-                        if(!(notice.contains("Forge Development LLC") || notice.contains("NeoForged and contributors")) || !(notice.contains("LGPL") || notice.contains("Lesser General Public")))continue;
+                        String relative=sourceRoot.relativize(source).toString().replace('\\','/');
+                        boolean bundledBus=relative.startsWith("net/neoforged/bus/") || relative.startsWith("net/jodah/typetools/");
+                        boolean upstreamNotice=(notice.contains("Forge Development LLC") || notice.contains("NeoForged and contributors"))
+                                && (notice.contains("LGPL") || notice.contains("Lesser General Public"));
+                        if(!bundledBus && !upstreamNotice)continue;
                         var out=bundled.resolve("META-INF/unity-sources").resolve(sourceRoot.relativize(source));
                         Files.createDirectories(out.getParent());Files.copy(source,out);
                     }
@@ -98,6 +102,7 @@ class Build {
                         java.lang.constant.MethodTypeDesc.of(type), java.lang.classfile.ClassFile.ACC_PUBLIC |
                         java.lang.classfile.ClassFile.ACC_STATIC | java.lang.classfile.ClassFile.ACC_NATIVE, m -> {})));
             }
+            compileGame.add(root.resolve("standalone/vendor/bukkit/annotations-26.1.0.jar"));
             compile(sources, compileGame, classes, empty);
             var manifest = new Manifest();
             var attr = manifest.getMainAttributes();

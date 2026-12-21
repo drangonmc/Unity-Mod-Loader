@@ -48,11 +48,20 @@ class Contracts:
         home=o.cache/'client-home'
         cp=[*sdk,engine,home/'versions/26.2/26.2.jar',*sorted((home/'libraries').rglob('*.jar'))]
         maker.fixture('ResourcesPlugin.java',[*sorted((ROOT/'standalone/vendor/bukkit').glob('*.jar')),*cp],
-            'plugin.yml','name: ResourceLifecycleWitness\nversion: 1.0\nmain: qa.purity.ResourcesPlugin\napi-version: "26.2"\n',root/'server/plugins/resource-witness.jar')
+            'plugin.yml','name: ResourceLifecycleWitness\nversion: 1.0\nmain: qa.purity.ResourcesPlugin\ncommands: {resourcepaper: {}}\napi-version: "26.2"\n',root/'server/plugins/resource-witness.jar')
         optional=o.out/'optional.jar'
         maker.fixture('OptionalMixin.java',cp,'fabric.mod.json',json.dumps(dict(id='optionalwitness',version='1',schemaVersion=1,mixins=['witness-optional.json'])),optional)
         with zipfile.ZipFile(optional,'a') as z:z.writestr('witness-optional.json',json.dumps(dict(required=True,package='qa.purity.mixin',compatibilityLevel='JAVA_25',mixins=['OptionalMixin'])))
         for side in ('server','VolumeA','VolumeB'):shutil.copy2(optional,root/side/'mods'/optional.name)
+        maker.HERE=HERE.parent/'resource-review'
+        fluid=o.out/'fluid-witness.jar'
+        maker.fixture('FluidWitness.java',cp,'META-INF/mods.toml','modLoader="javafml"\nloaderVersion="[65,)"\nlicense="MIT"\n[[mods]]\nmodId="fluidwitness"\nversion="1"\n',fluid)
+        visual=o.out/'camera-witness.jar'
+        maker.fixture('VanillaOverlay.java',cp,'fabric.mod.json',json.dumps(dict(id='camerawitness',schemaVersion=1,version='1',environment='client',mixins=['witness-camera.json'])),visual)
+        with zipfile.ZipFile(visual,'a') as z:z.writestr('witness-camera.json',json.dumps(dict(required=True,package='qa.resources.client',compatibilityLevel='JAVA_25',client=['VanillaOverlay'])))
+        for side in ('server','VolumeA','VolumeB'):shutil.copy2(fluid,root/side/'mods'/fluid.name)
+        for side in ('VolumeA','VolumeB'):shutil.copy2(visual,root/side/'mods'/visual.name)
+        maker.HERE=HERE
         for name,source,descriptor,language,mod in [('wire','Wire.java','neoforge.mods.toml','4','puritywire'),('tool','ForgeProbe.java','mods.toml','65','unity53forge')]:
             jar=o.out/(name+'.jar')
             maker.fixture(source,cp,'META-INF/'+descriptor,'modLoader="javafml"\nloaderVersion="['+language+',)"\nlicense="MIT"\n[[mods]]\nmodId="'+mod+'"\nversion="1"\n',jar)
@@ -65,6 +74,7 @@ class Contracts:
                     marker=root/side/'unity-qa';marker.mkdir(exist_ok=True);(marker/'without-optional').touch()
     def online(self,o,server,first,clients):
         phase='fresh' if first else 'restart'
+        paper=server.send('resourcepaper','RESOURCE PAPER pos=-1/-16 rejected=4',30).strip()
         for i,who in enumerate(base.beta25.NAMES):
             server.send(f'tp {who} {506+i}.5 82 102.5','Teleported')
         def send():return server.send('puritycheck','PURITY (?:sent|waiting)',15)
@@ -72,13 +82,22 @@ class Contracts:
         if first and o.neo_jei:
             server.send('effect give @a minecraft:speed 40')
             for who in base.beta25.NAMES:server.send('item replace entity '+who+' weapon.mainhand with minecraft:diamond')
-            server.send('fill 506 82 102 507 85 102 water')
+            server.send('effect give @a minecraft:fire_resistance 60 0 true')
             try:
+                for index,(block,marker) in enumerate([('minecraft:water','RESOURCE VANILLA underwater'),('fluidwitness:sample','RESOURCE FORGE rendered minecraft:textures/misc/underwater.png'),('minecraft:lava','PURITY EXT eye-fluid')]):
+                    x=504+index*7
+                    server.send(f'fill {x} 81 107 {x+3} 86 110 glass')
+                    server.send(f'fill {x+1} 82 108 {x+2} 85 109 '+block)
+                    for i,who in enumerate(base.beta25.NAMES):server.send(f'tp {who} {x+i+1}.5 82 108.5','Teleported')
+                    for who in base.beta25.NAMES:
+                        def callbacks():return (o.out/(phase+who+'-client.log')).read_text('utf8',errors='replace')
+                        base.eventually(callbacks,lambda output:marker in output,30)
                 for who in base.beta25.NAMES:
-                    def callbacks():return (o.out/(phase+who+'-client.log')).read_text('utf8',errors='replace')
-                    base.eventually(callbacks,lambda s:all('PURITY EXT '+k in s for k in ('selected-item-font','effect-hud','eye-fluid')),30)
+                    output=(o.out/(phase+who+'-client.log')).read_text('utf8',errors='replace')
+                    assert all('PURITY EXT '+k in output for k in ('range-property-codec','fov-return','selected-item-font','effect-hud'))
             finally:
-                server.send('fill 506 82 102 507 85 102 air')
+                for i,who in enumerate(base.beta25.NAMES):server.send(f'tp {who} {506+i}.5 82 102.5','Teleported')
+                server.send('fill 504 81 107 521 86 110 air')
                 server.send('effect clear @a')
         tool=server.send('unity53forge','U53 FORGE imc=2',25)
         for who,expected in [('VolumeA',[1,2,3,5,6]),('VolumeB',[1,2,3,4,5,6])]:
@@ -86,7 +105,7 @@ class Contracts:
                 text=(o.out/(phase+who+'-client.log')).read_text('utf8',errors='replace')
                 return {k:list(map(int,re.findall('PURITY '+k+r' (\d+)',text))) for k in ('BASE','OPT')}
             base.eventually(observed,lambda v:v=={'BASE':expected,'OPT':expected if who=='VolumeA' else []},20)
-        return {'mixedOptionalRecipients':True,'brewingBottleSlots':True,'toolActions':tool.strip()}
+        return {'paper':paper,'mixedOptionalRecipients':True,'brewingBottleSlots':True,'toolActions':tool.strip()}
 def main():
     p=argparse.ArgumentParser()
     for n in ('out','dist','cache','previous','jei','sdk'):p.add_argument('--'+n,type=lambda x:Path(x).resolve(),required=True)

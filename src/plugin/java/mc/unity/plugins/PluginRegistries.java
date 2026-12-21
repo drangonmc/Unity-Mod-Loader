@@ -20,8 +20,10 @@ public final class PluginRegistries implements RegistryAccess {
     private final Map<NamespacedKey,DamageType> damage = new ConcurrentHashMap<>();
     private final Map<NamespacedKey,Keyed> blocks=new ConcurrentHashMap<>(), items=new ConcurrentHashMap<>();
     private final Map<NamespacedKey,Keyed> fluids=new ConcurrentHashMap<>(), gameEvents=new ConcurrentHashMap<>();
+    private final Map<NamespacedKey,BukkitAttribute> attributes=new ConcurrentHashMap<>();
     private final Map<NamespacedKey,Keyed> effects=new ConcurrentHashMap<>();
     public <T extends Keyed> Registry<T> getRegistry(Class<T> type) {
+        if (type==org.bukkit.attribute.Attribute.class)return registry(RegistryKey.ATTRIBUTE);
         if (type==org.bukkit.potion.PotionEffectType.class)return registry(RegistryKey.MOB_EFFECT);
         if(type==org.bukkit.enchantments.Enchantment.class)return registry(RegistryKey.ENCHANTMENT);
         if(type==org.bukkit.GameRule.class)return registry(RegistryKey.GAME_RULE);
@@ -46,6 +48,7 @@ public final class PluginRegistries implements RegistryAccess {
             else if(key==RegistryKey.GAME_RULE)source=BuiltInRegistries.GAME_RULE;
             else if(key==RegistryKey.MENU)source=BuiltInRegistries.MENU;
             else if(key==RegistryKey.MOB_EFFECT)source=BuiltInRegistries.MOB_EFFECT;
+            else if(key==RegistryKey.ATTRIBUTE)source=BuiltInRegistries.ATTRIBUTE;
             else if(key==RegistryKey.FLUID)source=BuiltInRegistries.FLUID;
             else if(key==RegistryKey.GAME_EVENT)source=BuiltInRegistries.GAME_EVENT;
             else if(key==RegistryKey.BIOME)source=Host.active().game.registryAccess().lookupOrThrow(Registries.BIOME);
@@ -84,6 +87,12 @@ public final class PluginRegistries implements RegistryAccess {
             var found=effects.get(name);if(found!=null)return found;
             var value=new EffectView(name,BuiltInRegistries.MOB_EFFECT.getOptional(Identifier.parse(name.toString())).orElseThrow());
             var old=effects.putIfAbsent(name,value);return old==null?value:old;
+        }
+        if(key==RegistryKey.ATTRIBUTE){
+            var cached=attributes.get(name);if(cached!=null)return cached;
+            var nativeValue=BuiltInRegistries.ATTRIBUTE.getOptional(Identifier.parse(name.toString())).orElseThrow();
+            var value=new BukkitAttribute(name,nativeValue,BuiltInRegistries.ATTRIBUTE.getId(nativeValue));
+            var existing=attributes.putIfAbsent(name,value);return existing==null?value:existing;
         }
         if(key==RegistryKey.ENCHANTMENT){
             var entry=Host.active().game.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Identifier.parse(name.toString())).orElseThrow();

@@ -148,6 +148,13 @@ public final class FmlDescriptor {
             throw new IOException("Expected exactly one mod for this metadata reader");
         return mods.getFirst();
     }
+    public record Language(String name, String range) {}
+    public static Language language(JarFile jar) throws IOException {
+        var doc=document(jar,true);
+        var name=string(doc,"modLoader","javafml");
+        if(name.equals("lowcodefml"))return new Language("javafml",null);
+        return new Language(name,string(doc,"loaderVersion",null));
+    }
     public static List<Meta> mods(JarFile jar, String side, boolean neo) throws IOException {
         return mods(document(jar, neo), side, neo, implementationVersion(jar));
     }
@@ -162,8 +169,8 @@ public final class FmlDescriptor {
     private static List<Meta> mods(UnmodifiableConfig doc, String side, boolean neo, String jarVersion)
         throws IOException {
         var language=string(doc,"modLoader",neo?"javafml":"");
-        if(!language.equals("javafml"))throw new IOException("Unsupported FML language "+language);
-        checkRange(neo?"11.0.16":"65.1.5",string(doc,"loaderVersion",null));
+        if(language.isBlank() || !neo && !language.equals("javafml"))throw new IOException("Unsupported FML language "+language);
+        if(language.equals("javafml"))checkRange(neo?"11.0.16":"65.1.5",string(doc,"loaderVersion",null));
         Object raw = doc.getRaw("dependencies");
         if (raw != null && !(raw instanceof UnmodifiableConfig))
             throw new IOException("Expected dependencies table");

@@ -10,6 +10,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.client.extensions.common.*;
 
 public final class PresentationExtensions {
@@ -31,6 +32,16 @@ public final class PresentationExtensions {
             if(extension!=IClientFluidTypeExtensions.DEFAULT) {
                 extension.renderOverlay(Minecraft.getInstance(),pose,collector);
                 return false;
+            }
+            // Vanilla water has a Forge tint/texture extension, but its overlay belongs to
+            // Minecraft's eye-in-water path (including the native camera/boat checks).
+            var fluid=state.getType();
+            if (fluid!=Fluids.WATER && fluid!=Fluids.FLOWING_WATER) {
+                var forge=net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid);
+                if (forge!=net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions.DEFAULT) {
+                    forge.renderOverlay(Minecraft.getInstance(),pose,collector);
+                    return false;
+                }
             }
         }
         return player.isEyeInFluid(water);

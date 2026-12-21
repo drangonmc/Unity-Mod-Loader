@@ -27,9 +27,22 @@ def package(o):
     require(read(o.survey/'result.json')['after']==digest,'static corpus')
     rebuild=read(o.adapters/'result.json');require(rebuild['loaderSHA256']==digest and len(rebuild['byteIdentical'])==8,'adapter build')
     stock=read(o.stock/'vanilla/result.json');require(stock['engine']==digest==hashfile(o.stock/'dist'/engine.name) and len(stock['cases'])==4 and all(a['joined'] and a['receivedBeforeAndAfterReload'] for a in stock['cases'].values()),'independent build and stock clients')
+    language=read(o.language/'result.json');resources=read(o.gc/'result.json');previous=read(o.old_gc/'result.json');paper=read(o.paper/'result.json')
+    require(all(r['engine']==digest for r in (language,resources,paper)),'review results belong to different binaries')
+    require(resources['gc']==['timerRetained=true poolRetained=true','closed timerAlive=false poolWorkerAlive=false'],'resource retention')
+    require(previous['gc']==['timerRetained=false poolRetained=false','closed timerAlive=true poolWorkerAlive=true'] and any('Could not resolve class' in line for line in previous['checks']),'baseline failure controls')
+    require(len(resources['checks'])==2 and all(row.startswith('PASS ') for row in resources['checks']),'verification and class-loader lifecycle')
+    cases=language['cases']
+    require(all(not cases[n]['ready'] and cases[n]['exit']!=0 for n in ('missing','version','duplicate','validation')),'invalid language declarations')
+    require(all(cases[n]['ready'] and cases[n]['exit']==0 for n in ('valid','author')) and any('KOTLIN SETUP received' in l for l in cases['author']['messages']),'language containers')
+    require(hashfile(o.neo/'instance/server/plugins/resource-witness.jar')==paper['pluginSHA256'],'Paper and Unity plugin hash')
+    require(hashfile(o.bounds/'prior-mod-set/mods/kotlinforforge-6.5.0-all.jar')==language['authorSHA256'],'KFF original bundle hash')
+    require(paper['response']==paper['unity'] and 'rejected=4 minecraft:max_health 20.0 POSITIVE' in paper['response'],'Paper comparison')
     with tempfile.TemporaryDirectory(dir=ROOT/'.work') as tmp:
         stage=Path(tmp);ev=stage/'evidence';ev.mkdir()
-        for src,name in [(o.audit,'production-audit.json'),(o.baseline,'old-production-audit.json'),(o.owners,'author-symbols.json'),(o.survey/'result.json','static-comparison.json'),(o.bounds/'result.json','startup-boundaries.json'),(o.adapters/'result.json','adapter-rebuild.json'),(o.stock/'vanilla/result.json','stock-client.json'),(HERE.parents[2]/'PURITY-0.5.3.md','audit.md')]:
+        for src,name in [(o.audit,'production-audit.json'),(o.baseline,'old-production-audit.json'),(o.owners,'author-symbols.json'),(o.survey/'result.json','static-comparison.json'),(o.bounds/'result.json','startup-boundaries.json'),(o.adapters/'result.json','adapter-rebuild.json'),(o.stock/'vanilla/result.json','stock-client.json'),(HERE.parents[3]/'README.md','compatibility.md')]:
+            shutil.copy2(src,ev/name)
+        for src,name in [(o.language/'result.json','fml-language-spi.json'),(o.gc/'result.json','resource-lifecycle.json'),(o.old_gc/'result.json','resource-lifecycle-baseline.json'),(o.paper/'result.json','paper-26.2-comparison.json'),(HERE.parent/'resource-review/upstream.json','upstream-source-hashes.json'),(o.paper_usage,'paper-symbol-usage.tsv')]:
             shutil.copy2(src,ev/name)
         if o.concurrent:
             for f in o.concurrent:shutil.copy2(f,ev/f.name)
@@ -48,6 +61,8 @@ def package(o):
                 s=(root/(phase+'.log')).read_text('utf8',errors='replace')
                 for tag in ('Omitted inactive mixin qa.purity.mixin.OptionalMixin','PURITY scheduled three independently owned resources','PURITY sent','U53 FORGE imc=2','Standalone stopped'):
                     require(tag in s,tag)
+                (ev/f'{family}-{phase}-server.txt').write_text('\n'.join(line for line in s.splitlines()
+                    if any(term in line for term in ('RESOURCE PAPER','PURITY scheduled','PURITY sent','shutdown callbacks and vanilla save','Standalone stopped')))+'\n','utf8')
                 for who,base in [('VolumeA',[1,2,3,5,6]),('VolumeB',[1,2,3,4,5,6])]:
                     log=(root/(phase+who+'-client.log')).read_text('utf8',errors='replace')
                     import re
@@ -57,8 +72,10 @@ def package(o):
                         for view in ('net.minecraft.client.gui.screens.inventory.CraftingScreen','mezz.jei.gui.recipes.RecipesGui'):
                             require('PURITY FRAME '+view+' completed=3 foreground=3' in log,view)
                         if phase=='fresh':
-                            for ext in ('eye-fluid','effect-hud','selected-item-font'):require('PURITY EXT '+ext in log,ext)
-                    (ev/f'{family}-{phase}-{who}.txt').write_text('\n'.join(l for l in log.splitlines() if any(k in l for k in ('PURITY ','UNITY FOREGROUND','Omitted inactive mixin qa.purity')))+'\n','utf8')
+                            for ext in ('eye-fluid','effect-hud','selected-item-font','range-property-codec','fov-return'):require('PURITY EXT '+ext in log,ext)
+                            for marker in ('RESOURCE VANILLA underwater','RESOURCE FORGE overlay','RESOURCE FORGE rendered minecraft:textures/misc/underwater.png'):
+                                require(marker in log,marker)
+                    (ev/f'{family}-{phase}-{who}.txt').write_text('\n'.join(l for l in log.splitlines() if any(k in l for k in ('RESOURCE ','PURITY ','UNITY FOREGROUND','Omitted inactive mixin qa.purity')))+'\n','utf8')
             shutil.copy2(root/'result.json',ev/(family+'-mixed.json'))
             images=[p for p in root.glob('*.png') if p.stem.endswith(('-search','-recipe'))]
             pixel={p.name:check(p,template) for p in images}
@@ -83,6 +100,6 @@ def package(o):
         print((dest/'SHA256SUMS').read_text())
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    for k in ('dist','reference','audit','baseline','owners','survey','adapters','stock','bounds','neo','fabric','unpacked','eula','bundle'):p.add_argument('--'+k,required=True,type=lambda v:Path(v).resolve())
+    for k in ('dist','reference','audit','baseline','owners','survey','adapters','stock','bounds','neo','fabric','language','gc','old-gc','paper','paper-usage','unpacked','eula','bundle'):p.add_argument('--'+k,required=True,type=lambda v:Path(v).resolve())
     p.add_argument('--concurrent',nargs='*',type=Path)
     package(p.parse_args())

@@ -37,7 +37,7 @@ public class RegisterMenuScreensEvent extends Event implements IModBusEvent {
         var event = new RegisterMenuScreensEvent(pending);
         var mods = ModList.get();
         for (var info : mods.getMods())
-            mods.getModContainerById(info.getModId()).orElseThrow().getEventBus().post(event);
+            mods.getModContainerById(info.getModId()).orElseThrow().unityPost(event);
         pending.keySet().removeAll(vanilla.keySet());
         installed = Map.copyOf(pending);
         vanilla.putAll(installed);

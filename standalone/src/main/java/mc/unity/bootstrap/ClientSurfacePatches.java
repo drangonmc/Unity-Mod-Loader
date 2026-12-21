@@ -107,6 +107,30 @@ final class ClientSurfacePatches {
             c.withMethodBody("getLightEmission",mt("("+getter+pos+")I"),ClassFile.ACC_PUBLIC,b->b.aload(0).invokevirtual(ClassDesc.ofInternalName(bstate),"getBlock",mt("()L"+block+";"))
                 .aload(0).aload(1).aload(2).invokevirtual(ClassDesc.ofInternalName(block),"getLightEmission",mt("(L"+bstate+";"+getter+pos+")I")).ireturn()))));
         if(!client)return;
+        String range=C+"renderer/item/properties/numeric/RangeSelectItemModelProperties";
+        p.add(range,182,"NeoForge item model properties","bootstrap",(cf,model)->{
+            int[] hits={0};var mapper=ClassDesc.of("net.minecraft.util.ExtraCodecs$LateBoundIdMapper");
+            var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("bootstrap") && m.methodType().equalsString("()V"),(b,e)->{
+                if(e instanceof ReturnInstruction){
+                    hits[0]++;b.getstatic(ClassDesc.ofInternalName(range),"ID_MAPPER",mapper)
+                        .invokestatic(ClassDesc.of("mc.unity.client.MachineModels"),"rangeProperties",MethodTypeDesc.of(CD_void,mapper));
+                }
+                b.with(e);
+            }));
+            if(hits[0]!=1)throw new IOException("Changed range-select model bootstrap");return bytes;
+        });
+        p.add(C+"player/AbstractClientPlayer",182,"NeoForge player FOV","getFieldOfViewModifier",(cf,model)->{
+            int[] hits={0};
+            var bytes=cf.transformClass(model,ClassTransform.transformingMethodBodies(m->m.methodName().equalsString("getFieldOfViewModifier") && m.methodType().equalsString("(ZF)F"),(b,e)->{
+                if(e instanceof InvokeInstruction i && i.owner().asInternalName().equals("net/minecraft/util/Mth") && i.name().equalsString("lerp") && i.type().equalsString("(FFF)F")){
+                    hits[0]++;int mod=b.allocateLocal(TypeKind.FLOAT),scale=b.allocateLocal(TypeKind.FLOAT);
+                    b.fstore(mod).pop().fstore(scale).aload(0).fload(mod).fload(scale)
+                       .invokestatic(ClassDesc.of("net.neoforged.neoforge.client.ClientHooks"),"getFieldOfViewModifier",mt("(Lnet/minecraft/world/entity/player/Player;FF)F"));
+                }else b.with(e);
+            }));
+            if(hits[0]!=1)throw new IOException("Changed FOV interpolation");return bytes;
+        });
+
         p.add("net/minecraft/world/item/Item",79,"Forge item extensions","client initialization",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->
             c.withMethodBody("initializeClient",mt("(Ljava/util/function/Consumer;)V"),ClassFile.ACC_PUBLIC,CodeBuilder::return_))));
         ParticleSurface.add(p);

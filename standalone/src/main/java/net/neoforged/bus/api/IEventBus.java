@@ -28,4 +28,7 @@ public interface IEventBus {
         addListener(p, receive, ListenerTypes.type(cb), cb);
     }
     <T extends Event> T post(T event);
+    default <T extends Event> T post(EventPriority priority,T event){ throw new IllegalStateException("Per-phase posting is not enabled on this bus"); }
+    default void start() {} // Unity session buses already accept posts; builder-created buses implement their own startup.
+
 }

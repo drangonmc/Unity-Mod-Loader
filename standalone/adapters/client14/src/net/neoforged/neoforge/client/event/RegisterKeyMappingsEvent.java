@@ -16,7 +16,7 @@ public class RegisterKeyMappingsEvent extends Event implements IModBusEvent {
     public void sortAndStoreCategories(List<KeyMapping.Category> target){for(var cat:categories.values()) if(!target.contains(cat))target.add(cat);}
     public static KeyMapping[] collect(KeyMapping[] existing, Options options) {
         var event=new RegisterKeyMappingsEvent(options);
-        for(var info:ModList.get().getMods()) ModList.get().getModContainerById(info.getModId()).orElseThrow().getEventBus().post(event);
+        for(var info:ModList.get().getMods()) ModList.get().getModContainerById(info.getModId()).orElseThrow().unityPost(event);
         if (!event.categories.isEmpty()) {
             try {
                 var order=java.lang.invoke.MethodHandles.privateLookupIn(KeyMapping.Category.class,java.lang.invoke.MethodHandles.lookup())

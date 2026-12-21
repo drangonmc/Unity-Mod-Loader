@@ -787,6 +787,12 @@ final class BukkitViews {
         return Views.of(Chunk.class, "Chunk " + x + "," + z, (m, a) -> switch (m) {
             case "getX" -> x;
             case "getZ" -> z;
+            case "getBlock" -> {
+                int localX=(int)a[0], y=(int)a[1], localZ=(int)a[2];
+                if (localX<0 || localX>15 || localZ<0 || localZ>15 || y<level.getMinY() || y>level.getMaxY())
+                    throw new IllegalArgumentException("Block outside chunk bounds: "+localX+", "+y+", "+localZ);
+                yield blocks.block(level,new net.minecraft.core.BlockPos((x<<4)|localX,y,(z<<4)|localZ));
+            }
             case "getWorld" -> world(level);
             case "isLoaded" -> level.hasChunk(x, z);
             default -> throw Views.unsupported("Chunk", m);

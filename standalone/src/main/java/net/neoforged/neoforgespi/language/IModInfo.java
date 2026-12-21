@@ -1,5 +1,6 @@
 package net.neoforged.neoforgespi.language;
 public interface IModInfo {
+    default IModLanguageLoader getLoader(){return mc.unity.runtime.Platforms.language(getModId());}
     org.apache.maven.artifact.versioning.ArtifactVersion getVersion();
     String getModId();
     String getDisplayName();

@@ -14,6 +14,11 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /** Tooltip entry points used by author screens outside the vanilla item-tooltip path. */
 public final class ClientHooks {
+    public static float getFieldOfViewModifier(net.minecraft.world.entity.player.Player player,float modifier,float scale){
+        if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.ComputeFovModifierEvent.class))
+            return net.minecraft.util.Mth.lerp(scale,1.0f,modifier);
+        return NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ComputeFovModifierEvent(player,modifier,scale)).getNewFovModifier();
+    }
     public static void copyModelProperties(net.minecraft.client.model.HumanoidModel<?> original, net.minecraft.client.model.HumanoidModel<?> replacement) {
         copyModelPartProperties(original.head, replacement.head);
         copyModelPartProperties(original.hat, replacement.hat);

@@ -8,6 +8,23 @@ public final class ResourcesPlugin extends org.bukkit.plugin.java.JavaPlugin {
     private Timer timer;
     private ScheduledExecutorService factory;
     private ScheduledExecutorService direct;
+    public boolean onCommand(org.bukkit.command.CommandSender sender,org.bukkit.command.Command command,String label,String[] args) {
+        if(!command.getName().equals("resourcepaper"))return false;
+        if (args.length==1 && args[0].equals("cleanup")) {
+            timer.cancel();factory.shutdownNow();direct.shutdownNow();return true;
+        }
+        var world=getServer().getWorlds().getFirst();var chunk=world.getChunkAt(-1,0);
+        var first=chunk.getBlock(15,world.getMinHeight(),0);var last=chunk.getBlock(0,world.getMaxHeight()-1,15);
+        if(first.getX()!=-1||first.getZ()!=0||first.getY()!=world.getMinHeight()||last.getX()!=-16||last.getZ()!=15)throw new AssertionError("chunk-local mapping");
+        int rejected=0;
+        for(int[] xyz:new int[][]{{-1,0,0},{0,0,16},{0,world.getMinHeight()-1,0},{0,world.getMaxHeight(),0}})try{chunk.getBlock(xyz[0],xyz[1],xyz[2]);}catch(IllegalArgumentException expected){rejected++;}
+        if(rejected!=4)throw new AssertionError("coordinates accepted");
+        var registry=io.papermc.paper.registry.RegistryAccess.registryAccess().getRegistry(io.papermc.paper.registry.RegistryKey.ATTRIBUTE);
+        var attr=registry.getOrThrow(org.bukkit.NamespacedKey.minecraft("max_health"));
+        if(attr!=org.bukkit.attribute.Attribute.MAX_HEALTH || attr.getDefaultValue()!=20d || !registry.getKeyOrThrow(attr).equals(attr.getKey()))throw new AssertionError("attribute registry");
+        sender.sendMessage("RESOURCE PAPER pos=-1/-16 rejected="+rejected+" "+attr.getKey()+" "+attr.getDefaultValue()+" "+attr.getSentiment()+" "+attr.translationKey());
+        return true;
+    }
     @Override public void onEnable() {
         timer=new Timer("unsigned-test-timer");
         timer.schedule(new TimerTask(){public void run(){}},TimeUnit.DAYS.toMillis(1));

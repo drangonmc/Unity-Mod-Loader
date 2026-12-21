@@ -108,7 +108,7 @@ public final class ModConfigs {
     }
 
     public static void register(ModContainer owner, ModConfig.Type type, IConfigSpec spec, String file) {
-        register(owner.getModId(), type, spec, file, e -> owner.getEventBus().post(e));
+        register(owner.getModId(), type, spec, file, e -> owner.unityPost(e));
     }
 
     public static void register(String id, ModConfig.Type type, IConfigSpec spec, String file,

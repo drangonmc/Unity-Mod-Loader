@@ -106,6 +106,21 @@ public final class GameLoader extends URLClassLoader {
             .stream()
             .anyMatch(n::startsWith);
     }
+    private LanguageLayer languageLayer;
+    public ModuleLayer modLanguageLayer(){return languageLayer.layer;}
+    @Override protected Class<?> findClass(String moduleName,String name){
+        if(moduleName==null)return super.findClass(moduleName,name);
+        if(languageLayer==null)return null;
+        var jar=languageLayer.modules.get(moduleName);
+        if(jar==null || jar.getJarEntry(name.replace('.','/')+".class")==null)return null;
+        try{var type=loadClass(name);return moduleName.equals(type.getModule().getName())?type:null;}
+        catch(ClassNotFoundException ex){return null;}
+    }
+    @Override protected URL findResource(String moduleName,String name)throws IOException{
+        if(moduleName==null)return super.findResource(moduleName,name);
+        var jar=languageLayer==null?null:languageLayer.modules.get(moduleName);
+        return jar==null||jar.getJarEntry(name)==null?null:url(jar,name);
+    }
     private volatile Path instanceDirectory;
     public Path instanceDirectory(){return Objects.requireNonNull(instanceDirectory,"Game directory not assigned");}
     void mixins(Path game, boolean client) throws Exception {
@@ -194,6 +209,8 @@ public final class GameLoader extends URLClassLoader {
                     throw new IOException("Ambiguous config " + config);
             index.replaceAll((n, owners) -> List.copyOf(owners));
             resources = Map.copyOf(index);
+            var targets=(Map<Path,String>)resolver.getMethod("languageModules").invoke(nested);
+            languageLayer=LanguageLayer.create(this,targets,mods,resources);
             var transforms = Class.forName("mc.unity.adapter.common.AccessTransforms", true, this);
             var overlay = (Map<String, byte[]>)transforms
                               .getMethod("prepare", Collection.class, ClassLoader.class, boolean.class)
@@ -269,6 +286,7 @@ public final class GameLoader extends URLClassLoader {
                 metadataFailure = new IOException("Closing early mod metadata", e);
             }
         }
+        languageLayer=null;
         mods.clear();
         neoMods.clear();
         forgeMods.clear();
@@ -356,6 +374,7 @@ public final class GameLoader extends URLClassLoader {
         return entry==null?null:jar.getInputStream(entry);
     }
     private boolean privateService(String n) {
+        if (n.equals("META-INF/services/net.neoforged.neoforgespi.language.IModLanguageLoader"))return false;
         return n.startsWith("META-INF/services/") &&
             reserved(n.substring("META-INF/services/".length()).replace('.', '/'));
     }

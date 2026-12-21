@@ -33,3 +33,7 @@ OW2 ASM 9.10.1 的 BSD 三条款许可位于 `META-INF/licenses/ASM-LICENSE.txt`
 Tom’s Simple Storage、JEI Fabric 30.42.0.236（内嵌 Mezz Config 0.6.6）、Simple Voice Chat 和 Jade 的作者发布文件用于本机测试。发行 ZIP 和 Evidence 中仅提供 Unity 运行包与测试结果；作者模组需通过各自发布渠道获取。
 
 NightConfig 所用 LGPLv3 引用的 GPLv3 完整条款位于 `META-INF/licenses/GPL-3.0.txt`。本机另核对了 JEI NeoForge 30.42.0.236、Architectury Fabric 21.2.14 与 ForgeConfigAPIPort 26.2.1（Fabric 和 NeoForge 原包）。0.5.3 的 Fabric Loader 接口与版本比较组件取自 0.19.5，Forge 客户端流体扩展来自 Forge 65.1.5；源码和许可证分别见主 JAR 内 `META-INF/unity-sources/`、`META-INF/licenses/`。
+
+0.5.3-Beta.2 使用 FancyModLoader 11.0.16 的语言 SPI、加载问题记录和版本查询，使用 NeoForge Bus 8.0.5 的事件总线构建器及实现，适用 LGPL-2.1-only。Unity 在共享类加载域中编译这些实现，对跨包密封声明作了调整。对应源码随主 JAR 保存在 `META-INF/unity-sources/net/neoforged/`。[FML 源码包](https://maven.neoforged.net/releases/net/neoforged/fancymodloader/loader/11.0.16/loader-11.0.16-sources.jar) [Bus 源码包](https://maven.neoforged.net/releases/net/neoforged/bus/8.0.5/bus-8.0.5-sources.jar)
+
+Bus 使用 TypeTools 0.6.3 解析泛型监听器，适用 Apache License 2.0，完整条款见主 JAR 的 `META-INF/licenses/Apache-2.0.txt`。对应源码与原版权声明随主 JAR 保存在 `META-INF/unity-sources/net/jodah/typetools/`。[TypeTools 源码包](https://repo.maven.apache.org/maven2/net/jodah/typetools/0.6.3/typetools-0.6.3-sources.jar)

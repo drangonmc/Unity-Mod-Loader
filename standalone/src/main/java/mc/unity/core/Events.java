@@ -266,6 +266,9 @@ public final class Events {
                 catch (Throwable failure) { shutdownFailure(slot.consumer.getClass().getName(), failure); }
             }
         }
+        public void postAt(byte priority,T event) {
+            for(var slot:listeners)if(slot.priority==priority)slot.consumer.accept(event);
+        }
         public void post(T event) {
             for (var listener : listeners)
                 listener.consumer.accept(event);

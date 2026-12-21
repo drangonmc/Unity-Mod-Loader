@@ -44,7 +44,7 @@ public final class Renderers {
         net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers.fire();
         var list = net.neoforged.fml.ModList.get();
         for (var info : list.getMods()) {
-            list.getModContainerById(info.getModId()).orElseThrow().getEventBus().post(new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions());
+            list.getModContainerById(info.getModId()).orElseThrow().unityPost(new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions());
             list.getModContainerById(info.getModId())
                 .orElseThrow()
                 .getEventBus()

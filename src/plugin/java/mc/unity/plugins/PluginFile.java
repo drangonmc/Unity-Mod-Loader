@@ -147,36 +147,72 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
         final PluginFile file;
         final Host host;
         private URLClassLoader libraries;
-        private final java.lang.ref.ReferenceQueue<Object> released=new java.lang.ref.ReferenceQueue<>();
-        private final Set<java.lang.ref.WeakReference<Object>> ownedResources=new HashSet<>();
+        private final Set<java.util.Timer> timers = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final Set<java.util.concurrent.ExecutorService> pools = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final java.lang.ref.ReferenceQueue<Thread> releasedThreads = new java.lang.ref.ReferenceQueue<>();
+        private final Set<java.lang.ref.WeakReference<Thread>> threads = new HashSet<>();
         private boolean resourcesClosed;
-        synchronized void own(Object resource) {
-            if (resourcesClosed) stop(resource);
-            else {
-                for(var stale=released.poll();stale!=null;stale=released.poll())ownedResources.remove(stale);
-                ownedResources.add(new java.lang.ref.WeakReference<>(resource,released));
+
+        void own(Object resource) {
+            List<java.util.concurrent.ExecutorService> older = List.of();
+            boolean closing;
+            synchronized (this) {
+                closing=resourcesClosed;
+                if (!closing) {
+                    if (resource instanceof java.util.Timer timer) {
+                        timers.add(timer);
+                    } else if (resource instanceof java.util.concurrent.ExecutorService pool) {
+                        older = List.copyOf(pools);
+                        pools.add(pool);
+                    } else if (resource instanceof Thread thread) {
+                        for (var stale=releasedThreads.poll(); stale!=null; stale=releasedThreads.poll()) threads.remove(stale);
+                        threads.add(new java.lang.ref.WeakReference<>(thread,releasedThreads));
+                    }
+                }
+            }
+            if (closing) { stop(resource); return; }
+            // A third-party executor can implement isTerminated itself. Query outside the loader lock.
+            for (var pool : older) {
+                if (pool==resource) continue;
+                try {
+                    if (pool.isTerminated()) synchronized (this) { pools.remove(pool); }
+                } catch (RuntimeException failure) {
+                    Host.LOG.log(java.util.logging.Level.WARNING,"Checking plugin executor termination",failure);
+                }
             }
         }
+
         private static void stop(Object resource) {
             if (resource instanceof java.util.Timer timer) timer.cancel();
             else if (resource instanceof java.util.concurrent.ExecutorService pool) pool.shutdownNow();
             else if (resource instanceof Thread thread && thread!=Thread.currentThread() && thread.isAlive()) thread.interrupt();
         }
+
         private void closeResources() {
-            List<Object> snapshot;
+            var snapshot = new ArrayList<Object>();
             synchronized (this) {
                 resourcesClosed = true;
-                snapshot = ownedResources.stream().map(java.lang.ref.Reference::get).filter(Objects::nonNull).toList();
-                ownedResources.clear();
+                snapshot.addAll(timers);
+                snapshot.addAll(pools);
+                threads.forEach(ref -> { var thread=ref.get(); if (thread!=null) snapshot.add(thread); });
+                timers.clear();
+                pools.clear();
+                threads.clear();
             }
-            snapshot.forEach(Loader::stop);
+            for (var resource : snapshot) {
+                try { stop(resource); }
+                catch (RuntimeException failure) { Host.LOG.log(java.util.logging.Level.WARNING,"Closing plugin resource",failure); }
+            }
         }
         JavaPlugin plugin;
         void enable() { plugin.setEnabled(true); }
         @Override public void close() throws IOException {
-            closeResources();
-            try { if (libraries != null) libraries.close(); }
-            finally { try { closeArchive(); } finally { super.close(); } }
+            try {
+                closeResources();
+            } finally {
+                try { if (libraries != null) libraries.close(); }
+                finally { try { closeArchive(); } finally { super.close(); } }
+            }
         }
         private URL ownResource(String name) {return super.findResource(name);}
         @Override public URL findResource(String name) {
