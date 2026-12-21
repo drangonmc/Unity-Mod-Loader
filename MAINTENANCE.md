@@ -1,5 +1,19 @@
 # Unity 维护索引
 
+## 0.6.8 Beta 开发候选
+
+源码 `D:/测试/Unity-0.6.8`，构建、运行与验收 `E:/UnityQA/068`，候选 `rc2`。实际运行 JAR SHA-256 为 `3559245a3582eea00c174cd58b269da2abce2426ebb7d4b2a7620d61df605d33`。
+
+| 位置 | 维护要点 |
+| --- | --- |
+| PlainItemTransactions.stage、Batch | 真实处理器模拟同槽累计请求，按本次增量返回。快照记录该层全部已暂存的变更，因此子事务撤销后父层原有数量仍可读取。仅普通 Forge 的同一端口与槽位、同方向、相同资源可以合并为一次最终写入。 |
+| Change.apply、settleExact | 原生操作先登记可撤销日志。根提交前复查路由、端口、组件、数量和模拟结果；若普通处理器最后发生可逆短写，仅撤销可核对的准确差量。拒绝复原的非标准提供者会报错。 |
+| Reservation.enlist | 由调用方将跨 tick 的一次性预约加入当前作用域，保留其自有参与者。等待玩家时原根事务已关闭，持有其他原生日志的事务不得拆成预约。 |
+| review68/MixedProbe.java、session.py | 上游 move 和 moveStacking 收到真实非空的子事务。独立记录验证嵌套撤销、根回调次数和先取走物品后的冲突。混装服保留 108 个模组和原有 18 个插件，观察插件另计。 |
+| review68/ExactContract.java、SavedBulk.java、delivery.py | 130 组短写返回值及可逆复原、72 组原有部分接收、离线读盘、插件字节复编、发行包冷重建与散列核验。实测和边界详见同目录 AUDIT.md。 |
+
+Forge 40/40、NeoForge 175/175 上游样本在原生平台和候选通过。静态成员匹配 Forge 2883/8689、NeoForge 4772/10629。完整官方 API 行为门槛仍开放，本地候选未打标签。
+
 ## 0.6.7 Beta 开发候选
 
 源码位于 `D:/测试/Unity-0.6.7`，生成物、服务端、客户端、测试存档和交付位于 `E:/UnityQA/067/`。实测加载器 SHA-256 为 `e1e2c4439c73b2e4ef16b65c539d584a9ea0c47c38e0badec55bdc93a1ffcc9c`。

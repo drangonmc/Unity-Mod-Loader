@@ -1,4 +1,12 @@
-# Unity 0.6.7 Beta 开发候选
+# Unity 0.6.8 Beta 开发候选
+
+Minecraft 26.2，Java 25。调用方持有 NeoForge 混合事务时，普通 Forge `IItemHandler` 在同槽、同向、相同物品及组件下可以累计一个物品栈。内层提交合并至父作用域，最外层提交才写入普通 Forge 库存。调用方须处理未接收的余量。
+
+Storage Drawers 与 Tom’s Storage 作者原包已在 108 模组、18 插件组合完成双客户端整组、容量限制、内外层回滚、拆线、竞争取物和重启验证。正式标签须等全部官方 API 行为验收通过。
+
+[实测清单与限制](standalone/tests/reference/review68/AUDIT.md) · [维护索引](MAINTENANCE.md)
+
+## 0.6.7 历史记录
 
 Minecraft 26.2，Java 25。普通 Forge 物品处理器与 NeoForge 网络库存在已验证的同步入口及批量预约中支持整组存取。Storage Drawers 和 Tom’s Storage 作者原包在 108 模组、18 插件环境通过双真实客户端测试。两种目标各剩 7 件空间时，64 件请求均只移动 7 件。无关的同区块挖掘保留预约；实际拆线和玩家先取走物品会拒绝旧预约。
 

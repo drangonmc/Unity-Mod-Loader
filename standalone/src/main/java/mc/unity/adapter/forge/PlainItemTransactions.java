@@ -5,7 +5,7 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.capabilities.*;
 import net.minecraftforge.items.IItemHandler;
@@ -17,8 +17,8 @@ import net.neoforged.neoforge.transfer.transaction.*;
 /** A Forge inventory may be a remote network. Only simulate during preparation, on the real route. */
 public final class PlainItemTransactions {
     private static final ThreadLocal<Batch> current = new ThreadLocal<>();
-    // A synchronous Forge caller can receive the actual result after commit. A caller-owned
-    // NeoForge transaction cannot revise counts previously promised to arbitrary participants.
+    // A standalone call returns the actual count. An enclosing transaction instead owns
+    // a promise: either the entire staged amount settles or the root is aborted.
     private static final ThreadLocal<Counted> counted = new ThreadLocal<>();
     private static final class Counted {
         Change authorized;
@@ -28,32 +28,22 @@ public final class PlainItemTransactions {
     static int independent(ResourceHandler<ItemResource> handler,int slot,ItemResource item,int amount,
                            boolean insert,boolean simulate) {
         if(counted.get()!=null)throw new IllegalStateException("Reentrant independent transfer");
-        var receipt=new Counted();
         try(var root=Transaction.openRoot()){
-            counted.set(receipt);
             int moved=move(handler,slot,item,amount,insert,root);
             if(moved<0 || moved>amount)throw new IllegalStateException("Invalid native transfer amount");
+            if(simulate || moved==0)return moved;
             var batch=current.get();
-            if(batch==null || !pendingForge()){
-                counted.remove();
-                if(!simulate)root.commit();
-                return moved;
-            }
-            if(batch.changes.size()==1 && root.unityOwnsOnly(batch)){
+            if(batch!=null && batch.changes.size()==1 && root.unityOwnsOnly(batch)){
                 var only=batch.changes.getFirst();
                 if(only.slot.port.forge && only.count==moved && only.item.equals(item) && only.insert==insert){
-                    if(simulate)return moved;
+                    var receipt=new Counted();
                     receipt.authorized=only;
-                    root.commit();
-                    return receipt.settled;
+                    counted.set(receipt);
+                    try { root.commit(); return receipt.settled; }
+                    finally { counted.remove(); }
                 }
             }
-        }finally{counted.remove();}
-        // This native handler enlisted other state. Retain its original transaction contract.
-        try(var root=Transaction.openRoot()){
-            int moved=move(handler,slot,item,amount,insert,root);
-            if(moved<0 || moved>amount)throw new IllegalStateException("Invalid native transfer amount");
-            if(!simulate)root.commit();
+            root.commit();
             return moved;
         }
     }
@@ -92,10 +82,11 @@ public final class PlainItemTransactions {
                 var handler=port.forgeHandler();
                 if(handler==null || handler.getSlots()!=size || !unchanged(size,handler.getStackInSlot(i),handler.getClass()) ||
                     move(handler,i,item,count,insert,true)!=count)throw conflict();
-                int actual=move(handler,i,item,count,insert,false);
+                validateRoute();
                 var receipt=counted.get();
-                if(receipt!=null && receipt.authorized==this)receipt.settled=actual;
-                else if(actual!=count)throw conflict();
+                if(receipt!=null && receipt.authorized==this)
+                    receipt.settled=move(handler,i,item,count,insert,false);
+                else settleExact(handler,i,item,count,insert,before);
             } else {
                 var handler=port.neoHandler();
                 if(handler==null || handler.size()!=size || handler.getAmountAsLong(i)!=initialAmount || !unchanged(size,stack(handler,i),handler.getClass()))throw conflict();
@@ -115,22 +106,49 @@ public final class PlainItemTransactions {
             throw new IllegalStateException("Invalid Forge inventory result");
         return insert ? count-result.getCount() : result.getCount();
     }
+    // The provider has just simulated this exact request on the server thread. A short
+    // write breaks the quote. Restore only a verified delta, never an entire container.
+    static void settleExact(IItemHandler handler,int index,ItemResource item,int count,
+                            boolean insert,ItemStack before) {
+        int actual=move(handler,index,item,count,insert,false);
+        if(actual==count)return;
+        if(actual>0){
+            var now=handler.getStackInSlot(index);
+            long expected=(long)before.getCount()+(insert ? actual : -actual);
+            if(now.getCount()!=expected || !now.isEmpty() && !item.matches(now) ||
+                    move(handler,index,item,actual,!insert,true)!=actual ||
+                    move(handler,index,item,actual,!insert,false)!=actual ||
+                    !ItemStack.matches(before,handler.getStackInSlot(index)))
+                throw new IllegalStateException("Forge provider changed its quote and could not reverse the exact delta: "+
+                    handler.getClass().getName()+" slot "+index+" expected "+count+" actual "+actual);
+        }
+        throw conflict();
+    }
     private static int move(ResourceHandler<ItemResource> h,int i,ItemResource item,int count,boolean insert,TransactionContext tx) {
         return insert ? h.insert(i,item,count,tx) : h.extract(i,item,count,tx);
     }
-    private static final class Batch extends SnapshotJournal<Integer> {
+    private static final class Batch extends SnapshotJournal<List<Change>> {
         final ArrayList<Change> changes=new ArrayList<>();
         boolean preparing, resolvingNative;
-        protected Integer createSnapshot(){return changes.size();}
-        protected void revertToSnapshot(Integer length){changes.subList(length,changes.size()).clear();}
-        boolean accepts(Slot slot) {
-            return (!preparing || resolvingNative && slot.port.forge) && !reserves(slot);
+        protected List<Change> createSnapshot(){return List.copyOf(changes);}
+        protected void revertToSnapshot(List<Change> snapshot){
+            changes.clear();
+            changes.addAll(snapshot);
         }
-        boolean reserves(Slot slot) {
-            // Forge does not promise independent slots, reversibility, or a stable identity across faces.
-            return changes.stream().anyMatch(c->slot.port.forge && c.slot.port.forge || c.slot.equals(slot));
+        Change prior(Slot slot) {
+            for(var change:changes)
+                if(change.slot.equals(slot) || slot.port.forge && change.slot.port.forge)return change;
+            return null;
         }
-        protected void onRootCommit(Integer initial) {
+        boolean accepts(Slot slot,ItemResource item,boolean insert){
+            if(preparing && !(resolvingNative && slot.port.forge))return false;
+            var prior=prior(slot);
+            // A single physical Forge call can cover repeated writes on one route, even
+            // across nested scopes. Independent opaque writes cannot be atomically undone.
+            return prior==null || prior.slot.equals(slot) &&
+                   prior.item.equals(item) && prior.insert==insert;
+        }
+        protected void onRootCommit(List<Change> initial) {
             for(var change:changes) if(change.slot.port.forge && change.slot.port.live()) change.slot.port.owner.setChanged();
         }
     }
@@ -151,31 +169,58 @@ public final class PlainItemTransactions {
         if(requested<=0 || item.isEmpty() || !port.live() || !valid.getAsBoolean())return 0;
         var slot=new Slot(port,i);
         var batch=current.get();
-        if(batch!=null && !batch.accepts(slot)) return 0;
-        var route=InventoryRoutes.watch(port.owner);
-        ItemStack before; Class<?> type; int size,count; long initialAmount;
+        if(batch!=null && !batch.accepts(slot,item,insert))return 0;
+        var previous=batch==null ? null : batch.prior(slot);
+        var route=previous==null ? InventoryRoutes.watch(port.owner) : previous.route;
+        route.validate();
+        int reserved=previous==null ? 0 : previous.count;
+        int limit=port.forge ? Math.min(Item.ABSOLUTE_MAX_STACK_SIZE,item.toStack().getMaxStackSize()) : Integer.MAX_VALUE;
+        int remaining=Math.min(requested,limit-reserved);
+        if(remaining<=0)return 0;
+
+        ItemStack before;
+        Class<?> type;
+        int size,offered;
+        long initialAmount;
         if(port.forge) {
-            var h=port.forgeHandler();if(h==null)return 0;
-            size=h.getSlots();if(i<0 || i>=size)return 0;
-            type=h.getClass();before=h.getStackInSlot(i).copy();initialAmount=before.getCount();
+            var handler=port.forgeHandler();
+            if(handler==null || i<0 || i>=handler.getSlots())return 0;
+            type=handler.getClass();
+            size=handler.getSlots();
+            before=handler.getStackInSlot(i).copy();
+            initialAmount=before.getCount();
             if(!suitable(before,item,insert))return 0;
-            int bound=counted.get()==null ? 1 : Math.min(requested,item.toStack().getMaxStackSize());
-            count=move(h,i,item,bound,insert,true);
+            offered=move(handler,i,item,reserved+remaining,insert,true);
+            if(offered>reserved && offered<reserved+remaining &&
+                move(handler,i,item,offered,insert,true)!=offered)return 0;
         } else {
-            var h=port.neoHandler();if(h==null)return 0;
-            size=h.size();if(i<0 || i>=size)return 0;
-            type=h.getClass();before=stack(h,i).copy();initialAmount=h.getAmountAsLong(i);
+            var handler=port.neoHandler();
+            if(handler==null || i<0 || i>=handler.size())return 0;
+            type=handler.getClass();
+            size=handler.size();
+            before=stack(handler,i).copy();
+            initialAmount=handler.getAmountAsLong(i);
             if(!suitable(before,item,insert))return 0;
-            try(var probe=Transaction.open(context)){ count=move(h,i,item,requested,insert,probe); }
+            try(var probe=Transaction.open(context)){
+                offered=move(handler,i,item,reserved+remaining,insert,probe);
+            }
         }
-        if(count<0 || count>requested)throw new IllegalStateException("Invalid simulated item count");
-        if(count==0 || simulate)return count;
+        if(previous!=null && (!previous.valid.getAsBoolean() || !previous.unchanged(size,before,type)
+                || previous.initialAmount!=initialAmount))throw conflict();
+        if(offered<0 || offered>reserved+remaining)throw new IllegalStateException("Invalid simulated item count");
+        if(offered<=reserved)return 0;
+        int delta=offered-reserved;
+        if(simulate)return delta;
+
         batch=current.get();
         if(batch==null){batch=new Batch();current.set(batch);}
-        if(!batch.accepts(slot))return 0;
+        if(!batch.accepts(slot,item,insert) || batch.prior(slot)!=previous)return 0;
         batch.updateSnapshots(context);
-        batch.changes.add(new Change(slot,before,initialAmount,size,type,item,count,insert,valid,route));
-        return count;
+        BooleanSupplier tokens=previous==null ? valid : ()->previous.valid.getAsBoolean() && valid.getAsBoolean();
+        var change=new Change(slot,before,initialAmount,size,type,item,offered,insert,tokens,route);
+        if(previous==null)batch.changes.add(change);
+        else batch.changes.set(batch.changes.indexOf(previous),change);
+        return delta;
     }
     private static boolean suitable(ItemStack stack,ItemResource value,boolean insert) {
         return stack.isEmpty() ? insert : value.matches(stack);
@@ -193,16 +238,27 @@ public final class PlainItemTransactions {
         }
         private void checkThread(){if(thread!=Thread.currentThread())throw new IllegalStateException("Wrong reservation thread");}
         public void close(){checkThread();closed=true;}
-        public void commit() {
+        /** Rejoin the caller's current scope after waiting for player input. The quote is single-use. */
+        public void enlist(TransactionContext tx) {
             checkThread();
             if(closed)throw new IllegalStateException("Reservation already closed");
+            if(tx==null || tx!=Transaction.getCurrentOpenedTransaction())
+                throw new IllegalStateException("Expected the current transaction");
+            var batch=current.get();
+            if(batch!=null && (batch.preparing || !batch.changes.isEmpty()))
+                throw new IllegalStateException("Cannot merge independent inventory reservations");
             closed=true;
             if(player!=null && (player.connection==null || !player.connection.isAcceptingMessages() ||
                 player.level().getServer().getPlayerList().getPlayer(player.getUUID())!=player))
                 throw new ConcurrentModificationException("Transfer initiator disconnected");
             changes.forEach(Change::validateRoute);
+            if(batch==null){batch=new Batch();current.set(batch);}
+            batch.updateSnapshots(tx);
+            batch.changes.addAll(changes);
+        }
+        public void commit() {
             try(var tx=Transaction.openRoot()){
-                var b=new Batch();b.updateSnapshots(tx);b.changes.addAll(changes);current.set(b);
+                enlist(tx);
                 tx.commit();
             }
         }
