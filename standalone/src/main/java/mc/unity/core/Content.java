@@ -171,7 +171,17 @@ public final class Content {
             Events.INIT.post(null);
             for (Registry registry : registries()) {
                 Events.REGISTRY.post(registry);
-                for (var group : groups)
+                Iterable<Group> registrations = groups;
+                if (registry == BuiltInRegistries.RECIPE_SERIALIZER) {
+                    // Both peers have registered their blocks and items by this phase. Give their
+                    // serializers the same IDs before allocating IDs for client display recipes.
+                    var gameplayNamespaces = new HashSet<String>();
+                    BuiltInRegistries.BLOCK.keySet().forEach(id -> gameplayNamespaces.add(id.getNamespace()));
+                    BuiltInRegistries.ITEM.keySet().forEach(id -> gameplayNamespaces.add(id.getNamespace()));
+                    registrations = groups.stream().filter(group -> registry.key().equals(group.type))
+                        .sorted(Comparator.comparing(group -> !gameplayNamespaces.contains(group.owner))).toList();
+                }
+                for (var group : registrations)
                     if (registry.key().equals(group.type)) {
                         try {
                             group.register.accept(registry);

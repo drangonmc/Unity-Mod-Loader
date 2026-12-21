@@ -12,7 +12,9 @@ public final class StorageClient {
     public static CompletableFuture<ModelBakery.BakingResult> baked(CompletableFuture<ModelBakery.BakingResult> future, ModelBakery bakery,net.minecraft.client.resources.model.sprite.MaterialBaker materials) {
         return future.thenApply(old -> {
             var result=new ModelBakery.BakingResult(old.missingModels(),new IdentityHashMap<>(old.blockStateModels()),new HashMap<>(old.itemStackModels()),new HashMap<>(old.itemProperties()));
-            Platforms.clientModEvent(new ModelEvent.ModifyBakingResult(result,id->materials.get(new net.minecraft.client.resources.model.sprite.Material(id),()->"Unity model event").sprite(),bakery));return result;
+            Platforms.clientModEvent(new ModelEvent.ModifyBakingResult(result,id->materials.get(new net.minecraft.client.resources.model.sprite.Material(id),()->"Unity model event").sprite(),bakery));var forge=net.minecraftforge.client.event.ModelEvent.ModifyBakingResult.BUS;
+            if(forge.hasListeners())forge.post(new net.minecraftforge.client.event.ModelEvent.ModifyBakingResult(bakery,result));
+            return result;
         });
     }
     public static void tints(List<?> sources,it.unimi.dsi.fastutil.ints.IntList values,net.minecraft.client.renderer.block.BlockAndTintGetter level,

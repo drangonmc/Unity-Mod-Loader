@@ -25,6 +25,19 @@ public final class PacketDistributor<T> {
         }, false);
     public static final PacketDistributor<net.minecraft.world.entity.Entity> TRACKING_ENTITY_AND_SELF=new PacketDistributor<>(PacketFlow.CLIENTBOUND,
         e->payload->((ServerLevel)e.level()).getChunkSource().sendToTrackingPlayersAndSelf(e,new ClientboundCustomPayloadPacket(payload)),false);
+    public record TargetPoint(ServerPlayer excluded, double x, double y, double z, double r2,
+                              net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim) {
+        public TargetPoint(double x,double y,double z,double radius,
+                           net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim) {
+            this(null,x,y,z,radius,dim);
+        }
+    }
+    public static final PacketDistributor<TargetPoint> NEAR = new PacketDistributor<>(PacketFlow.CLIENTBOUND,
+        point -> payload -> {
+            var level=mc.unity.adapter.forge.GameEvents.server().getLevel(point.dim());
+            if(level!=null)net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(
+                level,point.excluded(),point.x(),point.y(),point.z(),point.r2(),payload);
+        },false);
     private final PacketFlow flow;
     private final Function<T, Consumer<CustomPacketPayload>> target;
     private final boolean noArg;

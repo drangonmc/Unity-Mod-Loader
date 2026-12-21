@@ -109,6 +109,8 @@ def build(binary,source,out):
         for n in sorted(upstream.namelist()):
             if not n.startswith(PREFIX) or not n.endswith(".class"): continue
             base=n[len(PREFIX):-6].split("$")[0]
+            # Unity compiles its corresponding Transaction source with the native inventory preparation phase.
+            if base=="transfer/transaction/Transaction":continue
             if not (base.startswith(PACKAGES) or base in CLASSES):continue
             data=upstream.read(n)
             if n==PREFIX+"client/ClientCommandHandler.class":

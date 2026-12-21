@@ -21,9 +21,13 @@ public final class TooltipBridge {
     private static volatile Map<Class<? extends TooltipComponent>,Function<TooltipComponent,ClientTooltipComponent>> factories=Map.of();
     public static void initialize(){
         var registered=new HashMap<Class<? extends TooltipComponent>,Function<TooltipComponent,ClientTooltipComponent>>();
-        Platforms.clientModEvent(new RegisterClientTooltipComponentFactoriesEvent(registered));factories=Map.copyOf(registered);
+        Platforms.clientModEvent(new RegisterClientTooltipComponentFactoriesEvent(registered));
+        var forge = new net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent(registered);
+        ((mc.unity.adapter.forge.CommandBus<net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent>)
+            net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent.BUS).dispatch(forge);
+        factories=Map.copyOf(registered);
     }
-    public static void clear(){current.remove();factories=Map.of();}
+    public static void clear(){current.remove();factories=Map.of();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent.BUS).clear();}
     public static ClientTooltipComponent component(TooltipComponent source){
         var factory=factories.get(source.getClass());return factory==null?null:Objects.requireNonNull(factory.apply(source));
     }

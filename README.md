@@ -1,4 +1,14 @@
-# Unity 0.6.4 Beta 开发候选
+# Unity 0.6.5 Beta 开发候选
+
+Minecraft 26.2，Java 25。Bukkit/Paper 插件放入服务器的 `plugins/` 目录。
+
+Storage Drawers Forge 26.2.0.1 的普通物品处理器和 Tom’s Storage NeoForge 2.11.3 已完成双向存取实测。108 个服务端模组、两个各运行 116 个模组的真实客户端及原有 18 个插件参与。两个方向均验证了带损耗物品的提交与回滚、取消漏斗拉取后的数量，以及完整重启后机器和双方背包的存档。
+
+本地候选、源码与 Evidence 位于 `E:/UnityQA/065/delivery/`。全部官方 API 行为验收通过后才打标签。
+
+[本次测试与兼容范围](standalone/tests/reference/review65/AUDIT.md) · [维护索引](MAINTENANCE.md)
+
+## 0.6.4 历史记录
 
 MC 26.2 · Java 25 · Forge 65.1.5 · NeoForge 26.2.0.93 · Fabric Loader 0.19.5。Bukkit/Paper 插件放在服务器的 `plugins/` 目录。
 

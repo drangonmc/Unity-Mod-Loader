@@ -166,6 +166,8 @@ public final class ForgeCommands {
         for(var bus:java.util.List.of(net.minecraftforge.server.permission.events.PermissionGatherEvent.BUS,net.minecraftforge.server.permission.events.PermissionGatherEvent.Handler.BUS,net.minecraftforge.server.permission.events.PermissionGatherEvent.Nodes.BUS))((CommandBus<?>)bus).clear();
         ((CommandBus<?>)net.minecraftforge.event.entity.player.PlayerEvent.Clone.BUS).clear();
         ((CancelBus<?>)net.minecraftforge.event.entity.player.PermissionsChangedEvent.BUS).clear();
+        ((CancelBus<?>)net.minecraftforge.event.ItemStackedOnOtherEvent.BUS).clear();
+        ((CancelBus<?>)net.minecraftforge.event.entity.player.EntityItemPickupEvent.BUS).clear();
         net.minecraftforge.event.BuildCreativeModeTabContentsEvent.clear();
         net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent.clear();
         net.minecraftforge.fml.event.lifecycle.FMLDedicatedServerSetupEvent.clear();net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent.clear();

@@ -3,7 +3,9 @@ import argparse, hashlib, io, json, zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
 GROUPS={
-    'machine-mods':('net/mego/quietquarry','com/guilei12/dronemod','quietquarry','logisticsdrones','MachineModPatches'),
+    'machine-mods':('net/mego/quietquarry','com/guilei12/dronemod','quietquarry','logisticsdrones','MachineModPatches',
+                    'com/jaquadro/minecraft/storagedrawers','storagedrawers:',
+                    'com/tom/storagemod','toms_storage:'),
     'library-spi':('puzzleslib','unity-puzzles-platform','PuzzlesModules','META-INF/unity/puzzles','dormant-abi.tsv'),
     'data-rules':('tinypipes:', 'optional-data.json'),
     'optional-mixin':('amecs_key_modifiers','de/siphalor/amecs'),

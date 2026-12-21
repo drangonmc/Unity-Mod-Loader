@@ -114,7 +114,7 @@ public final class ForgeClientEvents {
     public static void clear(){
         ((mc.unity.adapter.forge.CancelBus<?>)net.minecraftforge.client.event.RenderHandEvent.BUS).clear();
         bakeries.clear();
-        for(var bus:List.of(TickEvent.RenderTickEvent.Pre.BUS,TickEvent.RenderTickEvent.Post.BUS,TextureStitchEvent.Post.BUS,ModelEvent.BakingCompleted.BUS))
+        for(var bus:List.of(TickEvent.RenderTickEvent.Pre.BUS,TickEvent.RenderTickEvent.Post.BUS,TextureStitchEvent.Post.BUS,ModelEvent.ModifyBakingResult.BUS,ModelEvent.BakingCompleted.BUS))
             ((mc.unity.adapter.forge.CommandBus<?>)bus).clear();
         for(var bus:List.of(ClientChatEvent.BUS,ClientChatReceivedEvent.BUS,CustomizeGuiOverlayEvent.BossEventProgress.BUS))
             ((mc.unity.adapter.forge.CancelBus<?>)bus).clearFamily();

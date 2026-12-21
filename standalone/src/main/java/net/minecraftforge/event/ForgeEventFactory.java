@@ -15,6 +15,21 @@ import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.BlockEvent.BlockToolModificationEvent;
 public final class ForgeEventFactory {
+    public static int onItemPickup(net.minecraft.world.entity.item.ItemEntity entity, net.minecraft.world.entity.player.Player player) {
+        var bus=net.minecraftforge.event.entity.player.EntityItemPickupEvent.BUS;
+        if(!bus.hasListeners())return 0;
+        if(entity.hasPickUpDelay())return -1;
+        var event=new net.minecraftforge.event.entity.player.EntityItemPickupEvent(player,entity);
+        if(bus.post(event))return -1;
+        return event.getResult()==net.minecraftforge.common.util.Result.ALLOW?1:0;
+    }
+    public static boolean onItemStackedOn(net.minecraft.world.item.ItemStack carried,net.minecraft.world.item.ItemStack clicked,
+            net.minecraft.world.inventory.Slot slot,net.minecraft.world.inventory.ClickAction action,
+            net.minecraft.world.entity.player.Player player,net.minecraft.world.entity.SlotAccess access) {
+        var bus=ItemStackedOnOtherEvent.BUS;
+        return bus.hasListeners() && bus.post(new ItemStackedOnOtherEvent(carried,clicked,slot,action,player,access));
+    }
+
     public static int getItemBurnTime(net.minecraft.world.item.ItemStack stack,int duration,net.minecraft.world.item.crafting.RecipeType<?> recipe){
         var bus=net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent.BUS;
         if(!bus.hasListeners())return duration;

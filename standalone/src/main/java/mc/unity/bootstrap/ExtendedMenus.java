@@ -24,7 +24,7 @@ final class ExtendedMenus {
             })));
         plan.add("net/minecraft/world/inventory/MenuType",202,"NeoForge menus","factory dispatch",(cf,m)->{
             int[] hits={0,0};
-            var out=cf.transformClass(m,(b,element)->{
+            var out=cf.transformClass(m,((ClassTransform)(b,element)->{
                 if(element instanceof MethodModel method && method.methodName().equalsString("<init>") && method.methodTypeSymbol().parameterType(0).equals(supplier)){
                     b.transformMethod(method,MethodTransform.transformingCode((c,e)->{
                         if(e instanceof ReturnInstruction){hits[0]++;c.aload(1).invokestatic(helper,"checkFactory",MethodTypeDesc.of(CD_void,CD_Object));}c.with(e);
@@ -38,7 +38,19 @@ final class ExtendedMenus {
                         public void accept(CodeBuilder c,CodeElement e){c.with(e);}
                     }));
                 }else b.with(element);
-            });if(hits[0]!=1 || hits[1]!=1)throw new IllegalStateException("Menu factory anchors");return out;
+            }).andThen(ClassTransform.endHandler(outClass->{
+                var faces=new java.util.ArrayList<ClassDesc>();m.interfaces().forEach(face->faces.add(face.asSymbol()));
+                var extension=ClassDesc.of("net.minecraftforge.common.extensions.IForgeMenuType");
+                faces.add(extension);outClass.withInterfaceSymbols(faces);
+                var buf=ClassDesc.of("net.minecraft.network.FriendlyByteBuf");
+                outClass.withMethodBody("create",MethodTypeDesc.of(CD_Object,CD_int,inv,buf),ClassFile.ACC_PUBLIC,code->{
+                    var forgeFactory=ClassDesc.of("net.minecraftforge.network.IContainerFactory");var vanilla=code.newLabel();
+                    code.aload(0).getfield(type,"constructor",supplier).dup().instanceOf(forgeFactory).ifeq(vanilla)
+                        .checkcast(forgeFactory).iload(1).aload(2).aload(3)
+                        .invokeinterface(forgeFactory,"create",MethodTypeDesc.of(menu,CD_int,inv,buf)).areturn()
+                        .labelBinding(vanilla).iload(1).aload(2).invokeinterface(supplier,"create",MethodTypeDesc.of(menu,CD_int,inv)).areturn();
+                });
+            })));if(hits[0]!=1 || hits[1]!=1)throw new IllegalStateException("Menu factory anchors");return out;
         });
         plan.add("net/minecraft/server/level/ServerPlayer",173,"NeoForge menus","send before open screen",(cf,m)->{
             int[] hits={0};var out=cf.transformClass(m,ClassTransform.transformingMethodBodies(

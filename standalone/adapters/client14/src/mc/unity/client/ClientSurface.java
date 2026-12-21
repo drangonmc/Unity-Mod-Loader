@@ -25,12 +25,23 @@ public final class ClientSurface {
     }
     private static final ClassValue<Boolean> contextual = new ClassValue<>(){
         protected Boolean computeValue(Class<?> type){
-            try{return type.getMethod("collectParts",net.minecraft.client.renderer.block.BlockAndTintGetter.class,net.minecraft.core.BlockPos.class,
+            try{return type.getMethod("collectParts",net.minecraft.util.RandomSource.class,java.util.List.class,net.minecraftforge.client.model.data.ModelData.class).getDeclaringClass()!=net.minecraft.client.renderer.block.dispatch.BlockStateModel.class ||
+                    type.getMethod("collectParts",net.minecraft.client.renderer.block.BlockAndTintGetter.class,net.minecraft.core.BlockPos.class,
                     net.minecraft.world.level.block.state.BlockState.class,net.minecraft.util.RandomSource.class,java.util.List.class).getDeclaringClass()!=net.minecraft.client.renderer.block.dispatch.BlockStateModel.class;}
             catch(NoSuchMethodException failure){throw new IllegalStateException("Missing contextual model ABI",failure);}
         }
     };
     public static boolean contextual(net.minecraft.client.renderer.block.dispatch.BlockStateModel model){return contextual.get(model.getClass());}
+    public static void collect(net.minecraft.client.renderer.block.dispatch.BlockStateModel model,
+                               net.minecraft.client.renderer.block.BlockAndTintGetter world,net.minecraft.core.BlockPos pos,
+                               net.minecraft.world.level.block.state.BlockState state,net.minecraft.util.RandomSource random,
+                               java.util.List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts) {
+        var ext=(net.minecraftforge.client.extensions.IForgeBlockStateModel)model;
+        var tile=world.getBlockEntity(pos);
+        var data=tile instanceof net.minecraftforge.client.model.data.ModelDataManager.DataSource source ?
+            source.getModelData() : net.minecraftforge.client.model.data.ModelData.EMPTY;
+        ext.collectParts(random,parts,ext.getModelData(world,pos,state,data));
+    }
     public static void particles(net.minecraft.client.particle.ParticleResources resources){
         mc.unity.runtime.Platforms.clientModEvent(new net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent(resources));
         var bus=net.minecraftforge.client.event.RegisterParticleProvidersEvent.BUS;

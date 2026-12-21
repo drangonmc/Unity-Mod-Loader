@@ -28,7 +28,7 @@ public final class ItemTransfers {
             var opt=((ICapabilityProvider)be).getCapability(ForgeCapabilities.ITEM_HANDLER,side);
             var handler=opt==null?null:opt.orElse(null);
             if(handler==null || handler instanceof NeoSlots || InventoryCaps.synthesized(handler))return null;
-            return new ForgeSlots(be,opt,handler);
+            return new ForgeSlots(be,side,opt,handler);
         }finally{path.remove(key);if(path.isEmpty())resolving.remove();}
     }
     static IItemHandler fromNeo(BlockEntity be,Direction side,java.util.function.BooleanSupplier present){
@@ -64,8 +64,8 @@ public final class ItemTransfers {
         }
     }
     private static final class ForgeSlots extends SnapshotJournal<List<ItemStack>> implements ResourceHandler<ItemResource> {
-        final BlockEntity owner;final LazyOptional<?> token;final IItemHandler slots;
-        ForgeSlots(BlockEntity owner,LazyOptional<?> token,IItemHandler slots){this.owner=owner;this.token=token;this.slots=slots;}
+        final Direction side; final BlockEntity owner;final LazyOptional<?> token;final IItemHandler slots;
+        ForgeSlots(BlockEntity owner,Direction side,LazyOptional<?> token,IItemHandler slots){this.side=side;this.owner=owner;this.token=token;this.slots=slots;}
         boolean available(){return live(owner) && token.isPresent();}
         protected List<ItemStack> createSnapshot(){
             var snapshot=new ArrayList<ItemStack>(slots.getSlots());
@@ -77,14 +77,17 @@ public final class ItemTransfers {
                 if(!ItemStack.matches(slots.getStackInSlot(i),snapshot.get(i)))((IItemHandlerModifiable)slots).setStackInSlot(i,snapshot.get(i));
         }
         protected void onRootCommit(List<ItemStack> snapshot){owner.setChanged();}
-        public int size(){return available()?slots.getSlots():0;}
-        public ItemResource getResource(int i){return available()?ItemResource.of(slots.getStackInSlot(i)):ItemResource.EMPTY;}
-        public long getAmountAsLong(int i){return available()?slots.getStackInSlot(i).getCount():0;}
-        public boolean isValid(int i,ItemResource value){return available() && (value.isEmpty() || slots.isItemValid(i,value.toStack()));}
-        public long getCapacityAsLong(int i,ItemResource value){return isValid(i,value)?slots.getSlotLimit(i):0;}
+        IItemHandler view(){return slots instanceof IItemHandlerModifiable ? slots : PlainItemTransactions.view(owner,side,slots);}
+        public int size(){return available()?view().getSlots():0;}
+        public ItemResource getResource(int i){return available()?ItemResource.of(view().getStackInSlot(i)):ItemResource.EMPTY;}
+        public long getAmountAsLong(int i){return available()?view().getStackInSlot(i).getCount():0;}
+        public boolean isValid(int i,ItemResource value){return available() && (value.isEmpty() || view().isItemValid(i,value.toStack()));}
+        public long getCapacityAsLong(int i,ItemResource value){return isValid(i,value)?view().getSlotLimit(i):0;}
         public int insert(int i,ItemResource value,int amount,TransactionContext tx){
             if(amount<0 || value.isEmpty())throw new IllegalArgumentException("Invalid insertion");
-            if(amount==0 || !available() || !(slots instanceof IItemHandlerModifiable))return 0;
+            if(amount==0 || !available())return 0;
+            if(!(slots instanceof IItemHandlerModifiable))
+                return PlainItemTransactions.stage(owner,side,token,slots,i,value,amount,true,tx);
             updateSnapshots(tx);
             var left=slots.insertItem(i,value.toStack(amount),false);
             if(left.getCount()>amount || !left.isEmpty() && !value.matches(left))throw new IllegalStateException("Invalid Forge remainder");
@@ -92,7 +95,10 @@ public final class ItemTransfers {
         }
         public int extract(int i,ItemResource value,int amount,TransactionContext tx){
             if(amount<0 || value.isEmpty())throw new IllegalArgumentException("Invalid extraction");
-            if(amount==0 || !available() || !(slots instanceof IItemHandlerModifiable) || !value.matches(slots.getStackInSlot(i)))return 0;
+            if(amount==0 || !available())return 0;
+            if(!(slots instanceof IItemHandlerModifiable))
+                return PlainItemTransactions.stage(owner,side,token,slots,i,value,amount,false,tx);
+            if(!value.matches(slots.getStackInSlot(i)))return 0;
             updateSnapshots(tx);
             var taken=slots.extractItem(i,amount,false);
             if(taken.getCount()>amount || !taken.isEmpty() && !value.matches(taken))throw new IllegalStateException("Invalid Forge extraction");

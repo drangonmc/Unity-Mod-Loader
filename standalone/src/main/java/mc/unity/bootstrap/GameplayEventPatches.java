@@ -98,16 +98,37 @@ final class GameplayEventPatches {
                 });
             }));hits(c,3,1);return bytes;
         });
+        plan.add(MENU,164,"Forge inventory","stack interaction after vanilla overrides",(cf,m)->{
+            int[] hit={0};
+            byte[] bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("tryItemClickBehaviourOverride"),(code,e)->{
+                if(e instanceof ReturnInstruction r && r.opcode()==Opcode.IRETURN){
+                    hit[0]++;
+                    var original=code.newLabel();
+                    var bus=ClassDesc.of("net.minecraftforge.eventbus.api.bus.CancellableEventBus");
+                    code.dup().ifne(original)
+                        .getstatic(ClassDesc.of("net.minecraftforge.event.ItemStackedOnOtherEvent"),"BUS",bus)
+                        .invokeinterface(bus,"hasListeners",mt("()Z")).ifeq(original).pop().aload(5).aload(4).aload(3).aload(2).aload(1).aload(0)
+                        .invokevirtual(ClassDesc.ofInternalName(MENU),"createCarriedSlotAccess",mt("()"+obj(W+"entity/SlotAccess")))
+                        .invokestatic(ClassDesc.of("net.minecraftforge.event.ForgeEventFactory"),"onItemStackedOn",
+                            mt("("+obj(ITEM)+obj(ITEM)+obj(W+"inventory/Slot")+obj(W+"inventory/ClickAction")+obj(P)+obj(W+"entity/SlotAccess")+")Z"))
+                        .labelBinding(original);
+                }
+                code.with(e);
+            }));hits(hit,2);return bytes;
+        });
         plan.add(DROP,162,"NeoForge pickup","real inventory insertion",(cf,m)->{
             int[] c={0,0,0};
             var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("playerTouch"),CodeTransform.ofStateful(()->new CodeTransform(){
-                Label allowed;int before,prior,stack;boolean counted,item;
-                public void atStart(CodeBuilder b){allowed=b.newLabel();before=b.allocateLocal(TypeKind.REFERENCE);b.aconst_null().astore(before);}
+                Label allowed;int before,prior,stack,forge;boolean counted,item;
+                public void atStart(CodeBuilder b){allowed=b.newLabel();forge=b.allocateLocal(TypeKind.INT);b.iconst_0().istore(forge);before=b.allocateLocal(TypeKind.REFERENCE);b.aconst_null().astore(before);}
                 public void accept(CodeBuilder b,CodeElement e){
                     if(e instanceof StoreInstruction st && counted){prior=st.slot();counted=false;}
                     if(e instanceof StoreInstruction st && item){stack=st.slot();item=false;}
                     if(e instanceof FieldInstruction f && f.opcode()==Opcode.GETFIELD && f.name().equalsString("pickupDelay")){
                         c[0]++;var enabled=b.newLabel();var vanilla=b.newLabel();
+                        var eligible=b.newLabel();
+                        b.dup().aload(1).invokestatic(ClassDesc.of("net.minecraftforge.event.ForgeEventFactory"),"onItemPickup",
+                            mt("("+obj(DROP)+obj(P)+")I")).dup().istore(forge).ifge(eligible).pop().return_().labelBinding(eligible);
                         var tri=ClassDesc.of("net.minecraft.util.TriState");
                         b.dup().aload(1).invokestatic(HOOK,"pickup",mt("("+obj(DROP)+obj(P)+")"+tri.descriptorString())).dup().getstatic(tri,"FALSE",tri)
                             .if_acmpne(enabled).pop2().return_().labelBinding(enabled).getstatic(tri,"TRUE",tri).if_acmpne(vanilla)
@@ -119,8 +140,9 @@ final class GameplayEventPatches {
                         if(n.equals("getCount")&&c[0]==0)counted=true;
                         if(n.equals("getInventory")){c[1]++;b.labelBinding(allowed);}
                         if(n.equals("add")&&i.owner().asInternalName().equals(W+"entity/player/Inventory")){
-                            c[2]++;var skip=b.newLabel();var done=b.newLabel();b.dup().invokevirtual(ClassDesc.ofInternalName(ITEM),"getCount",mt("()I")).istore(prior).dup().invokestatic(HOOK,"copyPickup",mt("("+obj(ITEM)+")"+obj(ITEM))).astore(before).with(e)
-                                .pop().iload(prior).aload(stack).invokevirtual(ClassDesc.ofInternalName(ITEM),"getCount",mt("()I")).isub().istore(prior).iload(prior).ifle(skip).aload(0).aload(1).aload(before).invokestatic(HOOK,"picked",mt("("+obj(DROP)+obj(P)+obj(ITEM)+")V"))
+                            c[2]++;var skip=b.newLabel();var done=b.newLabel();var add=b.newLabel();var added=b.newLabel();
+                            b.dup().invokestatic(HOOK,"copyPickup",mt("("+obj(ITEM)+")"+obj(ITEM))).astore(before)
+                                .iload(forge).ifeq(add).pop2().goto_(added).labelBinding(add).with(e).pop().labelBinding(added).iload(prior).aload(stack).invokevirtual(ClassDesc.ofInternalName(ITEM),"getCount",mt("()I")).isub().istore(prior).iload(prior).ifle(skip).aload(0).aload(1).aload(before).invokestatic(HOOK,"picked",mt("("+obj(DROP)+obj(P)+obj(ITEM)+")V"))
                                 .iconst_1().goto_(done).labelBinding(skip).iconst_0().labelBinding(done);
                             return;
                         }

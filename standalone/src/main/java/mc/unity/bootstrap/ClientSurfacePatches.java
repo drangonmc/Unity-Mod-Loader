@@ -147,10 +147,12 @@ final class ClientSurfacePatches {
         String where="L"+C+"renderer/block/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;";
         String parts="Lnet/minecraft/util/RandomSource;Ljava/util/List;",material="L"+C+"resources/model/sprite/Material$Baked;";
         p.add(modelOwner,79,"NeoForge block model","contextual fallback",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(c->{
+            var faces=new java.util.ArrayList<ClassDesc>();m.interfaces().forEach(face->faces.add(face.asSymbol()));
+            faces.add(ClassDesc.of("net.minecraftforge.client.extensions.IForgeBlockStateModel"));c.withInterfaceSymbols(faces);
             String modelData="Lnet/minecraftforge/client/model/data/ModelData;";
             c.withMethodBody("collectParts",mt("("+parts+modelData+")V"),ClassFile.ACC_PUBLIC,b->b.aload(0).aload(1).aload(2).invokeinterface(modelType,"collectParts",mt("("+parts+")V")).return_());
             c.withMethodBody("particleMaterial",mt("("+modelData+")"+material),ClassFile.ACC_PUBLIC,b->b.aload(0).invokeinterface(modelType,"particleMaterial",mt("()"+material)).areturn());
-            c.withMethodBody("collectParts",mt("("+where+parts+")V"),ClassFile.ACC_PUBLIC,b->b.aload(0).aload(4).aload(5).invokeinterface(modelType,"collectParts",mt("("+parts+")V")).return_());
+            c.withMethodBody("collectParts",mt("("+where+parts+")V"),ClassFile.ACC_PUBLIC,b->b.aload(0).aload(1).aload(2).aload(3).aload(4).aload(5).invokestatic(HOOK,"collect",mt("(L"+modelOwner+";"+where+parts+")V")).return_());
             c.withMethodBody("particleMaterial",mt("("+where+")"+material),ClassFile.ACC_PUBLIC,b->b.aload(0).invokeinterface(modelType,"particleMaterial",mt("()"+material)).areturn());
             c.withMethodBody("materialFlags",mt("("+where+")I"),ClassFile.ACC_PUBLIC,b->b.aload(0).invokeinterface(modelType,"materialFlags",mt("()I")).ireturn());
         })));

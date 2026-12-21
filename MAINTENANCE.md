@@ -1,5 +1,19 @@
 # Unity 维护索引
 
+## 0.6.5 Beta 开发候选
+
+源码在 `D:/测试/Unity-0.6.5`，运行、构建、隔离服、双客户端以及交付在 `E:/UnityQA/065`。实测加载器的 SHA-256 为 `1603a357c4160147e2e1de247ab94d24d20f7c0c29f0f44f442fef628700455d`。
+
+| 文件 | 维护要点 |
+| --- | --- |
+| ItemTransfers、PlainItemTransactions | NeoForge 访问普通 Forge 处理器时保留面向及物品组件。副本来自方块实体类型和原生存档。内层快照记录副本及操作序列长度；外部修改原库存后拒绝提交。对需世界连接的外部仓库，不能从本轮推断可写。 |
+| Transaction、neo-transfer/build.py | 根事务关闭时先进入准备阶段，处理完 Forge 写入后才结束其他 NeoForge 日志。运行包随附实际编译的 LGPL 源码。 |
+| Content | 在配方序列化器注册阶段，先处理已有方块或物品的命名空间，再处理仅声明序列化器的组。同组沿用原来顺序；登录时仍逐个校验公共数字 ID 和名称。 |
+| ExtendedMenus、GameplayEventPatches、TooltipBridge、ClientSurfacePatches、StorageClient | 对接 Forge 容器额外数据、堆叠和拾取事件，以及客户端 Tooltip 工厂、模型数据和可修改的烘焙模型。覆盖证据以本轮实际调用为限。 |
+| review65/session.py、TransferProbe.java、SavedMachines.java、delivery.py | QA 插件只调用公开能力。两名玩家分别发起正、反向事务，两端读取菜单和抽屉更新。独立 NBT 读取器核对停服后的实际库存和两份玩家存档。 |
+
+上游原生对照和 Unity 均通过 Forge 40/40、NeoForge 175/175。静态公共及受保护成员匹配为 Forge 2883/8689、NeoForge 4772/10629。全量行为验收尚未通过，本候选未打标签。混装启动中的 WorldEdit 属性与 Tiny Pipes 数据加载提示见 Evidence 的 startup-observations.json。
+
 ## 0.6.4 Beta 开发候选
 
 工作目录 `D:/测试/Unity-0.6.4`，构建、运行、日志、存档与交付均在 `E:/UnityQA/064/`。本候选为 `beta10`，JAR SHA-256 为 `54cb7694ecdd847177ef0acbcbce04238703c9d7f391dcbc780d023574327574`。保留上一版交付物。正式标签条件仍为全部官方 API 行为验收通过。
