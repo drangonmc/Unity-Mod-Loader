@@ -19,6 +19,16 @@ final class GameActionProbe {
     boolean run(Minecraft mc, String action, JsonObject req, JsonObject out, boolean first, int elapsed) {
         var me = mc.player;
         int slot = req.has("slot") ? req.get("slot").getAsInt() : 0;
+        if(action.equals("qaInventory51")){
+            mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));return true;
+        }
+        if(action.endsWith("51")){
+            try{
+                var observer=Class.forName("qa.unity51.JeiUi",true,mc.getClass().getClassLoader());
+                return (boolean)observer.getMethod("action",Minecraft.class,String.class,JsonObject.class,JsonObject.class,boolean.class,int.class)
+                    .invoke(null,mc,action,req,out,first,elapsed);
+            }catch(ReflectiveOperationException failure){throw new IllegalStateException(action,failure.getCause()==null?failure:failure.getCause());}
+        }
         if (action.endsWith("45"))return ClientActions45.run(mc,action,req,out,first,elapsed);
         if (action.endsWith("44"))return ClientActions44.run(mc,action,req,out,first,elapsed);
         if (action.endsWith("43")) return ClientActions43.run(mc,action,req,out,first,elapsed);

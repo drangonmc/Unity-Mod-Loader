@@ -63,14 +63,29 @@ public final class Gameplay50 {
     public static void picked(ItemEntity item, Player player,ItemStack before){
         if(before!=null)NeoForge.EVENT_BUS.post(new ItemEntityPickupEvent.Post(player,item,before));
     }
-    private static final ThreadLocal<Player> tossing=new ThreadLocal<>();
-    public static boolean captureToss(Entity entity,Entity owner){return entity instanceof ItemEntity && owner instanceof Player && tossing.get()==owner;}
+    private static final class Toss {
+        final Player player;
+        boolean posted;
+        Toss(Player player){this.player=player;}
+    }
+    private static final ThreadLocal<Toss> tossing=new ThreadLocal<>();
+    public static boolean captureToss(Entity entity,Entity owner){
+        var current=tossing.get();
+        return current!=null && !current.posted && current.player==owner && entity instanceof ItemEntity;
+    }
+    public static ItemEntity beforeStats(ItemEntity item,Player player){
+        var current=tossing.get();
+        if(item==null || current==null || current.posted || current.player!=player)return item;
+        current.posted=true;
+        return NeoForge.EVENT_BUS.post(new ItemTossEvent(item,player)).isCanceled()?null:item;
+    }
     public static ItemEntity toss(Player player,ItemStack stack,boolean around,boolean trace){
         if(!NeoBus.clientEvent(ItemTossEvent.class) || player.level().isClientSide())return player.drop(stack,around,trace);
-        var outer=tossing.get();tossing.set(player);ItemEntity item;
-        try{item=player.drop(stack,around,trace);}finally{if(outer==null)tossing.remove();else tossing.set(outer);}
-        if(item==null || NeoForge.EVENT_BUS.post(new ItemTossEvent(item,player)).isCanceled())return null;
-        mc.unity.core.LivingFlow.spawn(player.level(),item,player);return item;
+        var outer=tossing.get();tossing.set(new Toss(player));
+        ItemEntity item;
+        try{item=beforeStats(player.drop(stack,around,trace),player);}
+        finally{if(outer==null)tossing.remove();else tossing.set(outer);}
+        if(item!=null)mc.unity.core.LivingFlow.spawn(player.level(),item,player);
+        return item;
     }
 }
-

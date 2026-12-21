@@ -51,7 +51,8 @@ final class GameplayEventPatches {
                                 b.with(e).labelBinding(afterExpiry);afterExpiry=null;return;
                             }
                             if(name.equals("removeAllEffects")&&target.equals("newHashMap")){
-                                counts[3]++;b.with(e).dup().aload(0).invokestatic(HOOK,"filterCopy",mt("(Ljava/util/Map;"+obj(L)+")V"));return;
+                                counts[3]++;var nonempty=b.newLabel();b.with(e).dup().aload(0).invokestatic(HOOK,"filterCopy",mt("(Ljava/util/Map;"+obj(L)+")V"))
+                                    .dup().invokeinterface(ClassDesc.of("java.util.Map"),"isEmpty",mt("()Z")).ifeq(nonempty).pop().iconst_0().ireturn().labelBinding(nonempty);return;
                             }
                             if(name.equals("removeAllEffects")&&target.equals("clear")){
                                 counts[4]++;b.aload(1).invokestatic(HOOK,"removalView",mt("(Ljava/util/Map;Ljava/util/Map;)Ljava/util/Map;")).with(e);return;
@@ -73,6 +74,15 @@ final class GameplayEventPatches {
                 }));hits(c,1);return bytes;
             });
         }
+        plan.add(SP,162,"NeoForge toss","approve before vanilla statistics",(cf,m)->{
+            int[] count={0};
+            var bytes=cf.transformClass(m,ClassTransform.transformingMethodBodies(md->md.methodName().equalsString("drop") && md.methodType().equalsString("("+obj(ITEM)+"ZZ)"+obj(DROP)),(b,e)->{
+                b.with(e);
+                if(e instanceof InvokeInstruction i && i.opcode()==Opcode.INVOKESPECIAL && i.name().equalsString("drop") && i.owner().asInternalName().equals(P)){
+                    count[0]++;b.aload(0).invokestatic(HOOK,"beforeStats",mt("("+obj(DROP)+obj(P)+")"+obj(DROP)));
+                }
+            }));hits(count,1);return bytes;
+        });
         plan.add(SP,162,"NeoForge menus","successful open and close",(cf,m)->{
             int[] c={0,0};
             var bytes=cf.transformClass(m,ClassTransform.transformingMethods(md->true,(out,e)->{
@@ -110,8 +120,8 @@ final class GameplayEventPatches {
                         if(n.equals("getInventory")){c[1]++;b.labelBinding(allowed);}
                         if(n.equals("add")&&i.owner().asInternalName().equals(W+"entity/player/Inventory")){
                             c[2]++;var skip=b.newLabel();b.dup().invokestatic(HOOK,"copyPickup",mt("("+obj(ITEM)+")"+obj(ITEM))).astore(before).with(e)
-                                .dup().ifeq(skip).aload(0).aload(1).aload(before).invokestatic(HOOK,"picked",mt("("+obj(DROP)+obj(P)+obj(ITEM)+")V"))
-                                .iload(prior).aload(stack).invokevirtual(ClassDesc.ofInternalName(ITEM),"getCount",mt("()I")).isub().istore(prior).labelBinding(skip);
+                                .pop().iload(prior).aload(stack).invokevirtual(ClassDesc.ofInternalName(ITEM),"getCount",mt("()I")).isub().istore(prior).iload(prior).dup().ifeq(skip).aload(0).aload(1).aload(before).invokestatic(HOOK,"picked",mt("("+obj(DROP)+obj(P)+obj(ITEM)+")V"))
+                                .labelBinding(skip);
                             return;
                         }
                     }

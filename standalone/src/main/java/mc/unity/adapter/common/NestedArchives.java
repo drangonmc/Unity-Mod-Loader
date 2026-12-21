@@ -119,6 +119,21 @@ public final class NestedArchives implements AutoCloseable {
                     if (result.topIds.putIfAbsent(id, node) != null)
                         throw new IOException("Duplicate top-level mod " + id);
             }
+            if(!result.topIds.containsKey("fabric-api")){
+                for(var root:List.copyOf(result.roots)){
+                    if(result.kinds.get(root.file)!=mc.unity.adapter.Entry.Kind.FABRIC)continue;
+                    try(var candidate=new JarFile(root.file.toFile())){
+                        if(!mc.unity.adapter.fabric.FabricApiBundle.needs(candidate,result.topIds.keySet()))continue;
+                    }
+                    if(result.tmp==null)result.tmp=Files.createTempDirectory("unity-nested-");
+                    var bundle=result.tmp.resolve("fabric-api-0.161.0+26.2.jar");result.owned.add(bundle);
+                    mc.unity.adapter.fabric.FabricApiBundle.materialize(bundle);
+                    var node=result.scan(bundle,null,0);result.roots.add(node);result.indexCoordinates(node);
+                    result.topIds.put("fabric-api",node);
+                    System.out.println("[Unity] Selected bundled Fabric API for "+root.id);
+                    break;
+                }
+            }
             result.choices.values().forEach(list -> list.sort((a, b) -> compare(b.version, a.version)));
             var solution = result.solve(new TreeMap<>());
             if (solution == null)

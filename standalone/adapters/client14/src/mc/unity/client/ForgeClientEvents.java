@@ -93,7 +93,7 @@ public final class ForgeClientEvents {
         int bottom=gui.guiHeight()-40;
         var event=net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.Chat(Minecraft.getInstance().getWindow(),gui,delta,0,bottom));
         gui.pose().pushMatrix();
-        try{gui.pose().translate(event.getPosX(),(event.getPosY()-bottom)/Minecraft.getInstance().options.chatScale().get().floatValue());chat.extractRenderState(gui,font,ticks,x,y,mode,focused);}
+        try{gui.pose().translate(event.getPosX(),event.getPosY()-bottom);chat.extractRenderState(gui,font,ticks,x,y,mode,focused);}
         finally{gui.pose().popMatrix();}
     }
     public static void stopping(Minecraft client) {

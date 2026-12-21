@@ -26,7 +26,7 @@ final class NeighborPatches {
                     if(name.equals("<init>") && element instanceof ReturnInstruction){
                         hits[0]++;b.aload(0).getstatic(ClassDesc.ofInternalName(RED+"NeighborUpdater"),"UPDATE_ORDER",ORDER).putfield(TASK,"unityOrder",ORDER);
                     }
-                    if(name.equals("runNext") && element instanceof FieldInstruction f && f.opcode()==Opcode.GETSTATIC && f.name().equalsString("UPDATE_ORDER")){
+                    if((name.equals("runNext") || name.equals("forEachUpdatedPos")) && element instanceof FieldInstruction f && f.opcode()==Opcode.GETSTATIC && f.name().equalsString("UPDATE_ORDER")){
                         hits[1]++;b.aload(0).getfield(TASK,"unityOrder",ORDER);
                     }else b.with(element);
                 });
@@ -39,8 +39,8 @@ final class NeighborPatches {
                 var partial=b.newLabel();b.aload(5).ifnonnull(partial)
                     .aload(0).aload(1).aload(2).aload(3).aload(4).invokevirtual(QUEUE,"updateNeighborsAtExceptFromFacing",NATIVE).return_()
                     .labelBinding(partial).aload(0).aload(1).new_(TASK).dup().aload(1).invokevirtual(POS,"immutable",MethodTypeDesc.of(POS))
-                    .aload(2).aload(4).aconst_null().invokespecial(TASK,"<init>",MethodTypeDesc.of(ConstantDescs.CD_void,POS,BLOCK,ORIENT,DIR))
-                    .dup().aload(5).putfield(TASK,"unityOrder",ORDER).invokevirtual(QUEUE,"addAndRun",MethodTypeDesc.of(ConstantDescs.CD_void,POS,ENTRY)).return_();
+                    .aload(2).aload(4).aload(3).invokespecial(TASK,"<init>",MethodTypeDesc.of(ConstantDescs.CD_void,POS,BLOCK,ORIENT,DIR))
+                    .dup().iconst_0().putfield(TASK,"idx",ConstantDescs.CD_int).dup().aload(5).putfield(TASK,"unityOrder",ORDER).invokevirtual(QUEUE,"addAndRun",MethodTypeDesc.of(ConstantDescs.CD_void,POS,ENTRY)).return_();
             }))));
         for(var owner:List.of(BASE+"Level","net/minecraft/server/level/ServerLevel")){
             boolean server=owner.endsWith("/ServerLevel");

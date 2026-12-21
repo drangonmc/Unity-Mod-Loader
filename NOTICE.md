@@ -23,3 +23,5 @@ Fabric 客户端命令适配使用 Fabric API 0.161.0+26.2 发行的 command-api
 Forge 65.1.5 与 ForgeSPI 8.0.0 的权限、客户端命令、事件和扫描元数据中包含 LGPL-2.1-only 上游实现。主 JAR 在 `META-INF/licenses/forge-65.1.5/` 保留许可，`META-INF/unity-sources/` 提供随包的对应 Java 源码。Fabric 轻量屏幕、HUD 模块来自 Fabric API 0.161.0+26.2，适用许可保存在 `META-INF/licenses/unity-fabric-client-surface-26.2.jar/`。
 
 本版使用 OpenJDK Nashorn Core 15.7 读取 Forge METHOD 脚本，按 GPLv2 with Classpath Exception 分发。许可位于主 JAR 的 `META-INF/licenses/nashorn-core-15.7.jar/LICENSE`。[OpenJDK 15.7 源码](https://github.com/openjdk/nashorn/tree/release-15.7)。Xaero、Tiny Pipes、Tiny Redstone、Residence 和 Dominion 的作者 JAR 只用于本机验收，各自的原始散列见 Evidence。
+
+0.5.1 随包的官方 Fabric API 0.161.0+26.2 保存在主 JAR 内的 `META-INF/unity/baseline/fabric-api.jar`，保留其原始模块、签名及 Apache-2.0 许可。Fabric Loader 0.19.3 的 EntrypointException 原始类和许可证随客户端接口适配器保留。

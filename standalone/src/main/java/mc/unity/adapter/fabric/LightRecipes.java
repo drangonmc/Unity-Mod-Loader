@@ -69,13 +69,29 @@ public final class LightRecipes {
     public static void send(PlayerList list,ServerPlayer target){
         var available=groups;if(available.isEmpty())return;
         var prepared=new IdentityHashMap<Group,List<byte[]>>();
+        Map<RecipeSerializer<?>,List<RecipeHolder<?>>> recipes=null;
         for(var player:target==null?list.getPlayers():List.of(target)){
             var peer=(PlayNetwork.Peer)player.connection;
             var shared=available.stream().filter(g->peer.hasChannel(g.channel)).toList();
+            if(shared.isEmpty())continue;
+            if(recipes==null){
+                recipes=new IdentityHashMap<>();
+                for(var group:available)recipes.put(group.serializer,new ArrayList<>());
+                for(var holder:list.getServer().getRecipeManager().getRecipes()){
+                    var matching=recipes.get(holder.value().getSerializer());
+                    if(matching!=null)matching.add(holder);
+                }
+            }
+            long count=0;for(var group:shared)count+=recipes.get(group.serializer).size();
+            if(count>LIMIT){
+                com.mojang.logging.LogUtils.getLogger().warn("Light Fabric recipe snapshot for {} has {} entries (limit {}); clearing synchronized recipes", player.getPlainTextName(),count,LIMIT);
+                player.connection.send(new ClientboundCustomPayloadPacket(new Batch(shared.getFirst().channel,true,true,new byte[0],null)));
+                continue;
+            }
             for(int i=0;i<shared.size();i++){
                 var group=shared.get(i);
-                var chunks=prepared.computeIfAbsent(group,g->encode(list.getServer().getRecipeManager().getRecipes().stream()
-                    .filter(r->r.value().getSerializer()==g.serializer).toList(),list.getServer().registryAccess()));
+                var records=recipes.get(group.serializer);
+                var chunks=prepared.computeIfAbsent(group,g->encode(records,list.getServer().registryAccess()));
                 for(int j=0;j<chunks.size();j++)player.connection.send(new ClientboundCustomPayloadPacket(
                     new Batch(group.channel,i==0 && j==0,i+1==shared.size() && j+1==chunks.size(),chunks.get(j),null)));
             }

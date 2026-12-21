@@ -136,6 +136,7 @@ public final class GameLoader extends URLClassLoader {
         }
         mounted = game;
         var configs = new LinkedHashSet<String>();
+        var clientApiOnly=new HashMap<String,JarFile>();
         var index = new HashMap<String, List<JarFile>>();
         try {
             var reader = Class.forName("mc.unity.adapter.common.MixinDeclarations", true, this)
@@ -177,6 +178,9 @@ public final class GameLoader extends URLClassLoader {
                         continue;
                     }
                     var omitted = client ? Set.<String>of() : clientEntries(jar);
+                    if(upstreamModules.contains(file))for(var name:omitted){
+                        if(name.startsWith("net/fabricmc/fabric/api/") && name.endsWith(".class"))clientApiOnly.put(name,jar);
+                    }
                     for (var name : list) {
                         if (omitted.contains(name))
                             continue;
@@ -234,8 +238,13 @@ public final class GameLoader extends URLClassLoader {
             Class.forName("mc.unity.adapter.forge.CoreModScripts",true,this).getMethod("prepare",Collection.class,boolean.class,Map.class,ClassLoader.class)
                 .invoke(null,mods.values(),client,scripted,this);
             patches=Map.copyOf(scripted);
+            java.util.function.Function<String,InputStream> oppositeSideBytes=path->{
+                var jar=clientApiOnly.get(path);
+                if(jar==null)return getResourceAsStream(path);
+                try{return jar.getInputStream(jar.getJarEntry(path));}catch(IOException ex){throw new UncheckedIOException(ex);}
+            };
             optionalGuard=(BiFunction<String,byte[],byte[]>)Class.forName("mc.unity.adapter.common.OptionalLinkage",true,this)
-                .getMethod("transformer").invoke(null);
+                .getMethod("transformer",Set.class,java.util.function.Function.class).invoke(null,Set.copyOf(clientApiOnly.keySet()),oppositeSideBytes);
             if (puzzles != null) {
                 @SuppressWarnings("unchecked")
                 var guard = (java.util.function.UnaryOperator<byte[]>)Class
@@ -370,6 +379,13 @@ public final class GameLoader extends URLClassLoader {
                 };
             }
         });
+    }
+    public InputStream mixinFabricMetadata(String config) throws IOException {
+        var owners=resources.get(config);
+        if(owners==null || owners.size()!=1)return null;
+        var jar=owners.getFirst();
+        var entry=jar.getJarEntry("fabric.mod.json");
+        return entry==null?null:jar.getInputStream(entry);
     }
     private boolean privateService(String n) {
         return n.startsWith("META-INF/services/") &&

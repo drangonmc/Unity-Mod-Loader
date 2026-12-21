@@ -15,5 +15,5 @@ with zipfile.ZipFile(api) as outer,zipfile.ZipFile(loader) as upstream,zipfile.Z
                     write(n,jar.read(n))
     prefix="net/fabricmc/loader/api/metadata/"
     for n in sorted(upstream.namelist()):
-        if n.startswith(prefix) and n[len(prefix):].split(".")[0].split("$")[0] in {"Person","ModOrigin","ContactInformation","ModEnvironment"} or n=="LICENSE":
+        if n.startswith(prefix) and n[len(prefix):].split(".")[0].split("$")[0] in {"Person","ModOrigin","ContactInformation","ModEnvironment"} or n in ("LICENSE","net/fabricmc/loader/api/EntrypointException.class"):
             write(n,upstream.read(n))

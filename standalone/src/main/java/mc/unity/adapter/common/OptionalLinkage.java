@@ -31,6 +31,19 @@ public final class OptionalLinkage {
         if(missing.isEmpty())return;
         if(STRICT)throw new IOException(missing.iterator().next());
         abi.headers(model,dormant);
+        var source=clientResources;
+        if(source!=null && !Collections.disjoint(missing,inactive)){
+            // Only defer calls to actual members in the selected client SDK.
+            var clientErrors=new ArrayList<String>();
+            new PlatformAbi(source).verify(model,reason->{
+                if(reason.startsWith(MEMBER)){
+                    int end=reason.indexOf('.',MEMBER.length());
+                    if(end>0 && inactive.contains(TYPE+reason.substring(MEMBER.length(),end)))clientErrors.add(reason);
+                }
+                return true;
+            });
+            if(!clientErrors.isEmpty())throw new IOException(clientErrors.getFirst());
+        }
         var node=new ClassNode();
         new ClassReader(bytes).accept(node,0);
         var found=new HashSet<String>();
@@ -57,7 +70,7 @@ public final class OptionalLinkage {
             if (sites.isEmpty()) continue;
             var positions = new IdentityHashMap<AbstractInsnNode,Integer>();
             for (int i=0;i<code.length;i++) positions.put(code[i],i);
-            if (!canReturnWithout(code,positions,sites))
+            if ((method.name.startsWith("<") || !inactive.containsAll(reasons)) && !canReturnWithout(code,positions,sites))
                 throw new IOException(node.name+"."+method.name+" has no normal return without "+String.join(", ",reasons));
             found.addAll(reasons);
         }
@@ -111,6 +124,14 @@ public final class OptionalLinkage {
             for(int i=0;i<d.getBootstrapMethodArgumentCount();i++)constant(refs,d.getBootstrapMethodArgument(i));
         }
     }
+    private static volatile Set<String> inactive=Set.of();
+    private static java.util.function.Function<String,InputStream> clientResources;
+    public static BiFunction<String,byte[],byte[]> transformer(Set<String> entries,java.util.function.Function<String,InputStream> resources){
+        var reasons=new HashSet<String>();
+        for(String path:entries)reasons.add(TYPE+path.substring(0,path.length()-6));
+        clientResources=resources;inactive=Set.copyOf(reasons);
+        return transformer();
+    }
     public static BiFunction<String,byte[],byte[]> transformer(){return OptionalLinkage::guard;}
     private static byte[] guard(String jar,byte[] bytes) {
         if(STRICT)return bytes;
@@ -134,6 +155,6 @@ public final class OptionalLinkage {
     }
     public static boolean transformed(String jar,String name){return transformed.contains(new Key(jar,name));}
     public static void finishPreflight(){scanned=true;earlyCandidates.clear();}
-    public static void clear(){plans.clear();transformed.clear();earlyCandidates.clear();scanned=false;}
+    public static void clear(){inactive=Set.of();clientResources=null;plans.clear();transformed.clear();earlyCandidates.clear();scanned=false;}
     public static void unavailable(String where){throw new UnsupportedOperationException("Unity 可选平台 API 未实现: "+where);}
 }

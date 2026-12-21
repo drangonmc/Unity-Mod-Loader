@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.5.0-Beta";
+    static final String VERSION = "0.5.1-Beta";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -48,6 +48,12 @@ class Build {
             sources.add(root.resolve("src/main/java/net/minecraftforge/fml/common/Mod.java"));
             var libraryDir=root.resolve("standalone/lib");
             var bundled=Files.createDirectory(work.resolve("bytecode-libraries"));
+            var baseline=root.resolve("standalone/vendor/fabric-api-0.161.0+26.2.jar");
+            if(!HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(baseline))).equals("e5b858ceb13290c274e31cb888ff5a1a40cb91067e7ffab0b5b775aec51e216a"))
+                throw new IOException("Changed Fabric API 26.2 baseline");
+            var fabricTarget=bundled.resolve("META-INF/unity/baseline/fabric-api.jar");
+            Files.createDirectories(fabricTarget.getParent());Files.copy(baseline,fabricTarget);
+            writeFabricExports(baseline,src.resolve("main/resources/META-INF/unity/fabric-api-modules.sha256"),fabricTarget.resolveSibling("exports.tsv"));
             for(String row:Files.readAllLines(root.resolve("standalone/lib/SHA256SUMS"))){
                 var part=row.split("  ");var file=libraryDir.resolve(part[1]);var md=java.security.MessageDigest.getInstance("SHA-256");
                 if(!HexFormat.of().formatHex(md.digest(Files.readAllBytes(file))).equals(part[0]))throw new IOException("Changed bytecode library "+file);
@@ -166,6 +172,35 @@ class Build {
         try (var files = Files.walk(dir)) {
             return new ArrayList<>(files.filter(p -> p.toString().endsWith(".java")).sorted().toList());
         }
+    }
+    private static void writeFabricExports(Path bundle,Path lock,Path target)throws Exception{
+        Map<String,String> modules=new HashMap<>();
+        for(String row:Files.readAllLines(lock)){
+            String[] data=row.split(" ");
+            modules.put(data[0],data[1]);
+        }
+        var names=new TreeMap<String,String>();
+        int parsed=0;
+        try(var outer=new JarFile(bundle.toFile())){
+            for(var member:Collections.list(outer.entries())){
+                if(!member.getName().startsWith("META-INF/jars/")||!member.getName().endsWith(".jar"))continue;
+                byte[] data;try(var in=outer.getInputStream(member)){data=in.readAllBytes();}
+                String hash=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(data));
+                String id=modules.get(hash);if(id==null)throw new IOException("Unrecognized Fabric module "+member.getName());
+                parsed++;
+                try(var module=new java.util.zip.ZipInputStream(new ByteArrayInputStream(data))){
+                    for(java.util.zip.ZipEntry file;(file=module.getNextEntry())!=null;){
+                        String name=file.getName();
+                        if(name.startsWith("net/fabricmc/fabric/api/") && name.endsWith(".class") && !name.endsWith("package-info.class")){
+                            if(names.put(name.substring(0,name.length()-6),id)!=null)throw new IOException("Duplicate Fabric export "+name);
+                        }
+                    }
+                }
+            }
+        }
+        if(parsed!=modules.size())throw new IOException("Incomplete Fabric bundle");
+        var text=new StringBuilder();names.forEach((name,id)->text.append(name).append('\t').append(id).append('\n'));
+        Files.writeString(target,text);
     }
     private static void compile(List<Path> sources, List<Path> cp, Path output, Path empty) throws IOException {
         Files.createDirectories(output);

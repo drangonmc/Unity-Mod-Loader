@@ -50,16 +50,24 @@ class CorpusPreflight {
         public void close() throws IOException {resources.close();}
     }
     public static void main(String[] args) throws Exception {
-        var abi = new PlatformAbi();
+        var light=new PlatformAbi();
+        // Older release JARs can be compared using the same scanner.
+        java.lang.reflect.Method selector=null,fullFactory=null;
+        try{var profiles=Class.forName("mc.unity.adapter.fabric.FabricApiBundle");selector=profiles.getMethod("needs",JarFile.class,Set.class);fullFactory=profiles.getMethod("survey");}
+        catch(ClassNotFoundException older){}
+        PlatformAbi full=null;
         var report = new TreeMap<String,Object>();
         try (var sdk=args.length>2 ? new BukkitSdk(Path.of(args[2])) : null;
              var contents = Files.list(Path.of(args[0]))) {
             for (var file : contents.filter(p->p.toString().endsWith(".jar")).sorted().toList()) {
-                var missing = new TreeSet<String>();
+                var missing = new TreeSet<String>(); String profile="standalone";
                 var pluginReferences = new TreeSet<String>();
                 int classes = 0;
                 String descriptor="";
                 try (var jar = new JarFile(file.toFile(), true, JarFile.OPEN_READ,Runtime.version())) {
+                    boolean useFull=selector!=null && (boolean)selector.invoke(null,jar,Set.of());
+                    if(useFull && full==null)full=(PlatformAbi)fullFactory.invoke(null);
+                    var abi=useFull?full:light; if(useFull)profile="bundled-fabric-api";
                     if(jar.getEntry("fabric.mod.json")!=null) {
                         try { mc.unity.adapter.fabric.FabricAdapter.read(jar,file,"SERVER"); mc.unity.adapter.fabric.FabricAdapter.read(jar,file,"CLIENT"); }
                         catch(Exception invalid) { descriptor=invalid.toString(); }
@@ -88,7 +96,7 @@ class CorpusPreflight {
                 if(sdk!=null)for(String symbol:pluginReferences){
                     String state=sdk.check(symbol);if(!state.equals("found"))sdkGaps.put(symbol,state);
                 }
-                report.put(file.getFileName().toString(),Map.of("classes",classes,"missing",missing,"descriptor",descriptor,
+                report.put(file.getFileName().toString(),Map.of("profile",profile,"classes",classes,"missing",missing,"descriptor",descriptor,
                     "pluginMemberReferences",pluginReferences,"sdkChecked",sdk!=null,"sdkGaps",sdkGaps));
             }
         }

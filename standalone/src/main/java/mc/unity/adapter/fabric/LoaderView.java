@@ -332,7 +332,7 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         } catch (java.util.concurrent.CompletionException ex) {
             if (ex.getCause() instanceof Error error)
                 throw error;
-            throw new IllegalStateException("Entrypoint " + view.getId() + " " + key.definition,
+            throw new net.fabricmc.loader.api.EntrypointException(key.stage, view.getId(),
                                             ex.getCause());
         } finally {
             synchronized (waiting) {

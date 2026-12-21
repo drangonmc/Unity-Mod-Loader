@@ -2,7 +2,7 @@
 import argparse,hashlib,json,os,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-VERSION="0.5.0-Beta"
+VERSION="0.5.1-Beta"
 def digest(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def build(engine,evidence,out):
@@ -11,6 +11,18 @@ def build(engine,evidence,out):
     if verified["engine"]!=digest(engine) or len(runs)!=2:
         raise ValueError("This build needs fresh and restart receipts from this exact loader")
     first,second=runs
+    if "jei" in verified:
+        if first["bags"]!=second["restoredBags"] or first["bags"]!=second["bags"]:
+            raise ValueError("JEI restart inventory mismatch")
+        for run in runs:
+            for player in ("VolumeA","VolumeB"):
+                row=run["players"][player]
+                if not row["gpu"] or row["search"]["match"]!="minecraft:iron_block" or row["recipe"]["inputSlots"]!=9 or row["chest"]["ironBlocks"]!=1:
+                    raise ValueError("Missing JEI GUI or persistence evidence")
+        for row in first["players"].values():
+            if row["transfer"]["gridIron"]!=9 or row["crafted"]["ironBlocks"]!=1 or "filled=true ingots=9 blocks=0" not in row["serverGrid"]:
+                raise ValueError("JEI transfer quantities diverged")
+        return archive(engine,out)
     if first["bags"]!=second["restoredBags"] or second["disconnected"]!=[0,0]:
         raise ValueError("Persisted inventory or disconnected network mismatch")
     if first["network"]!=[11,14,13] or second["network"][:2]!=[13,13] or second["network"][-2]-second["network"][-1]!=1:
@@ -26,6 +38,9 @@ def build(engine,evidence,out):
                 raise ValueError("Missing real client or command-tree observations")
     if "empty=false filled=true" not in first["reloadedConditions"] or "empty=false filled=true" not in second["conditions"]:
         raise ValueError("Resource reload and persisted tag conditions must agree")
+    return archive(engine,out)
+
+def archive(engine,out):
     with zipfile.ZipFile(engine) as z:
         assert "mc/unity/runtime/WorldMarker.class" in z.namelist()
         assert not any(p.startswith("mc/unity/qa/") for p in z.namelist())

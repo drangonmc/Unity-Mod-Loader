@@ -28,6 +28,15 @@ public final class UnityMixinService
                 var common = config.getAsJsonArray("mixins");
                 if (common == null) continue;
                 boolean changed = false;
+                boolean suggestsAmecs=false;
+                try(var metadata=(InputStream)domain.getClass().getMethod("mixinFabricMetadata",String.class).invoke(domain,name)){
+                    if(metadata!=null){
+                        var mod=com.google.gson.JsonParser.parseReader(new InputStreamReader(metadata,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                        var suggestions=mod.getAsJsonObject("suggests");
+                        suggestsAmecs=suggestions!=null && suggestions.has("amecs_key_modifiers") && !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("amecs_key_modifiers");
+                    }
+                }catch(ReflectiveOperationException ex){throw new IOException("Reading Mixin owner "+name,ex);}
+                final boolean absentAmecs=suggestsAmecs;
                 for (var iterator = common.iterator(); iterator.hasNext();) {
                     String prefix = config.has("package") ? config.get("package").getAsString() : "";
                     var mixinName = (prefix.isEmpty() ? "" : prefix + ".") + iterator.next().getAsString();
@@ -42,12 +51,13 @@ public final class UnityMixinService
                                 for (var t : (List<?>) ann.values.get(i+1))
                                     targets.add(t instanceof Type type ? type.getInternalName() : t.toString().replace('.', '/'));
                         }
+                        boolean optional=absentAmecs && onlyOptionalInjections(node);
                         if (!targets.isEmpty() && targets.stream().allMatch(t ->
-                            ((!client && (t.startsWith("net/minecraft/client/") || t.startsWith("com/mojang/blaze3d/"))) || t.startsWith("net/neoforged/neoforge/data/"))
+                            ((!client && (t.startsWith("net/minecraft/client/") || t.startsWith("com/mojang/blaze3d/"))) || t.startsWith("net/neoforged/neoforge/data/") || optional && t.startsWith("de/siphalor/amecs/key_modifiers/"))
                             && getClass().getClassLoader().getResource(t + ".class") == null)) {
                             iterator.remove();
                             changed = true;
-                            System.out.println("[Unity] Gameplay runtime excludes unavailable side targets " + targets);
+                            System.out.println("[Unity] Omitted inactive mixin "+mixinName+" for absent targets " + targets);
                         }
                     }
                 }
@@ -55,6 +65,21 @@ public final class UnityMixinService
             }
         }
         sideConfigs = Map.copyOf(overrides);
+    }
+    private static boolean onlyOptionalInjections(ClassNode node){
+        if(!node.fields.isEmpty() || !node.interfaces.isEmpty())return false;
+        boolean any=false;
+        for(var method:node.methods){
+            if(method.name.equals("<init>"))continue;
+            if(method.visibleAnnotations==null || method.visibleAnnotations.size()!=1)return false;
+            var ann=method.visibleAnnotations.getFirst();
+            if(!ann.desc.equals("Lorg/spongepowered/asm/mixin/injection/Inject;") || ann.values==null)return false;
+            boolean optional=false;
+            for(int i=0;i<ann.values.size();i+=2)if(ann.values.get(i).equals("require") && Integer.valueOf(0).equals(ann.values.get(i+1)))optional=true;
+            if(!optional)return false;
+            any=true;
+        }
+        return any;
     }
     public UnityMixinService() {
         service = this;

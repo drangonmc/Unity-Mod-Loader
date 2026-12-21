@@ -1,7 +1,6 @@
 package mc.unity.adapter.neoforge;
 import java.util.*;
 import java.util.function.Predicate;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.level.Level;
@@ -13,24 +12,24 @@ public final class Multipart {
         default boolean isMultipartEntity(){return false;}
         default PartEntity<?>[] getParts(){return null;}
     }
-    public interface Index {Object unityPartIndex();}
-    @SuppressWarnings("unchecked")
+    public interface Index {Map<Integer,PartEntity<?>> unityPartIndex();}
     public static void track(Entity entity,boolean add){
         if(entity instanceof EnderDragon || !((Parent)entity).isMultipartEntity())return;
         var parts=Objects.requireNonNull(((Parent)entity).getParts(),"Multipart entity with no parts");
-        Object index=((Index)entity.level()).unityPartIndex();
+        var index=((Index)entity.level()).unityPartIndex();
         for(var part:parts){
             if(part.getParent()!=entity)throw new IllegalArgumentException("Mismatched multipart parent");
-            if(index instanceof Int2ObjectMap<?> table){
-                var map=(Int2ObjectMap<PartEntity<?>>)table;
-                if(add)map.put(part.getId(),part);else map.remove(part.getId(),part);
-            }else{
-                var list=(List<PartEntity<?>>)index;
-                if(add)list.add(part);else list.remove(part);
-            }
+            if(add)index.put(part.getId(),part);else index.remove(part.getId(),part);
         }
     }
-    private static Collection<?> parts(Level level){return level.dragonParts();}
+    public static Entity byId(Entity vanilla, Level level,int id){
+        return vanilla!=null?vanilla:((Index)level).unityPartIndex().get(id);
+    }
+    private static Collection<PartEntity<?>> parts(Level level){return ((Index)level).unityPartIndex().values();}
+    public static List<Entity> appendUntyped(List<Entity> out,Level level,Entity except,AABB box,Predicate<? super Entity> filter){
+        for(var p:parts(level))if(p!=except && p.getParent()!=except && box.intersects(p.getBoundingBox()) && filter.test(p))out.add(p);
+        return out;
+    }
     public static <T extends Entity> void append(Level level,EntityTypeTest<Entity,T> type,AABB box,Predicate<? super T> selector,List<? super T> out,int max){
         if(out.size()>=max)return;
         for(Object entry:parts(level)){

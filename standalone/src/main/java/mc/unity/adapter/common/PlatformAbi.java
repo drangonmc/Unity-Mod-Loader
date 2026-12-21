@@ -8,6 +8,9 @@ import java.util.*;
 import java.util.regex.Pattern;
 
 public final class PlatformAbi {
+    private final java.util.function.Function<String,InputStream> resources;
+    public PlatformAbi(){this(PlatformAbi.class.getClassLoader()::getResourceAsStream);}
+    public PlatformAbi(java.util.function.Function<String,InputStream> resources){this.resources=java.util.Objects.requireNonNull(resources);}
     private static boolean platform(String s) {
         return s.startsWith("net/minecraftforge/") || s.startsWith("net/neoforged/")
             || s.startsWith("net/fabricmc/") || s.equals(mc.unity.bootstrap.KffLanguage.CONTAINER) || mc.unity.bootstrap.KffLanguage.hostInternal(s+".class");
@@ -117,7 +120,7 @@ public final class PlatformAbi {
     private ClassModel type(String internal) throws IOException {
         var existing = definitions.get(internal);
         if (existing != null) return existing;
-        try (var input = PlatformAbi.class.getClassLoader().getResourceAsStream(internal + ".class")) {
+        try (var input = resources.apply(internal + ".class")) {
             if (input == null) {missing("Unsupported platform type: " + internal); return null;}
             var parsed = ClassFile.of().parse(input.readAllBytes());
             definitions.put(internal, parsed);
