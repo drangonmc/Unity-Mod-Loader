@@ -38,9 +38,9 @@ final class ForgeAction53 {
         install(plan,ITEM+"Item",n->{
             n.interfaces.add("mc/unity/adapter/neoforge/CreatorIds$Attributes");
             var owner=new MethodNode(ACC_PUBLIC,"getCreatorModId","(Lnet/minecraft/core/HolderLookup$Provider;L"+ITEM+"ItemStack;)Ljava/lang/String;",null,null);n.methods.add(owner);
-            owner.visitVarInsn(ALOAD,1);owner.visitVarInsn(ALOAD,2);owner.visitMethodInsn(INVOKESTATIC,"mc/unity/adapter/neoforge/CreatorIds","getDefaultCreatorModId",owner.desc);owner.visitInsn(ARETURN);
+            owner.visitVarInsn(ALOAD,1);owner.visitVarInsn(ALOAD,2);owner.visitMethodInsn(INVOKESTATIC,"net/neoforged/neoforge/common/CommonHooks","getDefaultCreatorModId",owner.desc);owner.visitInsn(ARETURN);
             var m=new MethodNode(ACC_PUBLIC,"supportsEnchantment","(L"+ITEM+"ItemStack;Lnet/minecraft/core/Holder;)Z",null,null);n.methods.add(m);
-            m.visitVarInsn(ALOAD,1);m.visitVarInsn(ALOAD,2);m.visitMethodInsn(INVOKESTATIC,TOOL,"supportsEnchantment",m.desc);m.visitInsn(IRETURN);
+            m.visitVarInsn(ALOAD,1);m.visitVarInsn(ALOAD,2);m.visitMethodInsn(INVOKESTATIC,"mc/unity/adapter/common/SurfaceQueries","supportsDefault",m.desc);m.visitInsn(IRETURN);
         });
         install(plan,BLOCK+"state/BlockState",n->{
             var m=new MethodNode(ACC_PUBLIC,"getToolModifiedState","("+CTX+ACTION+"Z)"+STATE,null,null);n.methods.add(m);

@@ -39,17 +39,25 @@ final class GameplayEvents implements Actions.Adapter {
         switch (a.kind) {
         case BREAK -> {
             var world = a.level instanceof net.minecraft.server.level.ServerLevel server ? server : level;
-            var event = new BlockBreakEvent(blocks.block(world, a.pos), p);
+            class BreakView extends BlockBreakEvent {
+                boolean assigned;
+                BreakView(org.bukkit.block.Block block, org.bukkit.entity.Player actor,int initial) {
+                    super(block,actor);
+                    super.setExpToDrop(initial);
+                }
+                @Override public String getEventName(){return "BlockBreakEvent";}
+                @Override public void setExpToDrop(int value){super.setExpToDrop(value);assigned=true;}
+            }
+            int exp = a.experience == null
+                ? net.minecraft.world.level.block.UnityBlockExperience.sample(player,world,a.pos,a.state) : a.experience;
+            var event = new BreakView(blocks.block(world, a.pos), p, exp);
             event.setCancelled(a.cancelled || a.initiallyDenied);
             event.setDropItems(a.dropItems);
-            int exp = a.experience == null
-                          ? net.minecraft.world.level.block.UnityBlockExperience.sample(player, world, a.pos, a.state)
-                          : a.experience;
-            event.setExpToDrop(exp);
             host.fire(event);
             a.cancelled = event.isCancelled();
             a.dropItems = event.isDropItems();
-            a.experience = event.getExpToDrop();
+            if (event.assigned || a.experience!=null || exp!=0 || net.minecraft.world.level.block.UnityBlockExperience.managed(a.state))
+                a.experience = event.getExpToDrop();
         }
         case PLACE -> {
             var snapshots = a.changes.stream().map(c -> blocks.snapshot(level, c.pos(), c.old())).toList();

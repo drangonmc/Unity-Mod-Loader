@@ -49,8 +49,6 @@ public final class ToolUse53 {
     public static boolean allowTrample(net.minecraft.world.entity.Entity entity,BlockState state,net.minecraft.world.level.Level world,net.minecraft.core.BlockPos pos,double distance){
         return !(world instanceof net.minecraft.server.level.ServerLevel server) || !ForgeEventFactory.fireFarmlandTrampleEvent(server,pos,state,distance,entity);
     }
-    public static boolean supportsEnchantment(ItemStack stack,net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment){
-        return stack.is(Items.ENCHANTED_BOOK)||enchantment.value().isSupportedItem(stack);
-    }
+
     private ToolUse53(){}
 }

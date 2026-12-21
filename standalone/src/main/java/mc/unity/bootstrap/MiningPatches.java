@@ -23,6 +23,7 @@ final class MiningPatches {
         serverThread(plan);
         HarvestPatches.add(plan);
         SurfacePatches.add(plan,client);
+        InteractionExtensions62.add(plan);
         String mode = "net/minecraft/server/level/ServerPlayerGameMode";
         ClassDesc manager = ClassDesc.ofInternalName(mode);
         plan.add(mode, 194, "Mining", "harvest before removing the block entity", (cf, model) -> {

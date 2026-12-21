@@ -1,0 +1,172 @@
+package qa.contracts62;
+import java.util.*;
+import java.util.stream.Stream;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.core.*;
+import net.minecraft.core.registries.*;
+import net.minecraft.resources.*;
+import net.minecraft.server.*;
+import net.minecraft.server.level.*;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.item.enchantment.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.*;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.ConstantInt;
+
+@MOD("surfacecheck")
+public final class SurfaceContract {
+    static ResourceKey<Block> bk(String path){return ResourceKey.create(Registries.BLOCK,Identifier.parse("surfacecheck:"+path));}
+    static ResourceKey<Item> ik(String path){return ResourceKey.create(Registries.ITEM,Identifier.parse("surfacecheck:"+path));}
+    static int reads,fuelQueries,caught;
+    static class Surface extends Block {
+        Surface(){super(BlockBehaviour.Properties.of().setId(bk("surface")).strength(1).requiresCorrectToolForDrops());}
+        public boolean canHarvestBlock(BlockState state,BlockGetter world,BlockPos pos,net.minecraft.world.entity.player.Player p){return true;}
+        public int getExpDrop(BlockState state, LevelReader world,RandomSource random,BlockPos pos,int fortune,int silk){return 9;}
+        public int getExpDrop(BlockState state, LevelAccessor world,BlockPos pos,BlockEntity be,Entity breaker,ItemStack tool){return 9;}
+        public float getFriction(BlockState state,LevelReader level,BlockPos pos,Entity who){return who==null?.25f:.75f;}
+        public float getEnchantPowerBonus(BlockState state,LevelReader level,BlockPos pos){reads++;return 2.75f;}
+        public float getEnchantPowerBonus(BlockState state,BlockGetter level,BlockPos pos){reads++;return 2.75f;}
+        public boolean onCaughtFire(BlockState state,Level level,BlockPos pos,Direction face,LivingEntity igniter){require(face==Direction.WEST,"ignition direction");caught++;return true;}
+        public int getFlammability(BlockState state,BlockGetter level,BlockPos pos,Direction face){return face==Direction.WEST?300:0;}
+        public int getFireSpreadSpeed(BlockState state,BlockGetter level,BlockPos pos,Direction face){return face==Direction.WEST?47:0;}
+    }
+    static class Token extends Item {
+        Token(){super(new Item.Properties().setId(ik("token")).enchantable(10));}
+        public ItemStackTemplate getCraftingRemainder(ItemStack stack){fuelQueries++;return new ItemStackTemplate(stack.getCount()==2?Items.DIAMOND:stack.getCount()==1?Items.IRON_INGOT:Items.COAL);}
+        public ItemStackTemplate getCraftingRemainder(ItemInstance stack){fuelQueries++;return new ItemStackTemplate(stack.count()==2?Items.DIAMOND:stack.count()==1?Items.IRON_INGOT:Items.COAL);}
+        public boolean canEquip(ItemStack stack,EquipmentSlot slot,Entity e){return slot==EquipmentSlot.HEAD;}
+        public boolean canEquip(ItemStack stack,EquipmentSlot slot,LivingEntity e){return slot==EquipmentSlot.HEAD;}
+        public boolean isPrimaryItemFor(ItemStack stack,Holder<Enchantment> enchant){return enchant.is(Enchantments.SILK_TOUCH);}
+    }
+    static void require(boolean v,String msg){if(!v)throw new AssertionError(msg);}
+    static int registrySamples;
+    static Block registeredCage(){
+        var provider=new net.minecraft.util.valueproviders.IntProvider(){
+            public int sample(RandomSource random){registrySamples++;return 6;}
+            public int minInclusive(){return 6;}
+            public int maxInclusive(){return 6;}
+            public com.mojang.serialization.MapCodec<? extends net.minecraft.util.valueproviders.IntProvider> codec(){return ConstantInt.MAP_CODEC;}
+        };
+        return new DropExperienceBlock(provider,BlockBehaviour.Properties.of().strength(1).setId(bk("cage")));
+    }
+    static void verifyForgeRegistration(ServerLevel level,ServerPlayer player,BlockPos pos,ItemStack silk) throws Exception{
+        Block plain=BuiltInRegistries.BLOCK.getValue(bk("cage").identifier());
+        require(plain.getClass()==DropExperienceBlock.class,"unexpected registered class");
+        if(Boolean.getBoolean("unity.qa.contracts62")){
+            boolean forge=(boolean)Class.forName("mc.unity.adapter.common.Mining").getMethod("forgeBlock",BlockState.class).invoke(null,plain.defaultBlockState());
+            require(forge,"lost registry owner");
+        }
+        var state=plain.defaultBlockState();
+        // A silk-touch lookup short-circuits the Forge provider. NeoForge samples it before applying enchantments.
+        registrySamples=0;player.setItemInHand(InteractionHand.MAIN_HAND,silk);level.setBlockAndUpdate(pos,state);
+        player.gameMode.destroyBlock(pos);int silkXp=collect(level,pos);int silkSamples=registrySamples;
+        require(silkXp==0 && silkSamples==0,"direct registry silk experience "+silkXp+"/"+silkSamples);
+        registrySamples=0;player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.DIAMOND_PICKAXE));level.setBlockAndUpdate(pos,state);
+        player.gameMode.destroyBlock(pos);int xp=collect(level,pos);require(xp==6 && registrySamples>0,"direct registry regular XP "+xp);
+        System.out.println("U62_REGISTRY directForge=true plainOre="+xp+" silkSamples="+silkSamples);
+    }
+    public SurfaceContract(CTOR){REGISTRATION EVENTS}
+    static MinecraftServer pending;
+    static void schedule(MinecraftServer server){pending=server;server.overworld().setChunkForced(0,0,true);}
+    static void ready(){
+        var server=pending;
+        if(server==null || !server.overworld().isPositionEntityTicking(new BlockPos(8,160,8)) ||
+            !server.overworld().isPositionTickingWithEntitiesLoaded(ChunkPos.pack(0,0)))return;
+        pending=null;try{run(server);}catch(Throwable failure){throw new AssertionError(failure);}
+    }
+    static int collect(ServerLevel level,BlockPos pos)throws Exception{
+        var count=ExperienceOrb.class.getDeclaredField("count");count.setAccessible(true);
+        int total=0;for(var orb:level.getEntitiesOfClass(ExperienceOrb.class,new net.minecraft.world.phys.AABB(pos).inflate(3))){
+            total+=orb.getValue()*count.getInt(orb);orb.discard();
+        }return total;
+    }
+    static void run(MinecraftServer server)throws Exception{
+        var level=server.overworld();var pos=new BlockPos(8,160,8);
+        var p=new ServerPlayer(server,level,new GameProfile(new UUID(0,6262),"SurfaceWitness"),ClientInformation.createDefault());
+        p.setPos(8.5,160,6.5);p.setOnGround(true);p.getAbilities().mayBuild=true;
+        var block=BuiltInRegistries.BLOCK.getValue(bk("surface").identifier());var state=block.defaultBlockState();
+        var token=BuiltInRegistries.ITEM.getValue(ik("token").identifier());var stack=new ItemStack(token,2);
+        var ext=(STATE_EXT)(Object)state;
+        require(ext.getFriction(level,pos,p)==.75f && ext.getFriction(level,pos,null)==.25f,"friction entity");
+        require(ext.getFlammability(level,pos,Direction.WEST)==300 && ext.getFlammability(level,pos,Direction.EAST)==0 &&
+            ext.getFireSpreadSpeed(level,pos,Direction.WEST)==47 && ext.isFlammable(level,pos,Direction.WEST),"directed fire");
+        var table=pos.west(2);level.setBlockAndUpdate(pos,state);
+        require(EnchantingTableBlock.isValidBookShelf(level,table,new BlockPos(2,0,0)) && ext.getEnchantPowerBonus(level,pos)==2.75f,"fractional shelf");
+        level.setBlockAndUpdate(pos.west(),Blocks.STONE.defaultBlockState());
+        require(!EnchantingTableBlock.isValidBookShelf(level,table,new BlockPos(2,0,0)),"blocked shelf");
+        level.removeBlock(pos.west(),false);
+        BlockPos library=new BlockPos(8,170,8);int providers=0;
+        for(var offset:EnchantingTableBlock.BOOKSHELF_OFFSETS){
+            level.setBlockAndUpdate(library.offset(offset),providers<5?state:Blocks.AIR.defaultBlockState());
+            providers++;
+        }
+        var menu=new net.minecraft.world.inventory.EnchantmentMenu(62,p.getInventory(),net.minecraft.world.inventory.ContainerLevelAccess.create(level,library));
+        var enchantable=new ItemStack(Items.DIAMOND_PICKAXE);
+        menu.getSlot(0).set(enchantable);
+        var rng=RandomSource.create(menu.getEnchantmentSeed());
+        for(int slot=0;slot<3;slot++){
+            int cost=EnchantmentHelper.getEnchantmentCost(rng,slot,13,enchantable);
+            require(menu.costs[slot]==(cost<slot+1?0:cost),"fractional offers "+Arrays.toString(menu.costs)+" expected "+cost+" at "+slot);
+        }
+        var below=p.getBlockPosBelowThatAffectsMyMovement();level.setBlockAndUpdate(below,state);
+        float drag=(float)net.minecraft.world.entity.Leashable.class.getMethod("angularFriction",Entity.class).invoke(null,p);
+        require(Math.abs(drag-.75f*.91f)<.0001f,"actual movement surface "+drag);
+        var burn=FireBlock.class.getDeclaredMethod("checkBurnOut",Level.class,BlockPos.class,int.class,RandomSource.class,int.class,Direction.class);
+        burn.setAccessible(true);var firePos=pos.north(3);
+        level.setBlockAndUpdate(firePos,state);burn.invoke(Blocks.FIRE,level,firePos,1,RandomSource.create(62),0,Direction.EAST);
+        require(level.getBlockState(firePos).is(block),"fire on denied face");
+        burn.invoke(Blocks.FIRE,level,firePos,1,RandomSource.create(62),0,Direction.WEST);require(!level.getBlockState(firePos).is(block),"permitted fire face");
+        require(caught==1,"ignition callbacks "+caught);
+        var ignite=FireBlock.class.getDeclaredMethod("getIgniteOdds",LevelReader.class,BlockPos.class);ignite.setAccessible(true);
+        level.setBlockAndUpdate(firePos.east(),state);level.removeBlock(firePos,false);
+        require((int)ignite.invoke(Blocks.FIRE,level,firePos)==47,"directional spread odds");
+        var rem=CraftingRecipe.defaultCraftingReminder(CraftingInput.of(1,1,List.of(stack)));
+        require(rem.size()==1 && rem.getFirst().is(Items.DIAMOND),"craft remainder "+rem);
+        var furnaceClass=net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.class;
+        var consume=furnaceClass.getDeclaredMethod("consumeFuel",NonNullList.class,ItemStack.class);consume.setAccessible(true);
+        var slots=NonNullList.withSize(3,ItemStack.EMPTY);var fuel=new ItemStack(token,2);slots.set(1,fuel);fuelQueries=0;
+        Object furnace=new net.minecraft.world.level.block.entity.FurnaceBlockEntity(pos,Blocks.FURNACE.defaultBlockState());
+        consume.invoke(furnace,slots,fuel);
+        require(fuel.getCount()==1 && fuelQueries==FIRST_QUERIES,"fuel stack pre-query "+fuelQueries);
+        consume.invoke(furnace,slots,fuel);
+        require(slots.get(1).is(Items.IRON_INGOT) && fuelQueries==FIRST_QUERIES+1,"last fuel remainder "+slots.get(1)+" calls "+fuelQueries);
+        var slotClass=Class.forName("net.minecraft.world.inventory.ArmorSlot");var ctor=slotClass.getDeclaredConstructors()[0];ctor.setAccessible(true);
+        var head=(net.minecraft.world.inventory.Slot)ctor.newInstance(new SimpleContainer(1),p,EquipmentSlot.HEAD,0,0,0,null);
+        var feet=(net.minecraft.world.inventory.Slot)ctor.newInstance(new SimpleContainer(1),p,EquipmentSlot.FEET,0,0,0,null);
+        require(head.mayPlace(stack) && !feet.mayPlace(stack),"armor slot");
+        var silk=level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
+        var fortune=level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE);
+        PRIMARY_CHECK
+        if(Boolean.getBoolean("unity.qa.author62")){
+            try{
+                var api=Class.forName("fuzs.puzzleslib.neoforge.impl.core.NeoForgeCommonProxy");
+                var lookup=java.lang.invoke.MethodHandles.publicLookup();
+                var constructor=lookup.findConstructor(api,java.lang.invoke.MethodType.methodType(void.class));
+                var proxy=constructor.invoke();
+                var power=lookup.findVirtual(api,"getEnchantPowerBonus",java.lang.invoke.MethodType.methodType(float.class,BlockState.class,Level.class,BlockPos.class));
+                var primaryCall=lookup.findVirtual(api,"canApplyAtEnchantingTable",java.lang.invoke.MethodType.methodType(boolean.class,Holder.class,ItemStack.class));
+                var equip=lookup.findVirtual(api,"canEquip",java.lang.invoke.MethodType.methodType(boolean.class,ItemStack.class,EquipmentSlot.class,LivingEntity.class));
+                require((float)power.invoke(proxy,state,level,pos)==2.75f && (boolean)primaryCall.invoke(proxy,silk,stack) &&
+                    !(boolean)primaryCall.invoke(proxy,fortune,stack) && (boolean)equip.invoke(proxy,stack,EquipmentSlot.HEAD,p) &&
+                    !(boolean)equip.invoke(proxy,stack,EquipmentSlot.FEET,p),"author extension dispatch");
+                System.out.println("U62_AUTHOR Puzzles Lib shelf=2.75 primary=silk equip=head");
+            }catch(Throwable failure){throw new AssertionError(failure);}
+        }
+        var pick=new ItemStack(Items.DIAMOND_PICKAXE);pick.enchant(silk,1);p.setItemInHand(InteractionHand.MAIN_HAND,pick);
+        level.setBlockAndUpdate(pos,Blocks.SPAWNER.defaultBlockState());p.gameMode.destroyBlock(pos);
+        int spawner=collect(level,pos);require(Boolean.getBoolean("unity.qa.mixedForge") ? spawner==0 : SPAWNER_TEST,"spawner "+spawner);
+        level.setBlockAndUpdate(pos,state);p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.STICK));p.gameMode.destroyBlock(pos);
+        int harvest=collect(level,pos);
+        if(Boolean.getBoolean("unity.qa.contracts62")){require(harvest==9,"custom tool eligibility "+harvest);FABRIC_TEST}
+        else {require(NATIVE_HARVEST,"native eligibility "+harvest);}
+        REGISTRY_CHECK
+        System.out.println("U62_OBSERVED spawner="+spawner+" customHarvest="+harvest);
+        System.out.println("U62_MATCH shelf=2.75 friction=0.25/0.75 fire=300/47 remainder=diamond equip=head spawnerChecked=true");
+    }
+}

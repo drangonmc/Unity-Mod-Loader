@@ -18,6 +18,10 @@ public final class Mining {
     private Mining() {}
 
     public interface MiningBlock extends Extensions.BlockBehavior {
+        default boolean onCaughtFire(BlockState state,Level level,BlockPos pos,net.minecraft.core.Direction face,net.minecraft.world.entity.LivingEntity igniter){
+            return !forgeBlock(state);
+        }
+
         default boolean canHarvestBlock(BlockState state, BlockGetter level, BlockPos pos, Player player) {
             return EventHooks.doPlayerHarvestCheck(player, state, level, pos);
         }
@@ -26,6 +30,15 @@ public final class Mining {
         }
     }
     public interface MiningState extends Extensions.StateBehavior {
+        default boolean onCaughtFire(Level level,BlockPos pos,net.minecraft.core.Direction face,net.minecraft.world.entity.LivingEntity igniter){
+            BlockState state=(BlockState)this;
+            return ((MiningBlock)state.getBlock()).onCaughtFire(state,level,pos,face,igniter);
+        }
+        default float getEnchantPowerBonus(net.minecraft.world.level.LevelReader level,BlockPos pos){
+            BlockState state=(BlockState)this;
+            if (forgeBlock(state)) return ((net.minecraftforge.common.extensions.IForgeBlock)state.getBlock()).getEnchantPowerBonus(state,level,pos);
+            return ((net.neoforged.neoforge.common.extensions.IBlockExtension)state.getBlock()).getEnchantPowerBonus(state,level,pos);
+        }
         default boolean canHarvestBlock(BlockGetter level, BlockPos pos, Player player) {
             BlockState state = (BlockState)this;
             return ((MiningBlock)state.getBlock()).canHarvestBlock(state, level, pos, player);
@@ -103,6 +116,13 @@ public final class Mining {
         boolean drops=((MiningState)state).canHarvestBlock(level,pos,player);
         held.mineBlock(level,state,pos,player);
         return new Harvest(original,drops,state);
+    }
+    public static mc.unity.adapter.Entry.Kind ownerOf(Class<?> type){ return AUTHOR_PLATFORM.get(type).orElse(null); }
+    public static boolean neoItem(net.minecraft.world.item.Item item){
+        return AUTHOR_PLATFORM.get(item.getClass()).map(owner->owner==Entry.Kind.NEOFORGE).orElse(!Platforms.hasForgeMods() && Platforms.hasNeoMods());
+    }
+    public static boolean forgeItem(net.minecraft.world.item.Item item){
+        return AUTHOR_PLATFORM.get(item.getClass()).map(owner->owner==Entry.Kind.FORGE).orElse(Platforms.hasForgeMods() && !Platforms.hasNeoMods());
     }
     public static boolean forgeBlock(BlockState state){
         var owner=AUTHOR_PLATFORM.get(state.getBlock().getClass());

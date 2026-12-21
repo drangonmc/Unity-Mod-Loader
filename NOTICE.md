@@ -54,3 +54,5 @@ Bus 使用 TypeTools 0.6.3 解析泛型监听器，适用 Apache License 2.0，�
 本轮挖掘与掉落接入使用 Forge 65.1.5 的 HarvestCheck、NeoForge 26.2.0.93 的收获与爆炸掉落扩展，以及 FancyModLoader 11.0.16 的 SidedThreadGroup 和 SidedThreadGroups。对应的 LGPL-2.1-only 源码保存在主 JAR 的 `META-INF/unity-sources/`。Hammers 3x3!、Simple Hammers 和 Tiny Redstone 为各自作者发布的测试输入。
 
 本轮方块经验候选的 Forge、NeoForge 接口及创建者查询沿用各自固定 SDK 的 LGPL-2.1-only 源码，保留署名和许可证。随附源文位于主 JAR 的 `META-INF/unity-sources/`。用于验证的 Skniro’s Nether & End Ores 与 Ore Variants 原包由作者分发，其下载地址与 SHA-512 列在 `standalone/tests/reference/harvest61/originals.json`。
+
+0.6.2 的合成余料、附魔、装备和方块属性接口依据固定的 Forge 65.1.5 与 NeoForge 26.2.0.93 SDK 实现。包含上游代码的源文件及 LGPL-2.1-only 通知随主 JAR 的 `META-INF/unity-sources/` 与 `META-INF/licenses/` 提供。Puzzles Lib、原生加载器和本轮专项夹具均作为本机对照输入。

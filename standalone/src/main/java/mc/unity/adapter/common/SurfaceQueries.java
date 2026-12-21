@@ -37,6 +37,9 @@ public final class SurfaceQueries {
                 light(next,level,pos)!=light(old,level,pos) || next.useShapeForLightOcclusion() || old.useShapeForLightOcclusion());
     }
     public static boolean legacyBookBypass(boolean vanilla){return vanilla && !mc.unity.runtime.Platforms.hasNeoMods();}
+    public static boolean supportsDefault(ItemStack stack,net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment){
+        return stack.is(net.minecraft.world.item.Items.ENCHANTED_BOOK) || enchantment.value().isSupportedItem(stack);
+    }
     public static boolean supports(boolean vanilla,ItemStack stack,net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment){
         return !mc.unity.runtime.Platforms.hasNeoMods()?vanilla:
             ((net.neoforged.neoforge.common.extensions.IItemStackExtension)(Object)stack).supportsEnchantment(enchantment);

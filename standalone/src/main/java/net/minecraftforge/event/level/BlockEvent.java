@@ -149,6 +149,7 @@ public interface BlockEvent {
         private final Player player;
         private Result result;
         private Integer experience;
+        private boolean experienceSet;
         public BreakEvent(Level level, BlockPos pos, BlockState state, Player player, Result result) {
             this.level = level;
             this.pos = pos;
@@ -176,10 +177,11 @@ public interface BlockEvent {
             return experience;
         }
         public void setExpToDrop(int amount) {
+            experienceSet = true;
             experience = Math.max(0, amount);
         }
         public Integer experienceOverride() {
-            return experience;
+            return experienceSet || state!=null && net.minecraft.world.level.block.UnityBlockExperience.managed(state) ? experience : null;
         }
         public Result getResult() {
             return result;

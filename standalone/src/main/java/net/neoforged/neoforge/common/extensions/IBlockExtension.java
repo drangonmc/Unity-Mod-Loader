@@ -1,6 +1,15 @@
 /* Portions copyright NeoForged and contributors. SPDX-License-Identifier: LGPL-2.1-only */
 package net.neoforged.neoforge.common.extensions;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
 public interface IBlockExtension extends mc.unity.adapter.common.Mining.MiningBlock {
+    default float getEnchantPowerBonus(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.is(BlockTags.ENCHANTMENT_POWER_PROVIDER) ? 1 : 0;
+    }
+
+    default boolean ignitedByLava(BlockState state,BlockGetter level,net.minecraft.core.BlockPos pos,net.minecraft.core.Direction face){return state.ignitedByLava();}
     default boolean hasDynamicLightEmission(net.minecraft.world.level.block.state.BlockState state){return false;}
 
     default net.minecraft.world.level.block.state.BlockState getAppearance(net.minecraft.world.level.block.state.BlockState state,net.minecraft.world.level.BlockAndLightGetter level,net.minecraft.core.BlockPos pos,net.minecraft.core.Direction side,net.minecraft.world.level.block.state.BlockState queryState,net.minecraft.core.BlockPos queryPos) { return state; }

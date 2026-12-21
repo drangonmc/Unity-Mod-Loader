@@ -1,5 +1,23 @@
 # Unity 维护索引
 
+## 0.6.2 候选恢复点
+
+本轮 JAR `9e49d562ce363bb99c40c644eeb219d465d54593673cbbc45a692f575a5b0c7b`，源码在 D 盘版本目录，构建、测试和交付在 `E:/UnityQA/062/`。当前归档目录为 `candidate/`。两个平台的官方全量行为门槛仍未满足。
+
+| 实现与脚本 | 维护注意点 |
+| --- | --- |
+| `UnityBlockExperience`、`Actions`、`GameplayEvents` | 区分由 getExpDrop 计算的经验、由原生 spawnAfterBreak 发放的经验和插件显式指定的经验。只读 Bukkit 监听器保留“没有覆盖”的状态，显式写 0 仍然可以抑制经验。按真实世界、位置及 canHarvestBlock 采样。 |
+| `ForgeRegistry`、`RegisterEvent`、`RegistryObject` | 所有 Forge 方块注册入口在原版注册成功后记录归属。直接注册测试采用原版 DropExperienceBlock 实例，普通工具返回固定 6；精准时确认底层提供器没有被调用。刷怪笼的精准采集单独用原版注册实例验证。 |
+| `InteractionExtensions62`、`WorldExtensions` | 负责栈相关的余料、书架分数累加、主要附魔和装备槽判断。Forge 与 NeoForge 在消耗非末个燃料时的查询次数不同。保留官方 Fabric API 用于工作台、熔炉和附魔台的 Mixin 调用点。完整模式的书架取整按实际平台提供方选择，并由 5 × 2.75 的用例约束。 |
+| `FireExtensions62`、`Extensions.BlockBehavior/StateBehavior` | 挂接定向燃烧概率、火势传播、熔岩、打火石发射器及方块摩擦。方向从邻块观察，东西南北上下均要与调用方相反。 |
+| `CommonHooks`、`SurfaceQueries.supportsDefault` | 物品创建者 ID 的 NeoForge 路径及默认附魔支持现在各有一个计算入口。 |
+| `standalone/tests/reference/contracts62/` | compare 和 fabric_server 驱动原生对照；previous 固定上一版本的失败样本；mixed 重跑 105 模组和 18 插件并检验 Fabric 回调和合成余料；checkpoint 做关闭存档核验、源 ZIP 冷重建和证据归集。 |
+
+E 盘运行索引：`runs/old-negative2` 与 `runs/positive62v` 使用相同的三份夹具；`runs/forge62final`、`runs/neo62final` 和 `runs/fabric62v` 为原生平台对照；`runs/matrix62v/instance` 含完整游戏存档。官方测试与逐符号结果在 `evidence/*9e49d562*/`。中断前的另一个候选及未通过的早期试验存放在不同目录，没有并入本次通过清单。
+
+在方块允许收获、普通工具资格拒绝的用例中，Forge 65.1.5 原生服的预采样为 0；Unity 采用本次修复要求的方块判定，发放 9 点。其余已对照的 0.6.2 行为按各自平台记载。固定 SDK 的 232 项剩余声明可从 Evidence 继续排序。
+
+
 ## 固定输入与原则
 
 0.6.1 基于 MC 26.2、Java 25、Forge 65.1.5、NeoForge 26.2.0.93。上一版本源码 ZIP 的 SHA-256 为 a5bcc729ea8238670ad52ac70a16dc784694de8dca42bc9e3ea4e7ddd5abf6d6。平台公共 API 与对应的原版触发点在生产代码维护，作者模组及插件只出现在测试与兼容清单中。

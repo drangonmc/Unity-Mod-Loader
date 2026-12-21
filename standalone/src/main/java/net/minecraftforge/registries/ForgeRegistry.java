@@ -10,7 +10,10 @@ public class ForgeRegistry<T> implements IForgeRegistry<T> {
     public java.util.Set<Identifier> getKeys(){return java.util.Collections.unmodifiableSet(registry.keySet());}
     public java.util.Set<java.util.Map.Entry<ResourceKey<T>,T>> getEntries(){return registry.entrySet();}
     public T getValue(Identifier id){return registry.getValue(id);}
-    public void register(Identifier key,T value){Registry.register(registry,key,value);}
+    public void register(Identifier key,T value){
+        Registry.register(registry,key,value);
+        mc.unity.runtime.Platforms.registeredForgeBlock(registry,key);
+    }
     public void register(String key,T value){register(Identifier.parse(key),value);}
     public Optional<Holder<T>> getHolder(T value){return registry.getResourceKey(value).flatMap(this::getHolder);}
     public Optional<Holder<T>> getHolder(ResourceKey<T> key){return registry.get(key).map(v->v);}

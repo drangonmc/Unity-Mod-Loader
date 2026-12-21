@@ -16,9 +16,11 @@ def total_at(level,points):
     return (9*level*level-325*level+4440)//2+points
 
 def player(server,window,name):
-    raw=server.send("data get entity "+name+" XpTotal","following entity data:")
-    total=int(re.search(r"following entity data: (-?\d+)",raw)[1])
-    state=eventually(lambda:window.act("qaPlayer"),lambda v:total_at(v["xpLevel"],v["xpPoints"])==total,8)
+    def sample():
+        raw=server.send("data get entity "+name+" XpTotal","following entity data:")
+        total=int(re.search(r"following entity data: (-?\d+)",raw)[1])
+        return total,window.act("qaPlayer")
+    total,state=eventually(sample,lambda pair:total_at(pair[1]["xpLevel"],pair[1]["xpPoints"])==pair[0],12)
     return dict(xp=total,level=state["xpLevel"],points=state["xpPoints"],bag=state["bag"])
 
 def amount(bag,id):

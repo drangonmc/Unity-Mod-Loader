@@ -505,6 +505,7 @@ public final class GameLoader extends URLClassLoader {
                     throw e;
                 }
             }
+            if(fullFabricApi && key.equals("net/minecraft/world/inventory/EnchantmentMenu")) bytes=InteractionExtensions62.finishShelfCalculation(bytes);
             if (key.equals("net/minecraft/server/level/ServerPlayerGameMode") || key.equals("net/minecraft/client/multiplayer/MultiPlayerGameMode"))
                 bytes=HarvestPatches.afterMixins(bytes);
             if (dot > 0) {

@@ -1,5 +1,8 @@
 /* Copyright (c) Forge Development LLC and contributors. SPDX-License-Identifier: LGPL-2.1-only */
 package net.minecraftforge.common.extensions;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.LevelReader;
 import java.util.Optional;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.*;
@@ -8,6 +11,10 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraftforge.common.*;
 public interface IForgeBlock extends mc.unity.adapter.common.Mining.MiningBlock {
+    default float getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos) {
+        return state.is(BlockTags.ENCHANTMENT_POWER_PROVIDER) ? 1: 0;
+    }
+
     default net.minecraft.world.level.block.state.BlockState getAppearance(net.minecraft.world.level.block.state.BlockState state,net.minecraft.client.renderer.block.BlockAndTintGetter level,net.minecraft.core.BlockPos pos,net.minecraft.core.Direction side,net.minecraft.world.level.block.state.BlockState queryState,net.minecraft.core.BlockPos queryPos) { return state; }
 
     default boolean onDestroyedByPlayer(BlockState state,net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, boolean harvest, net.minecraft.world.level.material.FluidState fluid) {

@@ -18,6 +18,15 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class Extensions {
     public interface BlockBehavior {
+        default float getFriction(BlockState state,LevelReader level,BlockPos pos,net.minecraft.world.entity.Entity entity){return ((Block)this).getFriction();}
+        default int getFlammability(BlockState state,BlockGetter level,BlockPos pos,Direction face){
+            return ((FireOdds)Blocks.FIRE).unityBurnOdds(state);
+        }
+        default boolean isFlammable(BlockState state,BlockGetter level,BlockPos pos,Direction face){return ((StateBehavior)state).getFlammability(level,pos,face)>0;}
+        default int getFireSpreadSpeed(BlockState state,BlockGetter level,BlockPos pos,Direction face){
+            return ((FireOdds)Blocks.FIRE).unityIgniteOdds(state);
+        }
+
         default BlockState rotate(BlockState state,LevelAccessor level,BlockPos pos,net.minecraft.world.level.block.Rotation rotation){return state.rotate(rotation);}
         default int getLightEmission(BlockState state,BlockGetter level,BlockPos pos){return state.getLightEmission();}
 
@@ -59,7 +68,16 @@ public final class Extensions {
         default boolean doesSneakBypassUse(ItemStack stack, LevelReader level, BlockPos pos, Player player) { return false; }
         default boolean isPiglinCurrency(ItemStack stack) { return stack.is(PiglinAi.BARTERING_ITEM); }
     }
+    public interface FireOdds {
+        int unityBurnOdds(BlockState state);
+        int unityIgniteOdds(BlockState state);
+    }
     public interface StateBehavior {
+        default float getFriction(LevelReader level,BlockPos pos,net.minecraft.world.entity.Entity entity){return behavior().getFriction(state(),level,pos,entity);}
+        default int getFlammability(BlockGetter level,BlockPos pos,Direction face){return behavior().getFlammability(state(),level,pos,face);}
+        default boolean isFlammable(BlockGetter level,BlockPos pos,Direction face){return behavior().isFlammable(state(),level,pos,face);}
+        default int getFireSpreadSpeed(BlockGetter level,BlockPos pos,Direction face){return behavior().getFireSpreadSpeed(state(),level,pos,face);}
+
         private BlockState state(){return (BlockState)this;}
         private BlockBehavior behavior(){return (BlockBehavior)state().getBlock();}
         default BlockState rotate(LevelAccessor world,BlockPos pos,net.minecraft.world.level.block.Rotation rotation){return behavior().rotate(state(),world,pos,rotation);}

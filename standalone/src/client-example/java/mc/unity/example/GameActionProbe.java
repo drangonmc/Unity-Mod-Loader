@@ -20,6 +20,20 @@ final class GameActionProbe {
     boolean run(Minecraft mc, String action, JsonObject req, JsonObject out, boolean first, int elapsed) {
         var me = mc.player;
         int slot = req.has("slot") ? req.get("slot").getAsInt() : 0;
+        if(action.equals("qaCraft62")){
+            if(!(me.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu menu))throw new IllegalStateException("No crafting grid");
+            if(first){
+                var source=menu.slots.stream().filter(v->v.container==me.getInventory() && v.hasItem() &&
+                    BuiltInRegistries.ITEM.getKey(v.getItem().getItem()).toString().equals("surfacefabric:token")).findFirst().orElseThrow();
+                if(!menu.getCarried().isEmpty() || !menu.getSlot(1).getItem().isEmpty())throw new IllegalStateException("Occupied grid");
+                mc.gameMode.handleContainerInput(menu.containerId,source.index,0,net.minecraft.world.inventory.ContainerInput.PICKUP,me);
+                mc.gameMode.handleContainerInput(menu.containerId,1,0,net.minecraft.world.inventory.ContainerInput.PICKUP,me);
+            }
+            if(menu.getSlot(0).getItem().is(Items.EMERALD) && menu.getCarried().isEmpty())
+                mc.gameMode.handleContainerInput(menu.containerId,0,0,net.minecraft.world.inventory.ContainerInput.QUICK_MOVE,me);
+            if(!menu.getSlot(1).getItem().is(Items.DIAMOND))return false;
+            out.addProperty("remainder",BuiltInRegistries.ITEM.getKey(menu.getSlot(1).getItem().getItem()).toString());return true;
+        }
         if(action.equals("qaSurface61")){
             var pos=new BlockPos(req.get("x").getAsInt(),req.get("y").getAsInt(),req.get("z").getAsInt());
             if(!mc.level.hasChunkAt(pos))return false;

@@ -1,4 +1,8 @@
 package net.neoforged.neoforge.common.extensions;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.neoforged.neoforge.capabilities.ItemCapability;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -6,6 +10,13 @@ import net.minecraft.world.level.block.entity.FuelValues;
 import net.neoforged.neoforge.event.EventHooks;
 
 public interface IItemStackExtension extends mc.unity.adapter.common.Mining.MiningStack{
+    default boolean canEquip(EquipmentSlot armorType, LivingEntity entity) {
+        return ((IItemExtension)((ItemStack)(Object)this).getItem()).canEquip((ItemStack)(Object)this, armorType, entity);
+    }
+    default boolean isPrimaryItemFor(Holder<Enchantment> enchantment) {
+        return ((IItemExtension)((ItemStack)(Object)this).getItem()).isPrimaryItemFor((ItemStack)(Object)this, enchantment);
+    }
+
     default boolean supportsEnchantment(net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment){
         var stack=(ItemStack)(Object)this;return ((IItemExtension)stack.getItem()).supportsEnchantment(stack,enchantment);
     }

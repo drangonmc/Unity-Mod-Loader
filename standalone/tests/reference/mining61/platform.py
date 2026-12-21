@@ -78,6 +78,7 @@ def pair(o,jar,marker,hosts,configure):
         (game/"server.properties").write_text("server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nlevel-type=minecraft:flat\nview-distance=2\nsimulation-distance=2\ngenerate-structures=false\n")
         bundle=o.cache/"mojang-server-26.2.jar"
         args=["java","-XX:ActiveProcessorCount=3","-Xmx1800m","-Dstdout.encoding=UTF-8"]
+        args.extend(getattr(o,"testJvmArgs",()))
         if host=="official":
             shutil.copytree(o.reference/"libraries",game/"libraries",copy_function=os.link if o.reference.drive==game.drive else shutil.copy2)
             for shim in o.reference.glob("*-shim.jar"):shutil.copy2(shim,game/shim.name)
