@@ -7,10 +7,12 @@ import java.util.ArrayList;
 
 final class ExtensionPatches {
     static void add(TransformPlan plan) {
+        BlockItemPatches.add(plan);
         for(var entry:java.util.Map.of("net/minecraft/world/level/Level","ILevelExtension","net/minecraft/world/item/ItemStack","IItemStackExtension").entrySet()){
             plan.add(entry.getKey(),45,"NeoForge capabilities","type interfaces",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(b->{
                 var faces=new ArrayList<ClassDesc>();model.interfaces().forEach(f->faces.add(f.asSymbol()));
-                faces.add(ClassDesc.of("net.neoforged.neoforge.common.extensions."+entry.getValue()));b.withInterfaceSymbols(faces);
+                faces.add(ClassDesc.of("net.neoforged.neoforge.common.extensions."+entry.getValue()));
+                if(entry.getValue().equals("IItemStackExtension")) faces.add(ClassDesc.of("net.minecraftforge.common.extensions.IForgeItemStack"));b.withInterfaceSymbols(faces);
             })));
         }
         for (boolean block : new boolean[] {false, true}) {

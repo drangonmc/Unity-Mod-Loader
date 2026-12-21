@@ -28,7 +28,7 @@ def measure(engine,sdk,spi,out):
         for (platform,package,kind),count in packages.most_common():w.writerow((platform,package,kind,count))
     report={"engine":hashlib.sha256(engine.read_bytes()).hexdigest(),"declarations":counts,
             "scope":"Public/protected JVM declarations under the two platform namespaces in the inputs listed in sdk-inputs.tsv; includes internal implementation packages. Static analysis only.",
-            "method":"Match type kind and visibility plus field/method names, JVM descriptors and staticness. Inheritance is traversed within platform namespaces. Generic signatures, substituted game-class members and live behavior require separate tests.",
+            "method":"Match type kind and visibility plus field/method names, JVM descriptors and staticness. Inheritance is traversed within platform namespaces and, on Unity, its private implementation namespace. Generic signatures, substituted game-class members and live behavior require separate tests.",
             "allOfficialBehaviorVerified":False,"releaseTagEligible":False}
     (out/"sdk-coverage.json").write_text(json.dumps(report,indent=2),"utf8")
     return report

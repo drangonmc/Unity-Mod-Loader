@@ -24,6 +24,18 @@ public final class Platforms implements AutoCloseable {
     private Set<String> ids = Set.of();
     private boolean closed;
     public static net.minecraftforge.fml.ModLoadingContext forgeContext(String id){return active==null?null:active.forgeById.get(id);}
+    public static Entry.Kind ownerKind(Class<?> type){
+        var session=active;
+        var source=type.getProtectionDomain().getCodeSource();
+        if(session==null || source==null)return null;
+        var url=source.getLocation();
+        if(!url.getProtocol().equals("file"))return null;
+        try{
+            var path=Path.of(url.toURI()).toAbsolutePath().normalize();
+            for(var entry:session.ordered)if(entry.file().toAbsolutePath().normalize().equals(path))return entry.kind();
+            return null;
+        }catch(java.net.URISyntaxException invalid){throw new IllegalStateException(url.toString(),invalid);}
+    }
     public static boolean present(String id) {
         return "minecraft".equals(id) || active != null && active.ids.contains(id);
     }

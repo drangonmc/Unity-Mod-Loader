@@ -1,0 +1,24 @@
+{
+  "046-mcw-windows-2.4.2-mc26.2forge.jar": {
+    "sha256": "aebb34db69281f4a098e90e3dcbc59566088e01e45c21d371ae8e02266c0f531",
+    "sha512": "5f3cceb834de5dde4135c5008932f0fee49979e4a30bb257eaa7970451a8ff31c0e14fe8cc12728bb43b6b94f71379a736f7880886968040f0037ea5dc049e7d",
+    "versionId": "fFm01AO8",
+    "projectId": "C7I0BCni",
+    "url": "https://cdn.modrinth.com/data/C7I0BCni/versions/fFm01AO8/mcw-windows-2.4.2-mc26.2forge.jar",
+    "authorFilename": "mcw-windows-2.4.2-mc26.2forge.jar"
+  },
+  "TC-Redstone-26.2-Neoforge-3.2.6.jar": {
+    "sha256": "1809ddcc60122ad9bcf0dd22cd7eeb7141d2c503e062bd98f02f83bd34c119ba",
+    "sha512": "9c86f2ea3d79a4fb73b214a143bc0d145ab28ec006ad8ece0fc60af3e08f2265a239ce8cca1b8f8370d0656abbe48eac625a70973b0ea03fe55d1850274feef2",
+    "versionId": "QFaodmCu",
+    "projectId": "rMlghquR",
+    "url": "https://cdn.modrinth.com/data/rMlghquR/versions/QFaodmCu/TC-Redstone-26.2-Neoforge-3.2.6.jar"
+  },
+  "rangedwirelessredstone-26.2-7.0.0.jar": {
+    "sha256": "b3c47ac407095a2b1914a9a696b8b989173728af36fd6016654e9c264451a7fe",
+    "sha512": "12b74fc5243c07cbd3f1ef70072079af62316a923453485e13226c62ab35e2efcd19eb9ab6ed89edc5267b20b5b2b7833de4e68dc8bb3c37cf865c819888f4d2",
+    "versionId": "V6YCFXB6",
+    "projectId": "7e5g0K9D",
+    "url": "https://cdn.modrinth.com/data/7e5g0K9D/versions/V6YCFXB6/rangedwirelessredstone-26.2-7.0.0.jar"
+  }
+}

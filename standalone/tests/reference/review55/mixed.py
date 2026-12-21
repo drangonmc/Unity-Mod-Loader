@@ -10,6 +10,10 @@ def dump(path,value):path.write_text(json.dumps(value,ensure_ascii=False,indent=
 def run(o):
     o.out.mkdir();engine,=o.dist.glob('unity-loader-*.jar');bundle=o.cache/'mojang-server-26.2.jar'
     inp=json.loads((o.previous/'inputs.json').read_bytes())
+    extra=o.extension_original or []
+    if extra:
+        expected=json.loads((HERE.parent/'extensions61/originals.json').read_bytes())
+        assert {p.name:acceptance.digest(p,'sha512') for p in extra}=={n:v['sha512'] for n,v in expected.items()}
     manifest={}
     root=o.out/'instance'
     for role,files in inp['matrix'].items():
@@ -24,6 +28,9 @@ def run(o):
             name=o.map_jar.name
             assert acceptance.digest(o.map_jar)=='3680814f232ec7b09138d187ee3526781e7d0515268835b03d3b1c8d46316e60'
             shutil.copy2(o.map_jar,mods/name);manifest[role][name]=acceptance.digest(o.map_jar,'sha512')
+        for p in extra:
+            if p.name in manifest[role]:raise ValueError("Duplicate author test input "+p.name)
+            shutil.copy2(p,mods/p.name);manifest[role][p.name]=acceptance.digest(p,'sha512')
         if role=='server':
             (dest/'plugins').mkdir()
             if not o.pair:
@@ -47,12 +54,17 @@ def run(o):
         sys.path.insert(0,str(HERE.parent/'review60'))
         import operations
         operations.configure(root/'server/plugins')
-    if not o.pair:assert [len(manifest[n]) for n in ('server',*NAMES)]==([99,107,107] if getattr(o,"map_jar",None) else [98,106,106]) and len(inp['plugins'])==18
+    if not o.pair:assert [len(manifest[n]) for n in ('server',*NAMES)]==[n+len(extra)+int(bool(o.map_jar)) for n in (98,106,106)] and len(inp['plugins'])==18
     evidence=dict(engine=acceptance.digest(engine),matrix=manifest,plugins={} if o.pair else inp['plugins'],runs=[])
     dump(o.out/'inputs.json',evidence)
     accept=acceptance;accept.EVIDENCE=content.EVIDENCE=o.out
     server=root/'server';beta_gameplay.PLAYERS=NAMES
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+    if extra:
+        # Separate loopback instances can coexist. Voice Chat uses the game server's port on UDP.
+        voice=server/'config/voicechat/voicechat-server.properties'
+        voice.parent.mkdir(parents=True,exist_ok=True)
+        voice.write_text('port=-1\nbind_address=127.0.0.1\n','utf8')
     (server/'server.properties').write_text(f'server-ip=127.0.0.1\ndifficulty=peaceful\nserver-port={port}\nonline-mode=false\nenforce-secure-profile=false\nlevel-type=minecraft:flat\nlevel-seed=5511\ngenerate-structures=false\nview-distance=3\nsimulation-distance=3\npause-when-empty-seconds=-1\n')
     for phase in ('fresh','restart'):
         first=phase=='fresh';row={'clients':{}};sv=accept.Server(server,phase,engine,bundle,o.cache,
@@ -94,14 +106,31 @@ def run(o):
                     row['social']=operations.verify(windows)
                 if getattr(o,"map_jar",None):
                     for who,window in zip(NAMES,windows):
+                        if extra:
+                            # Compare surface-mode screenshots away from the elevated redstone test floor.
+                            gameplay.teleport(sv,window,who,24.5+NAMES.index(who),80,5.5)
                         key=window.act('qaOpenBinding61',name='gui.xaero_open_map')
                         state=gameplay.eventually(lambda:window.act('qaScreen61'),lambda s:s['screen'].startswith('xaero.map.gui.GuiMap'),18)
                         time.sleep(4)
-                        window.act('qaShot44',label=phase+'-worldmap')
+                        capture=root/who/'unity-qa'/(phase+'-worldmap.png')
+                        for attempt in range(12):
+                            window.act('qaShot44',label=phase+'-worldmap')
+                            if not extra:break
+                            from PIL import Image
+                            import numpy as np
+                            with Image.open(capture) as img:
+                                red,green,blue=np.moveaxis(np.asarray(img.convert('RGB'),dtype=int),-1,0)
+                            if ((green>red+14)&(red>blue+8)).sum()>10000:break
+                            time.sleep(1)
+                        else:raise AssertionError((who,phase,'Surface map terrain did not appear'))
                         dest=o.out/(phase+'-'+who+'-worldmap.png')
-                        shutil.copy2(root/who/'unity-qa'/(phase+'-worldmap.png'),dest)
+                        shutil.copy2(capture,dest)
                         row['clients'][who]['map']={'key':key,'screen':state['screen'],'imageSHA256':acceptance.digest(dest)}
                         window.act('qaClose61')
+                if extra:
+                    sys.path.insert(0,str(HERE.parent/'extensions61'))
+                    from author_gameplay import verify as verify_extensions
+                    row['extensionActions']=verify_extensions(sv,windows,first)
                 row['bags']=beta25.bags(sv,windows)
                 content.observed(sv,'data block 47 200 45 Items[{id:"minecraft:emerald",count:13}]','U55_CHEST',40)
                 row['chestEmeralds']=13
@@ -127,6 +156,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     for k in ('out','dist','previous','cache','eula'):p.add_argument('--'+k,required=True,type=lambda x:Path(x).resolve())
     p.add_argument('--pair',action='store_true')
+    p.add_argument('--extension-original',action='append',type=lambda s:Path(s).resolve())
     p.add_argument('--map-jar',type=lambda s:Path(s).resolve())
     p.add_argument('--operational',action='store_true')
     run(p.parse_args())

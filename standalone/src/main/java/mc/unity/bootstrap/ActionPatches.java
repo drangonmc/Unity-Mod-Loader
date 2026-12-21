@@ -369,7 +369,7 @@ final class ActionPatches {
         String cls = client ? CLIENT : MODE, method = client ? "performUseItemOn" : "useItemOn",
                sig = client ? "(" + t(LOCAL) + t(HAND) + t(HIT) + ")" + t(RESULT)
                             : "(" + t(SP) + t(L) + t(STACK) + t(HAND) + t(HIT) + ")" + t(RESULT);
-        patch(plan, cls, method, sig, 4, (b, e, k) -> {
+        patch(plan, cls, method, sig, 5, (b, e, k) -> {
             if (k[0] < 0 && e instanceof Instruction) {
                 k[0] = b.allocateLocal(TypeKind.REFERENCE);
                 game(b.aload(1).aload(client ? 2 : 4).aload(client ? 3 : 5), "useBlock",
@@ -380,11 +380,18 @@ final class ActionPatches {
                 b.with(e);
                 return true;
             }
+            if(invoke(e,"getMainHandItem")){
+                b.aload(1).aload(client?2:4).aload(client?3:5).aload(k[0]).invokestatic(
+                    ClassDesc.of("mc.unity.adapter.common.ItemUseExtensions"),"beforeBlock",
+                    MethodTypeDesc.ofDescriptor("("+t(P)+t(HAND)+t(HIT)+t(PLAN)+")"+t(RESULT)));
+                result(b);b.with(e);return true;
+            }
             if (invoke(e, "isSecondaryUseActive"))
                 k[2] = 1;
             if (k[2] == 1 && e instanceof StoreInstruction i && i.typeKind() == TypeKind.INT) {
                 k[2] = 2;
-                game(b.aload(k[0]), "skipBlock", "(Z" + t(PLAN) + ")Z");
+                b.aload(1).aload(client?3:5).aload(k[0]).invokestatic(ClassDesc.of("mc.unity.adapter.common.ItemUseExtensions"),"suppressBlock",
+                    MethodTypeDesc.ofDescriptor("(Z"+t(P)+t(HIT)+t(PLAN)+")Z"));
                 b.with(e);
                 return true;
             }

@@ -15,6 +15,12 @@ import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.BlockEvent.BlockToolModificationEvent;
 public final class ForgeEventFactory {
+    public static int getItemBurnTime(net.minecraft.world.item.ItemStack stack,int duration,net.minecraft.world.item.crafting.RecipeType<?> recipe){
+        var bus=net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent.BUS;
+        if(!bus.hasListeners())return duration;
+        var event=new net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent(stack,duration,recipe);
+        bus.post(event);return event.getBurnTime();
+    }
     public static void onLivingConvert(net.minecraft.world.entity.LivingEntity original, net.minecraft.world.entity.LivingEntity result){
         var bus=net.minecraftforge.event.entity.living.LivingConversionEvent.Post.BUS;
         if(bus.hasListeners())bus.post(new net.minecraftforge.event.entity.living.LivingConversionEvent.Post(original,result));

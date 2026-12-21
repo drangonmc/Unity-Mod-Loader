@@ -63,7 +63,7 @@ final class Expansion52Patches {
         });
         final String player="net/minecraft/world/entity/player/Player",block="Lnet/minecraft/world/level/block/state/BlockState;",pos="Lnet/minecraft/core/BlockPos;",getter="Lnet/minecraft/world/level/BlockGetter;";
         String harvest="(L"+player+";"+block+getter+pos+")Z",events="net/neoforged/neoforge/event/EventHooks";
-        patch(plan,"net/minecraft/world/level/block/state/BlockState","player-sensitive pick block",n->n.interfaces.add("net/neoforged/neoforge/common/extensions/IBlockStateExtension"));
+        patch(plan,"net/minecraft/world/level/block/state/BlockState","player-sensitive pick block",n->{n.interfaces.add("net/neoforged/neoforge/common/extensions/IBlockStateExtension");n.interfaces.add("net/minecraftforge/common/extensions/IForgeBlockState");});
         patch(plan,player,"contextual harvest",n->{
             var m=method(n,"hasCorrectToolForDrops","("+block+"Lnet/minecraft/world/level/Level;"+pos+")Z");
             for(int i=0;i<4;i++)m.visitVarInsn(ALOAD,i);m.visitMethodInsn(INVOKESTATIC,events,"doPlayerHarvestCheck",harvest);m.visitInsn(IRETURN);

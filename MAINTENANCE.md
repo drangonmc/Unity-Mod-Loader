@@ -26,7 +26,7 @@ NestedArchives 和 PlatformTwins 负责同一版本嵌套的 Forge/NeoForge 变�
 
 发布决策（2026-12-05）：Forge、NeoForge 全部官方 API 完成行为验收才打正式标签。固定 3×50 模组的静态扫描和 99 模组双端验收只构成分项证据。在条件达成之前按候选保存源码、二进制与证据。
 
-## 已落盘的 0.6.1 候选
+## 前一份 0.6.1 候选
 
 - 本轮二进制的 SHA-256 为 `1ef4c13a66071b02f1d7963184372e6d40c99daaf0e8b4749e2a082c1f79d852`。标签条件尚未达成。本地 checkpoint 位于 `candidates/0.6.1/evidence/`。任何继续修改得到的新二进制都需要重新绑定证据。
 - `standalone/tests/reference/review61/SdkInventory.java` 与 `sdk_coverage.py` 枚举固定 SDK 的公共及受保护类型、成员。证据中的 sdk-inputs.tsv 固定各输入散列，sdk-symbols.tsv 保存每个描述符的匹配结果，sdk-gap-by-package.tsv 按包归并。固定语料排名与官方声明盘点有不同分母。
@@ -52,3 +52,23 @@ GameLinkage.java 读取两个上游主 SDK 的字节码调用，并用 26.2 原�
 review61/method_coverage.py 对相同 JUnit 用例单独做 JaCoCo 方法覆盖，正式对照仍使用未插桩的两组运行结果。要继续扩大覆盖，先选 sdk-gap-by-package.tsv 中的一个包，再将新用例的 fixture 散列、参照与候选结果、方法签名和所需的原版挂点一并归档。
 
 本机复测索引：正式的 0.6.0 产物位于相邻 Unity-0.6.0 目录。0.6.1 候选的完整运行工作目录将在本次归档后存于相邻 Unity-QA-Archive/Unity-0.6.1-candidate-work；其中 runtime-path.txt 指向原始隔离世界目录，verified61 保存当前二进制的输入指纹和监督器日志。新一轮改动请使用独立输出目录。
+
+
+## 0.6.1 方块与物品扩展候选
+
+当前候选为 `candidates/0.6.1-block-items/`，二进制 SHA-256 为 `1bbb0e6a97dd59c0719f79b0ddea41ef6abb4bfe156b5441234d459ec9cd4b90`。前一候选目录仍可作为输入散列基准。正式标签条件未满足。
+
+| 文件 | 职责 |
+| --- | --- |
+| `mc/unity/core/Extensions.java` | 定义两平台签名相同的方块、状态、物品和栈方法。继承共用默认实现可以避免双默认方法冲突。 |
+| `mc/unity/bootstrap/BlockItemPatches.java` | 校验 26.2 的活塞、红石、模拟信号、界面燃料、手持物与耐久挂点。保留作者 Mixin 可观察的原版调用，按钩子核对命中数。 |
+| `mc/unity/adapter/common/BlockQueries.java`、`ItemUseExtensions.java`、`ItemDamageExtensions.java` | 上下文传递和动态调用。首次使用保留冒险模式约束、事件对物品的禁止、旁观者分支与成功统计。耐久重载保留非玩家实体归属以及实际破损回调。 |
+| `mc/unity/adapter/forge/ForgeFuel.java`、`NeoFuelPatches.java` | 衔接原版表、两平台各自的重载、事件与熔炉/菜单；按方法声明方的适配平台区分旧两参签名。 |
+| `standalone/tests/reference/extensions61/` | 原包来源、字节码引用扫描、上游专服对照、双客户端交互与已存盘无线连接。目录 README 给出各入口。 |
+| `standalone/tests/reference/review61/SdkInventory.java` | 对基线及候选使用相同的内部继承解析。本轮八个目标接口的 53 个新增匹配中，Forge 28 个、NeoForge 25 个；类型的重复转发不能当成独立玩法计数。 |
+
+固定 50 个原包的三组静态清零数仍为 Forge 34、NeoForge 39、Fabric 44。直接覆写原版类方法时，旧扫描即可能没有显式缺失平台符号，这一轮主要用原生控制组和实际游戏行为发现并验证变化。后续仍需处理 SDK 清单中未覆盖的渲染、实体、注册表及其余方块物品契约。
+
+本轮依据 Forge 65.1.5 官方 userdev 补丁和对应发行源码，NeoForge 依据 26.2.0.93 源码与原生服务端。测试副本中的语音插件使用游戏端口的 UDP 与回环绑定，以便各测试服独立运行。曾出现 C 盘空间不足的失败运行，未作为成功证据。原始日志工作区归档位置为相邻的 `Unity-QA-Archive/Unity-0.6.1-block-items-work/`。 本轮完整测试实例另存在该目录下的 `runtime/ext-verified/`，其中 `extensions-run/instance/server/world/`、两名客户端目录和 `persisted-wire/` 可供存档及日志复查。
+
+地图回归在两位玩家上都检查露天地形、罗盘和中心标记。初次重启时 VolumeB 位于高架试验场下方，截图显示地下切层；原图在 Evidence 的 `initial-underground-worldmap.png`。复测把两位玩家传送到同一块露天平台，保留相同像素门槛。无线回路驱动程序在点击前等待两个客户端都收到拉杆状态，随后以服务端原版条件命令及两个客户端分别读回远端状态。

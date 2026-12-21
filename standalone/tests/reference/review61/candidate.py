@@ -21,14 +21,17 @@ def sha(path):
 def collect(o):
     digest=sha(o.engine)
     archive=read(o.mixed/"result.json")
-    baseline=read(o.baseline/"original-mixed-98.json")
+    extended=getattr(o,"extensions",False)
+    baseline=read(o.baseline/("mixed-99.json" if extended else "original-mixed-98.json"))
     assert archive["engine"]==digest and archive["hashesRecheckedAfterRestart"]
     players=("VolumeA","VolumeB")
-    extra="014-xaeroworldmap-neoforge-26.2-1.47.2.jar"
+    tested=read(HERE.parent/"extensions61/originals.json") if extended else {}
+    extra=set(tested) if extended else {"014-xaeroworldmap-neoforge-26.2-1.47.2.jar"}
     for role in ("server",*players):
         added=archive["matrix"][role]
-        assert set(added)-{extra}==set(baseline["matrix"][role]) and extra in added
+        assert set(added)==set(baseline["matrix"][role])|extra and not (extra & set(baseline["matrix"][role]))
         assert all(added[n]==v for n,v in baseline["matrix"][role].items())
+        for n,v in tested.items():assert added[n]==v["sha512"]
     assert archive["plugins"]==baseline["plugins"] and len(archive["plugins"])==18
     assert all(sha(o.mixed/name)==value for name,value in archive["logs"].items())
     fresh,restart=archive["runs"]
@@ -40,12 +43,38 @@ def collect(o):
             row=plugins["cases"][host+"-"+action]
             assert row["worldEdit"].startswith("active ") and "waterlogged" in row["worldEdit"]
             assert row["clipboard"]==steps
-    reference=read(o.runtime/"commands-ref/result.json")
+    command_trial=o.runtime/("commands-reference" if extended else "commands-ref")
+    reference=read(command_trial/"result.json")
     assert reference["engine"]==digest and reference["cases"]["unity"]==reference["cases"]["reference"]=="originalGold=true replacementGold=false exceptionExecuted=true"
+    if extended:
+        circuit=read(o.runtime/"persisted-wire/result.json")
+        assert circuit["engine"]==digest and circuit["bags"]==archive["runs"][1]["bags"]
+        assert [(r["controlledBy"],r["powered"]) for r in circuit["runs"]]==[("VolumeB",True),("VolumeA",False)]
+        for step in circuit["runs"]:
+            assert set(step["clients"])==set(players) and all("power="+str(step["powered"]).lower() in s for s in step["clients"].values())
+        assert all(sha(o.runtime/"persisted-wire"/name)==v for name,v in circuit["logs"].items())
+        controls=read(o.runtime/"author-contracts/result.json")
+        assert controls["engine"]==digest and set(controls["results"])=={"neo","forge"}
+        seen={}
+        for row in controls["results"].values():
+            assert row["official"]==row["unity"]
+            seen.update(row["authors"])
+        assert seen=={n:v["sha256"] for n,v in tested.items()}
+        assert "itemFuel=300 furnaceFuel=300" in controls["results"]["forge"]["unity"]
+        assert "wire=east-side" in controls["results"]["neo"]["unity"] and "damage=1" in controls["results"]["neo"]["unity"]
+        for phase,run in zip(("fresh","restart"),archive["runs"],strict=True):
+            obs=run["extensionActions"]
+            assert set(obs["wire"])==set(players) and all("east=side" in x and "north=side" in x for x in obs["wire"].values())
+            assert set(obs["pistonHead"])==set(players) and all("piston_head" in x for x in obs["pistonHead"].values())
+            assert all("minecraft:air" in x for x in obs["pistonDestination"].values())
+            assert all("gircredstone:emitter" in x for x in obs["emitter"].values())
+            assert "minecraft:iron_ingot" in obs["serverFurnace"] and "xLinkedPos: 43" in obs["serverEmitter"]
+            if phase=="fresh":assert "lit_total_time: 300" in obs["fuelWhenLit"] and "linkingToolTag" in obs["selectedAfterFirstUse"]
     native=read(o.native/"result.json")
     assert native["engine"]==digest
     for marker in ("ABI original","MOB pitcher","PLAY roundtrip","STORAGE dual"):
         assert any(l.startswith(marker) for l in native["server61"])
+    if extended:assert any("EXTENSIONS selected drop veto" in marker for marker in native["server61"])
     assert all((o.runtime/(name+".passed")).read_text()==digest for name in
                ("mixed55","native","plugins","neoforge","fabric","transfer","language","stock","paper","bounds"))
     tests=o.work
@@ -82,8 +111,8 @@ def collect(o):
                 pictures[snap.name]=dict(terrainPixels=terrain,centerMarkerPixels=arrow,textAndCompassPixels=labels,sha256=sha(snap))
                 shutil.copy2(snap,ev/snap.name)
         write(ev/"map-pixels.json",pictures)
-        files={o.plugins/"result.json":"clipboard-paper-unity.json",o.mixed/"result.json":"mixed-99.json",
-               o.native/"result.json":"native-contracts.json",o.runtime/"commands-ref/result.json":"commands-official-neoforge.json",tests/"world-map-persistence.json":"world-map-persistence.json",
+        files={o.plugins/"result.json":"clipboard-paper-unity.json",o.mixed/"result.json":("mixed-102.json" if extended else "mixed-99.json"),
+               o.native/"result.json":"native-contracts.json",command_trial/"result.json":"commands-official-neoforge.json",tests/"world-map-persistence.json":"world-map-persistence.json",
                tests/"sdk/sdk-coverage.json":"sdk-coverage.json",tests/"sdk-before/sdk-coverage.json":"sdk-baseline.json",tests/"sdk/sdk-symbols.tsv":"sdk-symbols.tsv",tests/"upstream-methods/result.json":"upstream-executed-methods.json",
                tests/"upstream-methods/forge/methods.tsv":"forge-executed-methods.tsv",tests/"upstream-methods/neoforge/methods.tsv":"neoforge-executed-methods.tsv",
                tests/"sdk/upstream-to-vanilla.tsv":"upstream-to-vanilla.tsv",tests/"sdk/sdk-inputs.tsv":"sdk-inputs.tsv",tests/"sdk-upstream-sources.json":"sdk-upstream-sources.json",tests/"sdk/sdk-gap-by-package.tsv":"sdk-gap-by-package.tsv",tests/"upstream-suite-index.json":"upstream-suite-index.json",
@@ -94,7 +123,33 @@ def collect(o):
                ROOT/"MAINTENANCE.md":"maintenance.md",ROOT/"README.md":"compatibility.md"}
         sys.path.insert(0,str(HERE.parent/"purity"))
         from pixels import check as check_overlay
-        template=o.baseline/"reference-fabric-0.5.3.png"
+        if extended:
+            for name in ("author-extension-uses.tsv","block-item-coverage.json"):
+                files[tests/name]=name
+            files[o.runtime/"author-contracts/result.json"]="extension-platform-reference.json"
+            transcripts=read(o.runtime/"author-contracts/transcripts.json")
+            for platform,terms in controls["results"].items():
+                for host in ("official","unity"):
+                    assert "U61 EXT "+terms[host] in transcripts[platform+"-"+host]["line"]
+            files[o.runtime/"author-contracts/transcripts.json"]="extension-platform-logs.json"
+            files[o.runtime/"persisted-wire/result.json"]="wireless-saved-link.json"
+            log=o.runtime/"persisted-wire/post-restart.log"
+            signals=[s for s in log.read_text("utf8",errors="replace").splitlines() if "[Server] EXT_REMOTE_" in s and "[CommandsSpy]" not in s]
+            assert any("EXT_REMOTE_0" in s for s in signals) and any("EXT_REMOTE_1" in s for s in signals)
+            (ev/"wireless-saved-link-server.txt").write_text("\n".join(signals)+"\n"+sha(log)+"  server.log\n","utf8")
+            initial=o.runtime/"first-matrix/extensions-run"
+            if (initial/"result.json").is_file():
+                prior=read(initial/"result.json")
+                snap=initial/"restart-VolumeB-worldmap.png"
+                assert prior["engine"]==digest and prior["matrix"]==archive["matrix"]
+                assert sha(snap)==prior["runs"][1]["clients"]["VolumeB"]["map"]["imageSHA256"]
+                files[snap]="initial-underground-worldmap.png"
+            for phase in ("fresh","restart"):
+                log=o.mixed/(phase+".log")
+                rows=[l for l in log.read_text("utf8",errors="replace").splitlines() if ("[Server] EXT_" in l or
+                      "xLinkedPos" in l or "lit_total_time" in l or "linkingToolTag" in l) and "[CommandsSpy]" not in l]
+                (ev/("extensions-"+phase+"-server.txt")).write_text("\n".join(rows)+"\n"+sha(log)+"  server.log\n","utf8")
+        template=o.baseline/("fabric-fresh-VolumeA-recipe.png" if extended else "reference-fabric-0.5.3.png")
         for name in ("neo","fabric"):
             folder=o.runtime/("neoforge" if name=="neo" else name)
             files[folder/"result.json"]=name+"-mixed.json"
@@ -120,7 +175,7 @@ def collect(o):
                 assert any("U61_STATE_"+phase in line for line in excerpts)
                 (ev/(host+"-clipboard-"+phase+".txt")).write_text("\n".join(excerpts)+"\n"+sha(log)+"  server.log\n","utf8")
         for system in ("reference","unity"):
-            log=o.runtime/"commands-ref"/system/"commands.log"
+            log=command_trial/system/"commands.log"
             excerpts=[line for line in log.read_text("utf8",errors="replace").splitlines()
                       if "U61 REFERENCE originalGold=" in line or "U61 cancelled with cause" in line]
             assert any("U61 REFERENCE" in line for line in excerpts) and any("cancelled with cause" in line for line in excerpts)

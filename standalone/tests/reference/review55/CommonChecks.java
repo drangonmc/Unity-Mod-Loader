@@ -29,6 +29,14 @@ public class CommonChecks {
     static int destroyEvents;
     static final class FontItem extends Item{
         FontItem(Properties properties){super(properties);}
+        public boolean onDroppedByPlayer(ItemStack stack,net.minecraft.world.entity.player.Player player){return NativeExtensions.dropping;}
+        public int getUseDuration(ItemStack stack,net.minecraft.world.entity.LivingEntity entity){return 80;}
+        public void onStopUsing(ItemStack stack,net.minecraft.world.entity.LivingEntity entity,int remaining){
+            if(entity==NativeExtensions.user && remaining>0)NativeExtensions.ended++;
+        }
+        public <T extends net.minecraft.world.entity.LivingEntity> int damageItem(ItemStack stack,int amount,T entity,java.util.function.Consumer<Item> onBreak){
+            NativeExtensions.lastWearer=entity;NativeExtensions.damageCallbacks++;return amount-2;
+        }
         public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> register){
             register.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions(){
                 public net.minecraft.client.gui.Font getFont(ItemStack stack,FontContext ctx){return PresentationChecks.font("FONT FORGE "+ctx);}
@@ -48,7 +56,7 @@ public class CommonChecks {
                 add.invoke(registry,(BakeCallback<Item>)r->{Gameplay60.baked(r);bakes++;});
             }catch(ReflectiveOperationException err){throw new IllegalStateException(err);}
         });
-        bus.addListener(RegisterEvent.class,e->e.register(Registries.BLOCK,ID,()->new net.minecraft.world.level.block.Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK,ID)))));
+        bus.addListener(RegisterEvent.class,e->e.register(Registries.BLOCK,ID,()->new NativeExtensions.SignalBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK,ID)))));
         bus.addListener(RegisterEvent.class,e->e.register(Registries.ITEM,ID,()->new FontItem(new Item.Properties().setId(KEY))));
         bus.addListener(ModifyDefaultComponentsEvent.class,e->e.modify(Items.FEATHER,b->b.set(DataComponents.MAX_STACK_SIZE,23)));
         bus.addListener(EntityAttributeModificationEvent.class,e->{

@@ -5,7 +5,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.entity.FuelValues;
 import net.neoforged.neoforge.event.EventHooks;
 
-public interface IItemStackExtension{
+public interface IItemStackExtension extends mc.unity.adapter.common.ItemUseExtensions.StackUse{
     default int getBurnTime(RecipeType<?> recipe, FuelValues fuels) {
         ItemStack stack = (ItemStack)(Object)this;
         if (stack.isEmpty()) return 0;

@@ -48,3 +48,5 @@ Bus 使用 TypeTools 0.6.3 解析泛型监听器，适用 Apache License 2.0，�
 插件域包含 Paper 26.2 build 121 使用的 xerial sqlite-jdbc 3.49.1.0 原始 JAR。该依赖在主 JAR 的 `META-INF/unity/bukkit/` 内，原版权与许可文件位于该依赖内部的 `META-INF/maven/org.xerial/sqlite-jdbc/LICENSE` 与 `LICENSE.zentus`。驱动与 Paper 内清单的 SHA-256 相同。
 
 0.6.1 开发候选补入 ForgeSPI 8.0.0 的元数据、特性与 Maven 版本契约，FancyModLoader 11.0.16 的 JAR 资源访问包，以及 Forge 65.1.5 / NeoForge 26.2.0.93 的物品处理器、能量存储和实用类。对应的 LGPL Java 源码及版权声明见主 JAR 的 `META-INF/unity-sources/`，授权文本见 `META-INF/licenses/`。WorldEdit、Xaero 地图及两种前置库提供包均为验收输入，由作者独立分发。
+
+本轮使用 Forge 65.1.5 的熔炉燃料事件，原始版权声明和 LGPL-2.1-only 源码随主 JAR 保存在 `META-INF/unity-sources/net/minecraftforge/event/furnace/FurnaceFuelBurnTimeEvent.java`。Macaw’s Windows、Ranged Wireless Redstone 与 TC Redstone 由各作者发行，本地验收所用文件的下载地址与散列记在源码的 `standalone/tests/reference/extensions61/originals.json`。

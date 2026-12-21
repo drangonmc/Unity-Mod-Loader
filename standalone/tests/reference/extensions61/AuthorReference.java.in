@@ -1,0 +1,82 @@
+package qa.ext61;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.*;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.*;
+
+@MOD_ANNOTATION("ext61reference")
+public final class AuthorReference {
+    public AuthorReference(){REGISTER_LISTENER}
+    static Block block(String id){return BuiltInRegistries.BLOCK.getOptional(Identifier.parse(id)).orElseThrow();}
+    static void run(MinecraftServer server){
+        var level=server.overworld();
+        var target=new BlockPos(8,160,8);
+        level.getChunkAt(target);
+        try{PLATFORM_CHECKS}
+        catch(Exception failure){throw new AssertionError(failure);}
+    }
+    static void forge(ServerLevel level,BlockPos target)throws Exception{
+        var window=block("mcwwindows:oak_four_window");var state=window.defaultBlockState();
+        var stack=new ItemStack(window);
+        var extension=Class.forName("net.minecraftforge.common.extensions.IForgeItemStack");
+        int item=(int)extension.getMethod("getBurnTime",RecipeType.class).invoke(stack,RecipeType.SMELTING);
+        int duration=(int)level.fuelValues().getClass().getMethod("burnDuration",ItemStack.class,RecipeType.class).invoke(level.fuelValues(),stack,RecipeType.SMELTING);
+        level.setBlockAndUpdate(target.east().below(),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(target.east(),state);
+        var piston=new net.minecraft.world.level.block.piston.PistonStructureResolver(level,target,Direction.EAST,true);
+        if(!piston.resolve()||!piston.getToDestroy().contains(target.east())||piston.getToPush().contains(target.east()))
+            throw new AssertionError("piston did not select the window for destruction");
+        if(item!=300||duration!=300||state.getPistonPushReaction()!=PushReaction.DESTROY)throw new AssertionError("window: "+item+" "+duration+" "+state.getPistonPushReaction());
+        if((int)extension.getMethod("getBurnTime",RecipeType.class).invoke(new ItemStack(Items.COAL),RecipeType.SMELTING)!=-1)throw new AssertionError("vanilla sentinel");
+        if(level.fuelValues().burnDuration(new ItemStack(Items.COAL))!=1600)throw new AssertionError("table fallback");
+        System.out.println("U61 EXT FORGE window=DESTROY itemFuel=300 furnaceFuel=300 coal=1600 default=-1 pistonDestroy=true");
+    }
+    static void neo(ServerLevel level,BlockPos target)throws Exception{
+        var tx=block("rangedwirelessredstone:redstone_transmitter");
+        var pos=target.east();
+        for(int x=-1;x<=5;x++)for(int z=-1;z<=2;z++)level.setBlockAndUpdate(target.offset(x,-1,z),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(target.north(),Blocks.REPEATER.defaultBlockState().setValue(RepeaterBlock.FACING,Direction.NORTH));
+        level.setBlockAndUpdate(pos,tx.defaultBlockState());
+        level.setBlockAndUpdate(target,Blocks.AIR.defaultBlockState());
+        var dust=Blocks.REDSTONE_WIRE.getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(
+            new UseOnContext(level,null,InteractionHand.MAIN_HAND,new ItemStack(Items.REDSTONE),
+                new BlockHitResult(Vec3.atCenterOf(target.below()),Direction.UP,target.below(),false)){}));
+        // Use the server's normal world placement/update path for the final state.
+        level.setBlockAndUpdate(target,dust);
+        if(!level.getBlockState(target).getValue(RedStoneWireBlock.EAST).getSerializedName().equals("side"))throw new AssertionError("disconnected transmitter");
+        level.setBlockAndUpdate(pos.above(),Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE,net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
+            .setValue(LeverBlock.POWERED,true));
+        int strong=level.getDirectSignalTo(pos),weak=level.getSignal(pos,Direction.EAST);
+        if(strong!=15 || weak!=0)throw new AssertionError("weak-power override "+strong+"/"+weak);
+        var state=tx.defaultBlockState();
+        var hook=Class.forName("net.neoforged.neoforge.common.extensions.IBlockExtension");
+        boolean connect=(boolean)hook.getMethod("canConnectRedstone",net.minecraft.world.level.block.state.BlockState.class,net.minecraft.world.level.BlockGetter.class,
+            BlockPos.class,Direction.class).invoke(tx,state,level,pos,Direction.EAST);
+        if(!connect)throw new AssertionError("transmitter callback");
+        var player=(ServerPlayer)Class.forName("net.neoforged.neoforge.common.util.FakePlayerFactory").getMethod("getMinecraft",ServerLevel.class).invoke(null,level);
+        var receiver=target.south(2);var emitter=receiver.east(2);
+        level.setBlockAndUpdate(receiver,block("gircredstone:acceptor").defaultBlockState());
+        level.setBlockAndUpdate(emitter,block("gircredstone:emitter").defaultBlockState());
+        var tool=new ItemStack(BuiltInRegistries.ITEM.getOptional(Identifier.parse("gircredstone:linker")).orElseThrow());
+        player.setItemInHand(InteractionHand.MAIN_HAND,tool);
+        for(var at:List.of(receiver,emitter)){
+            var hit=new BlockHitResult(Vec3.atCenterOf(at),Direction.UP,at,false);
+            player.gameMode.useItemOn(player,level,tool,InteractionHand.MAIN_HAND,hit);
+        }
+        var be=Objects.requireNonNull(level.getBlockEntity(emitter));
+        var saved=be.saveWithoutMetadata(level.registryAccess());
+        if(saved.getIntOr("xLinkedPos",0)!=receiver.getX() || saved.getIntOr("yLinkedPos",0)!=receiver.getY() ||
+                saved.getIntOr("zLinkedPos",0)!=receiver.getZ())throw new AssertionError("linker result "+saved);
+        System.out.println("U61 EXT NEO wire=east-side allows=true emitter="+receiver.getX()+","+receiver.getY()+","+receiver.getZ()+" damage="+tool.getDamageValue()+" direct="+strong+" weak="+weak);
+    }
+}

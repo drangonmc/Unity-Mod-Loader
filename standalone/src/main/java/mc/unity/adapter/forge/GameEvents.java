@@ -82,6 +82,7 @@ public final class GameEvents {
         else emit(StopTracking.BUS,()->new StopTracking(event.viewer(),event.target()));
     }
     public static void clear() {
+        ((CancelBus<?>)net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent.BUS).clear();
         ((CommandBus<?>)net.minecraftforge.event.entity.EntityLeaveLevelEvent.BUS).clear();
         ((CancelBus<?>)net.minecraftforge.event.entity.EntityJoinLevelEvent.BUS).clear();
         ((CommandBus<?>)net.minecraftforge.event.entity.living.LivingConversionEvent.Post.BUS).clear();

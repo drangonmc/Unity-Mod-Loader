@@ -12,10 +12,10 @@ public class SdkInventory {
     record Type(String name,int flags,List<String> parents,List<Member> members){}
     static final int VISIBLE=ClassFile.ACC_PUBLIC|ClassFile.ACC_PROTECTED;
     static final int KIND=ClassFile.ACC_INTERFACE|ClassFile.ACC_ANNOTATION|ClassFile.ACC_ENUM;
-    static void read(Path jar,Map<String,Type> into)throws Exception{
+    static void read(Path jar,Map<String,Type> into,boolean implementation)throws Exception{
         try(var archive=new JarFile(jar.toFile(),true,JarFile.OPEN_READ,Runtime.version())){
             for(var entry:archive.versionedStream().filter(e->e.getName().endsWith(".class")).toList()){
-                if(!entry.getName().startsWith("net/minecraftforge/")&&!entry.getName().startsWith("net/neoforged/"))continue;
+                if(!entry.getName().startsWith("net/minecraftforge/")&&!entry.getName().startsWith("net/neoforged/") && !(implementation && entry.getName().startsWith("mc/unity/")))continue;
                 ClassModel m;
                 try(var stream=archive.getInputStream(entry)){m=ClassFile.of().parse(stream.readAllBytes());}
                 String name=m.thisClass().asInternalName();
@@ -43,13 +43,13 @@ public class SdkInventory {
     }
     public static void main(String[] args)throws Exception{
         Path output=Path.of(args[0]);Files.createDirectories(output);
-        var provided=new TreeMap<String,Type>();read(Path.of(args[1]),provided);
+        var provided=new TreeMap<String,Type>();read(Path.of(args[1]),provided,true);
         var sdk=new TreeMap<String,Type>();
         try(var pins=Files.newBufferedWriter(output.resolve("sdk-inputs.tsv"),StandardCharsets.UTF_8)){
             for(int i=1;i<args.length;i++){
                 var path=Path.of(args[i]);
                 pins.write(path.getFileName()+"\t"+HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path)))+"\n");
-                if(i>1)read(path,sdk);
+                if(i>1)read(path,sdk,false);
             }
         }
         try(var out=Files.newBufferedWriter(output.resolve("sdk-symbols.tsv"),StandardCharsets.UTF_8)){

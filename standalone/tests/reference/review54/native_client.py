@@ -11,7 +11,7 @@ def execute(o):
     engine,=o.dist.glob('unity-loader-*.jar')
     home=o.cache/'client-home';bundle=o.cache/'mojang-server-26.2.jar'
     cp=os.pathsep.join(map(str,[o.sdk/n for n in ('neo.jar','neo-loader.jar','neo-bus.jar','dist.jar','forge.jar','fmlcore.jar','bus.jar')]+[engine,home/'versions/26.2/26.2.jar',*sorted((home/'libraries').rglob('*.jar'))]))
-    subprocess.run(['javac','--release','25','-proc:none','-cp',cp,'-d',classes,HERE/'ClientLanguage.java',HERE/'ClientMod.java',HERE.parent/'review61/CommerceApis.java',HERE.parent/'review60/Gameplay60.java',HERE.parent/'review55/CommonChecks.java',HERE.parent/'review55/PresentationChecks.java'],check=True)
+    subprocess.run(['javac','--release','25','-proc:none','-cp',cp,'-d',classes,HERE/'ClientLanguage.java',HERE/'ClientMod.java',HERE.parent/'extensions61/NativeExtensions.java',HERE.parent/'review61/CommerceApis.java',HERE.parent/'review60/Gameplay60.java',HERE.parent/'review55/CommonChecks.java',HERE.parent/'review55/PresentationChecks.java'],check=True)
     server=o.out/'server';client=o.out/'client'
     for instance in (server,client):
         mods=instance/'mods';mods.mkdir(parents=True)
@@ -61,7 +61,7 @@ def execute(o):
     assert any(l.startswith('GAME filtered=') for l in server60) and any(l.startswith('TAGS nonempty') for l in server60) and server60.count('BAKE lookup and tags readable')==1,server60
     assert 'ATLAS READY' in client55,client55
     server61=[l.split('U61 ',1)[1] for l in (o.out/'native.log').read_text('utf8',errors='replace').splitlines() if '[STDOUT]: U61 ' in l]
-    assert all(any(line.startswith(tag) for line in server61) for tag in ('ABI original','MOB pitcher','STORAGE dual','PLAY roundtrip')),server61
+    assert all(any(line.startswith(tag) for line in server61) for tag in ('ABI original','MOB pitcher','STORAGE dual','PLAY roundtrip','EXTENSIONS selected drop veto')),server61
     (o.out/'result.json').write_text(json.dumps(dict(engine=acceptance.digest(engine),gpu=status['gpu'],installed=[p.name for p in (client/'mods').iterdir()],events=events,client55=client55,server55=server55,server60=server60,server61=server61),indent=2),'utf8')
 if __name__=='__main__':
     p=argparse.ArgumentParser()

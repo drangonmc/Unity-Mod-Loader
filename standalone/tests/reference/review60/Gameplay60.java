@@ -107,6 +107,7 @@ public final class Gameplay60 {
     }
     static void joined(ServerPlayer player){
         tagsPopulated();
+        NativeExtensions.verify(player);
         CommerceApis.joined(player);
         BuiltInRegistries.ITEM.freeze();
         if(subfamilyAdds!=1||addOnly.adds!=1||addOnly.bakes!=0||bakeOnly.adds!=0||bakeOnly.bakes!=1)throw new AssertionError("typed callback filtering");

@@ -25,7 +25,7 @@ def run(o):
         source=delivery/"Unity-0.6.1-Candidate-Source.zip"
         check(source,o.engine,o.bundle,runtime,o.work/"clean-source.json")
         pack=delivery/"Unity-0.6.1-Candidate-Evidence.zip"
-        collect(SimpleNamespace(engine=o.engine,runtime=runtime,work=o.work,mixed=runtime/"mixed55",plugins=runtime/"clipboard2",
+        collect(SimpleNamespace(engine=o.engine,runtime=runtime,work=o.work,mixed=runtime/("extensions-run" if o.extensions else "mixed55"),extensions=o.extensions,plugins=runtime/"clipboard2",
                                 native=runtime/"native-run",out=pack,baseline=o.baseline))
         local=delivery/"unity-loader-0.6.1-candidate.jar"
         shutil.copy2(o.engine,local)
@@ -37,5 +37,6 @@ def run(o):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     for name in ("engine","work","runtime","bundle","baseline","out"):parser.add_argument("--"+name,required=True,type=lambda v:Path(v).resolve())
+    parser.add_argument("--extensions",action="store_true")
     run(parser.parse_args())
 
