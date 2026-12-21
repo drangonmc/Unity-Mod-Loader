@@ -121,8 +121,19 @@ public final class TransformPlan {
         return result;
     }
     public static void verify(ClassFile cf,String name,byte[] bytes)throws IOException {
-        if(!cf.parse(bytes).thisClass().asInternalName().equals(name))
+        var parsed=cf.parse(bytes);
+        if(!parsed.thisClass().asInternalName().equals(name))
             throw new IOException("Unexpected patch target "+name);
+        var names=new HashSet<String>();
+        for(var method:parsed.methods()) {
+            String id=method.methodName().stringValue()+method.methodType().stringValue();
+            if(!names.add(id))throw new IOException("Duplicate transformed method "+name+"."+id);
+        }
+        names.clear();
+        for(var field:parsed.fields()) {
+            String id=field.fieldName().stringValue()+":"+field.fieldType().stringValue();
+            if(!names.add(id))throw new IOException("Duplicate transformed field "+name+"."+id);
+        }
         var failures=cf.verify(bytes);
         if(!failures.isEmpty()){
             var error=new IOException("Bytecode verification failed for "+name,failures.getFirst());

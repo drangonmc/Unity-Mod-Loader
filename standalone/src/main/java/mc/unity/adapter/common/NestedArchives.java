@@ -157,7 +157,12 @@ public final class NestedArchives implements AutoCloseable {
                 for(var root:active){
                     if(result.kinds.get(root.file)!=mc.unity.adapter.Entry.Kind.FABRIC)continue;
                     try(var candidate=new JarFile(root.file.toFile())){
-                        boolean needsBundle = root.requires.stream().anyMatch(req -> req.fabric && !req.exclude &&
+                        // Nested official modules must resolve as a consistent set. Select the pinned
+                        // umbrella when it satisfies the declared ranges, keeping its own class owners.
+                        boolean needsBundle = root.deps.stream().anyMatch(edge ->
+                            edge.offered.id!=null && Baseline.versions.containsKey(edge.offered.id) &&
+                            !result.topIds.containsKey(edge.offered.id)) ||
+                            root.requires.stream().anyMatch(req -> req.fabric && !req.exclude &&
                             Baseline.versions.containsKey(req.id) && !provided.containsKey(req.id) &&
                             mc.unity.adapter.fabric.FabricAdapter.fixed(req.id)==null);
                         if(!needsBundle && !inspector.needs(candidate) && !(solution==null && Baseline.satisfies(root)))continue;

@@ -35,15 +35,21 @@ public final class Gameplay50 {
         if(!NeoBus.clientEvent(MobEffectEvent.Applicable.class))return mob.canBeAffected(effect);
         return NeoForge.EVENT_BUS.post(new MobEffectEvent.Applicable(mob,effect,source)).getApplicationResult();
     }
-    public static void added(LivingEntity mob,MobEffectInstance previous,MobEffectInstance next,Entity source) {
-        if(NeoBus.clientEvent(MobEffectEvent.Added.class))NeoForge.EVENT_BUS.post(new MobEffectEvent.Added(mob,previous,next,source));
+    public static int added(LivingEntity mob,MobEffectInstance previous,MobEffectInstance next,Entity source) {
+        int decision=mc.unity.runtime.EffectActions.effect(mob,previous,next,source,false,false);
+        if(decision>=0 && NeoBus.clientEvent(MobEffectEvent.Added.class))
+            NeoForge.EVENT_BUS.post(new MobEffectEvent.Added(mob,previous,next,source));
+        return decision;
     }
     public static boolean removed(LivingEntity mob,Holder<MobEffect> key) {
-        return NeoBus.clientEvent(MobEffectEvent.Remove.class) && NeoForge.EVENT_BUS.post(new MobEffectEvent.Remove(mob,key)).isCanceled();
+        var old=mob.getEffect(key);
+        if(NeoBus.clientEvent(MobEffectEvent.Remove.class) && NeoForge.EVENT_BUS.post(new MobEffectEvent.Remove(mob,key)).isCanceled())return true;
+        return old!=null && mc.unity.runtime.EffectActions.effect(mob,old,null,null,false,false)<0;
     }
     public static void filterCopy(Map<Holder<MobEffect>,MobEffectInstance> copy,LivingEntity mob){
-        if(NeoBus.clientEvent(MobEffectEvent.Remove.class))
-            copy.values().removeIf(effect->NeoForge.EVENT_BUS.post(new MobEffectEvent.Remove(mob,effect)).isCanceled());
+        copy.values().removeIf(effect->(NeoBus.clientEvent(MobEffectEvent.Remove.class) &&
+            NeoForge.EVENT_BUS.post(new MobEffectEvent.Remove(mob,effect)).isCanceled()) ||
+            mc.unity.runtime.EffectActions.effect(mob,effect,null,null,true,false)<0);
     }
     public static Map<Holder<MobEffect>,MobEffectInstance> removalView(Map<Holder<MobEffect>,MobEffectInstance> active,Map<Holder<MobEffect>,MobEffectInstance> selected){
         if(active.equals(selected))return active;
@@ -53,7 +59,8 @@ public final class Gameplay50 {
         };
     }
     public static boolean expired(LivingEntity mob,MobEffectInstance effect){
-        return NeoBus.clientEvent(MobEffectEvent.Expired.class) && NeoForge.EVENT_BUS.post(new MobEffectEvent.Expired(mob,effect)).isCanceled();
+        return NeoBus.clientEvent(MobEffectEvent.Expired.class) && NeoForge.EVENT_BUS.post(new MobEffectEvent.Expired(mob,effect)).isCanceled()
+            || mc.unity.runtime.EffectActions.effect(mob,effect,null,null,false,true)<0;
     }
     public static TriState pickup(ItemEntity item,Player player) {
         return NeoBus.clientEvent(ItemEntityPickupEvent.Pre.class)?NeoForge.EVENT_BUS.post(new ItemEntityPickupEvent.Pre(player,item)).canPickup():TriState.DEFAULT;

@@ -10,6 +10,16 @@ public final class CapabilityChanges {
         if(!level.getServer().isSameThread()) throw new IllegalStateException("Capability access outside the server thread");
         levels.computeIfAbsent(level,k->new CapabilityListenerHolder()).addListener(pos,listener);
     }
+    public static void chestChanged(net.minecraft.world.level.block.entity.ChestBlockEntity chest,
+            net.minecraft.world.level.block.state.BlockState oldState, net.minecraft.world.level.block.state.BlockState state){
+        if(chest.getLevel() instanceof ServerLevel level && oldState!=state){
+            var type=net.minecraft.world.level.block.ChestBlock.TYPE;
+            var facing=net.minecraft.world.level.block.ChestBlock.FACING;
+            if(oldState.getValueOrElse(type,null)!=state.getValueOrElse(type,null) ||
+               oldState.getValueOrElse(facing,null)!=state.getValueOrElse(facing,null))
+                changed(level,chest.getBlockPos());
+        }
+    }
     public static void changed(LevelChunk chunk,BlockPos pos) {
         if(chunk.getLevel() instanceof ServerLevel level) changed(level,pos);
     }

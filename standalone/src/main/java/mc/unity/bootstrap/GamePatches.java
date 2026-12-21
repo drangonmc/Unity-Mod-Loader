@@ -44,6 +44,7 @@ final class GamePatches {
                 return bytes;
             });
         }
+        plan.add(CommonApiAccess.TAG_OUTPUT,TransformPlan.Stage.EXTENSIONS,44,"Forge capability storage","registry context",CommonApiAccess::registryContext);
         plan.add(CommonApiAccess.STACK_SET,TransformPlan.Stage.EXTENSIONS,44,"Platform item components","vanilla stack equality strategy",CommonApiAccess::exposeStrategy);
         plan.add("net/minecraft/core/Holder", TransformPlan.Stage.PLATFORM_ABI, 0, "NeoForge holder ABI", "permitted subclasses",
                  (file, model) -> file.transformClass(model, (b, e) -> {
@@ -79,6 +80,7 @@ final class GamePatches {
         }
         AttachmentPatches.add(plan);
         ExtensionPatches.add(plan);
+        PlatformInterfaces.add(plan);
         EcologyPatches.add(plan);
         InventoryPatches.add(plan);
         HopperPatches.slots(plan);
@@ -89,6 +91,16 @@ final class GamePatches {
         PresentationPatches.add(plan);
         SocialPatches.add(plan);
         Gameplay72Patches.add(plan);
+        InteractionPatches.add(plan);
+        WorldInteractionPatches.add(plan);
+        PotionPatches.add(plan);
+        FishingPatches.add(plan);
+        PhysicalPatches.add(plan);
+        WorldEventsPatch.add(plan);
+        BlockNotificationPatch.add(plan);
+        ChunkActivationPatch.add(plan);
+        SurvivalPatches.add(plan);
+        HopperPatches.endpoints(plan);
         PortalPatches.add(plan);
         LifePatches.add(plan);
         WorldActionPatches.add(plan);
@@ -109,6 +121,9 @@ final class GamePatches {
         MaterialDataPatches.add(plan);
         NeoGameplayPatches.add(plan, client);
         if (client) {
+            ClientRenderState.add(plan);
+            ClientLayers.add(plan);
+            ForgeTessellation.add(plan);
             HandRendering.add(plan);
             CreativePagesPatch.add(plan);
             ClientModelPatches.add(plan);

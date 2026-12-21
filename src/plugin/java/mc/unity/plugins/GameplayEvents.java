@@ -180,7 +180,9 @@ final class GameplayEvents implements Actions.Adapter {
         frame.items.clear();frame.items.addAll(selected);
     }
     static boolean denyPickup(Host host,net.minecraft.world.entity.LivingEntity actor,net.minecraft.world.entity.item.ItemEntity item) {
-        if(org.bukkit.event.entity.EntityPickupItemEvent.getHandlerList().getRegisteredListeners().length==0)return false;
+        if(org.bukkit.event.entity.EntityPickupItemEvent.getHandlerList().getRegisteredListeners().length==0 &&
+            (!(actor instanceof ServerPlayer) || org.bukkit.event.player.PlayerAttemptPickupItemEvent.getHandlerList().getRegisteredListeners().length==0
+             && org.bukkit.event.player.PlayerPickupItemEvent.getHandlerList().getRegisteredListeners().length==0))return false;
         if(item.isRemoved() || item.getItem().isEmpty())return true;
         var stack=item.getItem();
         int remaining=stack.getCount();
@@ -194,7 +196,19 @@ final class GameplayEvents implements Actions.Adapter {
             var off=player.getOffhandItem();
             if(net.minecraft.world.item.ItemStack.isSameItemSameComponents(off,stack))
                 remaining-=Math.max(0,off.getMaxStackSize()-off.getCount());
+            if(org.bukkit.event.player.PlayerAttemptPickupItemEvent.getHandlerList().getRegisteredListeners().length!=0){
+                var attempt=new org.bukkit.event.player.PlayerAttemptPickupItemEvent(host.views.player(player),
+                    (org.bukkit.entity.Item)host.views.entity(item),Math.max(0,remaining));
+                host.fire(attempt);
+                if(attempt.isCancelled() || item.isRemoved() || item.getItem()!=stack || stack.isEmpty())return true;
+            }
             if(remaining==stack.getCount())return false;
+            if(org.bukkit.event.player.PlayerPickupItemEvent.getHandlerList().getRegisteredListeners().length!=0){
+                var legacy=new org.bukkit.event.player.PlayerPickupItemEvent(host.views.player(player),
+                    (org.bukkit.entity.Item)host.views.entity(item),Math.max(0,remaining));
+                host.fire(legacy);
+                if(legacy.isCancelled() || item.isRemoved() || item.getItem()!=stack || stack.isEmpty())return true;
+            }
         }else remaining-=actor.getEquipmentSlotForItem(stack).limit(stack.copy()).getCount();
         if(!(host.views.entity(actor) instanceof org.bukkit.entity.LivingEntity entity) ||
                 !(host.views.entity(item) instanceof org.bukkit.entity.Item pickup))return false;

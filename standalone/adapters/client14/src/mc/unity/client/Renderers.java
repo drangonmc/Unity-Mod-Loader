@@ -39,6 +39,7 @@ public final class Renderers {
     public static void setup() {
         StorageClient.extensions();
         TooltipBridge.initialize();
+        mc.unity.runtime.Platforms.clientModEvent(new net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent());
         net.neoforged.neoforge.client.event.RegisterMenuScreensEvent.fire();
         net.minecraftforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions.fire();
         net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers.fire();
@@ -47,6 +48,7 @@ public final class Renderers {
         mc.unity.runtime.Platforms.clientModEvent(new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers());
     }
     public static void close() {
+        net.neoforged.neoforge.client.renderstate.RenderStateExtensions.unityClear();
         MachineModels.clear();ClientRegistrations.clear();
         net.neoforged.neoforge.client.event.RegisterMenuScreensEvent.clear();
         net.minecraftforge.client.event.RegisterKeyMappingsEvent.clear();

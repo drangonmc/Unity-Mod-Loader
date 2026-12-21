@@ -391,6 +391,30 @@ final class BukkitViews {
                 if(m.equals("teleportAsync"))yield raw.level().getServer().submit(move);
                 yield move.get();
             }
+            case "getRadius" -> ((net.minecraft.world.entity.AreaEffectCloud)raw).getRadius();
+            case "setRadius" -> {((net.minecraft.world.entity.AreaEffectCloud)raw).setRadius((float)a[0]);yield null;}
+            case "getRadiusOnUse" -> ((net.minecraft.world.entity.AreaEffectCloud)raw).getRadiusOnUse();
+            case "setRadiusOnUse" -> {((net.minecraft.world.entity.AreaEffectCloud)raw).setRadiusOnUse((float)a[0]);yield null;}
+            case "getRadiusPerTick" -> ((net.minecraft.world.entity.AreaEffectCloud)raw).getRadiusPerTick();
+            case "setRadiusPerTick" -> {((net.minecraft.world.entity.AreaEffectCloud)raw).setRadiusPerTick((float)a[0]);yield null;}
+            case "getDuration" -> ((net.minecraft.world.entity.AreaEffectCloud)raw).getDuration();
+            case "setDuration" -> {((net.minecraft.world.entity.AreaEffectCloud)raw).setDuration((int)a[0]);yield null;}
+            case "getWaitTime" -> ((net.minecraft.world.entity.AreaEffectCloud)raw).getWaitTime();
+            case "setWaitTime" -> {((net.minecraft.world.entity.AreaEffectCloud)raw).setWaitTime((int)a[0]);yield null;}
+            case "getEffects" -> {
+                var potion=(net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion)raw;
+                var contents=potion.getItem().getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,net.minecraft.world.item.alchemy.PotionContents.EMPTY);
+                var effects=new java.util.ArrayList<org.bukkit.potion.PotionEffect>();
+                for(var effect:contents.getAllEffects())effects.add(effect(effect));
+                yield java.util.List.copyOf(effects);
+            }
+            case "getItem" -> {
+                if(raw instanceof net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile potion)
+                    yield new BlockViews.Stack(potion.getItem().copy());
+                if(raw instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow arrow)
+                    yield new BlockViews.Stack(arrow.getPickupItemStackOrigin().copy());
+                throw Views.unsupported("Entity",m);
+            }
             case "getBasePotionType" -> {
                 var contents=((net.minecraft.world.entity.projectile.arrow.AbstractArrow)raw).getPickupItemStackOrigin()
                     .getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,net.minecraft.world.item.alchemy.PotionContents.EMPTY);
@@ -404,6 +428,11 @@ final class BukkitViews {
                     effect.getDuration(),effect.getAmplifier(),effect.isAmbient(),effect.isVisible(),effect.showIcon())).toList();
             }
             case "getPierceLevel" -> (int)((net.minecraft.world.entity.projectile.arrow.AbstractArrow)raw).getPierceLevel();
+            case "getHookedEntity" -> {
+                var target=((net.minecraft.world.entity.projectile.FishingHook)raw).getHookedIn();
+                yield target==null?null:entity(target);
+            }
+            case "isInOpenWater" -> ((net.minecraft.world.entity.projectile.FishingHook)raw).isOpenWaterFishing();
             case "getShooter" -> {
                 if (!(raw instanceof net.minecraft.world.entity.projectile.Projectile projectile)) throw Views.unsupported("Entity",m);
                 var owner=projectile.getOwner();
@@ -440,7 +469,7 @@ final class BukkitViews {
             }
             case "isDead" -> !raw.isAlive();
             case "isValid" -> !raw.isRemoved() && raw.level() instanceof ServerLevel level && level.getEntity(raw.getId())==raw;
-            case "hasPotionEffect","getPotionEffect","getActivePotionEffects" -> potionEffects((net.minecraft.world.entity.LivingEntity)raw,m,a);
+            case "hasPotionEffect","getPotionEffect","getActivePotionEffects","addPotionEffect","addPotionEffects","removePotionEffect","clearActivePotionEffects" -> potionEffects((net.minecraft.world.entity.LivingEntity)raw,m,a);
             case "getAttribute" -> attribute((net.minecraft.world.entity.LivingEntity)raw,(org.bukkit.attribute.Attribute)a[0]);
             case "getMaxHealth" -> (double)((net.minecraft.world.entity.LivingEntity)raw).getMaxHealth();
             case "getHealth" -> (double)((net.minecraft.world.entity.LivingEntity)raw).getHealth();
@@ -465,12 +494,28 @@ final class BukkitViews {
     private final Map<UUID,Player> playerViews=new HashMap<>();
     private static Object potionEffects(net.minecraft.world.entity.LivingEntity living,String method,Object[] args){
         if(method.equals("getActivePotionEffects"))return living.getActiveEffects().stream().map(BukkitViews::effect).toList();
-        var key=((org.bukkit.potion.PotionEffectType)args[0]).getKey();
+        if(method.equals("clearActivePotionEffects"))return mc.unity.runtime.EffectActions.caused("PLUGIN",living::removeAllEffects);
+        if(method.equals("addPotionEffects")){
+            boolean ok=true;
+            for(var effect:(java.util.Collection<?>)args[0])ok&=(boolean)potionEffects(living,"addPotionEffect",new Object[]{effect});
+            return ok;
+        }
+        var incoming=args[0] instanceof org.bukkit.potion.PotionEffect e?e:null;
+        var key=(incoming==null?(org.bukkit.potion.PotionEffectType)args[0]:incoming.getType()).getKey();
         var holder=net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(net.minecraft.resources.Identifier.parse(key.toString()));
+        if(incoming!=null){
+            var raw=new net.minecraft.world.effect.MobEffectInstance(holder.orElseThrow(),incoming.getDuration(),
+                incoming.getAmplifier(),incoming.isAmbient(),incoming.hasParticles(),incoming.hasIcon());
+            return mc.unity.runtime.EffectActions.caused("PLUGIN",()->living.addEffect(raw));
+        }
+        if(method.equals("removePotionEffect")){
+            holder.ifPresent(keyRef->mc.unity.runtime.EffectActions.caused("PLUGIN",()->living.removeEffect(keyRef)));
+            return null;
+        }
         var value=holder.isPresent()?living.getEffect(holder.get()):null;
         return method.equals("hasPotionEffect")?value!=null:value==null?null:effect(value);
     }
-    private static org.bukkit.potion.PotionEffect effect(net.minecraft.world.effect.MobEffectInstance value){
+    static org.bukkit.potion.PotionEffect effect(net.minecraft.world.effect.MobEffectInstance value){
         var key=value.getEffect().unwrapKey().orElseThrow().identifier();
         var type=org.bukkit.Registry.MOB_EFFECT.getOrThrow(org.bukkit.NamespacedKey.fromString(key.toString()));
         return new org.bukkit.potion.PotionEffect(type,value.getDuration(),value.getAmplifier(),value.isAmbient(),value.isVisible(),value.showIcon());
@@ -741,7 +786,7 @@ final class BukkitViews {
             case "getExp" -> Objects.requireNonNull(p).experienceProgress;
             case "getGameMode" ->
                 GameMode.valueOf(Objects.requireNonNull(p).gameMode.getGameModeForPlayer().name());
-            case "hasPotionEffect","getPotionEffect","getActivePotionEffects" -> potionEffects(Objects.requireNonNull(p),m,a);
+            case "hasPotionEffect","getPotionEffect","getActivePotionEffects","addPotionEffect","addPotionEffects","removePotionEffect","clearActivePotionEffects" -> potionEffects(Objects.requireNonNull(p),m,a);
             case "getHealth" -> (double)Objects.requireNonNull(p).getHealth();
             case "isFlying" -> Objects.requireNonNull(p).getAbilities().flying;
             case "getUniqueId" -> Objects.requireNonNull(p).getUUID();

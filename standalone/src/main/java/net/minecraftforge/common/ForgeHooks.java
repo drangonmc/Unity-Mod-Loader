@@ -14,7 +14,29 @@ import net.minecraft.world.item.alchemy.*;
 import net.minecraft.world.item.enchantment.*;
 import java.util.*;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.event.level.NoteBlockEvent;
+import net.minecraftforge.event.level.BlockEvent;
 public final class ForgeHooks {
+    public static int onNoteChange(Level level, BlockPos pos, BlockState state, int old, int _new) {
+        var event = new NoteBlockEvent.Change(level, pos, state, old, _new);
+        NoteBlockEvent.BUS.post(event);
+        if (NoteBlockEvent.Change.BUS.post(event))
+            return -1;
+        return event.getVanillaNoteId();
+    }
+    public static boolean onCropsGrowPre(Level level, BlockPos pos, BlockState state, boolean original) {
+        var event=new BlockEvent.CropGrowEvent.Pre(level,pos,state);
+        BlockEvent.CropGrowEvent.BUS.post(event);
+        BlockEvent.CropGrowEvent.Pre.BUS.post(event);
+        return event.getResult().isAllowed() || (event.getResult().isDefault() && original);
+    }
+    public static void onCropsGrowPost(Level level, BlockPos pos, BlockState state) {
+        var event=new BlockEvent.CropGrowEvent.Post(level,pos,state,level.getBlockState(pos));
+        BlockEvent.CropGrowEvent.BUS.post(event);
+        BlockEvent.CropGrowEvent.Post.BUS.post(event);
+    }
     public static int onBlockBreakEvent(net.minecraft.world.level.Level level,net.minecraft.world.level.GameType mode,
             net.minecraft.server.level.ServerPlayer player,BlockPos pos){
         return mc.unity.core.Actions.externalBreakExperience(level,mode,player,pos);

@@ -14,7 +14,7 @@ import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 
 public final class AttachedCapabilities {
-    public interface Owner extends ICapabilityProvider {
+    public interface Owner extends ICapabilityProviderImpl<Owner> {
         AttachedCapabilities unity$getCaps();
         void unity$setCaps(AttachedCapabilities value);
         default <T> LazyOptional<T> getCapability(Capability<T> type, Direction side) {

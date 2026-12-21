@@ -1,0 +1,14 @@
+{
+  "engine": "3a045d126ebaeeb5c288db6b64956979a68277ba0f39d7558b78dd8cb9857ef6",
+  "observer": "79620580dadeb2cd50ad516d12e26dc96c30b89c1f479a269b7735974c455d10",
+  "tables": [
+    1355,
+    1355
+  ],
+  "saves": 75,
+  "reads": 49,
+  "persisted": "minecraft:stone",
+  "distant": "minecraft:lapis_block",
+  "write": "minecraft:granite",
+  "isolatedCopy": true
+}

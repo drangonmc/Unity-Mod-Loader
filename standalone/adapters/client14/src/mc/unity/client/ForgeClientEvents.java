@@ -14,6 +14,9 @@ import net.minecraftforge.event.TickEvent;
 public final class ForgeClientEvents {
     private static final Map<Object,ModelBakery> bakeries=new com.google.common.collect.MapMaker().weakKeys().makeMap();
     public static void blockColors(net.minecraft.client.color.block.BlockColors colors){
+        var bus=net.minecraftforge.client.event.RegisterColorHandlersEvent.Block.BUS;
+        if(bus.hasListeners())bus.post(new net.minecraftforge.client.event.RegisterColorHandlersEvent.Block(colors));
+        net.minecraftforge.client.ColorResolverManager.init();
         mc.unity.runtime.Platforms.clientModEvent(new net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.BlockTintSources(colors));
     }
     public static void itemColors(net.minecraft.util.ExtraCodecs.LateBoundIdMapper<net.minecraft.resources.Identifier,com.mojang.serialization.MapCodec<? extends net.minecraft.client.color.item.ItemTintSource>> codecs){
@@ -150,6 +153,16 @@ public final class ForgeClientEvents {
         for(var bus:List.of(net.minecraftforge.client.event.ScreenEvent.Closing.BUS,net.minecraftforge.client.event.ScreenEvent.MouseDragged.Post.BUS,net.minecraftforge.client.event.ScreenEvent.MouseScrolled.Post.BUS))
             ((mc.unity.adapter.forge.CommandBus<?>)bus).clear();
         TooltipBridge.clear();
+        net.minecraftforge.client.ColorResolverManager.clear();
+        ((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.client.event.RegisterColorHandlersEvent.Block.BUS).clear();
+        ((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.client.event.RegisterColorHandlersEvent.ColorResolvers.BUS).clear();
+        for(var bus:List.of(net.minecraftforge.client.event.MovementInputUpdateEvent.BUS,
+                net.minecraftforge.client.event.ContainerScreenEvent.Render.Background.BUS,
+                net.minecraftforge.client.event.ContainerScreenEvent.Render.Foreground.BUS,
+                net.minecraftforge.client.event.RenderTooltipEvent.BUS))
+            ((mc.unity.adapter.forge.CommandBus<?>)bus).clear();
+        ((mc.unity.adapter.forge.CancelBus<?>)net.minecraftforge.client.event.RenderTooltipEvent.Pre.BUS).clearFamily();
+        ((mc.unity.adapter.forge.CancelBus<?>)net.minecraftforge.client.event.RenderTooltipEvent.GatherComponents.BUS).clearFamily();
         
     }
 }

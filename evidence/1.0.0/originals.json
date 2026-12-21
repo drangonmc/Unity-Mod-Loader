@@ -1,0 +1,54 @@
+{
+  "engine": "3a045d126ebaeeb5c288db6b64956979a68277ba0f39d7558b78dd8cb9857ef6",
+  "runs": [
+    {
+      "file": "035-fusion-1.3.16-forge-mc26.2.jar",
+      "sha256": "c4d30d542f2d4b3be5489983c3a0bae9ee248ae9635ab076d91c485c43d38d10",
+      "loaded": [
+        "[Unity] Discovered native mods [world-marker]; platform mods [fusion]"
+      ],
+      "ready": true,
+      "flushed": true,
+      "stopped": true,
+      "exit": 0,
+      "diagnostic": []
+    },
+    {
+      "file": "038-CreativeCore_NEOFORGE_v2.14.16_mc26.2.jar",
+      "sha256": "54c5fab1aacac365f94ec8c3a2f98e4c59c821fd7413990f759396b5b4295042",
+      "loaded": [
+        "[Unity] Discovered native mods [world-marker]; platform mods [creativecore]"
+      ],
+      "ready": true,
+      "flushed": true,
+      "stopped": true,
+      "exit": 0,
+      "diagnostic": []
+    },
+    {
+      "file": "034-collective-26.2.0-8.67.jar",
+      "sha256": "c459f319cd67b1c512f1f2216190516dcf2da678f6df96f54ef58f230e937e18",
+      "loaded": [
+        "[Unity] 034-collective-26.2.0-8.67.jar selected FABRIC on SERVER",
+        "[Unity] Discovered native mods [world-marker]; platform mods [collective]"
+      ],
+      "ready": true,
+      "flushed": true,
+      "stopped": true,
+      "exit": 0,
+      "diagnostic": []
+    },
+    {
+      "file": "006-lithium-neoforge-0.25.3+mc26.2.jar",
+      "sha256": "7a080146f5c428e3a4a34cc3526c57c71cace5e962019081cb1d45c9d55dec7a",
+      "loaded": [
+        "[Unity] Discovered native mods [world-marker]; platform mods [lithium]"
+      ],
+      "ready": true,
+      "flushed": true,
+      "stopped": true,
+      "exit": 0,
+      "diagnostic": []
+    }
+  ]
+}

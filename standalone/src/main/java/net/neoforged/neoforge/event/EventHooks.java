@@ -25,6 +25,28 @@ import net.minecraft.world.level.block.entity.FuelValues;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent;
 
+import java.util.List;
+import net.minecraft.core.Holder;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ServerExplosion;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
+import net.neoforged.neoforge.event.entity.player.ArrowNockEvent;
+import net.neoforged.neoforge.event.level.BlockGrowFeatureEvent;
+import net.neoforged.neoforge.event.level.ChunkWatchEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerLevel;
 public final class EventHooks {
     public static net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent onNeighborNotify(
             net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
@@ -84,16 +106,11 @@ public final class EventHooks {
         NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent(player,stack,hand));
     }
     public static Object unityMobGriefing(Object rule,net.minecraft.server.level.ServerLevel level,net.minecraft.world.entity.Entity entity){
-        if(entity==null || !mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.event.entity.EntityMobGriefingEvent.class))return rule;
-        var event=new net.neoforged.neoforge.event.entity.EntityMobGriefingEvent(level,entity);
-        event.setCanGrief((Boolean)rule);
-        return NeoForge.EVENT_BUS.post(event).canGrief();
+        return mc.unity.adapter.common.InteractionEvents.canGrief((Boolean)rule,level,entity);
     }
     public static boolean canEntityGrief(net.minecraft.server.level.ServerLevel level,net.minecraft.world.entity.Entity entity){
-        if(entity==null || !mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.event.entity.EntityMobGriefingEvent.class))return level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING);
-        return NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityMobGriefingEvent(level,entity)).canGrief();
+        return mc.unity.adapter.common.InteractionEvents.canGrief(level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING),level,entity);
     }
-    private EventHooks() {}
     public static void firePlayerCraftingEvent(net.minecraft.world.entity.player.Player player,ItemStack item,net.minecraft.world.Container grid){
         NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent(player,item,grid));
     }
@@ -124,5 +141,63 @@ public final class EventHooks {
     }
     public static void firePlayerSmeltedEvent(Player player, ItemStack smelted, int amountRemoved) {
         NeoForge.EVENT_BUS.post(new PlayerEvent.ItemSmeltedEvent(player, smelted, amountRemoved));
+    }
+    public static int onItemUseStart(LivingEntity entity, ItemStack item, InteractionHand hand, int duration) {
+        var event = new LivingEntityUseItemEvent.Start(entity, item, hand, duration);
+        return NeoForge.EVENT_BUS.post(event).isCanceled() ? -1 : event.getDuration();
+    }
+    public static int onItemUseTick(LivingEntity entity, ItemStack item, int duration) {
+        var event = new LivingEntityUseItemEvent.Tick(entity, item, duration);
+        return NeoForge.EVENT_BUS.post(event).isCanceled() ? -1 : event.getDuration();
+    }
+    public static boolean onUseItemStop(LivingEntity entity, ItemStack item, int duration) {
+        return NeoForge.EVENT_BUS.post(new LivingEntityUseItemEvent.Stop(entity, item, duration)).isCanceled();
+    }
+    public static ItemStack onItemUseFinish(LivingEntity entity, ItemStack item, int duration, ItemStack result) {
+        LivingEntityUseItemEvent.Finish event = new LivingEntityUseItemEvent.Finish(entity, item, duration, result);
+        NeoForge.EVENT_BUS.post(event);
+        return event.getResultStack();
+    }
+    public static int onArrowLoose(ItemStack stack, Level level, Player player, int charge, boolean hasAmmo) {
+        ArrowLooseEvent event = new ArrowLooseEvent(player, stack, level, charge, hasAmmo);
+        if (NeoForge.EVENT_BUS.post(event).isCanceled())
+            return -1;
+        return event.getCharge();
+    }
+    public static InteractionResult onArrowNock(ItemStack item, Level level, Player player, InteractionHand hand, boolean hasAmmo) {
+        ArrowNockEvent event = new ArrowNockEvent(player, item, hand, level, hasAmmo);
+        if (NeoForge.EVENT_BUS.post(event).isCanceled())
+            return InteractionResult.FAIL;
+        return event.getAction();
+    }
+    public static boolean onExplosionStart(Level level, ServerExplosion explosion) {
+        return NeoForge.EVENT_BUS.post(new ExplosionEvent.Start(level, explosion)).isCanceled();
+    }
+    public static void onExplosionDetonate(Level level, ServerExplosion explosion, List<Entity> entities, List<BlockPos> blocks) {
+        //Filter entities to only those who are effected, to prevent modders from seeing more then will be hurt.
+        
+        NeoForge.EVENT_BUS.post(new ExplosionEvent.Detonate(level, explosion, entities, blocks));
+    }
+    public static void fireChunkWatch(ServerPlayer entity, LevelChunk chunk, ServerLevel level) {
+        NeoForge.EVENT_BUS.post(new ChunkWatchEvent.Watch(entity, chunk, level));
+    }
+    public static void fireChunkUnWatch(ServerPlayer entity, ChunkPos chunkpos, ServerLevel level) {
+        NeoForge.EVENT_BUS.post(new ChunkWatchEvent.UnWatch(entity, chunkpos, level));
+    }
+    public static void fireChunkSent(ServerPlayer entity, LevelChunk chunk, ServerLevel level) {
+        NeoForge.EVENT_BUS.post(new ChunkWatchEvent.Sent(entity, chunk, level));
+    }
+    public static BlockGrowFeatureEvent fireBlockGrowFeature(LevelAccessor level, RandomSource rand, BlockPos pos, Holder<ConfiguredFeature<?, ?>> holder) {
+        return NeoForge.EVENT_BUS.post(new BlockGrowFeatureEvent(level, rand, pos, holder));
+    }
+    public static boolean onProjectileImpact(Projectile projectile, HitResult ray) {
+        return NeoForge.EVENT_BUS.post(new ProjectileImpactEvent(projectile, ray)).isCanceled();
+    }
+    public static net.minecraft.world.level.storage.loot.LootTable loadLootTable(net.minecraft.core.HolderLookup.Provider registries,
+            net.minecraft.resources.Identifier name,net.minecraft.world.level.storage.loot.LootTable table){
+        if(table==net.minecraft.world.level.storage.loot.LootTable.EMPTY)return null;
+        var event=new net.neoforged.neoforge.event.LootTableLoadEvent(registries,name,table);
+        return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()
+                || event.getTable()==net.minecraft.world.level.storage.loot.LootTable.EMPTY?null:event.getTable();
     }
 }

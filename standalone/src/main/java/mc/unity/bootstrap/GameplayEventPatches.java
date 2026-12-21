@@ -55,15 +55,16 @@ final class GameplayEventPatches {
             hits(found,1);return result;
         });
         plan.add(L,TransformPlan.Stage.EXTENSIONS, 12,"NeoForge effects","effect lifecycle",(cf,m)->{
-            int[] counts=new int[6];
+            int[] counts=new int[7];
             var output=cf.transformClass(m,ClassTransform.transformingMethods(md->true,(method,el)->{
                 if(!(el instanceof CodeModel body)){method.with(el);return;}
                 var md=body.parent().orElseThrow();String name=md.methodName().stringValue();
                 boolean add=name.equals("addEffect")&&md.methodTypeSymbol().parameterCount()==2;
                 if(!(add||Set.of("tickEffects","removeAllEffects","removeEffect").contains(name))){method.with(el);return;}
                 method.transformCode(body,new CodeTransform(){
-                    boolean effectCast;int effect=-1;Label afterExpiry;
+                    boolean effectCast;int effect=-1,policy=-1;Label afterExpiry;
                     public void atStart(CodeBuilder b){
+                        if(add)policy=b.allocateLocal(TypeKind.INT);
                         if(name.equals("removeEffect")){
                             counts[5]++;var keep=b.newLabel();b.aload(0).aload(1).invokestatic(HOOK,"removed",mt("("+obj(L)+"Lnet/minecraft/core/Holder;)Z")).ifeq(keep).iconst_0().ireturn().labelBinding(keep);
                         }
@@ -71,12 +72,22 @@ final class GameplayEventPatches {
                     public void accept(CodeBuilder b,CodeElement e){
                         if(effectCast && e instanceof StoreInstruction st && st.typeKind()==TypeKind.REFERENCE){
                             effect=st.slot();effectCast=false;b.with(e);
-                            if(add){counts[1]++;b.aload(0).aload(effect).aload(1).aload(2).invokestatic(HOOK,"added",mt("("+obj(L)+obj(F)+obj(F)+obj(E)+")V"));}
+                            if(add){
+                                counts[1]++;var ok=b.newLabel();
+                                b.aload(0).aload(effect).aload(1).aload(2).invokestatic(HOOK,"added",mt("("+obj(L)+obj(F)+obj(F)+obj(E)+")I"))
+                                    .istore(policy).iload(policy).ifge(ok).iconst_0().ireturn().labelBinding(ok);
+                            }
                             return;
                         }
                         if(e instanceof TypeCheckInstruction t && t.opcode()==Opcode.CHECKCAST && t.type().asInternalName().equals(F))effectCast=true;
                         if(e instanceof InvokeInstruction i){
                             String target=i.name().stringValue();
+                            if(add && target.equals("update") && i.owner().asInternalName().equals(F)){
+                                counts[6]++;
+                                var skip=b.newLabel();var done=b.newLabel();
+                                b.iload(policy).iconst_2().if_icmpeq(skip).with(i).iload(policy).ior().goto_(done)
+                                    .labelBinding(skip).pop2().iconst_0().labelBinding(done);return;
+                            }
                             if(add&&target.equals("canBeAffected")){
                                 counts[0]++;b.aload(2).invokestatic(HOOK,"applicable",mt("("+obj(L)+obj(F)+obj(E)+")Z"));return;
                             }
@@ -98,7 +109,7 @@ final class GameplayEventPatches {
                         b.with(e);
                     }
                 });
-            }));hits(counts,1,1,1,1,1,1);return output;
+            }));hits(counts,1,1,1,1,1,1,1);return output;
         });
         for(String owner:List.of(P,SP)){
             plan.add(owner,TransformPlan.Stage.EXTENSIONS, 12,"NeoForge items","player toss",(cf,m)->{

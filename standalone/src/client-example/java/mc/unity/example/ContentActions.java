@@ -54,7 +54,9 @@ final class ContentActions {
             String action = request.get("action").getAsString();
             var result = new JsonObject();
             int slot = request.has("slot") ? request.get("slot").getAsInt() : 0;
-            if (action.startsWith("qa")) {
+            if(action.equals("platformEvents")){
+                ClientEventWitness.counts(result);
+            } else if (action.startsWith("qa")) {
                 if (!gameActions.run(mc, action, request, result, ticks == start, ticks - start))
                     return;
             } else if (action.equals("packetRoundTrip")) {

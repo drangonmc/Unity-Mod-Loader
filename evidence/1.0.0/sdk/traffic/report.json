@@ -1,0 +1,97 @@
+{
+  "distinctInputs": 136,
+  "scope": "Top-level author JARs only. Constant-pool owners only. No inference from missing descriptors, reflective, inherited or nested calls. Package buckets are a prioritization heuristic. No behavior verdict.",
+  "groups": {
+    "forge/client": {
+      "total": 1687,
+      "staticMatch": 681,
+      "directlyReferenced": 69
+    },
+    "forge/tooling-or-internal": {
+      "total": 990,
+      "staticMatch": 193,
+      "directlyReferenced": 25
+    },
+    "forge/common": {
+      "total": 7174,
+      "staticMatch": 3847,
+      "directlyReferenced": 308
+    },
+    "neoforge/common": {
+      "total": 8675,
+      "staticMatch": 5834,
+      "directlyReferenced": 858,
+      "directlyReferencedAndMissing": 1
+    },
+    "neoforge/tooling-or-internal": {
+      "total": 999,
+      "staticMatch": 273,
+      "directlyReferenced": 61
+    },
+    "neoforge/client": {
+      "total": 2609,
+      "staticMatch": 1184,
+      "directlyReferenced": 408
+    }
+  },
+  "unverifiedEventRegistrations": {
+    "fresh": {
+      "events": 23,
+      "registrations": 42,
+      "byEvent": {
+        "org.bukkit.event.player.PlayerArmorStandManipulateEvent": 2,
+        "org.bukkit.event.player.PlayerEggThrowEvent": 2,
+        "org.bukkit.event.block.BlockReceiveGameEvent": 1,
+        "org.bukkit.event.server.ServerListPingEvent": 1,
+        "org.bukkit.event.entity.EntityTransformEvent": 2,
+        "org.bukkit.event.entity.PigZapEvent": 1,
+        "org.bukkit.event.vehicle.VehicleMoveEvent": 2,
+        "org.bukkit.event.inventory.InventoryCreativeEvent": 1,
+        "org.bukkit.event.block.BlockDispenseArmorEvent": 1,
+        "org.bukkit.event.world.StructureGrowEvent": 3,
+        "org.bukkit.event.player.PlayerShearEntityEvent": 3,
+        "org.bukkit.event.player.PlayerBedEnterEvent": 1,
+        "org.bukkit.event.block.BlockExpEvent": 1,
+        "org.bukkit.event.block.BlockFertilizeEvent": 4,
+        "org.bukkit.event.player.PlayerTakeLecternBookEvent": 3,
+        "org.bukkit.event.entity.EntityKnockbackByEntityEvent": 3,
+        "io.papermc.paper.event.entity.EntityLoadCrossbowEvent": 1,
+        "org.bukkit.event.raid.RaidTriggerEvent": 3,
+        "org.bukkit.event.player.PlayerHarvestBlockEvent": 1,
+        "org.bukkit.event.entity.EntityTeleportEvent": 2,
+        "com.destroystokyo.paper.event.entity.EntityPathfindEvent": 1,
+        "org.bukkit.event.player.PlayerKickEvent": 1,
+        "org.bukkit.event.player.PlayerSignOpenEvent": 2
+      }
+    },
+    "restart": {
+      "events": 23,
+      "registrations": 42,
+      "byEvent": {
+        "org.bukkit.event.player.PlayerArmorStandManipulateEvent": 2,
+        "org.bukkit.event.player.PlayerEggThrowEvent": 2,
+        "org.bukkit.event.block.BlockReceiveGameEvent": 1,
+        "org.bukkit.event.server.ServerListPingEvent": 1,
+        "org.bukkit.event.entity.EntityTransformEvent": 2,
+        "org.bukkit.event.entity.PigZapEvent": 1,
+        "org.bukkit.event.vehicle.VehicleMoveEvent": 2,
+        "org.bukkit.event.inventory.InventoryCreativeEvent": 1,
+        "org.bukkit.event.block.BlockDispenseArmorEvent": 1,
+        "org.bukkit.event.player.PlayerTakeLecternBookEvent": 3,
+        "org.bukkit.event.block.BlockFertilizeEvent": 4,
+        "org.bukkit.event.player.PlayerBedEnterEvent": 1,
+        "org.bukkit.event.block.BlockExpEvent": 1,
+        "org.bukkit.event.player.PlayerShearEntityEvent": 3,
+        "org.bukkit.event.world.StructureGrowEvent": 3,
+        "org.bukkit.event.entity.EntityKnockbackByEntityEvent": 3,
+        "io.papermc.paper.event.entity.EntityLoadCrossbowEvent": 1,
+        "org.bukkit.event.raid.RaidTriggerEvent": 3,
+        "org.bukkit.event.player.PlayerHarvestBlockEvent": 1,
+        "org.bukkit.event.entity.EntityTeleportEvent": 2,
+        "com.destroystokyo.paper.event.entity.EntityPathfindEvent": 1,
+        "org.bukkit.event.player.PlayerKickEvent": 1,
+        "org.bukkit.event.player.PlayerSignOpenEvent": 2
+      }
+    }
+  }
+}

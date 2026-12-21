@@ -18,6 +18,10 @@ public final class Attachments {
         Identifier id();
         Codec<T> codec();
         default Codec<T> codec(Owner owner) {return codec();}
+        default <O> Optional<O> encoded(Owner owner,DynamicOps<O> ops,T value) {
+            var codec=owner==null?codec():codec(owner);
+            return codec==null?Optional.empty():Optional.of(codec.encodeStart(ops,value).getOrThrow());
+        }
         default boolean copyOnDeath() { return false; }
         default T copy(T value, Owner target, net.minecraft.core.HolderLookup.Provider lookup) {
             var codec = codec(target);
@@ -160,10 +164,13 @@ public final class Attachments {
         String name = key.id().toString();
         if (unknown.contains(name)) return;
         try {
-            var codec = owner == null ? key.codec() : key.codec(owner);
-            if (codec == null) return;
             @SuppressWarnings("unchecked") T value = (T)values.get(key);
-            O encoded = codec.encodeStart(ops, value).getOrThrow();
+            var saved=key.encoded(owner,ops,value);
+            if(saved.isEmpty()){
+                lastGood.remove(name);
+                return;
+            }
+            O encoded=saved.get();
             var raw = ops.convertTo(NbtOps.INSTANCE, encoded);
             lastGood.put(name, raw.copy());
             result.add(name, encoded);
@@ -205,8 +212,10 @@ public final class Attachments {
                 for(var entry:data.values.entrySet()){
                     var key=entry.getKey();
                     var name=key.id().toString();
-                    if(live.values.get(key)==entry.getValue() && data.lastGood.contains(name))
-                        live.lastGood.put(name,data.lastGood.get(name).copy());
+                    if(live.values.get(key)==entry.getValue()){
+                        if(data.lastGood.contains(name))live.lastGood.put(name,data.lastGood.get(name).copy());
+                        else live.lastGood.remove(name);
+                    }
                 }
             }
             return result.build(prefix);

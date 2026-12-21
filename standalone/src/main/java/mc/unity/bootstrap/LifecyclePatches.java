@@ -138,6 +138,8 @@ final class LifecyclePatches {
                         int x=b.allocateLocal(TypeKind.INT),y=b.allocateLocal(TypeKind.INT),tick=b.allocateLocal(TypeKind.FLOAT),eventTick=b.allocateLocal(TypeKind.FLOAT),active=b.allocateLocal(TypeKind.INT);
                         var cancelled=b.newLabel();var rethrow=b.newLabel();var finish=b.newLabel();var done=b.newLabel();
                         b.fstore(tick).istore(y).istore(x).astore(graphics).astore(screen);
+                        b.aload(0).aload(graphics).fload(tick).invokevirtual(ClassDesc.of("net.minecraft.client.gui.Gui"),
+                            "unityDrawLowerLayers",MethodTypeDesc.ofDescriptor("(Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V"));
                         b.invokestatic(bridge,"listening",MethodTypeDesc.ofDescriptor("()Z"),true).istore(active).fload(tick).fstore(eventTick).iload(active).ifeq(draw);
                         b.invokestatic(bridge,"partialTick",MethodTypeDesc.ofDescriptor("()F"),true).fstore(eventTick);
                         b.aload(screen).aload(graphics).iload(x).iload(y).fload(eventTick).fload(tick).invokestatic(bridge,"before",MethodTypeDesc.ofDescriptor(parameters+"Z"),true).ifne(cancelled);

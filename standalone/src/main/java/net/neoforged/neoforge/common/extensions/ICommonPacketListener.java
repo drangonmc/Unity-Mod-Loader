@@ -6,6 +6,10 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 public interface ICommonPacketListener extends PacketListener {
+    /** Unity uses its own channel negotiation. Only a native NeoForge handshake may advertise NEOFORGE. */
+    default net.neoforged.neoforge.network.connection.ConnectionType getConnectionType() {
+        return net.neoforged.neoforge.network.connection.ConnectionType.OTHER;
+    }
     default Connection getConnection() { return ((ConfigurationNetwork.Link)this).unity$connection(); }
     void send(Packet<?> packet);
     default void send(CustomPacketPayload payload) {

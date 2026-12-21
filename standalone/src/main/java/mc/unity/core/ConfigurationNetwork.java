@@ -99,8 +99,12 @@ public final class ConfigurationNetwork {
             throw new IllegalArgumentException("Reserved or invalid configuration channel " + id);
         var key = new Key(direction, id);
         var next = new HashMap<>(types);
-        if (next.putIfAbsent(key, new Binding<>(type, codec, version, optional)) != null)
+        var existing=next.putIfAbsent(key, new Binding<>(type, codec, version, optional));
+        if(existing!=null){
+            if("fabric".equals(version) && "fabric".equals(existing.version))
+                throw new IllegalArgumentException("Duplicate Fabric configuration payload " + key);
             throw new IllegalStateException("Duplicate configuration codec " + key);
+        }
         if (next.keySet().stream().filter(k -> k.direction == direction).count() > MAX_CHANNELS)
             throw new IllegalStateException("Too many configuration channels");
         types = Map.copyOf(next);

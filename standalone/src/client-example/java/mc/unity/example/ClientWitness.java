@@ -28,9 +28,11 @@ public final class ClientWitness implements ClientTickMod {
     public void initialize(Path dir) {
         directory = dir;
         if (qa && Boolean.getBoolean("mc.unity.registryQA")) {
+            ClientEventWitness.install();
             mc.unity.core.Events.CLIENT_BEFORE_OPTIONS.listen(ignored -> {
                 for(var mod:net.neoforged.fml.ModList.get().getSortedMods()){
                     if(mod.getModId().equals("minecraft") || mod.getEventBus()==null)continue;
+                    ClientEventWitness.observe(mod.getEventBus());
                     mod.getEventBus().addListener(net.neoforged.neoforge.client.event.ModelEvent.BakingCompleted.class,event->{
                         var result=event.getBakingResult();
                         if(event.getModelManager()==null || event.getModelBakery()==null || result.itemStackModels().isEmpty())

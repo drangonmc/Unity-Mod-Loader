@@ -19,6 +19,58 @@ public interface PluginHost extends UnityMod, ProtectionEvents, AutoCloseable {
     default String command(net.minecraft.server.level.ServerPlayer p,String input){return input;}
     default boolean move(net.minecraft.server.level.ServerPlayer p,double x,double y,double z,float yaw,float pitch,double fromX,double fromY,double fromZ,float oldYaw,float oldPitch){return true;}
     default net.minecraft.world.level.portal.TeleportTransition teleport(net.minecraft.server.level.ServerPlayer p,net.minecraft.world.level.portal.TeleportTransition transition,String cause){return transition;}
+    default boolean itemMerge(net.minecraft.world.entity.item.ItemEntity moved,net.minecraft.world.entity.item.ItemEntity target){return true;}
+    default boolean collectItem(net.minecraft.world.Container inventory,net.minecraft.world.entity.item.ItemEntity item){return true;}
+    default boolean ride(net.minecraft.world.entity.Entity rider,net.minecraft.world.entity.Entity vehicle,boolean enter,boolean cancellable){return true;}
+    default float vehicleDamage(net.minecraft.world.entity.Entity raw,net.minecraft.world.damagesource.DamageSource source,float amount){return amount;}
+    default boolean vehicleDestroy(net.minecraft.world.entity.Entity raw,net.minecraft.world.damagesource.DamageSource source){return true;}
+    default boolean portalContact(net.minecraft.world.entity.Entity raw,net.minecraft.core.BlockPos pos,boolean end){return true;}
+    default boolean powered(net.minecraft.world.entity.monster.Creeper raw,net.minecraft.world.entity.LightningBolt bolt){return true;}
+    default boolean breakDoor(net.minecraft.world.entity.Mob raw,net.minecraft.core.BlockPos pos){return true;}
+    default net.minecraft.world.level.block.state.BlockState snow(net.minecraft.world.entity.Entity mob,net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState next){return next;}
+    default boolean entityPlace(net.minecraft.world.entity.Entity raw,net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.core.BlockPos pos,net.minecraft.core.Direction face,net.minecraft.world.InteractionHand hand){return true;}
+    default boolean bucketEntity(net.minecraft.world.entity.LivingEntity mob,net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.InteractionHand hand,net.minecraft.world.item.ItemStack result){return true;}
+    default int blockDamage(net.minecraft.server.level.ServerPlayer player,net.minecraft.core.BlockPos pos,net.minecraft.core.Direction face,
+            boolean instant){return 0;}
+    default boolean physical(net.minecraft.world.entity.Entity entity,net.minecraft.core.BlockPos pos){return true;}
+    default boolean glide(net.minecraft.world.entity.LivingEntity entity,boolean enabled){return true;}
+    default boolean tame(net.minecraft.world.entity.LivingEntity entity,net.minecraft.server.level.ServerPlayer player){return true;}
+    default boolean tie(net.minecraft.world.entity.Entity entity,net.minecraft.world.entity.Entity holder,
+            net.minecraft.server.level.ServerPlayer player,net.minecraft.world.InteractionHand hand){return true;}
+    default int untie(net.minecraft.world.entity.Entity entity,net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.InteractionHand hand,boolean drop,String reason){return drop?1:0;}
+    default int fishing(net.minecraft.world.entity.projectile.FishingHook hook,net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.entity.Entity caught,net.minecraft.world.InteractionHand hand,String state,int xp){return xp;}
+    default boolean potionListeners(boolean cloud){return false;}
+    default java.util.Map<net.minecraft.world.entity.LivingEntity,Double> splash(net.minecraft.world.entity.Entity entity,
+            net.minecraft.world.phys.HitResult hit,java.util.Map<net.minecraft.world.entity.LivingEntity,Double> targets){return targets;}
+    default boolean lingering(net.minecraft.world.entity.Entity entity,net.minecraft.world.phys.HitResult hit,net.minecraft.world.entity.Entity cloud){return true;}
+    default java.util.List<net.minecraft.world.entity.LivingEntity> affected(net.minecraft.world.entity.Entity cloud,
+            java.util.List<net.minecraft.world.entity.LivingEntity> eligible){return eligible;}
+    record Bottle(int xp,boolean effect){}
+    default Bottle bottle(net.minecraft.world.entity.Entity raw,net.minecraft.world.phys.HitResult hit,int xp){return new Bottle(xp,true);}
+    default net.minecraft.world.item.ItemStack arrow(net.minecraft.world.entity.Entity raw,net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.item.ItemStack item){return item;}
+    default float regain(net.minecraft.world.entity.LivingEntity entity,float health,String reason){return health;}
+    /** A negative decision vetoes the change. Zero preserves vanilla merging, 1 or 2 forces or skips an update. */
+    default int effect(net.minecraft.world.entity.LivingEntity entity,net.minecraft.world.effect.MobEffectInstance before,
+                       net.minecraft.world.effect.MobEffectInstance after,net.minecraft.world.entity.Entity source,String cause,boolean clear){return 0;}
+    record Blast(float radius,boolean fire){}
+    default Blast prime(net.minecraft.world.entity.Entity entity,float radius,boolean fire){return new Blast(radius,fire);}
+    default int ignite(net.minecraft.world.entity.Entity entity,int ticks,net.minecraft.world.entity.Entity source){return ticks;}
+    default int durability(net.minecraft.server.level.ServerPlayer player,net.minecraft.world.item.ItemStack stack,int delta){return delta;}
+    default boolean swapHands(net.minecraft.server.level.ServerPlayer player){return false;}
+    default int food(net.minecraft.server.level.ServerPlayer player,int level,net.minecraft.world.item.ItemStack stack){return level;}
+    default net.minecraft.world.item.ItemStack consume(net.minecraft.server.level.ServerPlayer player,
+        net.minecraft.world.item.ItemStack stack,net.minecraft.world.InteractionHand hand){return stack.finishUsingItem(player.level(),player);}
+    default boolean weather(ServerLevel world,boolean value,boolean thunder,String reason){return true;}
+    default boolean decay(ServerLevel world,net.minecraft.core.BlockPos pos){return true;}
+    default net.minecraft.world.level.block.state.BlockState environmentalChange(ServerLevel world,net.minecraft.core.BlockPos pos,
+        net.minecraft.world.level.block.state.BlockState next,boolean moisture){return next;}
+    default void advancement(net.minecraft.server.level.ServerPlayer player,net.minecraft.advancements.AdvancementHolder holder){}
     default boolean creature(net.minecraft.world.entity.Entity entity,String reason){return true;}
     default java.util.List<net.minecraft.core.BlockPos> explode(net.minecraft.world.level.ServerExplosion e,java.util.List<net.minecraft.core.BlockPos> blocks){return blocks;}
     default boolean playerDying(net.minecraft.server.level.ServerPlayer p,net.minecraft.world.damagesource.DamageSource source){return false;}

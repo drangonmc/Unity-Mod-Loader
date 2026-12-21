@@ -4,7 +4,7 @@ from pathlib import Path
 api,loader,dest=map(Path,sys.argv[1:])
 def verify(p,expected):
     if hashlib.sha256(p.read_bytes()).hexdigest()!=expected:raise ValueError(p.name)
-verify(api,"e5b858ceb13290c274e31cb888ff5a1a40cb91067e7ffab0b5b775aec51e216a");verify(loader,"93044e4dd46de5d8136701292f05e868da096d2c9fddb4793e4fdbcc63efc695")
+verify(api,"e5b858ceb13290c274e31cb888ff5a1a40cb91067e7ffab0b5b775aec51e216a");verify(loader,"d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad")
 with zipfile.ZipFile(api) as outer,zipfile.ZipFile(loader) as upstream,zipfile.ZipFile(dest,"w") as result:
     def write(n,data):result.writestr(zipfile.ZipInfo(n),data,compress_type=zipfile.ZIP_DEFLATED)
     for module in ("fabric-screen-api-v1","fabric-rendering-v1","fabric-resource-conditions-api-v1","fabric-resource-loader-v1","fabric-command-api-v2"):

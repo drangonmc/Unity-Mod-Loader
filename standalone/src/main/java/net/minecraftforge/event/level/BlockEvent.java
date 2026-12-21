@@ -21,7 +21,90 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.eventbus.api.event.RecordEvent;
+import net.minecraftforge.eventbus.api.bus.EventBus;
+import net.minecraftforge.eventbus.api.event.InheritableEvent;
 public interface BlockEvent {
+    sealed interface CropGrowEvent extends BlockEvent, InheritableEvent {
+        EventBus<CropGrowEvent> BUS = EventBus.create(CropGrowEvent.class);
+
+        /// Fired when any "growing age" blocks (for example cacti, chorus plants, or crops
+        /// in vanilla) attempt to advance to the next growth age state during a random tick.
+        ///
+        /// - [Result#DEFAULT] will pass on to the vanilla growth mechanics.
+        /// - [Result#ALLOW] will force the plant to advance a growth stage.
+        /// - [Result#DENY] will prevent the plant from advancing a growth stage.
+        record Pre(LevelAccessor getLevel, BlockPos getPos, BlockState getState, Result.Holder resultHolder)
+                implements CropGrowEvent, HasResult.Record {
+            public static final EventBus<Pre> BUS = EventBus.create(Pre.class);
+
+            public Pre(Level level, BlockPos pos, BlockState state) {
+                this(level, pos, state, new Result.Holder());
+            }
+        }
+
+        /// Fired when "growing age" blocks (for example cacti, chorus plants, or crops in vanilla) have successfully
+        /// grown. The block's original state is available, in addition to its new state.
+        record Post(LevelAccessor getLevel, BlockPos getPos, BlockState getState, BlockState getOriginalState)
+                implements CropGrowEvent {
+            public static final EventBus<Post> BUS = EventBus.create(Post.class);
+        }
+    }
+    final class FluidPlaceBlockEvent extends MutableEvent implements Cancellable, BlockEvent {
+        public static final CancellableEventBus<FluidPlaceBlockEvent> BUS = CancellableEventBus.create(FluidPlaceBlockEvent.class);
+
+        private final LevelAccessor level;
+        private final BlockPos pos;
+        private final BlockState state;
+
+        private final BlockPos liquidPos;
+        private BlockState newState;
+        private final BlockState origState;
+
+        public FluidPlaceBlockEvent(LevelAccessor level, BlockPos pos, BlockPos liquidPos, BlockState state) {
+            this.level = level;
+            this.pos = pos;
+            this.state = state;
+            this.liquidPos = liquidPos;
+            this.newState = state;
+            this.origState = level.getBlockState(pos);
+        }
+
+        @Override
+        public LevelAccessor getLevel() {
+            return level;
+        }
+
+        /// @return The position of the block to be changed.
+        @Override
+        public BlockPos getPos() {
+            return pos;
+        }
+
+        /// @return The block that was originally going to be placed.
+        @Override
+        public BlockState getState() {
+            return state;
+        }
+
+        /// @return The position of the liquid this event originated from. This may be the same as [#getPos()].
+        public BlockPos getLiquidPos() {
+            return liquidPos;
+        }
+
+        /// @return The block state that will be placed after this event resolves.
+        public BlockState getNewState() {
+            return newState;
+        }
+
+        public void setNewState(BlockState state) {
+            this.newState = state;
+        }
+
+        /// @return The state of the block to be changed before the event was fired.
+        public BlockState getOriginalState() {
+            return origState;
+        }
+    }
     record FarmlandTrampleEvent(
             LevelAccessor getLevel,
             BlockPos getPos,

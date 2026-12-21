@@ -31,15 +31,31 @@ public final class ClientSurface {
             catch(NoSuchMethodException failure){throw new IllegalStateException("Missing contextual model ABI",failure);}
         }
     };
+    private static final ClassValue<Boolean> contextualWorld=new ClassValue<>(){
+        protected Boolean computeValue(Class<?> type){
+            try{return type.getMethod("collectParts",net.minecraft.client.renderer.block.BlockAndTintGetter.class,
+                net.minecraft.core.BlockPos.class,net.minecraft.world.level.block.state.BlockState.class,
+                net.minecraft.util.RandomSource.class,java.util.List.class).getDeclaringClass()!=net.minecraft.client.renderer.block.dispatch.BlockStateModel.class;}
+            catch(NoSuchMethodException failure){throw new IllegalStateException("Missing world model overload",failure);}
+        }
+    };
+    public static boolean contextualWorld(net.minecraft.client.renderer.block.dispatch.BlockStateModel model){
+        return contextualWorld.get(model.getClass());
+    }
+    public static net.minecraftforge.client.model.data.ModelData modelData(net.minecraft.client.renderer.block.dispatch.BlockStateModel model,
+            net.minecraft.client.renderer.block.BlockAndTintGetter world,net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state){
+        var manager=((net.minecraftforge.client.model.data.ModelDataManager.World)world).getModelDataManager();
+        var data=manager==null?net.minecraftforge.client.model.data.ModelData.EMPTY:manager.getAtOrEmpty(pos);
+        return ((net.minecraftforge.client.extensions.IForgeBlockStateModel)model).getModelData(world,pos,state,data);
+    }
     public static boolean contextual(net.minecraft.client.renderer.block.dispatch.BlockStateModel model){return contextual.get(model.getClass());}
     public static void collect(net.minecraft.client.renderer.block.dispatch.BlockStateModel model,
                                net.minecraft.client.renderer.block.BlockAndTintGetter world,net.minecraft.core.BlockPos pos,
                                net.minecraft.world.level.block.state.BlockState state,net.minecraft.util.RandomSource random,
                                java.util.List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts) {
         var ext=(net.minecraftforge.client.extensions.IForgeBlockStateModel)model;
-        var manager = ((net.minecraftforge.client.model.data.ModelDataManager.World)world).getModelDataManager();
-        var data = manager == null ? net.minecraftforge.client.model.data.ModelData.EMPTY : manager.getAtOrEmpty(pos);
-        ext.collectParts(random,parts,ext.getModelData(world,pos,state,data));
+        ext.collectParts(random,parts,modelData(model,world,pos,state));
     }
     public static void particles(net.minecraft.client.particle.ParticleResources resources){
         mc.unity.runtime.Platforms.clientModEvent(new net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent(resources));

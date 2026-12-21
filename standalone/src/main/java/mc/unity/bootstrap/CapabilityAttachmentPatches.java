@@ -16,7 +16,9 @@ final class CapabilityAttachmentPatches {
             String target="net/minecraft/"+key;
             var game=ClassDesc.ofInternalName(target);
             plan.add(target,TransformPlan.Stage.EXTENSIONS, 47,"Forge capabilities","attach and invalidate",(cf,model)->{int[] matched={0,0,0};var bytes=cf.transformClass(model,((ClassTransform)(out,element)->{
-                if(element instanceof Interfaces old){
+                if(element instanceof java.lang.classfile.attribute.SignatureAttribute signature)
+                    out.with(CommonApiAccess.capabilities(signature));
+                else if(element instanceof Interfaces old){
                     var faces=new ArrayList<ClassDesc>();old.interfaces().forEach(face->faces.add(face.asSymbol()));
                     faces.add(owner);out.withInterfaceSymbols(faces);
                 } else if(element instanceof MethodModel method){

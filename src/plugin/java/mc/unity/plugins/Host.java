@@ -24,7 +24,7 @@ import org.bukkit.event.world.*;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
-public final class Host implements PluginHost, BukkitProtection, BukkitBlockStages {
+public final class Host implements PluginHost, BukkitProtection, BukkitBlockStages, BukkitGameplay {
     static Host current;
     static Host active() {
         return Objects.requireNonNull(current);

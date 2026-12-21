@@ -125,7 +125,36 @@ public final class PlayNetwork {
     private static final Map<Key, Binding<?>> registrations = new LinkedHashMap<>();
     private static final Set<Key> optionalServices=new HashSet<>();
     private static volatile Map<Key, Binding<?>> entries = Map.of();
-    private static boolean frozen;
+    private static boolean frozen, negotiationStarted;
+    private static Thread initializingClient;
+
+    /** Client entry points run after registry and required-channel hashing. They may declare
+     * optional Fabric endpoints only until the first connection snapshots the offers. */
+    static void duringClientInitialization(Runnable action) {
+        final Set<Key> original;
+        synchronized (PlayNetwork.class) {
+            if (initializingClient!=null || negotiationStarted)
+                throw new IllegalStateException("Client initialization outside registration phase");
+            original=Set.copyOf(registrations.keySet());
+            initializingClient=Thread.currentThread();
+        }
+        boolean complete=false;
+        try {
+            action.run();
+            synchronized (PlayNetwork.class) {
+                if (frozen && registrations.size()!=original.size())publishBindings();
+                complete=true;
+            }
+        } finally {
+            synchronized (PlayNetwork.class) {
+                if (!complete) {
+                    registrations.keySet().retainAll(original);
+                    optionalServices.retainAll(original);
+                }
+                initializingClient=null;
+            }
+        }
+    }
     private static volatile Supplier<Connection> client;
     private static volatile Supplier<net.minecraft.world.entity.player.Player> localPlayer;
     public static void bindPlayer(Supplier<net.minecraft.world.entity.player.Player> supplier) {
@@ -192,7 +221,9 @@ public final class PlayNetwork {
     private static synchronized void put(Binding<?> binding) {
         var id = binding.type.id();
         var flow = binding.flow;
-        if (frozen || id.getNamespace().equals("minecraft") || registrations.containsKey(new Key(id, null)) ||
+        boolean endpoint=initializingClient==Thread.currentThread() && !negotiationStarted && binding.optional &&
+            (binding.handler instanceof Endpoint<?> || binding.type==ChannelUpdate.TYPE);
+        if ((frozen && !endpoint) || id.getNamespace().equals("minecraft") || registrations.containsKey(new Key(id, null)) ||
             flow == null && (registrations.containsKey(new Key(id, PacketFlow.SERVERBOUND)) ||
                              registrations.containsKey(new Key(id, PacketFlow.CLIENTBOUND))) ||
             registrations.putIfAbsent(new Key(id, flow), binding) != null)
@@ -206,6 +237,10 @@ public final class PlayNetwork {
     public static synchronized <T extends CustomPacketPayload> void
     endpoint(PacketFlow flow, CustomPacketPayload.Type<T> type,
              StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
+        Objects.requireNonNull(type);Objects.requireNonNull(codec);
+        var existing=registrations.get(new Key(type.id(),flow));
+        if(existing!=null && existing.handler instanceof Endpoint<?>)
+            throw new IllegalArgumentException("Duplicate Fabric play payload " + flow + " " + type.id());
         if (!registrations.containsKey(ChannelUpdate.KEY)) {
             StreamCodec<RegistryFriendlyByteBuf,ChannelUpdate> updates=StreamCodec.of(
                 (buf,d)->{buf.writeIdentifier(d.id());buf.writeBoolean(d.enabled());},
@@ -253,24 +288,28 @@ public final class PlayNetwork {
         }
         return true;
     }
+    private static void publishBindings(){
+        var next = Map.copyOf(registrations);
+        var tokens = new TreeMap<String, Key>();
+        for (var b : next.values())
+            if (b.optional)
+                tokens.put(token(b), new Key(b.type.id(), b.flow));
+        if(tokens.size()>256){
+            var it=tokens.entrySet().iterator();
+            while(tokens.size()>256 && it.hasNext()){
+                var offer=it.next();
+                if(optionalServices.contains(offer.getValue()))it.remove();
+            }
+        }
+        if (tokens.size() > 256)
+            throw new IllegalStateException("Optional channel limit exceeded");
+        entries = next;
+        optionalTokens = Map.copyOf(tokens);
+    }
     public static synchronized List<String> manifest() {
         if (!frozen) {
             var tasks=List.copyOf(finalizers);finalizers.clear();tasks.forEach(Runnable::run);
-            entries = Map.copyOf(registrations);
-            var tokens = new TreeMap<String, Key>();
-            for (var b : entries.values())
-                if (b.optional)
-                    tokens.put(token(b), new Key(b.type.id(), b.flow));
-            if(tokens.size()>256){
-                var it=tokens.entrySet().iterator();
-                while(tokens.size()>256 && it.hasNext()){
-                    var offer=it.next();
-                    if(optionalServices.contains(offer.getValue()))it.remove();
-                }
-            }
-            if (tokens.size() > 256)
-                throw new IllegalStateException("Optional channel limit exceeded");
-            optionalTokens = Map.copyOf(tokens);
+            publishBindings();
         }
         frozen = true;
         return entries.values()
@@ -292,7 +331,12 @@ public final class PlayNetwork {
             throw new AssertionError(impossible);
         }
     }
-    static Set<String> offers(PacketFlow incoming) {
+    private static void beginNegotiation(){
+        if(initializingClient!=null)throw new IllegalStateException("Play channel registration not complete");
+        negotiationStarted=true;
+    }
+    static synchronized Set<String> offers(PacketFlow incoming) {
+        beginNegotiation();
         var tokens = new HashSet<String>();
         optionalTokens.forEach((token, key) -> {
             if (key.flow != incoming || !(entries.get(key).handler instanceof Endpoint<?> e) || e.receiver!=null)
@@ -300,7 +344,8 @@ public final class PlayNetwork {
         });
         return Set.copyOf(tokens);
     }
-    static void agree(Connection c, Collection<String> tokens) {
+    static synchronized void agree(Connection c, Collection<String> tokens) {
+        beginNegotiation();
         var ids = new HashSet<Key>();
         for (var token : tokens) {
             var id = optionalTokens.get(token);
@@ -349,7 +394,7 @@ public final class PlayNetwork {
         registrations.clear();finalizers.clear();optionalServices.clear();
         agreed.clear();
         optionalTokens = Map.of();
-        frozen = false;
+        frozen = false;negotiationStarted=false;initializingClient=null;
         client = null;
         localPlayer = null;
     }

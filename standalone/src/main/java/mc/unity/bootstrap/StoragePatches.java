@@ -30,6 +30,21 @@ final class StoragePatches {
         }
         InventoryRoutePatches.add(plan);
         var hooks=ClassDesc.of("mc.unity.adapter.neoforge.CapabilityChanges");
+        // The platform declares this override on the chest itself, not only on BlockEntity.
+        plan.add("net/minecraft/world/level/block/entity/ChestBlockEntity",TransformPlan.Stage.EXTENSIONS,26,
+            "Container capabilities","setBlockState",(cf,model)->{
+                var owner=model.thisClass().asSymbol();
+                var parent=model.superclass().orElseThrow().asSymbol();
+                var blockState=ClassDesc.of("net.minecraft.world.level.block.state.BlockState");
+                var setter=MethodTypeDesc.of(CD_void,blockState);
+                if(model.methods().stream().anyMatch(m->m.methodName().equalsString("setBlockState") && m.methodTypeSymbol().equals(setter)))
+                    throw new java.io.IOException("Chest block state setter is already declared");
+                return cf.transformClass(model,ClassTransform.endHandler(c->c.withMethodBody("setBlockState",setter,ACC_PUBLIC,
+                    code->code.aload(0).invokevirtual(owner,"getBlockState",MethodTypeDesc.of(blockState)).astore(2)
+                        .aload(0).aload(1).invokespecial(parent,"setBlockState",setter)
+                        .aload(0).aload(2).aload(1).invokestatic(hooks,"chestChanged",MethodTypeDesc.of(CD_void,owner,blockState,blockState))
+                        .return_())));
+            });
         String chunk="net/minecraft/world/level/chunk/LevelChunk",pos="Lnet/minecraft/core/BlockPos;";
         plan.add(chunk,TransformPlan.Stage.EXTENSIONS, 16,"NeoForge capabilities","replace or remove block entity",(cf,model)->{
             int[] hits={0,0};
@@ -94,14 +109,84 @@ final class StoragePatches {
         var friendly=ClassDesc.of("net.minecraft.network.FriendlyByteBuf");
         plan.add("net/minecraft/network/FriendlyByteBuf",TransformPlan.Stage.EXTENSIONS, 15,"NeoForge networking","narrow byte write",(cf,m)->cf.transformClass(m,ClassTransform.endHandler(c->
             c.withMethodBody("writeByte",MethodTypeDesc.of(friendly,CD_byte),ACC_PUBLIC,b->b.aload(0).iload(1).invokevirtual(friendly,"writeByte",MethodTypeDesc.of(friendly,CD_int)).areturn()))));
+        String network="net/minecraft/network/";
+        String serializers=network+"syncher/EntityDataSerializers";
+        var serializer=ClassDesc.ofInternalName(network+"syncher/EntityDataSerializer");
+        var table=ClassDesc.of("net.minecraft.util.CrudeIncrementalIntIdentityHashBiMap");
+        var serializerHooks=ClassDesc.of("net.neoforged.neoforge.common.CommonHooks");
+        Gameplay72Patches.call(plan,serializers,"getSerializer","net/minecraft/util/CrudeIncrementalIntIdentityHashBiMap",
+            "byId",1,(c,i)->c.swap().invokestatic(serializerHooks,"getSerializer",MethodTypeDesc.of(serializer,CD_int,table)));
+        Gameplay72Patches.call(plan,serializers,"getSerializedId","net/minecraft/util/CrudeIncrementalIntIdentityHashBiMap",
+            "getId",1,(c,i)->c.swap().invokestatic(serializerHooks,"getSerializerId",MethodTypeDesc.of(CD_int,serializer,table)));
+        var conn=ClassDesc.ofInternalName(network+"Connection");
+        var flow=ClassDesc.ofInternalName(network+"protocol/PacketFlow");
+        var protocol=ClassDesc.ofInternalName(network+"ProtocolInfo");
+        plan.add(network+"Connection",TransformPlan.Stage.EXTENSIONS,17,"NeoForge connection","active protocol",(cf,m)->
+            cf.transformClass(m,ClassTransform.endHandler(c->{
+                c.withField("unityInboundProtocol",protocol,ACC_PRIVATE|ClassFile.ACC_VOLATILE);
+                c.withMethodBody("getDirection",MethodTypeDesc.of(flow),ACC_PUBLIC,b->b.aload(0).getfield(conn,"receiving",flow).areturn());
+                c.withMethodBody("getInboundProtocol",MethodTypeDesc.of(protocol),ACC_PUBLIC,b->b.aload(0)
+                    .getfield(conn,"unityInboundProtocol",protocol).ldc("Inbound protocol not set")
+                    .invokestatic(ClassDesc.of("java.util.Objects"),"requireNonNull",MethodTypeDesc.of(CD_Object,CD_Object,CD_String))
+                    .checkcast(protocol).areturn());
+            })));
+        Gameplay72Patches.call(plan,network+"Connection","setupInboundProtocol",network+"UnconfiguredPipelineHandler",
+            "setupInboundProtocol",1,(c,i)->c.aload(0).aload(1).putfield(conn,"unityInboundProtocol",protocol).with(i));
         var buf=ClassDesc.of("net.minecraft.network.RegistryFriendlyByteBuf");
         String args="(Lio/netty/buffer/ByteBuf;Lnet/minecraft/core/RegistryAccess;";
         plan.add("net/minecraft/network/RegistryFriendlyByteBuf",TransformPlan.Stage.EXTENSIONS, 15,"NeoForge networking","connection-aware buffer",(cf,model)->cf.transformClass(model,ClassTransform.endHandler(c->{
             var type=ClassDesc.of("net.neoforged.neoforge.network.connection.ConnectionType");
+            var interfaces=new java.util.ArrayList<ClassDesc>();
+            model.interfaces().forEach(i->interfaces.add(i.asSymbol()));
+            interfaces.add(ClassDesc.of("mc.unity.core.PayloadBuffers$Decorated"));
+            c.withInterfaceSymbols(interfaces);
+            var function=ClassDesc.of("java.util.function.Function");
+            c.withField("unityDecorator",function,ACC_PRIVATE);
+            c.withMethodBody("unityDecorator",MethodTypeDesc.of(function),ACC_PUBLIC,b->
+                b.aload(0).getfield(buf,"unityDecorator",function).areturn());
+            c.withMethodBody("unityDecorator",MethodTypeDesc.of(CD_void,function),ACC_PUBLIC,b->
+                b.aload(0).aload(1).putfield(buf,"unityDecorator",function).return_());
             c.withField("unityConnectionType",type,ACC_PRIVATE);
+            var access=ClassDesc.of("net.minecraft.core.RegistryAccess");
+            var raw=ClassDesc.of("io.netty.buffer.ByteBuf");
+            var create=MethodTypeDesc.of(buf,access,type,raw);
+            var factory=MethodTypeDesc.of(ClassDesc.of("java.util.function.Function"),access,type);
+            c.withMethodBody("unityWrapBuffer",create,ACC_PRIVATE|ClassFile.ACC_STATIC|ClassFile.ACC_SYNTHETIC,b->
+                b.new_(buf).dup().aload(2).aload(0).aload(1).invokespecial(buf,"<init>",MethodTypeDesc.of(CD_void,raw,access,type)).areturn());
+            var metafactory=MethodHandleDesc.ofMethod(DirectMethodHandleDesc.Kind.STATIC,ClassDesc.of("java.lang.invoke.LambdaMetafactory"),
+                "metafactory",mt("(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;"));
+            var target=MethodHandleDesc.ofMethod(DirectMethodHandleDesc.Kind.STATIC,buf,"unityWrapBuffer",create);
+            var apply=DynamicCallSiteDesc.of(metafactory,"apply",factory,MethodTypeDesc.of(CD_Object,CD_Object),target,MethodTypeDesc.of(buf,raw));
+            c.withMethodBody("decorator",factory,ACC_PUBLIC|ClassFile.ACC_STATIC,b->b.aload(0).aload(1).invokedynamic(apply).areturn());
+
             c.withMethodBody("<init>",mt(args+type.descriptorString()+")V"),ACC_PUBLIC,b->b.aload(0).aload(1).aload(2).invokespecial(buf,"<init>",mt(args+")V")).aload(0).aload(3).putfield(buf,"unityConnectionType",type).return_());
             c.withMethodBody("getConnectionType",MethodTypeDesc.of(type),ACC_PUBLIC,b->{var populated=b.newLabel();b.aload(0).getfield(buf,"unityConnectionType",type).dup().ifnonnull(populated).pop().getstatic(type,"OTHER",type).labelBinding(populated).areturn();});
         })));
+        // A Unity handshake is not a native NeoForge handshake. Keep OTHER on both directions
+        // unless a caller explicitly supplies a different ConnectionType to the public decorator.
+        var peer=ClassDesc.of("net.neoforged.neoforge.network.connection.ConnectionType");
+        String registryBuffer="net/minecraft/network/RegistryFriendlyByteBuf";
+        var decorators=ClassDesc.of("mc.unity.core.PayloadBuffers");
+        String factoryType="Ljava/util/function/Function;",registryType="Lnet/minecraft/core/RegistryAccess;";
+        Gameplay72Patches.entry(plan,registryBuffer,"decorator","("+registryType+")"+factoryType,c->{
+            var ordinary=c.newLabel();
+            c.aload(0).invokestatic(decorators,"current",mt("("+registryType+")"+factoryType))
+                .dup().ifnull(ordinary).areturn().labelBinding(ordinary).pop();
+        });
+        java.util.function.BiConsumer<CodeBuilder,InvokeInstruction> decorate=(c,i)->{
+            var begin=c.newLabel();var done=c.newLabel();var failed=c.newLabel();var next=c.newLabel();
+            c.dup().dup().getstatic(peer,"OTHER",peer).invokestatic(buf,"decorator",i.typeSymbol().insertParameterTypes(1,peer))
+                .invokestatic(decorators,"begin",mt("("+registryType+factoryType+")V"))
+                .labelBinding(begin).with(i).labelBinding(done).invokestatic(decorators,"end",mt("()V"))
+                .invokestatic(decorators,"remember",mt("("+factoryType+")"+factoryType)).goto_(next)
+                .labelBinding(failed).invokestatic(decorators,"end",mt("()V")).athrow()
+                .labelBinding(next).exceptionCatchAll(begin,done,failed);
+        };
+        Gameplay72Patches.call(plan,players,"placeNewPlayer",registryBuffer,"decorator",1,decorate);
+        Gameplay72Patches.call(plan,"net/minecraft/server/network/ServerConfigurationPacketListenerImpl",
+            "handleConfigurationFinished",registryBuffer,"decorator",1,decorate);
+        if(client)Gameplay72Patches.call(plan,"net/minecraft/client/multiplayer/ClientConfigurationPacketListenerImpl",
+            "handleConfigurationFinished",registryBuffer,"decorator",2,decorate);
         if(!client) {
             // Common block entities can invalidate model data on both sides. Dedicated servers have no renderer.
             plan.add(tileName,TransformPlan.Stage.EXTENSIONS, 20,"NeoForge models","dedicated model invalidation",(cf,model)->cf.transformClass(model,

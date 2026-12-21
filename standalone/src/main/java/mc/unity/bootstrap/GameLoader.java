@@ -22,7 +22,7 @@ public final class GameLoader extends URLClassLoader {
     private boolean mixinStarted;
     private volatile boolean fullFabricApi;
     private volatile boolean physicalClient;
-    private volatile BiFunction<String,byte[],byte[]> optionalGuard;
+    private volatile BiFunction<String,byte[],byte[]> optionalGuard,processors;
     public boolean alreadyDefined(String name) {return findLoadedClass(name)!=null;}
     private volatile Map<Path,String> childLocations=Map.of();
     public Map<Path,String> childLocations(){return childLocations;}
@@ -272,7 +272,15 @@ public final class GameLoader extends URLClassLoader {
             };
             optionalGuard=(BiFunction<String,byte[],byte[]>)Class.forName("mc.unity.adapter.common.OptionalLinkage",true,this)
                 .getMethod("transformer",Set.class,java.util.function.Function.class).invoke(null,Set.copyOf(clientApiOnly.keySet()),oppositeSideBytes);
-            if(!fullFabricApi && mods.values().stream().anyMatch(jar->jar.getEntry("fabric.mod.json")!=null)) {configs.add("unity-resource-conditions.mixins.json");configs.add("unity-argument-types.mixins.json");configs.add("unity-light-recipes.mixins.json");}
+            if(!fullFabricApi && mods.values().stream().anyMatch(jar->jar.getEntry("fabric.mod.json")!=null)) {
+                configs.add("unity-resource-conditions.mixins.json");
+                configs.add("unity-argument-types.mixins.json");
+                configs.add("unity-light-recipes.mixins.json");
+                configs.add("unity-light-transfer.mixins.json");
+                configs.add("unity-light-interaction.mixins.json");
+                configs.add("unity-light-event.mixins.json");
+                configs.add("unity-light-serialization.mixins.json");
+            }
             if(client && !mods.isEmpty())configs.add("unity-gui-health.mixins.json");
             if (client && !fullFabricApi && mods.values().stream().anyMatch(jar -> jar.getJarEntry("fabric.mod.json") != null)) {
                 configs.add("unity-screens.client.mixins.json");
@@ -292,6 +300,18 @@ public final class GameLoader extends URLClassLoader {
                         .invoke(null, List.copyOf(configs), client);
                 mixin = transformer;
                 System.out.println("[Unity] Mixin configurations " + configs);
+            }
+            if(neoMods.stream().map(mods::get).anyMatch(jar->
+                    jar.getEntry("META-INF/services/net.neoforged.neoforgespi.transformation.ClassProcessor")!=null ||
+                    jar.getEntry("META-INF/services/net.neoforged.neoforgespi.transformation.ClassProcessorProvider")!=null)){
+                java.util.function.Function<String,byte[]> original=name->{
+                    try{return rawMixinInput(name);}
+                    catch(IOException failure){throw new java.io.UncheckedIOException(failure);}
+                };
+                java.util.function.Function<String,byte[]> prepared=name->beforeMixins(name,original.apply(name));
+                processors=(BiFunction<String,byte[],byte[]>)Class.forName("mc.unity.adapter.neoforge.ProcessorServices",true,this)
+                    .getMethod("install",Set.class,BiFunction.class,java.util.function.Function.class,java.util.function.Function.class)
+                    .invoke(null,Set.copyOf(neoMods),mixin,original,prepared);
             }
             return Collections.unmodifiableMap(new LinkedHashMap<>(mods));
         } catch (Exception | LinkageError e) {
@@ -331,7 +351,7 @@ public final class GameLoader extends URLClassLoader {
                 if(metadataFailure==null)metadataFailure=error;else metadataFailure.addSuppressed(error);
             }
         }
-        mixin=null;
+        mixin=null;processors=null;
         invalidMixinClasses.clear();
         patches=initialPatches;
         languageLayer=null;
@@ -427,6 +447,10 @@ public final class GameLoader extends URLClassLoader {
         var entry=jar.getJarEntry("fabric.mod.json");
         return entry==null?null:jar.getInputStream(entry);
     }
+    private static boolean processorService(String n){
+        return n.equals("META-INF/services/net.neoforged.neoforgespi.transformation.ClassProcessor") ||
+               n.equals("META-INF/services/net.neoforged.neoforgespi.transformation.ClassProcessorProvider");
+    }
     private boolean privateService(String n) {
         if (n.equals("META-INF/services/net.neoforged.neoforgespi.language.IModLanguageLoader") ||
             n.equals("META-INF/services/net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper")) return false;
@@ -459,7 +483,11 @@ public final class GameLoader extends URLClassLoader {
     @Override
     public Enumeration<URL> findResources(String n) throws IOException {
         var list = Collections.list(super.findResources(n));
-        if (!privateService(n))
+        if(processorService(n)){
+            list.clear();
+            for(var file:resources.getOrDefault(n,List.of()))
+                if(neoMods.contains(Path.of(file.getName())))list.add(url(file,n));
+        }else if (!privateService(n))
             for (var file : resources.getOrDefault(n, List.of()))
                 list.add(url(file, n));
         return Collections.enumeration(list);
@@ -580,7 +608,8 @@ public final class GameLoader extends URLClassLoader {
                 bytes = in.readAllBytes();
             }
             bytes = beforeMixins(name,bytes);
-            var transformer=mixin;
+            var pipeline=processors;
+            var transformer=pipeline!=null && (jar==vanilla || owners!=null && !reserved(key))?pipeline:mixin;
             if (transformer != null) {
                 try {
                     bytes = transformer.apply(name, bytes);
@@ -593,7 +622,7 @@ public final class GameLoader extends URLClassLoader {
                     throw e;
                 }
             }
-            if(key.equals("net/minecraft/world/level/block/entity/HopperBlockEntity"))bytes=HopperPatches.apply(this,bytes);
+
             if(fullFabricApi && key.equals("net/minecraft/world/inventory/EnchantmentMenu")) bytes=InteractionExtensions62.finishShelfCalculation(bytes,this);
             if (key.equals("net/minecraft/server/level/ServerPlayerGameMode") || key.equals("net/minecraft/client/multiplayer/MultiPlayerGameMode"))
                 bytes=HarvestPatches.afterMixins(bytes);

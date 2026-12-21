@@ -1,0 +1,16 @@
+{
+  "previous": "e027809bd73717569fe43a6b3b4576425a8264d682f9361b3142ddb2676f1145",
+  "current": "901404c6a1a4bfaf3a57519681b3c154c03efb652a5bfd024e21641056e1f77b",
+  "changes": {
+    "forge": {
+      "types": 63,
+      "members": 439,
+      "lost": 0
+    },
+    "neoforge": {
+      "types": 54,
+      "members": 322,
+      "lost": 0
+    }
+  }
+}

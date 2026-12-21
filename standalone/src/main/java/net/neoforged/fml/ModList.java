@@ -13,7 +13,10 @@ public final class ModList {
         containers = Collections.unmodifiableMap(next);
         scans.clear();allScans=null;
     }
-    public static synchronized void clear(){containers=Map.of();scans.clear();allScans=null;}
+    public static synchronized void clear(){
+        containers=Map.of();scans.clear();allScans=null;
+        net.neoforged.neoforgespi.locating.ForgeFeature.unityReset();
+    }
     public void forEachModInOrder(java.util.function.Consumer<ModContainer> visitor){containers.values().forEach(visitor);}
     public List<ModContainer> getSortedMods(){return List.copyOf(containers.values());}
     public List<net.neoforged.neoforgespi.language.IModFileInfo> getModFiles(){

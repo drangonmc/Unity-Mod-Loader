@@ -1,0 +1,59 @@
+{
+  "engine": "3a045d126ebaeeb5c288db6b64956979a68277ba0f39d7558b78dd8cb9857ef6",
+  "paper": "0de30efb024bc8b83c9c7d507d11802897ad8056b6110ec09fe1a91d126ccb54",
+  "plugins": {
+    "007-worldedit-bukkit-7.4.6.jar": "e0ce67d870ad1fef8a40dd9d7926360caf3bb44722438545d6b20b55f82a0c91",
+    "022-worldguard-bukkit-7.0.19.jar": "396df065f1cf38bab9878a0f53a776d5a085ebbf3c41813938b73f95d4eaca03",
+    "probe.jar": "925c6e6ecea7beced059230c32a5d81ba4a70ada8791ac6875d0991be65a3453"
+  },
+  "cases": {
+    "unity-write": {
+      "profile": [
+        "73457f40-b49a-4522-8b73-000000000060",
+        "UnityCacheProbe"
+      ],
+      "database": "plugins/WorldGuard/cache/profiles.sqlite",
+      "worldEdit": "active com.sk89q.worldedit.bukkit.adapter.impl.v26_2.PaperweightAdapter stairs={facing, half, shape, waterlogged}",
+      "clipboard": [
+        "pasted",
+        "undo",
+        "redo"
+      ]
+    },
+    "unity-read": {
+      "profile": [
+        "73457f40-b49a-4522-8b73-000000000060",
+        "UnityCacheProbe"
+      ],
+      "database": "plugins/WorldGuard/cache/profiles.sqlite",
+      "worldEdit": "active com.sk89q.worldedit.bukkit.adapter.impl.v26_2.PaperweightAdapter stairs={facing, half, shape, waterlogged}",
+      "clipboard": [
+        "persisted"
+      ]
+    },
+    "paper-write": {
+      "profile": [
+        "73457f40-b49a-4522-8b73-000000000060",
+        "UnityCacheProbe"
+      ],
+      "database": "plugins/WorldGuard/cache/profiles.sqlite",
+      "worldEdit": "active com.sk89q.worldedit.bukkit.adapter.impl.v26_2.PaperweightAdapter stairs={facing, half, shape, waterlogged}",
+      "clipboard": [
+        "pasted",
+        "undo",
+        "redo"
+      ]
+    },
+    "paper-read": {
+      "profile": [
+        "73457f40-b49a-4522-8b73-000000000060",
+        "UnityCacheProbe"
+      ],
+      "database": "plugins/WorldGuard/cache/profiles.sqlite",
+      "worldEdit": "active com.sk89q.worldedit.bukkit.adapter.impl.v26_2.PaperweightAdapter stairs={facing, half, shape, waterlogged}",
+      "clipboard": [
+        "persisted"
+      ]
+    }
+  }
+}

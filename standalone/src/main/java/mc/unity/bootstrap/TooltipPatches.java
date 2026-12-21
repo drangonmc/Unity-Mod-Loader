@@ -14,7 +14,7 @@ final class TooltipPatches {
         BASE="net/minecraft/client/gui/screens/inventory/tooltip/", POSITION="L"+BASE+"ClientTooltipPositioner;",
         COMPONENT="L"+BASE+"ClientTooltipComponent;", SOURCE="Lnet/minecraft/world/inventory/tooltip/TooltipComponent;";
     private static final ClassDesc HOOK=ClassDesc.of("mc.unity.client.TooltipBridge"), GRAPHICS=ClassDesc.ofInternalName(G);
-    private static final ClassDesc PRE=ClassDesc.of("net.neoforged.neoforge.client.event.RenderTooltipEvent$Pre");
+    private static final ClassDesc PRE=ClassDesc.of("mc.unity.client.TooltipBridge$Layout");
     private static MethodTypeDesc mt(String value){return MethodTypeDesc.ofDescriptor(value);}
 
     static void add(TransformPlan plan){
@@ -55,11 +55,12 @@ final class TooltipPatches {
                         if(draw){
                             hits[2]++;
                             var original=b.newLabel();var allow=b.newLabel();int e=b.allocateLocal(TypeKind.REFERENCE);
-                            b.aload(0).aload(1).aload(2).iload(3).iload(4).aload(5)
-                                .invokestatic(HOOK,"pre",mt("("+GUI+FONT+LIST+"II"+POSITION+")"+PRE.descriptorString())).astore(e).aload(e).ifnull(original)
+                            b.aload(0).aload(1).aload(2).iload(3).iload(4).aload(5).aload(6)
+                                .invokestatic(HOOK,"pre",mt("("+GUI+FONT+LIST+"II"+POSITION+STYLE+")"+PRE.descriptorString())).astore(e).aload(e).ifnull(original)
                                 .aload(e).invokevirtual(PRE,"isCanceled",mt("()Z")).ifeq(allow).return_().labelBinding(allow)
                                 .aload(e).invokevirtual(PRE,"getFont",mt("()"+FONT)).astore(1)
-                                .aload(e).invokevirtual(PRE,"getX",mt("()I")).istore(3).aload(e).invokevirtual(PRE,"getY",mt("()I")).istore(4).labelBinding(original);
+                                .aload(e).invokevirtual(PRE,"getX",mt("()I")).istore(3).aload(e).invokevirtual(PRE,"getY",mt("()I")).istore(4)
+                                .aload(e).invokevirtual(PRE,"style",mt("()"+STYLE)).astore(6).labelBinding(original);
                         }
                     }
                     public void accept(CodeBuilder b,CodeElement e){

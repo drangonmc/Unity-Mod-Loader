@@ -1,5 +1,65 @@
 # Unity 维护索引
 
+## 1.0.0 · Minecraft 26.2
+
+本次采用限定兼容范围的正式发布条件。要求固定混服、三平台轻量原包、双客户端、重启读盘、对照测试、源码完整性和运行包复验通过。全套官方 API 的行为验收仍未完成。发布记录与限制见[兼容清单](standalone/tests/reference/release100/AUDIT.md)。历史章节记录当时的发布条件。
+
+### 从哪里开始排查
+
+| 入口 | 职责 | 验证位置 |
+| --- | --- | --- |
+| `GameLoader`、`TransformPlan`、`GamePatches` | 管理会话、平台选择和有序改写。按方法、字段和描述符检查重复定义。校验覆盖专服 307 个类和客户端 387 个类 | `BootstrapVerify.py`、`BootstrapGate.java` |
+| `ProcessorServices`、`net/neoforged/neoforgespi/transformation` | 只装配来自已选择 NeoForge 档案的标准处理器服务。拒绝重名、依赖环、生成模块和无法满足的访问转换顺序，元数据预读不触发最终回调 | `ProcessorCheck.py`、`ProcessorHarness.java`、`ProcessorProbe.java` |
+| `AccessTransforms`、`BlockNotificationPatch`、`ChunkActivationPatch` | 缺失的访问规则仅在证明确无调用时跳过。保留方块通知、加载中区块和库存失效的原版执行顺序 | `BootstrapChecks.java`、`AuthorSessions.py` |
+| `InteractionPatches`、`InteractionEvents`、`WorldEventsPatch` | 物品使用、经验、弓、投射物、区块、成长、战利品、装备、摔落和骑乘事件。区块读写直接复用原版的局部变量，避免破坏局部捕获 | `InteractionLive.java`、`WorldLive.java` |
+| `PickedStack`、`ComponentSuppliers`、`PlatformInterfaces` | 保留带玩家的方块选取与原版选取签名，统一组件延迟引用和网络方向接口。ABI 扫描与运行时共用父接口映射 | `corpus/comparison.json`、`profiles/architecture/` |
+| `StoragePatches`、`PlayNetwork`、`PayloadBuffers` | 注册表缓冲区沿用协议提供的包装器，保留同一连接上下文和写入上限。可选通道在协商前完成登记，重复登记按 Fabric 契约拒绝 | `FabricNetworkChecks.java`、`profiles/small/` |
+| `FabricApiBundle`、`NestedArchives`、`fabric_slice.py` | 区分轻量与完整模块。轻量接口和对应 Mixin 取自固定官方模块，完整模式沿用原模块。不要把两个模式同时装到同一类上 | `LightTransfer.java`、`api/fabric-loader-comparison.json` |
+| `CapabilityProvider`、`AttachedCapabilities`、`AttachmentHolder` | Forge 能力惰性初始化与失效，NeoForge 附加数据的字段存储、同步及条件序列化。原有未知数据保留机制继续生效 | `PlatformData.java`、`TransferAttachments.java` |
+| `HopperPatches`、`HopperTransfers`、`PlainItemTransactions` | 同时保留原版、Forge 和 NeoForge 存取路径。提交前重查库存、拓扑及占用，核对拒绝时的实际数量与提交记录 | `session.py`、`MultiProbe.java`、`SavedMulti.java` |
+| `ClientLayers`、`ForgeTessellation`、`ClientRenderState`、`client14` | 屏幕层、输入、工具提示、模型数据、实体和地图渲染状态。区块编译器保留原版调用点，模型渲染器内委托给带 ModelData 的重载 | `ClientApiCheck.py`、`ClientEventWitness.java`、`api/baking.json` |
+| `BukkitGameplay`、`SurvivalHooks`、`EffectActions`、`WorldInteractions` | 插件事件、实体与物品状态、TNT、载具、拾取和方块操作。插件监听器返回后检查实体和手持物仍然有效 | `BukkitCheck.py`、`PublicEvents.java` |
+| `PotionPatches`、`FishingPatches`、`PhysicalPatches` | 投掷药水的目标和强度、鱼竿状态、压力板、拴绳、滑翔与驯服。已接入的触发范围由 `src/plugin/resources/mc/unity/plugins/game-events.tsv` 描述 | `api/bukkit/`、`api/light/` |
+| `ReleaseGate.py`、`delivery.py`、`tools/distribution.py` | 核对服务端、客户端、原包、观察程序和世界数据。仅打包可公开的证据、源码和可重新链接的运行目录 | `verification.json`、`clean-source.json`、`SHA256SUMS` |
+
+以上测试脚本在 `standalone/tests/reference/release100/`，证据路径相对 Evidence ZIP。协议字段中保留了部分早期版本编号，用于与先前操作序列逐项比较。测试观察程序位于 `standalone/src/client-example/` 和对应参考测试目录，不进入正式运行包。
+
+### 构建与复验
+
+使用 JDK 25、Python 3.11 或更新版本。提供未经修改的 26.2 服务端包、安装完整的原版客户端目录和独立输出目录。以下示例从源码根目录执行，假定输入已准备好。构建工作区、缓存和 QA 输出应位于 E 盘。选择空目录，防止旧实例或证据混入新一轮。
+
+```powershell
+$env:UNITY_BUILD_WORK = 'E:/UnityQA/100/tmp'
+$env:UNITY_BUILD_CACHE = 'E:/UnityQA/100/cache'
+$env:TEMP = $env:UNITY_BUILD_WORK
+$env:TMP = $env:UNITY_BUILD_WORK
+New-Item -ItemType Directory -Force -Path $env:TEMP, $env:UNITY_BUILD_CACHE
+java '-Dmc.unity.buildOutput=E:/UnityQA/100/rebuild' standalone/Build.java . E:/inputs/mojang-server-26.2.jar
+python -B tools/distribution.py E:/UnityQA/100/rebuild/unity-loader-1.0.0.jar E:/UnityQA/100/rebuild-slim
+```
+
+架设游戏实例请用生成的完整运行目录。内部编译产物用于 API 测试和独立库拆分。需要观察程序时，在 Java 命令增加 `-Dmc.unity.buildClientWitness=true`，最后再传入原版客户端根目录。若调整客户端接口实现，用 `standalone/adapters/client14/build.py` 依次传入内部编译 JAR、客户端根目录和重编目标，再核对 `standalone/lib/SHA256SUMS` 和 `ClientParents.java` 的生成结果。
+
+本次本地基线为 0.7.2 的 beta5，正式复验目录为 `E:/UnityQA/100` 下的 `game27`、`game27-slim`、`evidence/game27` 与 `runs/*-game27`。前面的试验目录只能用于定位失败原因。发布使用以下两种不同的 SHA-256 口径。
+
+| 产物 | SHA-256 |
+| --- | --- |
+| 独立运行目录中的核心 JAR | `3a045d126ebaeeb5c288db6b64956979a68277ba0f39d7558b78dd8cb9857ef6` |
+| 内部编译及 SDK 对照 JAR | `5cab4e1d91224aabca1eb57d0a394cc3a20501d1df312452b1142fe01988520b` |
+
+1. `Verification.py` 依次运行 bootstrap、processors、sdk、contracts、purity、client、fabric、launcher、forge、neo、bukkit、machines、signals、reload。各进程在各自目录运行。用 `survey72.py` 对照上一版和本版，`upstream72.py` 对照上游，`originals72.py` 与 `AuthorBoundaries.py` 检查真实原包。
+2. `session.py` 的 `--base` 指向原有 108 模组与 18 插件基线。先运行原组合，再加 `--expanded` 和固定语料目录，记录原始冲突。加 `--without-lithium` 测试 111 模组组合，或提供 `--config-input` 隔离配置目录测试 112 模组组合。配置内容见兼容清单。不要给生产加载器增加自动改写规则。
+3. `light.py` 和 `AuthorSessions.py` 使用独立游戏目录。后者为 small、architecture、animation、lithium、sodium 分别传入 `--count 2 --restart`。`ChunkRestart.py` 使用轻量世界副本，在远端区块验证写入和重新加载。原版客户端复验使用 `review46/vanilla.py`，剪贴板和 SQLite 重启复验使用 `review61/plugins.py`。两者均使用本版独立运行核心。
+4. `delivery.py` 用 `--build` 指定内部编译目录、`--run` 指定本版原组合、`--base_sdk` 指定上版 Evidence 的 sdk 目录，另需 `--metadata`、`--cache` 和新的 `--delivery` 目录。测试输入涉及第三方 SDK、游戏和模组原包，公开 Evidence 提供标识和散列，不附本机世界或测试原包。
+5. 检查三个 ZIP、`SHA256SUMS` 和 Evidence 的逐文件清单。解压后跑 `--prepare-only`，在隔离副本修改库字节，确认完整性校验拒绝启动。公开后从无登录下载地址复核。公开标签在打包后创建，`tagCreatedAtBuild` 用于记录归档生成时的状态。
+
+### 容易退化的地方
+
+- 新增方法、事件和 SPI 必须有通用调用路径。预检、声明覆盖、成功启动、双端操作和离线世界数据分别计数。测试原包不能成为生产代码的分支条件。
+- 原生 NeoForge 的命令事件在替换解析结果后仍沿用已取得的命令源。只设置异常而未取消时遵循固定上游的实测结果。
+- 客户端渲染、可选网络通道和区块生命周期都可能有多个平台的 Mixin 同时处理。改写时保留原方法描述符和局部变量形状。独立原包启动通过后还要重跑旧组合。
+- 进服和存档对照失败时保留失败目录。可选库、权限和领地功能均须在目标环境重新验证，具体限制见兼容清单。
+
 ## 0.7.2 Beta 本地候选
 
 MC 26.2、JDK 25。基于 0.7.1 交付的 Source ZIP 复制新目录。构建与测试位于 E 盘 UnityQA 的 072 目录。当前验收输入为 beta5、beta5-slim、runs/release-beta5、runs/light-live-beta5、evidence/beta5。beta1 生成条件重定向冲突、beta2 滚轮局部变量冲突的失败日志保留在各自目录。不能把旧候选收据当成 beta5 的通过证据。

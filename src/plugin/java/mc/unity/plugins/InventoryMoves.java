@@ -15,7 +15,7 @@ final class InventoryMoves {
         host.fire(event);
         return event.isCancelled()?null:BlockViews.Stack.nativeCopy(event.getItem());
     }
-    private static Inventory inventory(Host host,Endpoint endpoint){
+    static Inventory inventory(Host host,Endpoint endpoint){
         var raw=endpoint.container();
         var be=endpoint.entity();
         var inv=endpoint.storage();

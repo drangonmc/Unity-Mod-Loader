@@ -43,9 +43,27 @@ final class WorldGameplay {
     final Host host;
     WorldGameplay(Host host){this.host=host;}
     boolean creature(Entity entity,String raw){
-        if(host.views==null || CreatureSpawnEvent.getHandlerList().getRegisteredListeners().length==0)return true;
+        if(host.views==null)return true;
+        if(entity instanceof net.minecraft.world.entity.LightningBolt &&
+                org.bukkit.event.weather.LightningStrikeEvent.getHandlerList().getRegisteredListeners().length!=0){
+            var lightning=(org.bukkit.entity.LightningStrike)host.views.entity(entity);
+            var cause=switch(raw){
+                case "COMMAND" -> org.bukkit.event.weather.LightningStrikeEvent.Cause.COMMAND;
+                case "TRIDENT" -> org.bukkit.event.weather.LightningStrikeEvent.Cause.TRIDENT;
+                case "NATURAL" -> org.bukkit.event.weather.LightningStrikeEvent.Cause.WEATHER;
+                default -> org.bukkit.event.weather.LightningStrikeEvent.Cause.UNKNOWN;
+            };
+            var strike=new org.bukkit.event.weather.LightningStrikeEvent(lightning.getWorld(),lightning,cause);
+            host.fire(strike);
+            if(strike.isCancelled()||entity.isRemoved())return false;
+        }
+        if(EntitySpawnEvent.getHandlerList().getRegisteredListeners().length==0)return true;
         var candidate=host.views.entity(entity);
-        if(!(candidate instanceof org.bukkit.entity.LivingEntity living))return true;
+        if(!(candidate instanceof org.bukkit.entity.LivingEntity living)){
+            var event=candidate instanceof org.bukkit.entity.Item item ? new ItemSpawnEvent(item) : new EntitySpawnEvent(candidate);
+            host.fire(event);
+            return !event.isCancelled() && !entity.isRemoved() && (!(entity instanceof ItemEntity it) || !it.getItem().isEmpty());
+        }
         SpawnReason reason=switch(raw){
             case "CHUNK_GENERATION"->SpawnReason.CHUNK_GEN;case "BREEDING"->SpawnReason.BREEDING;
             case "SPAWN_ITEM_USE"->SpawnReason.SPAWNER_EGG;case "EVENT"->SpawnReason.DEFAULT;

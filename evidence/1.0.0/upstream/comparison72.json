@@ -1,0 +1,28 @@
+{
+  "engine": "5cab4e1d91224aabca1eb57d0a394cc3a20501d1df312452b1142fe01988520b",
+  "sdk": {
+    "forge.jar": "92437f25b6eb531b0db000f17b6bff70dec40aceab2370682b7f7e5744aa8a0b",
+    "neo.jar": "c9ce1b3ab2fc182b35a0a81f29720d194eda0a55f846d228432a533945bec85c",
+    "fabric-transfer-api-v1-8.0.13+11dbb7d79e.jar": "546e5dc5f364c65a9f1f011d589514b9807059d107fb55fccc13dd377bf88c26"
+  },
+  "fixture": "b89ac99119f161e4b1a9635169de0e5537e1ad46dd7ad6db6ff3263472f0de50",
+  "checks": {
+    "upstream": [
+      "CHECK forge sound={\"replace\":true,\"subtitle\":\"qa.sound\",\"sounds\":[{\"name\":\"qa:bell\",\"volume\":0.5,\"pitch\":1.25,\"weight\":3,\"stream\":true,\"preload\":true,\"attenuation_distance\":12}]}",
+      "CHECK forge empty=IllegalStateException",
+      "CHECK neo list=[1, 2, 2, 3] set=[1, 2, 3] map={a=9, b=3}",
+      "CHECK neo fallback=7",
+      "CHECK fabric journal=5 commits=1",
+      "CHECK fabric units=27000/9000"
+    ],
+    "unity": [
+      "CHECK forge sound={\"replace\":true,\"subtitle\":\"qa.sound\",\"sounds\":[{\"name\":\"qa:bell\",\"volume\":0.5,\"pitch\":1.25,\"weight\":3,\"stream\":true,\"preload\":true,\"attenuation_distance\":12}]}",
+      "CHECK forge empty=IllegalStateException",
+      "CHECK neo list=[1, 2, 2, 3] set=[1, 2, 3] map={a=9, b=3}",
+      "CHECK neo fallback=7",
+      "CHECK fabric journal=5 commits=1",
+      "CHECK fabric units=27000/9000"
+    ]
+  },
+  "identical": true
+}

@@ -1,0 +1,115 @@
+{
+  "engine": "3a045d126ebaeeb5c288db6b64956979a68277ba0f39d7558b78dd8cb9857ef6",
+  "results": [
+    {
+      "file": "012-InventoryProfilesNext-forge-26.2-2.3.8.jar",
+      "sha256": "dfa596e5c077b33d04fe43c01698b9a9a48b917d28bb608209681042f3a0e29d",
+      "loaded": [],
+      "ready": false,
+      "flushed": false,
+      "stopped": false,
+      "exit": 1,
+      "diagnostic": [
+        "Exception in thread \"main\" java.io.IOException: ACCESS/0 Mod access rules transformation failed for net/minecraft/world/item/ItemStack.visibility and final",
+        "Caused by: java.io.IOException: Missing access member: Rule[owner=net/minecraft/world/item/ItemStack, target=METHOD, name=<init>, desc=(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/core/component/PatchedDataComponentMap;)V, visibility=1, changeFinal=0, widen=false, source=<fixture>\\012-InventoryProfilesNext-forge-26.2-2.3.8\\mods\\012-InventoryProfilesNext-forg"
+      ],
+      "platform": "forge",
+      "detected": [],
+      "result": "invalid-access-target"
+    },
+    {
+      "file": "014-Iceberg-26.2-forge-1.4.2.2.jar",
+      "sha256": "b14ef816a69caf8999b5f813aaa64b8e0f64ef01b4349abcb5754552d981ee3d",
+      "loaded": [
+        "[Unity] Discovered native mods [world-marker]; platform mods [iceberg]"
+      ],
+      "ready": true,
+      "flushed": true,
+      "stopped": true,
+      "exit": 0,
+      "diagnostic": [],
+      "platform": "forge",
+      "detected": [
+        "iceberg"
+      ],
+      "result": "server-ready"
+    },
+    {
+      "file": "033-I18nUpdateMod-3.8.0-all.jar",
+      "sha256": "340116c57f1aee1d8f69e8c120ae996c3057026b12e44ca960b1c2ee984a02ee",
+      "loaded": [],
+      "ready": true,
+      "flushed": true,
+      "stopped": true,
+      "exit": 0,
+      "diagnostic": [],
+      "platform": "forge",
+      "detected": [],
+      "result": "not-loaded-on-server"
+    },
+    {
+      "file": "037-journeymap-forge-26.2-6.0.11.jar",
+      "sha256": "b970be88275c6eae2552a459f2d4d51178198293cf4fd387c7d0dd74c3c91161",
+      "loaded": [],
+      "ready": false,
+      "flushed": false,
+      "stopped": false,
+      "exit": 1,
+      "diagnostic": [
+        "Exception in thread \"main\" java.io.IOException: Ambiguous platform descriptors: conflicting mod IDs or versions {journeymap-wrongloader=not a fabric mod} / {journeymap=26.2-6.0.11} in <fixture>\\037-journeymap-forge-26.2-6.0.11\\mods\\037-journeymap-forge-26.2-6.0.11.jar"
+      ],
+      "platform": "forge",
+      "detected": [],
+      "result": "descriptor-conflict"
+    },
+    {
+      "file": "011-architectury-neoforge-21.2.14.jar",
+      "sha256": "dd8570dbb8164bd1173fc6f4060de617f3ce8912e6f6ceb09c30940987deaaee",
+      "loaded": [
+        "[Unity] Discovered native mods [world-marker]; platform mods [architectury]"
+      ],
+      "ready": true,
+      "flushed": true,
+      "stopped": true,
+      "exit": 0,
+      "diagnostic": [],
+      "platform": "neoforge",
+      "detected": [
+        "architectury"
+      ],
+      "result": "server-ready"
+    },
+    {
+      "file": "022-geckolib-neoforge-26.2-5.5.8.jar",
+      "sha256": "7367c5b728cb68d1903f8011f9ba2ca0d30469a31a2f745d79cd81e6bb440dfc",
+      "loaded": [
+        "[Unity] Discovered native mods [world-marker]; platform mods [geckolib]"
+      ],
+      "ready": true,
+      "flushed": true,
+      "stopped": true,
+      "exit": 0,
+      "diagnostic": [],
+      "platform": "neoforge",
+      "detected": [
+        "geckolib"
+      ],
+      "result": "server-ready"
+    },
+    {
+      "file": "050-InventoryProfilesNext-neoforge-26.2-2.3.8.jar",
+      "sha256": "0b8b39effabaddc221e93eb5581ba7a9ced07e2b7f215ab33e89d5bedbc68f3f",
+      "loaded": [],
+      "ready": false,
+      "flushed": false,
+      "stopped": false,
+      "exit": 1,
+      "diagnostic": [
+        "Exception in thread \"main\" java.io.IOException: Invalid version range ${FML_VERSION}"
+      ],
+      "platform": "neoforge",
+      "detected": [],
+      "result": "invalid-version-range"
+    }
+  ]
+}

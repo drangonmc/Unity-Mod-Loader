@@ -19,7 +19,7 @@ Bukkit 插件宿主按原包加载 `libraries/bukkit/` 中的库。构件清单�
 
 随 Bukkit 插件域分发的 Apache Commons Lang 2.6 采用 Apache License 2.0。原版 JAR 保留随附许可证及 NOTICE，其散列与本版 Paper 对照服随包清单一致。
 
-Fabric Loader 0.19.5 的版本比较与解析类使用原版字节码，Apache-2.0 许可随主 JAR 的 `META-INF/licenses/unity-fabric-version-0.19.5.jar/` 提供。
+Fabric Loader 0.20.1 的版本比较与解析类使用原版字节码，Apache-2.0 许可随主 JAR 的 `META-INF/licenses/unity-fabric-version-0.20.1.jar/` 提供。
 
 Fabric 客户端命令适配使用 Fabric API 0.161.0+26.2 发行的 command-api-v2 3.1.0 客户端类与访问器。许可位于主 JAR 的 `META-INF/licenses/unity-fabric-client-command-26.2.jar/`。MixinExtras Common 0.5.5 使用上游发行构件，适用于多注入点的 Redirect。[Fabric API](https://github.com/FabricMC/fabric) · [MixinExtras](https://github.com/LlamaLad7/MixinExtras)
 
@@ -67,3 +67,9 @@ Bus 使用 TypeTools 0.6.3 解析泛型监听器，适用 Apache License 2.0，�
 ## 0.7.2 组件变动
 
 Forge 65.1.5、NeoForge 26.2.0.93 与 FancyModLoader 的新增事件、条件、数据映射及 SPI 采用对应的上游源码并按共享加载域调整。署名和实际编译源码随核心的 `META-INF/unity-sources/` 保留，独立的客户端 API 适配器来源在 Source ZIP 的 `standalone/adapters/client14/`。本版新增 Fabric 轻量公共接口的字节码直接选自官方 0.161.0+26.2 模块。每个模块的 Apache-2.0 许可保存在核心 `META-INF/licenses/unity-fabric-common-26.2.jar/`。选择脚本在 `standalone/tests/reference/review72/fabric_slice.py`。对照使用的第三方模组原包、完整上游开发 SDK 和原版游戏不在运行包中。
+
+## 1.0.0 组件变动
+
+本版继续采用 Forge 65.1.5、NeoForge 26.2.0.93 和 FancyModLoader 11.0.16 的相应源码与接口。新增的类处理器、能力提供者、附加数据、事件和客户端接口保留上游版权声明。SimpleTransformationContext 保留 ModLauncher 的 LGPLv3 声明，完整条款见 `META-INF/licenses/NightConfig-LGPL-3.0.txt` 与 `META-INF/licenses/GPL-3.0.txt`。运行包与 Source ZIP 一并提供，保留 `libraries/` 和 `sources/` 以便按许可重新组装。
+
+Fabric 轻量模式按 `standalone/tests/reference/release100/fabric_slice.py` 从官方 0.161.0+26.2 模块提取选定的公共 API、依赖实现和 Mixin。对应 Apache-2.0 许可保留在 `META-INF/licenses/unity-fabric-common-26.2.jar/`。版本谓词使用 Fabric Loader 0.20.1，Source ZIP 内保留上一版的 0.19.5 输入以供公开类逐字节对照。完整 Fabric API 的官方归档保持原样。用于启动和行为检查的作者模组及插件仅作为外部测试输入。

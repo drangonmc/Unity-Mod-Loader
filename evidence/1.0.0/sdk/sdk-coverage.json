@@ -1,0 +1,33 @@
+{
+  "engine": "5cab4e1d91224aabca1eb57d0a394cc3a20501d1df312452b1142fe01988520b",
+  "declarations": {
+    "forge": {
+      "types": {
+        "checked": 1162,
+        "matched": 552,
+        "unmatched": 610
+      },
+      "members": {
+        "checked": 8689,
+        "matched": 4169,
+        "unmatched": 4520
+      }
+    },
+    "neoforge": {
+      "types": {
+        "checked": 1654,
+        "matched": 966,
+        "unmatched": 688
+      },
+      "members": {
+        "checked": 10629,
+        "matched": 6325,
+        "unmatched": 4304
+      }
+    }
+  },
+  "scope": "Public/protected JVM declarations under the two platform namespaces in the inputs listed in sdk-inputs.tsv; includes internal implementation packages. Static analysis only.",
+  "method": "Match type kind and visibility plus field/method names, JVM descriptors and staticness. Inheritance is traversed within platform namespaces and, on Unity, its private implementation namespace. Generic signatures, substituted game-class members and live behavior require separate tests.",
+  "allOfficialBehaviorVerified": false,
+  "releaseTagEligible": false
+}

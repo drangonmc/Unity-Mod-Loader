@@ -51,7 +51,9 @@ public final class ToolUse53 {
         return selected==null?null:Pair.of(c->true,HoeItem.changeIntoState(selected));
     }
     public static boolean allowTrample(net.minecraft.world.entity.Entity entity,BlockState state,net.minecraft.world.level.Level world,net.minecraft.core.BlockPos pos,double distance){
-        return !(world instanceof net.minecraft.server.level.ServerLevel server) || !ForgeEventFactory.fireFarmlandTrampleEvent(server,pos,state,distance,entity);
+        return !(world instanceof net.minecraft.server.level.ServerLevel server) ||
+            mc.unity.adapter.common.WorldEvents.trample(entity,server,pos,state,distance,
+                ForgeEventFactory.fireFarmlandTrampleEvent(server,pos,state,distance,entity));
     }
 
     private ToolUse53(){}

@@ -1,0 +1,17 @@
+平台	分类	已验证的范围	证据与限制
+Forge	能力和物品	能力懒加载、方向查询、失效和恢复，Forge 物品与 NeoForge 库存交易	contracts/platformData.json、profiles/result.json
+Forge	渲染	带模型数据的方块渲染入口、移动输入和容器前景与背景成对触发，模型重载完成事件	api/client、api/baking.json、session/result.json
+Forge	事件	物品使用、弓、经验、装备、摔落、进入区段和爆炸的修改与取消	api/light/light.log，未覆盖每个来源
+NeoForge	网络	连接方向、缓冲包装、编解码写入上限、握手前可选注册	api/fabric、profiles/small
+NeoForge	渲染	角色渲染状态、模型快照、图层与鼠标派发	客户端事件计数见 profiles/result.json，未逐帧核验全部 HUD
+NeoForge	加载服务	原生 SPI 编译、处理器顺序、链接视图、重名和循环拒绝	api/processors，不支持为新模块动态生成包
+NeoForge	存储	附加数据、条件保存、区块写入及跟踪，战利品表重载	api/light、contracts/platformData.json，api/chunk-restart 核对远端区块跨启动读取
+NeoForge	游戏	经验与等级、装备变化、摔落否决、物品使用、弓、方块交互和爆炸	api/light
+Fabric	传输	容量 128、嵌套提交与回滚、组件、物品和流体变体、水桶与木桶	api/light、upstream/comparison72.json
+Fabric	交互	聊天、物品和方块交互、药效添加与移除、值输入输出、计数缓存	api/light、api/fabric
+Fabric	版本	0.20.1 版本谓词与公开类对照，完整 0.161.0+26.2 模块	api/fabric-loader-comparison.json、profiles/sodium
+Bukkit	插件事件	同一插件对照回血、药效、爆炸、载具、漏斗、压力板、滞留和喷溅药水	api/bukkit、api/bukkit/boundaries.json
+Bukkit	世界	WorldEdit 方块状态、箱子 NBT 和撤销重做，WorldGuard SQLite 重启	edits/result.json，不承诺所有领地判定
+混装	存档	21 项跨机器操作、双方背包、拆线和抢取拒绝、停服 NBT	三种通过组合的逐轮结果见 profiles/result.json
+兼容边界	真实原包	新清零的七个归档另做隔离专服启动	boundaries/result.json，区分拒绝、未加载和就绪
+原版	客户端	官方客户端四种场景与重载前后收包	stock/result.json，仅本机回环与离线身份

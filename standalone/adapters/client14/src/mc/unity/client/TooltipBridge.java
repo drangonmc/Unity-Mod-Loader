@@ -43,15 +43,36 @@ public final class TooltipBridge {
     }
     private static ItemStack stack(){var item=current.get();return item==null?ItemStack.EMPTY:item;}
     public static List<ClientTooltipComponent> gather(GuiGraphicsExtractor gui,Font font,List<? extends FormattedText> text,Optional<TooltipComponent> image,int x){
-        if(!NeoBus.clientEvent(RenderTooltipEvent.GatherComponents.class))return null;
+        if(!NeoBus.clientEvent(RenderTooltipEvent.GatherComponents.class) &&
+            !net.minecraftforge.client.event.RenderTooltipEvent.GatherComponents.BUS.hasListeners())return null;
         var elements=new ArrayList<Either<FormattedText,TooltipComponent>>();
         for(var value:text)elements.add(Either.left(value));
         image.ifPresent(item->elements.add(elements.isEmpty()?0:1,Either.right(item)));
         return gatherTooltipComponentsFromElements(stack(),elements,x,gui.guiWidth(),gui.guiHeight(),font);
     }
-    public static RenderTooltipEvent.Pre pre(GuiGraphicsExtractor gui,Font font,List<ClientTooltipComponent> lines,int x,int y,ClientTooltipPositioner positioner){
-        if(lines.isEmpty()||(!NeoBus.clientEvent(RenderTooltipEvent.class)&&!NeoBus.clientEvent(RenderTooltipEvent.Pre.class)))return null;
-        return NeoForge.EVENT_BUS.post(new RenderTooltipEvent.Pre(stack(),gui,x,y,gui.guiWidth(),gui.guiHeight(),font,lines,positioner));
+    public record Layout(boolean isCanceled,Font getFont,int getX,int getY,Identifier style){}
+    public static Layout pre(GuiGraphicsExtractor gui,Font font,List<ClientTooltipComponent> lines,int x,int y,
+                             ClientTooltipPositioner positioner,Identifier style){
+        if(lines.isEmpty())return null;
+        var parent=net.minecraftforge.client.event.RenderTooltipEvent.BUS;
+        var forge=net.minecraftforge.client.event.RenderTooltipEvent.Pre.BUS;
+        boolean neo=NeoBus.clientEvent(RenderTooltipEvent.class)||NeoBus.clientEvent(RenderTooltipEvent.Pre.class);
+        if(!neo && !parent.hasListeners() && !forge.hasListeners())return null;
+        boolean denied=false;
+        if(parent.hasListeners() || forge.hasListeners()){
+            var event=new net.minecraftforge.client.event.RenderTooltipEvent.Pre(stack(),gui,x,y,gui.guiWidth(),gui.guiHeight(),font,lines,positioner,style);
+            parent.post(event);
+            denied=forge.post(event);
+            font=event.getFont();x=event.getX();y=event.getY();style=event.getBackground();
+        }
+        if(neo){
+            var event=new RenderTooltipEvent.Pre(stack(),gui,x,y,gui.guiWidth(),gui.guiHeight(),font,lines,positioner);
+            event.setCanceled(denied);
+            NeoForge.EVENT_BUS.post(event);
+            denied|=event.isCanceled();
+            font=event.getFont();x=event.getX();y=event.getY();
+        }
+        return new Layout(denied,font,x,y,style);
     }
     public static void background(GuiGraphicsExtractor gui,int x,int y,int width,int height,Identifier style,Font font,List<ClientTooltipComponent> lines){
         if(NeoBus.clientEvent(RenderTooltipEvent.class)||NeoBus.clientEvent(RenderTooltipEvent.Texture.class))
@@ -61,7 +82,14 @@ public final class TooltipBridge {
     public static List<ClientTooltipComponent> gatherTooltipComponentsFromElements(ItemStack stack, List<Either<FormattedText, TooltipComponent>> elements, int mouseX, int screenWidth, int screenHeight, Font fallbackFont) {
         Font font = fallbackFont;
 
-        var event = new RenderTooltipEvent.GatherComponents(stack, screenWidth, screenHeight, elements, -1);
+        int width=-1;
+        var forge=net.minecraftforge.client.event.RenderTooltipEvent.GatherComponents.BUS;
+        if(forge.hasListeners()){
+            var gathered=new net.minecraftforge.client.event.RenderTooltipEvent.GatherComponents(stack,screenWidth,screenHeight,elements,width);
+            if(forge.post(gathered))return List.of();
+            width=gathered.getMaxWidth();
+        }
+        var event = new RenderTooltipEvent.GatherComponents(stack, screenWidth, screenHeight, elements, width);
         NeoForge.EVENT_BUS.post(event);
         if (event.isCanceled()) return List.of();
 

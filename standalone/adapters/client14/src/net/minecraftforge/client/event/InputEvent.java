@@ -19,13 +19,16 @@ public interface InputEvent {
                 var kind=net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre.class;
                 if(!mc.unity.adapter.neoforge.NeoBus.clientEvent(kind))return cancelled;
                 var event=new net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre(info,action);
-                event.setCanceled(cancelled);return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();
+                event.setCanceled(cancelled);return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled() || cancelled;
             }
         }
         record Post(net.minecraft.client.input.MouseButtonInfo getInfo, int getAction) implements MouseButton, RecordEvent {
             public static final EventBus<Post> BUS=EventBus.create(Post.class);
             public static void fire(net.minecraft.client.input.MouseButtonInfo button,int action){
                 if(BUS.hasListeners())BUS.post(new Post(button,action));
+                if(mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Post.class))
+                    net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                        new net.neoforged.neoforge.client.event.InputEvent.MouseButton.Post(button,action));
             }
         }
     }

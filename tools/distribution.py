@@ -159,18 +159,18 @@ def assemble(engine, dest):
     (dest/"SBOM.cdx.json").write_text(json.dumps({"bomFormat":"CycloneDX","specVersion":"1.5","version":1,
             "components":components},ensure_ascii=False,indent=2)+"\n","utf8",newline="\n")
     (dest/"class-origins.tsv").write_text("container\tclass\tsha256\torigin\n"+"".join("\t".join(row)+"\n" for row in classes),"utf8",newline="\n")
-    for file in ["README.md","LICENSE","NOTICE.md",*[p.name for p in ROOT.glob("*.cmd")],*[p.name for p in ROOT.glob("*.sh")]]:
+    for file in ["LICENSE","NOTICE.md",*[p.name for p in ROOT.glob("*.cmd")],*[p.name for p in ROOT.glob("*.sh")]]:
         shutil.copyfile(ROOT/file,dest/file)
-    for name in ["MAINTENANCE.md","standalone/tests/reference/review72/AUDIT.md",
-                 "standalone/tests/reference/review72/review-status.tsv","standalone/tests/reference/review72/ReloadChecks.md",
+    for name in ["README.md","MAINTENANCE.md","standalone/tests/reference/release100/AUDIT.md",
+                 "standalone/tests/reference/release100/review-status.tsv","standalone/tests/reference/release100/ReloadChecks.md",
                  "tools/unity.py","standalone/beta-gameplay.json","standalone/forge-content.json","standalone/forge-containers.json",
                  "standalone/ecosystem.json","standalone/creative-content.json","standalone/forge-samples.json"]:
         target=dest/name
         target.parent.mkdir(parents=True,exist_ok=True)
         if name=="README.md":
-            target.write_text((ROOT/name).read_text("utf8").split("## 0.7.1 Beta 历史候选")[0],"utf8",newline="\n")
+            target.write_text((ROOT/name).read_text("utf8").split("## 0.7.2 Beta 历史候选")[0],"utf8",newline="\n")
         elif name=="MAINTENANCE.md":
-            head=(ROOT/name).read_text("utf8").split("## 0.7.1 Beta 开发候选")[0]
+            head=(ROOT/name).read_text("utf8").split("## 0.7.2 Beta 本地候选")[0]
             target.write_text(head,"utf8",newline="\n")
         else:shutil.copyfile(ROOT/name,target)
     verify(dest)

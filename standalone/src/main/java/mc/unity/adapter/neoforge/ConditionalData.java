@@ -132,6 +132,32 @@ public final class ConditionalData {
         return allows(doc,context,"conditions","neoforge:conditions","forge:conditions");
     }
 
+    // Generated self-drop tables can outlive optional registrations. Do not touch arbitrary
+    // user packs, multiple alternatives, active blocks, or other-item drops.
+    private static boolean orphanSelfDrop(Identifier file,Resource source,JsonObject root){
+        String path=file.getPath();
+        String prefix="loot_table/blocks/";
+        if(!path.startsWith(prefix) || !path.endsWith(".json"))return false;
+        String owner=source.sourcePackId();
+        if(source.source() instanceof net.fabricmc.fabric.api.resource.v1.pack.ModPackResources module){
+            var metadata=module.getFabricModMetadata();
+            if(metadata!=null)owner=metadata.getId();
+        }
+        if(!owner.equals("unity/"+file.getNamespace()) && !owner.equals(file.getNamespace()))return false;
+        String local=path.substring(prefix.length(),path.length()-5);
+        if(local.isEmpty())return false;
+        var id=Identifier.fromNamespaceAndPath(file.getNamespace(),local);
+        if(BuiltInRegistries.BLOCK.containsKey(id) || BuiltInRegistries.ITEM.containsKey(id))return false;
+        if(!new JsonPrimitive("minecraft:block").equals(root.get("type")) || !root.has("pools") ||
+           !root.get("pools").isJsonArray() || root.getAsJsonArray("pools").size()!=1)return false;
+        var pool=root.getAsJsonArray("pools").get(0);
+        if(!pool.isJsonObject() || !pool.getAsJsonObject().has("entries"))return false;
+        var list=pool.getAsJsonObject().get("entries");
+        if(!list.isJsonArray() || list.getAsJsonArray().size()!=1 || !list.getAsJsonArray().get(0).isJsonObject())return false;
+        var entry=list.getAsJsonArray().get(0).getAsJsonObject();
+        return new JsonPrimitive("minecraft:item").equals(entry.get("type")) &&
+               new JsonPrimitive(id.toString()).equals(entry.get("name"));
+    }
     public static Map<Identifier,Resource> select(Map<Identifier,Resource> input,net.minecraft.server.packs.resources.ResourceManager resources){
         Map<Identifier,Resource> selected=null;
         var tags=tags(resources,null);
@@ -144,10 +170,16 @@ public final class ConditionalData {
             try {
                 byte[] bytes;try(var stream=resource.open()){bytes=stream.readAllBytes();}
                 String json=new String(bytes,StandardCharsets.UTF_8);
-                if(!json.contains("\"neoforge:conditions\"") && !json.contains("\"forge:conditions\"") && !json.contains("\"forge:condition\""))continue;
+                if(!path.startsWith("loot_table/blocks/") && !json.contains("\"neoforge:conditions\"") && !json.contains("\"forge:conditions\"") && !json.contains("\"forge:condition\""))continue;
                 var doc=JsonParser.parseString(json).getAsJsonObject();
                 passed=allows(doc,tags,"neoforge:conditions","forge:conditions");
                 if(!passed)reason="conditions not satisfied";
+                else if(orphanSelfDrop(id,resource,doc)){
+                    passed=false;
+                    reason="generated self-drop references an unregistered block and item";
+                    if(warned.add("self-drop "+id))com.mojang.logging.LogUtils.getLogger().warn(
+                        "Inactive generated loot table {} in {}: {}",id,resource.sourcePackId(),reason);
+                }
             } catch (RuntimeException | IOException failure) {
                 passed=false;reason=String.valueOf(failure.getMessage());
                 String problem=id+" in "+resource.sourcePackId()+": "+reason;

@@ -1,0 +1,21 @@
+{
+  "sha256": "5cab4e1d91224aabca1eb57d0a394cc3a20501d1df312452b1142fe01988520b",
+  "archives": 83,
+  "classes": 13440,
+  "productionSourceFiles": 1137,
+  "forgeBlockSource": true,
+  "checkedLesserGPL": 439,
+  "checkedAdapterSources": 298,
+  "missingOrChangedSources": [],
+  "matches": {
+    "machine-mods": [],
+    "library-spi": [],
+    "data-rules": [],
+    "optional-mixin": [],
+    "flight": [],
+    "regions": [],
+    "editor": [],
+    "plugin-internals": [],
+    "language-provider": []
+  }
+}

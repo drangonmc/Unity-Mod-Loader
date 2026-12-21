@@ -18,6 +18,7 @@ public final class Mining {
     private Mining() {}
 
     public interface MiningBlock extends Extensions.BlockBehavior {
+        default void onBlockStateChange(net.minecraft.world.level.LevelReader world, BlockPos pos, BlockState oldState, BlockState newState) {}
         default boolean onCaughtFire(BlockState state,Level level,BlockPos pos,net.minecraft.core.Direction face,net.minecraft.world.entity.LivingEntity igniter){
             return !forgeBlock(state);
         }
@@ -30,6 +31,10 @@ public final class Mining {
         }
     }
     public interface MiningState extends Extensions.StateBehavior {
+        default void onBlockStateChange(net.minecraft.world.level.LevelReader world, BlockPos pos, BlockState oldState) {
+            var self=(BlockState)(Object)this;
+            ((MiningBlock)self.getBlock()).onBlockStateChange(world,pos,oldState,self);
+        }
         default boolean onCaughtFire(Level level,BlockPos pos,net.minecraft.core.Direction face,net.minecraft.world.entity.LivingEntity igniter){
             BlockState state=(BlockState)this;
             return ((MiningBlock)state.getBlock()).onCaughtFire(state,level,pos,face,igniter);

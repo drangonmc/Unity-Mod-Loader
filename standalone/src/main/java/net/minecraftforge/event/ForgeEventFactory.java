@@ -1,5 +1,11 @@
 /* Copyright Forge Development LLC and contributors. SPDX-License-Identifier: LGPL-2.1-only */
 package net.minecraftforge.event;
+import net.minecraftforge.event.entity.living.AnimalTameEvent;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.EntityEvent;
+import net.minecraftforge.event.entity.EntityMountEvent;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,7 +35,31 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.NoteBlockEvent;
+import net.minecraftforge.event.entity.player.BonemealEvent;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraftforge.event.level.BlockEvent.BlockToolModificationEvent;
+import java.util.List;
+import net.minecraftforge.common.util.Result;
+import net.minecraft.core.Holder;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.HitResult;
+import net.minecraftforge.event.entity.EntityMobGriefingEvent;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.player.ArrowLooseEvent;
+import net.minecraftforge.event.entity.player.ArrowNockEvent;
+import net.minecraftforge.event.entity.player.PlayerXpEvent;
+import net.minecraftforge.event.level.ChunkWatchEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
 public final class ForgeEventFactory {
     public static int onItemPickup(net.minecraft.world.entity.item.ItemEntity entity, net.minecraft.world.entity.player.Player player) {
         var bus=net.minecraftforge.event.entity.player.EntityItemPickupEvent.BUS;
@@ -122,5 +152,123 @@ public final class ForgeEventFactory {
     }
     public static void firePlayerSmeltedEvent(Player player, ItemStack smelted) {
         PlayerEvent.ItemSmeltedEvent.BUS.post(new PlayerEvent.ItemSmeltedEvent(player, smelted));
+    }
+    public static int onItemUseStart(LivingEntity entity, ItemStack item, int duration) {
+        var event = new LivingEntityUseItemEvent.Start(entity, item, duration);
+        return LivingEntityUseItemEvent.Start.BUS.post(event) ? -1 : event.getDuration();
+    }
+    public static int onItemUseTick(LivingEntity entity, ItemStack item, int duration) {
+        var event = new LivingEntityUseItemEvent.Tick(entity, item, duration);
+        return LivingEntityUseItemEvent.Tick.BUS.post(event) ? -1 : event.getDuration();
+    }
+    public static boolean onUseItemStop(LivingEntity entity, ItemStack item, int duration) {
+        return LivingEntityUseItemEvent.Stop.BUS.post(new LivingEntityUseItemEvent.Stop(entity, item, duration));
+    }
+    public static ItemStack onItemUseFinish(LivingEntity entity, ItemStack item, int duration, ItemStack result) {
+        var event=new LivingEntityUseItemEvent.Finish(entity,item,duration,result);
+        LivingEntityUseItemEvent.Finish.BUS.post(event);
+        return event.getResultStack();
+    }
+    public static int onArrowLoose(ItemStack stack, Level level, Player player, int charge, boolean hasAmmo) {
+        var event = new ArrowLooseEvent(player, stack, level, charge, hasAmmo);
+        if (ArrowLooseEvent.BUS.post(event))
+            return -1;
+        return event.getCharge();
+    }
+    public static InteractionResult onArrowNock(ItemStack item, Level level, Player player, InteractionHand hand, boolean hasAmmo) {
+        var event = new ArrowNockEvent(player, item, hand, level, hasAmmo);
+        if (ArrowNockEvent.BUS.post(event))
+            return InteractionResult.FAIL;
+        return event.getAction();
+    }
+    public static boolean onPlayerPickupXp(Player player, ExperienceOrb orb) {
+        return PlayerXpEvent.PickupXp.BUS.post(new PlayerXpEvent.PickupXp(player, orb));
+    }
+    public static PlayerXpEvent.XpChange onPlayerXpChange(Player player, int xp) {
+        var event = new PlayerXpEvent.XpChange(player, xp);
+        return PlayerXpEvent.XpChange.BUS.post(event) ? null : event;
+    }
+    public static PlayerXpEvent.LevelChange onPlayerLevelChange(Player player, int levels) {
+        var event = new PlayerXpEvent.LevelChange(player, levels);
+        return PlayerXpEvent.LevelChange.BUS.post(event) ? null : event;
+    }
+    public static net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(
+            net.minecraftforge.event.AttachCapabilitiesEvent event,net.minecraftforge.common.capabilities.ICapabilityProvider parent){
+        return event.getCapabilities().isEmpty() && parent==null?null:
+            new net.minecraftforge.common.capabilities.CapabilityDispatcher(event.getCapabilities(),event.getListeners(),parent);
+    }
+    public static int onApplyBonemeal(Player player, Level level, BlockPos pos, BlockState state, ItemStack stack) {
+        if (player == null)
+            return 0;
+
+        var event = new BonemealEvent(player, level, pos, state, stack);
+        if (BonemealEvent.BUS.post(event)) return -1;
+        if (event.getResult() == Result.ALLOW) {
+            if (!level.isClientSide())
+                stack.shrink(1);
+            return 1;
+        }
+        return 0;
+    }
+    public static NoteBlockEvent.Play onNotePlay(Level world, BlockPos pos, BlockState state, int note, NoteBlockInstrument instrument) {
+        var event = new NoteBlockEvent.Play(world, pos, state, note, instrument);
+        NoteBlockEvent.BUS.post(event);
+        return NoteBlockEvent.Play.BUS.post(event) ? null : event;
+    }
+    public static BlockState fireFluidPlaceBlockEvent(LevelAccessor level, BlockPos pos, BlockPos liquidPos, BlockState state) {
+        if (!BlockEvent.FluidPlaceBlockEvent.BUS.hasListeners()) return state;
+        var event = new BlockEvent.FluidPlaceBlockEvent(level, pos, liquidPos, state);
+        return BlockEvent.FluidPlaceBlockEvent.BUS.post(event) ? event.getOriginalState() : event.getNewState();
+    }
+    public static boolean getMobGriefingEvent(ServerLevel level, Entity entity) {
+        if (entity == null)
+            return level.getGameRules().get(GameRules.MOB_GRIEFING);
+
+        var event=new EntityMobGriefingEvent(entity);
+        EntityMobGriefingEvent.BUS.post(event);
+        var result=event.getResult();
+        return result == Result.DEFAULT ? level.getGameRules().get(GameRules.MOB_GRIEFING) : result == Result.ALLOW;
+    }
+    public static boolean onExplosionStart(Level level, Explosion explosion) {
+        return ExplosionEvent.Start.BUS.post(new ExplosionEvent.Start(level, explosion));
+    }
+    public static void onExplosionDetonate(Level level, Explosion explosion, List<BlockPos> blocks, List<Entity> entities, double diameter) {
+        ExplosionEvent.Detonate.BUS.post(new ExplosionEvent.Detonate(level, explosion, blocks, entities));
+    }
+    public static void fireChunkWatch(ServerPlayer entity, LevelChunk chunk, ServerLevel level) {
+        ChunkWatchEvent.Watch.BUS.post(new ChunkWatchEvent.Watch(entity, chunk, level));
+    }
+    public static void fireChunkUnWatch(ServerPlayer entity, ChunkPos chunkpos, ServerLevel level) {
+        ChunkWatchEvent.UnWatch.BUS.post(new ChunkWatchEvent.UnWatch(entity, chunkpos, level));
+    }
+    public static ProjectileImpactEvent.ImpactResult onProjectileImpactResult(Projectile projectile, HitResult ray) {
+        var event=new ProjectileImpactEvent(projectile,ray);
+        ProjectileImpactEvent.BUS.post(event);return event.getImpactResult();
+    }
+    public static boolean onProjectileImpact(Projectile projectile, HitResult ray) {
+        return onProjectileImpactResult(projectile, ray) != ProjectileImpactEvent.ImpactResult.DEFAULT;
+    }
+    public static void onEntityEnterSection(Entity entity, long packedOldPos, long packedNewPos) {
+        EntityEvent.EnteringSection.BUS.post(new EntityEvent.EnteringSection(entity, packedOldPos, packedNewPos));
+    }
+    public static boolean canMountEntity(Entity entityMounting, Entity entityBeingMounted, boolean isMounting) {
+        boolean isCanceled = EntityMountEvent.BUS.post(new EntityMountEvent(entityMounting, entityBeingMounted, entityMounting.level(), isMounting));
+
+        if (isCanceled) {
+            entityMounting.absSnapTo(entityMounting.getX(), entityMounting.getY(), entityMounting.getZ(), entityMounting.yRotO, entityMounting.xRotO);
+            return false;
+        } else {
+            return true;
+        }
+    }
+    public static boolean onAnimalTame(Animal animal, Player tamer) {
+        return AnimalTameEvent.BUS.post(new AnimalTameEvent(animal, tamer));
+    }
+    public static void onLivingEquipmentChange(LivingEntity entity, EquipmentSlot slot, ItemStack from, ItemStack to) {
+        LivingEquipmentChangeEvent.BUS.post(new LivingEquipmentChangeEvent(entity, slot, from, to));
+    }
+    public static LivingFallEvent onLivingFall(LivingEntity entity, double distance, float damageMultiplier) {
+        var event = new LivingFallEvent(entity, distance, damageMultiplier);
+        return LivingFallEvent.BUS.post(event) ? null : event;
     }
 }

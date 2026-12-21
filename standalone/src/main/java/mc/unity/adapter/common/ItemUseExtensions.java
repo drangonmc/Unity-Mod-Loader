@@ -54,6 +54,10 @@ public final class ItemUseExtensions {
     public static InteractionResult beforeBlock(Player player,InteractionHand hand,BlockHitResult hit,Actions.Action policy){
         if(policy!=null && (policy.cancelled || policy.itemPolicy<0))return null;
         var stack=player.getItemInHand(hand);
+        if(InteractionEvents.phases()){
+            var result=InteractionEvents.before(new UseOnContext(player,hand,hit));
+            if(result!=null)return result==InteractionResult.PASS?null:result;
+        }
         if(!FIRST.get(stack.getItem().getClass()).overridden && !CUSTOM_STACK_USE.get(stack.getClass()))return null;
         var result=((StackUse)(Object)stack).onItemUseFirst(new UseOnContext(player,hand,hit));
         return result==InteractionResult.PASS?null:result;

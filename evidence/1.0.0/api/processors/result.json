@@ -1,0 +1,11 @@
+{
+  "engine": "5cab4e1d91224aabca1eb57d0a394cc3a20501d1df312452b1142fe01988520b",
+  "officialCompile": "73a5cc860b452e80cf0a9789f32ae08a43be180221819b7d339b84391e1e5a97",
+  "fixture": "7002e9914667d67fb249487dc9914db163349141c18feb64a1a6e890e29fa289",
+  "cases": {
+    "active": "PASS processor active result=42",
+    "disabled": "PASS processor disabled result=13",
+    "duplicate": "PASS processor duplicate refused",
+    "cycle": "PASS processor cycle refused"
+  }
+}

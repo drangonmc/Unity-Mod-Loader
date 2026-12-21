@@ -1,8 +1,8 @@
-"""Compatibility entry point. A 0.7.2 runtime must always include its independently linked libraries."""
+"""Compatibility entry point. A Unity 1.0.0 runtime must always include its independently linked libraries."""
 import argparse,hashlib,json,os,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-VERSION="0.7.2-Beta"
+VERSION="1.0.0"
 def digest(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def build(engine,evidence,out):

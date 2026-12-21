@@ -43,7 +43,7 @@ public final class PlaySignals {
         net.neoforged.neoforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent.class,
         net.neoforged.neoforge.event.entity.player.AdvancementEvent.AdvancementProgressEvent.class);
     public static boolean supports(Class<?> listener,Set<String> active){
-        boolean hit=false;
+        boolean hit=InteractionEvents.handles(listener,active) | WorldEvents.handles(listener,active);
         for(var type:TYPES)if(listener.isAssignableFrom(type)){
             active.add(type.getName());
             hit=true;
@@ -51,6 +51,7 @@ public final class PlaySignals {
         return hit;
     }
     public static void wire(){
+        InteractionEvents.wire();
         Events.RESPAWNED.listen(r->{
             if(PlayerEvent.PlayerRespawnEvent.BUS.hasListeners())
                 PlayerEvent.PlayerRespawnEvent.BUS.post(new PlayerEvent.PlayerRespawnEvent(r.player(),r.alive()));
@@ -71,6 +72,8 @@ public final class PlaySignals {
         });
     }
     public static void clear(){
+        InteractionEvents.clear();
+        WorldEvents.clear();
         net.minecraftforge.common.CreativeModeTabRegistry.clear();
         net.neoforged.neoforge.common.CreativeModeTabRegistry.clear();
         for(var bus:List.of(PlayerEvent.PlayerRespawnEvent.BUS,PlayerEvent.PlayerChangedDimensionEvent.BUS,
@@ -110,7 +113,12 @@ public final class PlaySignals {
             amount=event.getAmount();
             cancelled|=event.isCanceled();
         }
-        return cancelled?0:amount;
+        if(cancelled || !(amount>0))return 0;
+        if(entity.level() instanceof ServerLevel level && level.getServer().isSameThread()){
+            var host=mc.unity.runtime.ServerHooks.pluginHost();
+            if(host!=null && entity.isAlive())amount=host.regain(entity,amount,"CUSTOM");
+        }
+        return amount;
     }
     public static void crafted(Player player,ItemStack stack,Container grid){
         if(PlayerEvent.ItemCraftedEvent.BUS.hasListeners())
@@ -137,6 +145,8 @@ public final class PlaySignals {
         return true;
     }
     public static void earned(ServerPlayer player,AdvancementHolder key){
+        var host=mc.unity.runtime.ServerHooks.pluginHost();
+        if(host!=null)host.advancement(player,key);
         if(AdvancementEvent.AdvancementEarnEvent.BUS.hasListeners())
             AdvancementEvent.AdvancementEarnEvent.BUS.post(new AdvancementEvent.AdvancementEarnEvent(player,key));
         if(NeoBus.clientEvent(net.neoforged.neoforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent.class))

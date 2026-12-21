@@ -24,9 +24,26 @@ public final class HopperTransfers {
     private static ResourceHandler<ItemResource> vanilla(Container inv,Direction face) {
         return face!=null && inv instanceof WorldlyContainer sided ? new WorldlyContainerWrapper(sided,face) : VanillaContainerWrapper.of(inv);
     }
+    public static ContainerOrHandler resolve(Container found,Level level,BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state,double x,double y,double z,Direction face){
+        if(found!=null)return new ContainerOrHandler(found,null);
+        var endpoint=Capabilities.Item.BLOCK.getCapability(level,pos,state,null,face);
+        if(endpoint!=null)return new ContainerOrHandler(null,endpoint);
+        return VanillaInventoryCodeHooks.getEntityContainerOrHandler(level,x,y,z,face);
+    }
+    public static int pushEndpoint(ContainerOrHandler result,Level level,BlockPos pos,HopperBlockEntity self){
+        return move(level,pos.relative(self.getBlockState().getValue(HopperBlock.FACING)),self,result.container(),true,result.itemHandler());
+    }
+    public static int pullEndpoint(ContainerOrHandler result,Level level,Hopper self){
+        var above=BlockPos.containing(self.getLevelX(),self.getLevelY()+1,self.getLevelZ());
+        return move(level,above,self,result.container(),false,result.itemHandler());
+    }
     private static int move(Level level,BlockPos pos,Hopper hopper,Container found,boolean push){
+        return move(level,pos,hopper,found,push,null);
+    }
+    private static int move(Level level,BlockPos pos,Hopper hopper,Container found,boolean push,ResourceHandler<ItemResource> resolved){
         try {
-            return transfer(level,pos,hopper,found,push);
+            return transfer(level,pos,hopper,found,push,resolved);
         } catch (java.util.ConcurrentModificationException conflict) {
             if(conflict.getSuppressed().length!=0)
                 System.getLogger(HopperTransfers.class.getName()).log(System.Logger.Level.ERROR,
@@ -34,12 +51,12 @@ public final class HopperTransfers {
             return 0;
         }
     }
-    private static int transfer(Level level,BlockPos pos,Hopper hopper,Container found,boolean push){
+    private static int transfer(Level level,BlockPos pos,Hopper hopper,Container found,boolean push,ResourceHandler<ItemResource> resolved){
         if(!(level instanceof ServerLevel world) || !world.isLoaded(pos))return -1;
         BlockEntity machine=world.getBlockEntity(pos);
         Direction face=push?world.getBlockState(((BlockEntity)hopper).getBlockPos()).getValue(HopperBlock.FACING).getOpposite():Direction.DOWN;
-        ResourceHandler<ItemResource> custom=null;
-        if(machine!=null && !(found instanceof CompoundContainer)){
+        ResourceHandler<ItemResource> custom=resolved;
+        if(custom==null && machine!=null && !(found instanceof CompoundContainer)){
             custom=Capabilities.Item.BLOCK.unityRegistered(level,pos,machine.getBlockState(),machine,face);
             if(custom==null)custom=ItemTransfers.fromForge(machine,face);
         }

@@ -25,7 +25,8 @@ public final class WorldActions {
     }
     public static void mark(Entity e,String reason){reasons.put(e,reason);}
     public static boolean allowed(Entity entity,boolean loaded){
-        if(loaded || entity.level().isClientSide() || !(entity instanceof LivingEntity) || entity instanceof net.minecraft.world.entity.player.Player)return true;
+        if(loaded || !(entity.level() instanceof net.minecraft.server.level.ServerLevel world) || !world.getServer().isSameThread() ||
+            entity instanceof net.minecraft.world.entity.player.Player)return true;
         var reason=reasons.remove(entity);var h=ServerHooks.pluginHost();
         return h==null || h.creature(entity,reason==null?"DEFAULT":reason);
     }

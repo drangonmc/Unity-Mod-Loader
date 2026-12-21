@@ -226,7 +226,7 @@ public final class Events {
     }
     public static final Signal<Void> CLIENT_BEFORE_OPTIONS = new Signal<>();
     public static void clientBeforeOptions() {
-        CLIENT_BEFORE_OPTIONS.post(null);
+        PlayNetwork.duringClientInitialization(()->CLIENT_BEFORE_OPTIONS.post(null));
     }
     public static final Signal<Void> PLAY_REGISTRATION = new Signal<>();
     public static final Signal<Void> PLAY_HANDLERS = new Signal<>();

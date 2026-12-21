@@ -124,7 +124,7 @@ public final class PlatformAbi {
         if (existing != null) return existing;
         try (var input = resources.apply(internal + ".class")) {
             if (input == null) return null;
-            var parsed = ClassFile.of().parse(input.readAllBytes());
+            var parsed = mc.unity.bootstrap.PlatformInterfaces.view(ClassFile.of().parse(input.readAllBytes()));
             definitions.put(internal, parsed);
             return parsed;
         }

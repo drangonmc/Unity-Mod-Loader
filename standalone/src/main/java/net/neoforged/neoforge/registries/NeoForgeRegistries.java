@@ -4,12 +4,15 @@ import mc.unity.core.ExtraRegistries;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredientType;
 import net.minecraft.core.Registry;
+import net.minecraft.network.syncher.EntityDataSerializer;
 import net.minecraft.resources.*;
 import net.neoforged.neoforge.attachment.AttachmentType;
 public final class NeoForgeRegistries {
     public static void unityModify(){mc.unity.runtime.Platforms.modEvent(new ModifyRegistriesEvent());}
 
+    public static final Registry<EntityDataSerializer<?>> ENTITY_DATA_SERIALIZERS=ExtraRegistries.create(Keys.ENTITY_DATA_SERIALIZERS);
     public static final class Keys {
+        public static final ResourceKey<Registry<EntityDataSerializer<?>>> ENTITY_DATA_SERIALIZERS=ResourceKey.createRegistryKey(Identifier.parse("neoforge:entity_data_serializers"));
         public static final ResourceKey<Registry<FluidType>> FLUID_TYPES = ResourceKey.createRegistryKey(Identifier.parse("neoforge:fluid_type"));
         public static final ResourceKey<Registry<FluidIngredientType<?>>> FLUID_INGREDIENT_TYPES = ResourceKey.createRegistryKey(Identifier.parse("neoforge:fluid_ingredient_type"));
         public static final ResourceKey<Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.conditions.ICondition>>> CONDITION_CODECS=ResourceKey.createRegistryKey(Identifier.parse("neoforge:condition_codecs"));
@@ -17,8 +20,6 @@ public final class NeoForgeRegistries {
             ResourceKey.createRegistryKey(Identifier.parse("neoforge:biome_modifier"));
         public static final ResourceKey<Registry<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.world.BiomeModifier>>> BIOME_MODIFIER_SERIALIZERS =
             ResourceKey.createRegistryKey(Identifier.parse("neoforge:biome_modifier_serializers"));
-        public static final ResourceKey<? extends Registry<?>> ENTITY_DATA_SERIALIZERS =
-            ResourceKey.createRegistryKey(Identifier.parse("neoforge:entity_data_serializers"));
         public static final ResourceKey<Registry<com.mojang.serialization.MapCodec<
             ? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>>>
             GLOBAL_LOOT_MODIFIER_SERIALIZERS =

@@ -1,4 +1,43 @@
-# Unity 0.7.2 Beta
+# Unity Mod Loader 1.0.0
+
+**Minecraft Java 版 26.2 · JDK 25 · Forge、NeoForge、Fabric 和 Bukkit/Paper 混装**
+
+Unity 使用自己的启动入口、模组发现与加载流程。它提供三套模组平台的兼容接口和服务端插件桥接。1.0.0 的目标是让经过验证的轻量模组和插件在同一个世界运行。完整 SDK 行为、任意整合包和所有插件事件仍有缺口。
+
+[下载完整运行包](https://github.com/drangonmc/Unity-Mod-Loader/releases/download/1.0.0/Unity-1.0.0-Standalone.zip) · [校验文件](https://github.com/drangonmc/Unity-Mod-Loader/releases/download/1.0.0/SHA256SUMS) · [源码](https://github.com/drangonmc/Unity-Mod-Loader/releases/download/1.0.0/Unity-1.0.0-Source.zip) · [验收证据](https://github.com/drangonmc/Unity-Mod-Loader/releases/download/1.0.0/Unity-1.0.0-Evidence.zip)
+
+## 如何开始
+
+1. 确认 `java -version` 显示 Java 25。把 Standalone ZIP 完整解压到独立目录，保留主程序、`libraries/`、`sources/` 和启动脚本。首次使用请新建测试世界，迁移前先备份原存档。
+2. Windows 运行 `Start-Unity.cmd`。使用 Shell 时运行 `sh Start-Unity.sh`。首次启动会准备官方 26.2 服务端文件，按屏幕提示阅读和处理 Minecraft EULA。已有官方服务端包时可传入 `--server-jar` 和文件路径。
+3. 把适用于服务端的原包和依赖放在 `standalone-instance/mods/`，把 Bukkit/Paper 插件放在解压根目录的 `plugins/`。只在客户端使用的渲染模组请留在客户端。保留作者的原始文件，检查所需的依赖版本和运行端。
+4. 客户端先用启动器安装官方 26.2，再运行 `Install-Unity-Client.cmd` 或 `sh Install-Unity-Client.sh`。可把启动器根目录作为第一个参数。新建一个使用 `unity-standalone-1.0.0-26.2` 的配置，指定独立游戏目录，例如 `standalone-client/`，把客户端模组放入该目录的 `mods/`。
+5. 如果启动失败，先看控制台首个加载错误和 `logs/latest.log`，或运行 `Unity-Diagnostics.cmd`、`sh Unity-Diagnostics.sh`。请保留错误中的方法签名和原包版本，分享日志前移除个人路径及账号信息。
+
+普通开服和客户端安装只需 JDK。可选的示例与 Fabric API 安装脚本还需要 Python 3。官方游戏、测试用第三方模组、插件和验收存档由各自的持有者提供，不随运行包分发。
+
+## 本版实测
+
+| 组合 | 服务端模组 | 每客户端模组 | 第三方插件 | 结果 |
+| --- | ---: | ---: | ---: | --- |
+| 固定混服 | 108 | 116 | 18 | 两个客户端完成存取、回滚、拆线、抢取和重启读盘 |
+| 加入三个平台的轻量原包与客户端渲染模组 | 111 | 121 | 18 | 相同操作与存档核对通过 |
+| 再加入 Lithium | 112 | 122 | 18 | 默认碰撞改写冲突，使用下方公开配置后通过 |
+
+每个混服组合还使用一个测试观察插件和每端一个客户端观察程序。它们不提供机器能力。测试结束后，独立读取存档得到 96 枚紫水晶碎片、137 个青金石、72 枚金粒，与初始总量一致。测试覆盖本机 Windows 回环连接、离线测试身份和真实 GPU 客户端。
+
+**已知冲突**　Lithium 0.25.3 与本组合的 Mob Collision Off 都会改写实体碰撞路径。两者同时保留时，本次在服务端和两个客户端各自的 `config/lithium.properties` 使用了 `mixin.entity.collisions.movement=false`。这会关闭该项优化。Unity 不会自动写入此设置。Sodium 与 Sodium Extra 对照使用官方 Fabric API 0.161.0+26.2，服务端及客户端保持对应模块一致。
+
+## 覆盖范围
+
+- 固定的三个 Top 50 列表共 150 个样本位置，135 个静态检查无缺失引用，较 0.7.2 增加 7 个。缺失引用从 145 降至 83。三个列表有重复原包，静态结果不等于成功启动数量。
+- Forge 65.1.5 的 40 项、NeoForge 26.2.0.93 的 175 项选定上游测试，分别在参考实现与 Unity 通过。Fabric 轻量模式覆盖物品与流体变体、容器、事务、消息和部分游戏事件。
+- Bukkit 桥接表列出 124 条事件路径。固定混服还有 23 种订阅事件未验证，例如生物转化、结构生长、踢出玩家和创造模式物品栏。领地、经济和存档类插件需按实际玩法另行验收。
+- WorldEdit 7.4.6 的楼梯朝向、箱子物品、复制粘贴、撤销重做和重启读回已与 Paper 对照。WorldGuard 7.0.19 的 SQLite 档案缓存已做停服重启检查。
+
+查阅[兼容清单和明确边界](standalone/tests/reference/release100/AUDIT.md)、[维护与复验](MAINTENANCE.md)、[第三方组件](NOTICE.md)和[历史版本](https://github.com/drangonmc/Unity-Mod-Loader/blob/main/archive/README.md)。遇到声明冲突或缺少必要接口时，Unity 会给出诊断。生产代码不按第三方模组或插件名称放行。
+
+## 0.7.2 Beta 历史候选
 
 Minecraft 26.2 · Java 25 · 本地测试候选
 

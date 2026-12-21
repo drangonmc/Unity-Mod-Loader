@@ -63,5 +63,6 @@ jobs:
             .work/stock-ci-*/purity.json
             .work/stock-ci-*/native-client/result.json
             .work/stock-ci-*/plugin-resources/result.json
+          include-hidden-files: true
           if-no-files-found: error
 

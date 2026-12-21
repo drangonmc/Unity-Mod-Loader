@@ -35,22 +35,43 @@ public final class AccessTransforms {
         }
         return true;
     }
-    private boolean dormantClientMember(Rule rule)throws IOException{
-        if(rule.widen || rule.name.equals("*") || !(rule.owner.startsWith("net/minecraft/client/") || rule.owner.startsWith("com/mojang/blaze3d/")))return false;
-        int split=rule.source.lastIndexOf('!');var jar=split<0?null:declarations.get(rule.source.substring(0,split));
-        if(jar==null)return false;
+    // AT files frequently straddle game versions. A stale declaration can be ignored only
+    // if the declaring archive does not actually link or look up the removed member.
+    private record Reference(String name,String descriptor) {}
+    private record Uses(Set<Reference> members,Set<String> literals) {}
+    private final Map<JarFile,Uses> byArchive=new IdentityHashMap<>();
+    private static Uses uses(JarFile jar)throws IOException {
+        var members=new HashSet<Reference>();
+        var literals=new HashSet<String>();
+        var parser=java.lang.classfile.ClassFile.of();
         for(var it=jar.versionedStream().iterator();it.hasNext();){
-            var entry=it.next();if(!entry.getName().endsWith(".class"))continue;
+            var entry=it.next();
+            if(!entry.getName().endsWith(".class"))continue;
             try(var in=jar.getInputStream(entry)){
-                for(var cp:java.lang.classfile.ClassFile.of().parse(in.readAllBytes()).constantPool()){
-                    if(cp instanceof java.lang.classfile.constantpool.MemberRefEntry member &&
-                        member.name().equalsString(rule.name) && (rule.desc.isEmpty() || member.type().equalsString(rule.desc)) &&
-                        (member.owner().asInternalName().equals(rule.owner) || rule.target==Target.METHOD))return false;
-                    if(cp instanceof java.lang.classfile.constantpool.StringEntry literal && literal.stringValue().equals(rule.name))return false;
+                for(var cp:parser.parse(in.readAllBytes()).constantPool()){
+                    if(cp instanceof java.lang.classfile.constantpool.MemberRefEntry member){
+                        String name=member.name().stringValue();
+                        String desc=member.type().stringValue();
+                        // References can name a subclass of the owner. Do not dismiss a match
+                        // because the instruction uses a different symbolic owner.
+                        members.add(new Reference(name,desc));
+                        members.add(new Reference(name,""));
+                    } else if(cp instanceof java.lang.classfile.constantpool.StringEntry literal)
+                        literals.add(literal.stringValue());
                 }
             }
         }
-        return true;
+        return new Uses(members,literals);
+    }
+    private boolean unusedAccessMember(Rule rule)throws IOException{
+        if(rule.widen || rule.name.equals("*") || rule.name.startsWith("<") ||
+                Boolean.getBoolean("mc.unity.strictAccessTransformers"))return false;
+        int split=rule.source.lastIndexOf('!');
+        var jar=split<0?null:declarations.get(rule.source.substring(0,split));
+        if(jar==null)return false;
+        var uses=byArchive.get(jar);
+        if(uses==null){uses=uses(jar);byArchive.put(jar,uses);}
+        return !uses.members.contains(new Reference(rule.name,rule.desc)) && !uses.literals.contains(rule.name);
     }
     private final List<Rule> rules = new ArrayList<>();
     private static String read(JarFile jar, String name) throws IOException {
@@ -373,8 +394,8 @@ public final class AccessTransforms {
                         if (!found.contains(r) && !r.name.equals("*")) {
                             // Fabric applies wideners while visiting existing members. Some cross-version files
                             // intentionally name members absent in this game version.
-                            if(dormantClientMember(r)){
-                                System.getLogger("mc.unity").log(System.Logger.Level.WARNING,"Unused client access member "+r.owner+"."+r.name+r.desc+" at "+r.source);
+                            if(unusedAccessMember(r)){
+                                System.getLogger("mc.unity").log(System.Logger.Level.WARNING,"Unused access member "+r.owner+"."+r.name+r.desc+" at "+r.source);
                                 continue;
                             }
                             if (!r.widen || Boolean.getBoolean("mc.unity.strictAccessWideners"))
