@@ -156,5 +156,5 @@ public final class OptionalLinkage {
     public static boolean transformed(String jar,String name){return transformed.contains(new Key(jar,name));}
     public static void finishPreflight(){scanned=true;clientResources=null;earlyCandidates.clear();}
     public static void clear(){inactive=Set.of();clientResources=null;plans.clear();transformed.clear();earlyCandidates.clear();scanned=false;}
-    public static void unavailable(String where){throw new UnsupportedOperationException("Unity 可选平台 API 未实现: "+where);}
+    public static void unavailable(String where){throw new LinkageError("Unity 可选平台 API 未实现: "+where);}
 }

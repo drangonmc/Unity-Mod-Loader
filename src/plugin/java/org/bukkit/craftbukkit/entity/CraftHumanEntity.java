@@ -8,12 +8,14 @@ import java.util.Set;
 /** An actual per-connection permissible holder; permission providers can replace the live base. */
 public abstract class CraftHumanEntity extends CraftEntity implements org.bukkit.entity.HumanEntity {
     protected final Player view;
-    private final ServerPlayer initial;
+    private final java.util.function.Supplier<ServerPlayer> handle;
+    private final java.util.UUID identity;
     protected PermissibleBase perm;
     protected CraftHumanEntity(Player view,ServerPlayer initial) {
-        this.view=view;this.initial=initial;this.perm=new PermissibleBase(this);
+        this.view=view;this.identity=initial.getUUID();
+        var connection=initial.connection;this.handle=connection==null?()->initial:connection::getPlayer;this.perm=new PermissibleBase(this);
     }
-    public ServerPlayer getHandle(){return initial.connection==null?initial:initial.connection.getPlayer();}
+    public ServerPlayer getHandle(){return handle.get();}
     public boolean isOp(){return view.isOp();}
     public boolean hasPermission(String n){return perm.hasPermission(n);}
     public boolean hasPermission(Permission n){return perm.hasPermission(n);}
@@ -27,8 +29,8 @@ public abstract class CraftHumanEntity extends CraftEntity implements org.bukkit
     public void removeAttachment(PermissionAttachment a){perm.removeAttachment(a);}
     public Set<PermissionAttachmentInfo> getEffectivePermissions(){return perm.getEffectivePermissions();}
     public void clearSessionPermissions(){perm.clearPermissions();}
-    @Override public int hashCode(){return initial.getUUID().hashCode();}
-    @Override public boolean equals(Object other){return this==other || other instanceof Player p && initial.getUUID().equals(p.getUniqueId());}
+    @Override public int hashCode(){return identity.hashCode();}
+    @Override public boolean equals(Object other){return this==other || other instanceof Player p && identity.equals(p.getUniqueId());}
     @Override public String toString(){return view.toString();}
     public static Player create(Player delegate,ServerPlayer player) {
         try{return (Player)Class.forName("org.bukkit.craftbukkit.entity.CraftPlayer",true,CraftHumanEntity.class.getClassLoader())

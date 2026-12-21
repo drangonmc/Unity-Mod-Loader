@@ -149,6 +149,12 @@ final class ContentPatches {
         var file = ClassFile.of(ClassFile.ClassHierarchyResolverOption.of(
             ClassHierarchyResolver.ofResourceParsing(loader).cached()));
         var def = file.parse(bytes);
+        var target = def.methods().stream().filter(m->m.methodName().equalsString(route.method)
+            && m.methodType().equalsString(route.descriptor)).findFirst().orElseThrow();
+        String guardName = owner.equals(packet)?"ownsTransaction":owner.equals(SERVER)?"answer":"query";
+        var firstCall = target.code().orElseThrow().elementStream().filter(InvokeInstruction.class::isInstance)
+            .map(InvokeInstruction.class::cast).findFirst();
+        if(firstCall.filter(call->call.owner().asSymbol().equals(SYNC) && call.name().equalsString(guardName)).isPresent())return bytes;
         return file.transformClass(def, ClassTransform.transformingMethodBodies(
                                             m
                                             -> m.methodName().equalsString(route.method) &&

@@ -116,7 +116,7 @@ final class PluginTasks implements AutoCloseable {
         return name.startsWith("schedule") ? t.id : t;
     }
     private long nextTick(long delay) {
-        return tick + Math.min(Math.max(0, delay), Long.MAX_VALUE - tick);
+        return tick + Math.min(Math.max(1, delay), Long.MAX_VALUE - tick);
     }
     void tick() {
         synchronized (this) {

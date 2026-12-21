@@ -23,6 +23,6 @@ public final class PropertiesService implements IGlobalPropertyService {
             values.put(key, value);
     }
     public String getPropertyString(IPropertyKey key, String fallback) {
-        return String.valueOf(values.getOrDefault(key, fallback));
+        return java.util.Objects.toString(values.get(key), fallback);
     }
 }

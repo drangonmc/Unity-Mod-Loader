@@ -41,6 +41,11 @@ public final class WorldRegistries {
             world = view;
         return view;
     }
+    public interface Mirror {
+        <T> void register(ResourceKey<? extends Registry<T>> key,Codec<T> file,Codec<T> wire,boolean skipEmpty);
+    }
+    private static Mirror mirror;
+    public static synchronized void mirror(Mirror value){mirror=value;}
     public static synchronized<T> void add(ResourceKey<? extends Registry<T>> key, Codec<T> file, Codec<T> wire,
                                            boolean skipEmpty) {
         Content.checkOpen();
@@ -51,10 +56,12 @@ public final class WorldRegistries {
             net.minecraft.core.registries.BuiltInRegistries.REGISTRY.containsKey(key.identifier()))
             throw new IllegalArgumentException("Duplicate data-driven registry " + key.identifier());
         var source = wire == null ? null : Content.declaringArchiveHash();
+        if(mirror!=null)mirror.register(key,file,wire,skipEmpty);
         world.append(new RegistryData<>(key, file, RegistryValidator.none()));
         if (wire != null) {
             sourceHashes.put(key, source);
-            network.append(new RegistryData<>(key, wire, RegistryValidator.none()));
+            if(!RegistryDataLoader.SYNCHRONIZED_REGISTRIES.stream().anyMatch(entry->entry.key().equals(key)))
+                network.append(new RegistryData<>(key, wire, RegistryValidator.none()));
             var keys = new HashSet<>(synced);
             keys.add(key);
             synced = Set.copyOf(keys);
@@ -69,7 +76,7 @@ public final class WorldRegistries {
         return id.getNamespace().equals("minecraft") ? id.getPath() : id.getNamespace() + "/" + id.getPath();
     }
     public static boolean networkable(boolean vanilla, ResourceKey<?> key) {
-        return network == null ? vanilla : vanillaNetwork.contains(key) || synced.contains(key);
+        return vanilla || synced.contains(key);
     }
     public static List<String> networkKeys() {
         return synced.stream()
@@ -90,6 +97,6 @@ public final class WorldRegistries {
             network.values = network.vanilla;
         synced = Set.of();
         optional = Set.of();
-        sourceHashes.clear();
+        sourceHashes.clear();mirror=null;
     }
 }

@@ -4,7 +4,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 
-public interface IForgeRegistry<T> {
+public interface IForgeRegistry<T> extends Iterable<T> {
     ResourceKey<? extends Registry<T>> getRegistryKey();
     void register(Identifier key,T value);
     void register(String key,T value);

@@ -40,25 +40,28 @@ public final class TabPages {
             && (tab.getType() == CreativeModeTab.Type.SEARCH || tab.getType() == CreativeModeTab.Type.INVENTORY);
     }
     public static void selected(CreativeModeTab t) {
+        if(mc.unity.adapter.fabric.LoaderView.upstream())return;
         int i = current().positions.getOrDefault(t, -1);
         if (!pinned(t)) page = i < 0 ? 0 : 1 + i / 12;
     }
     public static List<CreativeModeTab> visible() {
-        return current().pages.get(page);
+        return mc.unity.adapter.fabric.LoaderView.upstream()?CreativeModeTabs.tabs():current().pages.get(page);
     }
-    public static List<CreativeModeTab> visible(List<CreativeModeTab> source) { return current(source).pages.get(page); }
+    public static List<CreativeModeTab> visible(List<CreativeModeTab> source) { return mc.unity.adapter.fabric.LoaderView.upstream()?source:current(source).pages.get(page); }
     public static int column(CreativeModeTab t) { return column(t,t.column()); }
     public static int column(CreativeModeTab t, int original) {
+        if(mc.unity.adapter.fabric.LoaderView.upstream())return original;
         int i = current().positions.getOrDefault(t, -1);
         return i < 0 ? original : i % 6;
     }
     public static CreativeModeTab.Row row(CreativeModeTab t) { return row(t,t.row()); }
     public static CreativeModeTab.Row row(CreativeModeTab t, CreativeModeTab.Row original) {
+        if(mc.unity.adapter.fabric.LoaderView.upstream())return original;
         int i = current().positions.getOrDefault(t, -1);
         return i < 0 ? original : i % 12 < 6 ? CreativeModeTab.Row.TOP : CreativeModeTab.Row.BOTTOM;
     }
     public static CreativeModeTab turn(int key) {
-        if (key != 266 && key != 267)
+        if (mc.unity.adapter.fabric.LoaderView.upstream() || key != 266 && key != 267)
             return null;
         int n = current().pages.size();
         if (n == 1)

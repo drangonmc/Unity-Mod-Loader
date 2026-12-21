@@ -29,6 +29,9 @@ def run(o):
         path.parent.mkdir(exist_ok=True, parents=True)
         path.write_text(data if isinstance(data,str) else json.dumps(data), "utf8")
     write("pack.mcmeta", {"pack":{"description":"Review control","min_format":82,"max_format":180}})
+    for table,value in {"waxables":"gold_block","oxidizables":"iron_block","strippables":"bricks"}.items():
+        write("data/neoforge/data_maps/block/"+table+".json", {"values":{"minecraft:stone":"minecraft:"+value}})
+    write("data/neoforge/data_maps/item/furnace_fuels.json", {"values":{"minecraft:apple":437}})
     data = "data/neoforge/data_maps/item/compostables.json"
     write(data, {"values":{"minecraft:diamond": 0.25}})
     for side in ["forge", "neoforge"]:

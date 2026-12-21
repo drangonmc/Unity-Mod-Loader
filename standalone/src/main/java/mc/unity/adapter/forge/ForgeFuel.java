@@ -28,7 +28,11 @@ public final class ForgeFuel {
     public static int duration(FuelValues fuels,ItemStack stack,RecipeType<?> recipe){
         if(stack.isEmpty())return 0;
         int value=FORGE_OVERRIDE.get(stack.getItem().getClass())?((IForgeItemStack)(Object)stack).getBurnTime(recipe):-1;
-        if(value==-1)value=((Values)fuels).unityBaseDuration(stack);
+        if(value==-1){
+            var fuel=(net.neoforged.neoforge.registries.datamaps.builtin.FurnaceFuel)mc.unity.adapter.neoforge.DataMaps.holder(
+                stack.typeHolder(),net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps.FURNACE_FUELS);
+            value=fuel!=null?fuel.burnTime():((Values)fuels).unityBaseDuration(stack);
+        }
         return ForgeEventFactory.getItemBurnTime(stack,value,recipe);
     }
     public static boolean menuFuel(FuelValues fuels,ItemStack stack,RecipeBookType book){

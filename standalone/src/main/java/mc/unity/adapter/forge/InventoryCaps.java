@@ -11,9 +11,11 @@ import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 
 public final class InventoryCaps {
-    public interface Owner extends ICapabilityProvider {
+    public interface Owner extends AttachedCapabilities.Owner {
         InventoryCaps unity$items();
         default<T> LazyOptional<T> getCapability(Capability<T> type, Direction side) {
+            var attached=AttachedCapabilities.find(this,type,side);
+            if(attached.isPresent())return attached;
             if (!valid((BlockEntity)this))
                 return LazyOptional.empty();
             return unity$items().get((BlockEntity)this, side, type);

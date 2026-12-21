@@ -105,7 +105,14 @@ public final class ForgeClientEvents {
         if(mc.unity.adapter.neoforge.NeoBus.clientEvent(net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent.class))
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent(client));
     }
+    public static boolean skipHand(net.minecraft.world.InteractionHand hand,com.mojang.blaze3d.vertex.PoseStack pose,
+            net.minecraft.client.renderer.SubmitNodeCollector collector,int light,float partial,float pitch,float swing,float equip,
+            net.minecraft.world.item.ItemStack stack){
+        var bus=net.minecraftforge.client.event.RenderHandEvent.BUS;
+        return bus.hasListeners() && bus.post(new net.minecraftforge.client.event.RenderHandEvent(hand,pose,collector,light,partial,pitch,swing,equip,stack));
+    }
     public static void clear(){
+        ((mc.unity.adapter.forge.CancelBus<?>)net.minecraftforge.client.event.RenderHandEvent.BUS).clear();
         bakeries.clear();
         for(var bus:List.of(TickEvent.RenderTickEvent.Pre.BUS,TickEvent.RenderTickEvent.Post.BUS,TextureStitchEvent.Post.BUS,ModelEvent.BakingCompleted.BUS))
             ((mc.unity.adapter.forge.CommandBus<?>)bus).clear();

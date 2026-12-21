@@ -106,7 +106,7 @@ final class ActionPatches {
                 if (cls.equals(LE))
                     b.aload(0).instanceOf(ClassDesc.ofInternalName(P)).ifne(skip);
                 game(b.aload(0).aload(2).fload(3), "attackAmount", hook + "F");
-                b.fstore(3).fload(3).fconst_0().fcmpg().ifge(skip).iconst_0().ireturn();
+                b.fstore(3).fload(3).fconst_0().fcmpl().ifge(skip).iconst_0().ireturn();
                 b.labelBinding(skip);
             });
             patch(plan, cls, "actuallyHurt", dmg + "V", 2, (b, e, k) -> {
@@ -116,7 +116,7 @@ final class ActionPatches {
                     var valid = b.newLabel();
                     b.fload(3)
                         .fconst_0()
-                        .fcmpg()
+                        .fcmpl()
                         .ifgt(valid)
                         .return_()
                         .labelBinding(valid)
@@ -132,7 +132,7 @@ final class ActionPatches {
                     game(b.aload(0).aload(2).fload(3), "damaged", hook + "F");
                     b.fstore(3);
                     var proceed = b.newLabel();
-                    b.fload(3).fconst_0().fcmpg().ifge(proceed).return_().labelBinding(proceed);
+                    b.fload(3).fconst_0().fcmpl().ifge(proceed).return_().labelBinding(proceed);
                     return true;
                 }
                 return false;

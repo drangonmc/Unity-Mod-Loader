@@ -298,6 +298,7 @@ public final class Platforms implements AutoCloseable {
                 boolean clientOnly=e.kind()==Entry.Kind.FORGE && FmlDescriptor.clientSideOnly(jar);
                 if(clientOnly)Content.localResources(e.id());
                 var fabric = NestedArchives.json(jar, "fabric.mod.json");
+                if(LoaderView.upstream() && e.kind()==Entry.Kind.FABRIC)Content.upstreamPack(e.file());
                 if (fabric != null && fabric.has("environment") &&
                     !fabric.get("environment").getAsString().equals("*"))
                     Content.localResources(e.id());
@@ -423,6 +424,7 @@ public final class Platforms implements AutoCloseable {
             mc.unity.adapter.neoforge.Gameplay52.install();
             Events.INIT.listen(ignored -> {
                 try {
+                    if(LoaderView.upstream())mc.unity.adapter.fabric.LoaderView.installRegistryMirror();
                     net.neoforged.neoforge.registries.NeoForgeRegistries.initialize();
                     mc.unity.adapter.neoforge.NeoBiomes.install();
                     LootModifiers.install();
@@ -435,6 +437,7 @@ public final class Platforms implements AutoCloseable {
                         mod.unityPost(event);
                         if(event.unityCommit())Content.include(mod.getModId());
                     }
+                    session.registerWorldContent();
                 } catch (ReflectiveOperationException | IOException e) {
                     throw new IllegalStateException("Platform initialization failed: "+e.getMessage(), e);
                 }
@@ -452,6 +455,11 @@ public final class Platforms implements AutoCloseable {
         }
     }
     static List<Entry> order(Map<String, Entry> mods) throws IOException {
+        var providers=new LinkedHashMap<>(mods);
+        for (var entry: mods.values()) for(String alias:entry.provides()) {
+            var prior=providers.putIfAbsent(alias,entry);
+            if(prior!=null && prior!=entry) throw new IOException("Conflicting providers for "+alias+": "+prior.file()+" and "+entry.file());
+        }
         var frameworks=new HashMap<String,String>();
         for(var entry:mods.values())switch(entry.kind()) {
             case FABRIC -> frameworks.put("fabricloader",FabricAdapter.fixed("fabricloader"));
@@ -462,7 +470,7 @@ public final class Platforms implements AutoCloseable {
         mods.keySet().forEach(k -> edges.put(k, new TreeSet<>()));
         for (var mod : mods.values())
             for (var d : mod.deps()) {
-                var required = mods.get(d.id());
+                var required = providers.get(d.id());
                 if (required == null && frameworks.containsKey(d.id())) {
                     if(mod.kind()==Entry.Kind.FABRIC)FabricAdapter.validate(mod.id(),d,frameworks.get(d.id()));
                     else d.validate(mod.id(),frameworks.get(d.id()));
@@ -479,6 +487,8 @@ public final class Platforms implements AutoCloseable {
                 else
                     d.validate(mod.id(),required.version());
                 if (d.negative()) continue;
+                // Fabric depends is a version requirement, not an entrypoint ordering promise.
+                if(mod.kind()==Entry.Kind.FABRIC && required.kind()==Entry.Kind.FABRIC)continue;
                 switch (d.ordering()) {
                 case "BEFORE" -> edges.get(required.id()).add(mod.id());
                 case "AFTER" -> edges.get(mod.id()).add(required.id());
@@ -593,6 +603,8 @@ public final class Platforms implements AutoCloseable {
                 }
             } finally { net.neoforged.fml.ModLoadingContext.enter(previous); }
         }
+    }
+    private void registerWorldContent() throws ReflectiveOperationException, IOException {
         net.minecraftforge.registries.DataPackRegistryEvent.NewRegistry.fire();
         for (var container : neoContainers.values()) {
             var previous = net.neoforged.fml.ModLoadingContext.enter(container);
@@ -695,7 +707,9 @@ public final class Platforms implements AutoCloseable {
         net.neoforged.neoforge.registries.NeoForgeRegistries.unityModify();
     }
     public void close() throws IOException {
+        mc.unity.adapter.forge.AttachedCapabilities.clear();
         mc.unity.adapter.neoforge.ConditionalData.clear();mc.unity.core.AuxiliaryLights.clear();
+        mc.unity.adapter.fabric.LightEvent.clearAll();
         mc.unity.adapter.fabric.LightRecipes.clear();net.neoforged.neoforge.server.permission.PermissionAPI.unityClose();mc.unity.adapter.forge.SpawnHooks.clear();mc.unity.adapter.neoforge.RecipeSync.clear();mc.unity.adapter.neoforge.CapabilityChanges.clear();net.neoforged.fml.InterModComms.clear();net.minecraftforge.fml.InterModComms.clear();net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent.clear();net.minecraftforge.fml.event.lifecycle.InterModProcessEvent.clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.AddPackFindersEvent.BUS).clear();((mc.unity.adapter.forge.CommandBus<?>)net.minecraftforge.event.TagsUpdatedEvent.BUS).clear();net.minecraftforge.fml.ModLoadingStage.clearQueues();net.minecraftforge.registries.RegisterEvent.clear();forgeContexts.clear();forgeById.clear();net.minecraftforge.fml.ModList.clear();net.minecraftforge.common.capabilities.CapabilityManager.clear();
         List<java.io.Closeable> owned;
         synchronized(resources){

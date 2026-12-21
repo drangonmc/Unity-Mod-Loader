@@ -2,6 +2,11 @@ package net.neoforged.neoforge.registries;
 import java.util.function.Supplier;
 import net.minecraft.resources.*;
 public class DeferredHolder<R, T extends R> implements net.minecraft.core.Holder<R>, Supplier<T> {
+    @Override public boolean equals(Object other) {
+        return other==this || other instanceof net.minecraft.core.Holder<?> holder &&
+            holder.kind()==net.minecraft.core.Holder.Kind.REFERENCE && holder.unwrapKey().orElse(null)==key;
+    }
+    @Override public int hashCode(){return key.hashCode();}
     final ResourceKey<R> key;
     final Supplier<? extends T> factory;
     T value;

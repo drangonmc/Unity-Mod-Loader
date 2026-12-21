@@ -45,7 +45,7 @@ public final class Diagnostics {
         if(Files.isRegularFile(last))try(var reader=Files.newBufferedReader(last,StandardCharsets.UTF_8)){
             lines.add("Last recorded startup failure:");
             for(int i=0;i<30;i++){String value=reader.readLine();if(value==null)break;
-                if(SYMBOL.matcher(value).matches() || value.matches("Startup exception: [A-Za-z0-9_.$]+"))lines.add(value);}
+                if(!value.isBlank())lines.add(value);}
         }
         lines.add("Compatibility messages from latest.log: "+notices.size());lines.addAll(notices);
         var out=game.toAbsolutePath().normalize().resolve("unity-diagnostics.txt");

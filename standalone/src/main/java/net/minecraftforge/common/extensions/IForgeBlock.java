@@ -34,7 +34,7 @@ public interface IForgeBlock extends mc.unity.adapter.common.Mining.MiningBlock 
         } else if (ToolActions.AXE_SCRAPE == toolAction) {
             return WeatheringCopper.getPrevious(state).orElse(null);
         } else if (ToolActions.AXE_WAX_OFF == toolAction) {
-            return Optional.ofNullable(HoneycombItem.WAX_OFF_BY_BLOCK.get().get(state.getBlock())).map(block -> block.withPropertiesOf(state)).orElse(null);
+            return mc.unity.adapter.neoforge.DataMaps.unwax(state).orElse(null);
         } else if (ToolActions.SHOVEL_FLATTEN == toolAction) {
             return mc.unity.adapter.forge.ToolUse53.flatten(state);
         } else if (ToolActions.HOE_TILL == toolAction) {

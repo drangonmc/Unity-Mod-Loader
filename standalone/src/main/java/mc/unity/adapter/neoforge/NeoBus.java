@@ -202,8 +202,15 @@ public final class NeoBus implements IEventBus {
                                             var event = new AddServerReloadListenersEvent(
                                                 r.resources(), r.registries(), new HashMap<>());
                                             post(event);
+                                            var combined = new java.util.ArrayList<>(event.unityOrder());
+                                            // Retain listeners inserted before this event at their position relative to vanilla.
+                                            net.minecraft.server.packs.resources.PreparableReloadListener next = null;
+                                            for (var existing : r.listeners().reversed()) {
+                                                if (!combined.contains(existing)) combined.add(next == null ? combined.size() : combined.indexOf(next), existing);
+                                                next = existing;
+                                            }
                                             r.listeners().clear();
-                                            r.listeners().addAll(event.unityOrder());
+                                            r.listeners().addAll(combined);
                                         }));
                 supported = true;
             }

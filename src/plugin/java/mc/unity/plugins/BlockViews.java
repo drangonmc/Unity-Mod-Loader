@@ -27,7 +27,8 @@ public final class BlockViews {
         throw Views.unsupported("Material","mapping for " + id);
     }
     public static class Stack extends org.bukkit.inventory.ItemStack {
-        private final net.minecraft.world.item.ItemStack stack;
+        private net.minecraft.world.item.ItemStack stack;
+        private java.util.function.Consumer<net.minecraft.world.item.ItemStack> replace;
         private final Runnable changed;
 
         protected Stack(net.minecraft.world.item.ItemStack stack, Runnable changed) {
@@ -37,6 +38,93 @@ public final class BlockViews {
         }
         static Stack mirror(net.minecraft.world.item.ItemStack stack, Runnable changed) {
             return new Stack(stack, changed);
+        }
+        static Stack mirror(net.minecraft.world.item.ItemStack stack, Runnable dirty,
+                            java.util.function.Consumer<net.minecraft.world.item.ItemStack> setter) {
+            Stack view = new Stack(stack, dirty);
+            view.replace = setter;
+            return view;
+        }
+        @Override public void setType(Material type) {
+            if (type == getType()) return;
+            var item = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.parse(type.getKey().toString())).orElseThrow();
+            stack = stack.transmuteCopy(item, stack.getCount());
+            if (replace != null) replace.accept(stack);
+            changed.run();
+        }
+        @Override public org.bukkit.inventory.ItemStack withType(Material type) {
+            var copy = clone();
+            copy.setType(type);
+            return copy;
+        }
+        @Override public java.util.Map<org.bukkit.enchantments.Enchantment,Integer> getEnchantments() {
+            var meta=getItemMeta();
+            return meta==null?java.util.Map.of():meta.getEnchants();
+        }
+        @Override public int getEnchantmentLevel(org.bukkit.enchantments.Enchantment enchantment) {
+            return getEnchantments().getOrDefault(enchantment,0);
+        }
+        @Override public boolean containsEnchantment(org.bukkit.enchantments.Enchantment enchantment) {
+            return getEnchantments().containsKey(enchantment);
+        }
+        @Override public void addUnsafeEnchantment(org.bukkit.enchantments.Enchantment enchantment, int level) {
+            var meta=getItemMeta();
+            if (meta!=null && meta.addEnchant(enchantment,level,true)) setItemMeta(meta);
+        }
+        @Override public int removeEnchantment(org.bukkit.enchantments.Enchantment enchantment) {
+            var meta=getItemMeta();
+            if(meta==null)return 0;
+            int previous=meta.getEnchantLevel(enchantment);
+            if(meta.removeEnchant(enchantment))setItemMeta(meta);
+            return previous;
+        }
+        @Override public void removeEnchantments(){
+            stack.remove(net.minecraft.core.component.DataComponents.ENCHANTMENTS);changed.run();
+        }
+        @Override public io.papermc.paper.persistence.PersistentDataContainerView getPersistentDataContainer(){
+            return PersistentTags.item(stack);
+        }
+        @Override public boolean editPersistentDataContainer(java.util.function.Consumer<org.bukkit.persistence.PersistentDataContainer> editor){
+            if(stack.isEmpty())return false;
+            var copy=stack.copy();
+            editor.accept(PersistentTags.item(copy));
+            stack.copyFrom(net.minecraft.core.component.DataComponents.CUSTOM_DATA,copy);
+            changed.run();return true;
+        }
+        @Override public String getTranslationKey(){ return stack.getItem().getDescriptionId(); }
+        @Override public String translationKey(){ return getTranslationKey(); }
+        @Override public net.kyori.adventure.text.Component effectiveName(){ return Host.active().adventure(stack.getHoverName()); }
+        @Override public boolean isRepairableBy(org.bukkit.inventory.ItemStack other){return !stack.isEmpty() && stack.isValidRepairItem(nativeCopy(other));}
+        @Override public int getMaxItemUseDuration(org.bukkit.entity.LivingEntity living) {
+            return stack.isEmpty()?0:stack.getUseDuration((net.minecraft.world.entity.LivingEntity)Host.active().views.nativeEntity(living));
+        }
+        @Override public List<net.kyori.adventure.text.Component> computeTooltipLines(io.papermc.paper.inventory.tooltip.TooltipContext ctx,org.bukkit.entity.Player player){
+            var world=Host.active().game.overworld();
+            var viewer=player==null?null:(net.minecraft.world.entity.player.Player)Host.active().views.nativeEntity(player);
+            var flags=ctx.isAdvanced()?net.minecraft.world.item.TooltipFlag.Default.ADVANCED:net.minecraft.world.item.TooltipFlag.Default.NORMAL;
+            return stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(world),viewer,ctx.isCreative()?flags.asCreative():flags)
+                .stream().map(Host.active()::adventure).toList();
+        }
+        @Override public java.util.Map<String,Object> serialize(){return StackComponents.serialize(stack);}
+        @Override public <T>T getData(io.papermc.paper.datacomponent.DataComponentType.Valued<T> key){return StackComponents.get(stack,key);}
+        @Override public boolean hasData(io.papermc.paper.datacomponent.DataComponentType key){return stack.has(StackComponents.type(key));}
+        @Override public Set<io.papermc.paper.datacomponent.DataComponentType> getDataTypes(){return StackComponents.keys(stack);}
+        @Override public <T>void setData(io.papermc.paper.datacomponent.DataComponentType.Valued<T> key,T value){StackComponents.set(stack,key,value);changed.run();}
+        @Override public void setData(io.papermc.paper.datacomponent.DataComponentType.NonValued key){StackComponents.flag(stack,key);changed.run();}
+        @Override public void unsetData(io.papermc.paper.datacomponent.DataComponentType key){stack.remove(StackComponents.type(key));changed.run();}
+        @Override public void resetData(io.papermc.paper.datacomponent.DataComponentType key){stack.copyFrom(StackComponents.type(key),stack.getPrototype());changed.run();}
+        @Override public boolean isDataOverridden(io.papermc.paper.datacomponent.DataComponentType key){return stack.getComponentsPatch().entrySet().stream().anyMatch(e->e.getKey()==StackComponents.type(key));}
+        @Override public void copyDataFrom(org.bukkit.inventory.ItemStack other,java.util.function.Predicate<io.papermc.paper.datacomponent.DataComponentType> filter){
+            var from=nativeCopy(other);
+            var all=new LinkedHashSet<>(getDataTypes());all.addAll(StackComponents.keys(from));
+            for(var key:all)if(filter.test(key))stack.copyFrom(StackComponents.type(key),from);
+            changed.run();
+        }
+        @Override public boolean matchesWithoutData(org.bukkit.inventory.ItemStack other,Set<io.papermc.paper.datacomponent.DataComponentType> excluded,boolean ignoreCount){
+            var left=stack.copy();var right=nativeCopy(other);
+            if(!ignoreCount && left.getCount()!=right.getCount())return false;
+            for(var key:excluded){var type=StackComponents.type(key);left.remove(type);right.remove(type);}
+            return net.minecraft.world.item.ItemStack.isSameItemSameComponents(left,right);
         }
         Stack(net.minecraft.world.item.ItemStack original) {
             this(original.copy(), () -> {});

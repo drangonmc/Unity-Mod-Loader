@@ -48,5 +48,14 @@ final class AsyncTasks implements AsyncScheduler,AutoCloseable {
     public ScheduledTask runDelayed(Plugin p,Consumer<ScheduledTask> a,long delay,TimeUnit unit){return enqueue(p,a,delay,0,unit);}
     public ScheduledTask runAtFixedRate(Plugin p,Consumer<ScheduledTask> a,long delay,long period,TimeUnit unit){if(period<=0)throw new IllegalArgumentException("period");return enqueue(p,a,delay,period,unit);}
     public void cancelTasks(Plugin p){for(var job:jobs)if(job.plugin==p)job.cancel();}
-    public void close(){for(var job:jobs)job.cancel();pool.shutdown();}
+    public void close(){
+        for(var job:jobs)job.cancel();
+        pool.shutdown();
+        try {
+            if(!pool.awaitTermination(30,TimeUnit.SECONDS)) {
+                pool.shutdownNow();
+                if(!pool.awaitTermination(5,TimeUnit.SECONDS))Host.LOG.warning("Paper async tasks still running after shutdown");
+            }
+        } catch(InterruptedException e){pool.shutdownNow();Thread.currentThread().interrupt();}
+    }
 }

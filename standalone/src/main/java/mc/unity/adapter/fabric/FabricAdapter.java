@@ -11,7 +11,7 @@ public final class FabricAdapter {
     public static String fixed(String key) {
         return switch (key) {
             case "minecraft" -> "26.2";
-            case "java" -> "25";
+            case "java" -> System.getProperty("java.version");
             case "fabricloader" -> "0.19.5";
             case "fabric", "fabric-api" -> "0.161.0+26.2";
             case "fabric-lifecycle-events-v1" -> "4.1.4+29b6eb019e";
@@ -44,7 +44,7 @@ public final class FabricAdapter {
                        .getAsJsonObject();
         }
         String env = json.has("environment") ? json.get("environment").getAsString() : "*";
-        if (!env.equals("*") && !env.equals(side.toLowerCase(Locale.ROOT)))
+        if (!env.isEmpty() && !env.equals("*") && !env.equals(side.toLowerCase(Locale.ROOT)))
             return null;
         String id = json.get("id").getAsString();
         var names = new ArrayList<String>();
@@ -105,7 +105,14 @@ public final class FabricAdapter {
                 else deps.add(dep);
             }
         }
-        return new Entry(id, json.get("version").getAsString(), names, Entry.Kind.FABRIC, file, deps, sided);
+        return new Entry(id, json.get("version").getAsString(), names, Entry.Kind.FABRIC, file, deps, sided, aliases(json));
+    }
+    public static List<String> aliases(JsonObject metadata) {
+        var ids=new LinkedHashSet<String>();
+        if(metadata.has("provides"))
+            for(var elem:metadata.getAsJsonArray("provides"))ids.add(elem.getAsString());
+        if("fabric-api".equals(metadata.get("id").getAsString()))ids.add("fabric");
+        return List.copyOf(ids);
     }
     public static void validate(String owner,FmlDescriptor.Dependency dep,String version) throws IOException {
         if(!dep.negative()){FabricVersions.check(version,dep.range());return;}

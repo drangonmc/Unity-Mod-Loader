@@ -59,15 +59,74 @@ public final class ProtectionHooks {
         if(source!=null)reason=source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)?"EXPLOSION":source.getEntity()!=null || source.getDirectEntity()!=null?"ENTITY":"DEFAULT";
         return host.hangingBreak(entity,source,reason);
     }
+    private static final ThreadLocal<DropSource> origin=new ThreadLocal<>();
+    private static final class DropSource {
+        final ServerPlayer player;
+        boolean denied;
+        DropSource(ServerPlayer player){this.player=player;}
+    }
+    public static boolean menuDrop(net.minecraft.world.entity.player.Player user,net.minecraft.world.item.ItemStack stack,boolean random,
+                                   net.minecraft.world.inventory.AbstractContainerMenu menu,int slot,net.minecraft.world.inventory.ContainerInput input){
+        if(!(user instanceof ServerPlayer player) || ServerHooks.pluginHost()==null){
+            user.drop(stack,random);return true;
+        }
+        var previous=origin.get();var source=new DropSource(player);origin.set(source);
+        var offered=stack.copy();
+        try {user.drop(stack,random);}finally{if(previous==null)origin.remove();else origin.set(previous);}
+        if(!source.denied)return true;
+        if(input==net.minecraft.world.inventory.ContainerInput.PICKUP && slot<0){
+            var cursor=menu.getCarried();
+            if(cursor!=stack) {
+                if(cursor.isEmpty())menu.setCarried(offered);
+                else if(net.minecraft.world.item.ItemStack.isSameItemSameComponents(cursor,offered))cursor.grow(offered.getCount());
+                else refund(player,offered);
+            }
+        }else if(input==net.minecraft.world.inventory.ContainerInput.THROW && slot>=0 && slot<menu.slots.size()){
+            var target=menu.getSlot(slot);var current=target.getItem();
+            if(current.isEmpty())target.setByPlayer(offered);
+            else if(net.minecraft.world.item.ItemStack.isSameItemSameComponents(current,offered) && current.getCount()+offered.getCount()<=target.getMaxStackSize(offered)){
+                current.grow(offered.getCount());target.setChanged();
+            }else refund(player,offered);
+        }else refund(player,offered);
+        menu.sendAllDataToRemote();
+        return false;
+    }
+    public static final mc.unity.core.Attachments.Key<List<net.minecraft.world.item.ItemStack>> REFUNDS=new mc.unity.core.Attachments.Key<>(){
+        public net.minecraft.resources.Identifier id(){return net.minecraft.resources.Identifier.parse("unity:pending_item_returns");}
+        public com.mojang.serialization.Codec<List<net.minecraft.world.item.ItemStack>> codec(){return net.minecraft.world.item.ItemStack.CODEC.listOf();}
+        public boolean copyOnDeath(){return true;}
+    };
+    private static void refund(ServerPlayer player,net.minecraft.world.item.ItemStack stack){
+        player.getInventory().add(stack);
+        if(stack.isEmpty())return;
+        var owner=(mc.unity.core.Attachments.Owner)player;
+        var pending=mc.unity.core.Attachments.find(owner,REFUNDS);
+        var next=pending==null?new ArrayList<net.minecraft.world.item.ItemStack>():new ArrayList<>(pending);
+        next.add(stack.copy());mc.unity.core.Attachments.set(owner,REFUNDS,List.copyOf(next));
+    }
+    public static void returnPending(ServerPlayer player){
+        var owner=(mc.unity.core.Attachments.Owner)player;
+        var pending=mc.unity.core.Attachments.find(owner,REFUNDS);
+        if(pending==null || pending.isEmpty())return;
+        var next=new ArrayList<net.minecraft.world.item.ItemStack>();boolean changed=false;
+        for(var item:pending){
+            var remaining=item.copy();player.getInventory().add(remaining);
+            if(remaining.getCount()!=item.getCount())changed=true;
+            if(!remaining.isEmpty())next.add(remaining);
+        }
+        if(changed)mc.unity.core.Attachments.set(owner,REFUNDS,next.isEmpty()?null:List.copyOf(next));
+    }
     public static boolean drop(ItemEntity item,LivingEntity actor){
         var host=ServerHooks.pluginHost();
         if(host==null || !(actor instanceof ServerPlayer player) || player.isDeadOrDying())return true;
         var original=item.getItem().copy();
         if(host.dropItem(player,item))return true;
+        var source=origin.get();
+        if(source!=null && source.player==player){source.denied=true;return false;}
         var bag=player.getInventory();var selected=bag.getSelectedItem();
         if(selected.isEmpty())bag.setItem(bag.getSelectedSlot(),original);
         else if(net.minecraft.world.item.ItemStack.isSameItemSameComponents(selected,original) && selected.getCount()+original.getCount()<=selected.getMaxStackSize())selected.grow(original.getCount());
-        else bag.add(original);
+        else refund(player,original);
         if(player.connection!=null)player.containerMenu.sendAllDataToRemote();
         return false;
     }

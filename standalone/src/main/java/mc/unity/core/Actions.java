@@ -268,7 +268,7 @@ public final class Actions {
     }
     private static void resyncEntity(Player actor, Entity entity) {
         resync(actor);
-        if (actor instanceof net.minecraft.server.level.ServerPlayer sp && entity instanceof
+        if (actor instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null && entity instanceof
                                                                                LivingEntity living) {
             var list = new java.util.ArrayList<com.mojang.datafixers.util.Pair<
                 net.minecraft.world.entity.EquipmentSlot, net.minecraft.world.item.ItemStack>>();
@@ -311,7 +311,7 @@ public final class Actions {
         e.source = source;
         e.amount = amount;
         post(e);
-        if (e.cancelled && target instanceof net.minecraft.server.level.ServerPlayer sp) {
+        if (e.cancelled && target instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null) {
             var f = sp.getFoodData();
             sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHealthPacket(
                 sp.getHealth(), f.getFoodLevel(), f.getSaturationLevel()));

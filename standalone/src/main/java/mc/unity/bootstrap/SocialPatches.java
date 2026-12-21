@@ -29,6 +29,21 @@ final class SocialPatches {
         });
     }
     static void add(TransformPlan plan){
+        var suggestionPacket="Lnet/minecraft/network/protocol/game/ServerboundCommandSuggestionPacket;";
+        invoke(plan,GAME,"handleCustomCommandSuggestions","net/minecraft/network/protocol/PacketUtils","ensureRunningOnSameThread",
+            "(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V",
+            (code,call)->{var vanilla=code.newLabel();code.with(call).aload(0).aload(1).invokestatic(HOOK,"suggestions",sig("(L"+GAME+";"+suggestionPacket+")Z")).ifeq(vanilla).return_().labelBinding(vanilla);});
+        String commands="net/minecraft/commands/Commands";
+        String rootNode="Lcom/mojang/brigadier/tree/RootCommandNode;", inspector="Lnet/minecraft/network/protocol/game/ClientboundCommandsPacket$NodeInspector;";
+        invoke(plan,commands,"sendCommands",commands,"fillUsableCommands",
+            "(Lcom/mojang/brigadier/tree/CommandNode;Lcom/mojang/brigadier/tree/CommandNode;Ljava/lang/Object;Ljava/util/Map;)V",
+            (code,call)->{
+                int map=code.allocateLocal(TypeKind.REFERENCE),source=code.allocateLocal(TypeKind.REFERENCE),root=code.allocateLocal(TypeKind.REFERENCE);
+                var vanilla=code.newLabel();
+                code.astore(map).astore(source).dup().astore(root).aload(source).aload(map).with(call)
+                    .aload(1).aload(root).checkcast(ClassDesc.ofDescriptor(rootNode)).getstatic(ClassDesc.ofInternalName(commands),"COMMAND_NODE_INSPECTOR",ClassDesc.ofDescriptor(inspector))
+                    .invokestatic(HOOK,"commandTree",sig("("+P+rootNode+inspector+")Z")).ifeq(vanilla).return_().labelBinding(vanilla);
+            });
         String consoleDescriptor="(Lnet/minecraft/commands/CommandSourceStack;Ljava/lang/String;)V";
         for(boolean remote:List.of(false,true)){
             var target=remote?MethodTarget.callback("runCommand","performPrefixedCommand"):MethodTarget.named("handleConsoleInputs");

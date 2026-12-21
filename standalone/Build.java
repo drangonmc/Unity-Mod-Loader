@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.6.2-Beta";
+    static final String VERSION = "0.6.3-Beta";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -188,7 +188,8 @@ class Build {
                     Path staged = Files.createTempFile(release, file.getFileName().toString(), ".tmp");
                     try {
                         Files.copy(file, staged, StandardCopyOption.REPLACE_EXISTING);
-                        Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                        try {Files.move(staged,target,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
+                        catch(AtomicMoveNotSupportedException unsupported){Files.move(staged,target,StandardCopyOption.REPLACE_EXISTING);}
                     } finally {
                         Files.deleteIfExists(staged);
                     }

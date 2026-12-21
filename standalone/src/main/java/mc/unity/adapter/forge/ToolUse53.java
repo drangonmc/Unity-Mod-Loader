@@ -13,7 +13,11 @@ public final class ToolUse53 {
     public interface Stack {boolean canPerformAction(ToolAction action);}
     public interface Tables {Map<?,?> unityToolTable();}
     public static boolean allowed(ItemStack stack,ToolAction action){return ((Stack)(Object)stack).canPerformAction(action);}
-    public static BlockState stripped(BlockState s){var block=(Block)((Tables)Items.IRON_AXE).unityToolTable().get(s.getBlock());return block==null?null:block.defaultBlockState().setValue(RotatedPillarBlock.AXIS,s.getValue(RotatedPillarBlock.AXIS));}
+    public static BlockState stripped(BlockState s){
+        var rule=(net.neoforged.neoforge.registries.datamaps.builtin.Strippable)mc.unity.adapter.neoforge.DataMaps.holder(
+            s.getBlock().builtInRegistryHolder(),net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps.STRIPPABLES);
+        if(rule!=null)return rule.strippedBlock().withPropertiesOf(s);
+        var block=(Block)((Tables)Items.IRON_AXE).unityToolTable().get(s.getBlock());return block==null?null:block.defaultBlockState().setValue(RotatedPillarBlock.AXIS,s.getValue(RotatedPillarBlock.AXIS));}
     public static BlockState flatten(BlockState s){return (BlockState)((Tables)Items.IRON_SHOVEL).unityToolTable().get(s.getBlock());}
     public static BlockState state(BlockState s,UseOnContext ctx,ToolAction action,boolean simulate){
         var block=(IForgeBlock)s.getBlock();
@@ -39,7 +43,7 @@ public final class ToolUse53 {
         if (ctx!=null) return Optional.ofNullable(state(s,ctx,action,false));
         if (action==ToolActions.AXE_STRIP) return Optional.ofNullable(stripped(s));
         if (action==ToolActions.AXE_SCRAPE) return WeatheringCopper.getPrevious(s);
-        return Optional.ofNullable(HoneycombItem.WAX_OFF_BY_BLOCK.get().get(s.getBlock())).map(b->b.withPropertiesOf(s));
+        return mc.unity.adapter.neoforge.DataMaps.unwax(s);
     }
     public static BlockState shovel(UseOnContext ctx){return state(ctx.getLevel().getBlockState(ctx.getClickedPos()),ctx,ToolActions.SHOVEL_FLATTEN,false);}
     public static Pair<Predicate<UseOnContext>,Consumer<UseOnContext>> hoe(UseOnContext ctx){

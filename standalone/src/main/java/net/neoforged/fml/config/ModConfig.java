@@ -130,7 +130,7 @@ public final class ModConfig {
                 new TomlWriter().write(values,output);
                 String text=output.toString();
                 Files.writeString(stage,text);
-                Files.move(stage, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                mc.unity.bootstrap.StagedFiles.replace(stage,path);
                 return text;
             } finally {
                 Files.deleteIfExists(stage);

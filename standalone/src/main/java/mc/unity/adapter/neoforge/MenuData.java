@@ -60,8 +60,8 @@ public final class MenuData {
         var f=(IContainerFactory<?>)factory;
         Data d;
         synchronized(received){d=received.remove(inv.player);}
-        if(d==null || d.container!=id || !d.menu.equals(BuiltInRegistries.MENU.getKey(type)))return f.create(id,inv,null);
-        var buf=new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(d.bytes),inv.player.registryAccess());
+        boolean matched=d!=null && d.container==id && d.menu.equals(BuiltInRegistries.MENU.getKey(type));
+        var buf=new RegistryFriendlyByteBuf(matched?Unpooled.wrappedBuffer(d.bytes):Unpooled.buffer(0),inv.player.registryAccess());
         try{return f.create(id,inv,buf);}finally{buf.release();}
     }
 }

@@ -92,8 +92,15 @@ final class BukkitViews {
     private SimpleCommandMap commandMap;
     private final SimpleServicesManager services = new SimpleServicesManager();
     private final org.bukkit.plugin.messaging.StandardMessenger messenger = new org.bukkit.plugin.messaging.StandardMessenger();
+    boolean dispatchMapped(CommandSender sender,String line){return commandMap.dispatch(sender,line);}
     void bindCommands(Server server) {
-        commandMap=new SimpleCommandMap(server,host.commands);
+        commandMap=new SimpleCommandMap(server,host.commands){
+            @Override public boolean register(String label,String fallback,Command command) {
+                boolean result=super.register(label,fallback,command);
+                host.bindCommands();
+                return result;
+            }
+        };
         var facade = new SimplePluginManager(server,commandMap);
         var session = new SessionPluginManager(commandMap,manager,facade);
         facade.paperPluginManager = session;
@@ -145,6 +152,7 @@ final class BukkitViews {
             case "getPluginManager" -> manager;
             case "getHelpMap" -> help;
             case "getCommandMap" -> commandMap;
+            case "dispatchCommand" -> host.dispatch((CommandSender)a[0],(String)a[1]);
             case "getTags" -> tags(a[0].toString(),(Class<?>)a[1],null);
             case "getTag" -> tags(a[0].toString(),(Class<?>)a[2],(NamespacedKey)a[1]).stream().findFirst().orElse(null);
             case "createInventory" -> {
@@ -199,6 +207,11 @@ final class BukkitViews {
             case "getPlayer", "getPlayerExact" -> {
                 var p = a[0] instanceof UUID id ? host.game.getPlayerList().getPlayer(id)
                                                 : host.game.getPlayerList().getPlayerByName(a[0].toString());
+                if(p==null && m.equals("getPlayer") && a[0] instanceof String query) {
+                    String prefix=query.toLowerCase(Locale.ROOT);
+                    p=host.game.getPlayerList().getPlayers().stream().filter(candidate->candidate.getGameProfile().name().toLowerCase(Locale.ROOT).startsWith(prefix))
+                        .min(Comparator.comparingInt(candidate->candidate.getGameProfile().name().length())).orElse(null);
+                }
                 yield p == null ? null : player(p);
             }
             case "getSpawnRadius" -> host.game instanceof net.minecraft.server.dedicated.DedicatedServer server ? server.getProperties().spawnProtection.get() : 0;
@@ -400,7 +413,7 @@ final class BukkitViews {
         });
     }
     private final Map<UUID,Player> playerViews=new HashMap<>();
-    private net.minecraft.world.entity.Entity nativeEntity(org.bukkit.entity.Entity entity) {
+    net.minecraft.world.entity.Entity nativeEntity(org.bukkit.entity.Entity entity) {
         var world=entity.getWorld();
         return world instanceof NativeWorldView nativeWorld?nativeWorld.unityLevel().getEntity(entity.getUniqueId()):null;
     }
@@ -411,7 +424,8 @@ final class BukkitViews {
             var current=human.getHandle();
             if(current==p || p.connection!=null && current.connection==p.connection)return cached;
         }
-        java.util.function.Supplier<ServerPlayer> handle=()->p.connection==null?p:p.connection.getPlayer();
+        var connection=p.connection;
+        java.util.function.Supplier<ServerPlayer> handle=connection==null?()->p:connection::getPlayer;
         var view=Views.of(Player.class, p.getGameProfile().name(), p.getUUID(), (method, args) -> {
             var current=handle.get();
             return senderCall(current.createCommandSourceStack(), current, method, args);
@@ -491,6 +505,7 @@ final class BukkitViews {
                 yield null;
             }
             case "getInventory" -> new MenuViews(host,Objects.requireNonNull(p)).bottom;
+            case "performCommand" -> host.dispatch(player(Objects.requireNonNull(p)),(String)a[0]);
             case "getOpenInventory" -> new MenuViews(host,Objects.requireNonNull(p)).view;
             case "getType" -> org.bukkit.entity.EntityType.PLAYER;
             case "isOnline" -> p!=null && host.game.getPlayerList().getPlayer(p.getUUID())==p;

@@ -6,7 +6,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 public interface ILevelExtension {
     default void registerCapabilityListener(BlockPos pos,net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener listener) {
-        mc.unity.adapter.neoforge.CapabilityChanges.listen((net.minecraft.server.level.ServerLevel)this,pos,listener);
+        if (this instanceof net.minecraft.server.level.ServerLevel level)
+            mc.unity.adapter.neoforge.CapabilityChanges.listen(level,pos,listener);
     }
     default void invalidateCapabilities(BlockPos pos) {
         if(this instanceof net.minecraft.server.level.ServerLevel level)mc.unity.adapter.neoforge.CapabilityChanges.changed(level,pos);

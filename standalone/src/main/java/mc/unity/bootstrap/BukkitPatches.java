@@ -306,7 +306,7 @@ final class BukkitPatches {
                             else b.fconst_0();
                             var ok=b.newLabel();
                             b.invokestatic(HOOK,"acceptedDamage",MethodTypeDesc.ofDescriptor("(L"+name+";Lnet/minecraft/world/damagesource/DamageSource;FF)F"))
-                                .fstore(3).fload(3).fconst_0().fcmpg().ifge(ok).iconst_0().ireturn().labelBinding(ok);
+                                .fstore(3).fload(3).fconst_0().fcmpl().ifge(ok).iconst_0().ireturn().labelBinding(ok);
                         }
                     }
                 }));

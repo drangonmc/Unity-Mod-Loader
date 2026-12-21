@@ -58,6 +58,24 @@ public final class WorldProbe {
         p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.APPLE,3));
         var one=p.getInventory().removeItem(p.getInventory().getSelectedSlot(),1);
         require(p.drop(one,false,true)==null && p.getMainHandItem().getCount()==3,"player drop");
+        for(int i=0;i<36;i++)p.getInventory().setItem(i,new ItemStack(Items.STONE,64));
+        var chest=new net.minecraft.world.SimpleContainer(27);
+        var menu=net.minecraft.world.inventory.ChestMenu.threeRows(44,p.getInventory(),chest);
+        p.containerMenu=menu;
+        menu.setCarried(new ItemStack(Items.APPLE,5));
+        for(int button:new int[]{0,1}){
+            menu.clicked(-999,button,net.minecraft.world.inventory.ContainerInput.PICKUP,p);
+            require(menu.getCarried().is(Items.APPLE) && menu.getCarried().getCount()==5,"canceled cursor "+button);
+        }
+        menu.setCarried(ItemStack.EMPTY);
+        chest.setItem(0,new ItemStack(Items.EMERALD,7));
+        for(int button:new int[]{0,1}){
+            menu.clicked(0,button,net.minecraft.world.inventory.ContainerInput.THROW,p);
+            require(chest.getItem(0).is(Items.EMERALD) && chest.getItem(0).getCount()==7,"canceled slot "+button);
+        }
+        for(int i=0;i<36;i++)require(p.getInventory().getItem(i).is(Items.STONE) && p.getInventory().getItem(i).getCount()==64,"full inventory changed");
+        p.containerMenu=p.inventoryMenu;
+        System.out.println("U63_REFUNDS cursor=5 sourceSlot=7 fullSlots=36");
         var piston=at.north(2);var extended=Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING,Direction.NORTH).setValue(PistonBaseBlock.EXTENDED,true);
         w.setBlock(piston,extended,2);extended.triggerEvent(w,piston,1,Direction.NORTH.get3DDataValue());
         require(w.getBlockState(piston).getValue(PistonBaseBlock.EXTENDED),"piston retract");

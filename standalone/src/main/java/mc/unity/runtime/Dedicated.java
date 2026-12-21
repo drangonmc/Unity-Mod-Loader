@@ -4,7 +4,7 @@ import java.nio.file.*;
 import java.util.Properties;
 
 public final class Dedicated {
-    private static Thread serverThread;
+    private static volatile Thread serverThread;
     public static void startedThread(net.minecraft.server.MinecraftServer server) {
         serverThread = server.getRunningThread();
     }

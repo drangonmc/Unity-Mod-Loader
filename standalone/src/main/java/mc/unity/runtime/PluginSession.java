@@ -120,7 +120,7 @@ final class PluginSession implements AutoCloseable {
                         try(var input=Objects.requireNonNull(loader.getResourceAsStream("META-INF/unity/bukkit/"+fields[1]))){
                             Files.copy(input,staged,StandardCopyOption.REPLACE_EXISTING);
                             if(!mc.unity.bootstrap.VanillaBundle.hash(staged).equals(fields[0]))throw new IOException("Invalid embedded library "+fields[1]);
-                            try{Files.move(staged,file,StandardCopyOption.ATOMIC_MOVE);}
+                            try{mc.unity.bootstrap.StagedFiles.install(staged,file);}
                             catch(FileAlreadyExistsException concurrent){ /* Verified below. */ }
                         }finally{Files.deleteIfExists(staged);}
                     }

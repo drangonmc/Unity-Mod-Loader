@@ -123,9 +123,11 @@ public final class DataMaps {
                     var v = e.getValue();
                     if (v.isJsonObject() && !ConditionalData.allows(v.getAsJsonObject(), manager,
                             "neoforge:conditions", "forge:conditions")) continue;
-                    if (v.isJsonObject() && v.getAsJsonObject().has("value"))
-                        v = v.getAsJsonObject().get("value");
-                    T parsed = type.codec().parse(ops, v).getOrThrow();
+                    var decoded = v.isJsonObject() && v.getAsJsonObject().has("value")
+                        ? type.codec().parse(ops,v.getAsJsonObject().get("value")) : type.codec().parse(ops,v);
+                    if(decoded.error().isPresent() && v.isJsonObject() && v.getAsJsonObject().has("value"))
+                        decoded=type.codec().parse(ops,v);
+                    T parsed=decoded.getOrThrow();
                     for (var key : keys(registry, e.getKey()))
                         data.put(key, parsed);
                 }
@@ -183,6 +185,43 @@ public final class DataMaps {
             throw new IllegalArgumentException("Missing mandatory registry data map");
         clientValues = Map.copyOf(result);
     }
+    private record Reverse(Map<?,?> source,Map<net.minecraft.world.level.block.Block,net.minecraft.world.level.block.Block> blocks){}
+    private static final Map<DataMapType<?,?>,Reverse> reverse=new IdentityHashMap<>();
+    public static net.minecraft.world.level.block.Block wax(net.minecraft.world.level.block.Block block){
+        var entry=(net.neoforged.neoforge.registries.datamaps.builtin.Waxable)holder(block.builtInRegistryHolder(),NeoForgeDataMaps.WAXABLES);
+        return entry==null?null:entry.waxed();
+    }
+    public static net.minecraft.world.level.block.Block oxide(net.minecraft.world.level.block.Block block){
+        var entry=(net.neoforged.neoforge.registries.datamaps.builtin.Oxidizable)holder(block.builtInRegistryHolder(),NeoForgeDataMaps.OXIDIZABLES);
+        return entry==null?null:entry.nextOxidationStage();
+    }
+    public static synchronized net.minecraft.world.level.block.Block previous(net.minecraft.world.level.block.Block block,boolean wax){
+        var type=wax?NeoForgeDataMaps.WAXABLES:NeoForgeDataMaps.OXIDIZABLES;
+        var entries=all(type);
+        var cached=reverse.get(type);
+        if(cached==null || cached.source!=entries){
+            var inverse=new IdentityHashMap<net.minecraft.world.level.block.Block,net.minecraft.world.level.block.Block>();
+            for(var row:entries.entrySet()){
+                var to=row.getValue() instanceof net.neoforged.neoforge.registries.datamaps.builtin.Waxable w?w.waxed():
+                    ((net.neoforged.neoforge.registries.datamaps.builtin.Oxidizable)row.getValue()).nextOxidationStage();
+                inverse.put(to,net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(row.getKey().identifier()));
+            }
+            cached=new Reverse(entries,inverse);reverse.put(type,cached);
+        }
+        return cached.blocks.get(block);
+    }
+    public static java.util.Optional<net.minecraft.world.level.block.state.BlockState> unwax(net.minecraft.world.level.block.state.BlockState state){
+        var block=previous(state.getBlock(),true);
+        if(block==null)block=net.minecraft.world.item.HoneycombItem.WAX_OFF_BY_BLOCK.get().get(state.getBlock());
+        return Optional.ofNullable(block).map(b->b.withPropertiesOf(state));
+    }
+    public static net.minecraft.world.level.block.Block materialTransition(
+            Map<net.minecraft.world.level.block.Block,net.minecraft.world.level.block.Block> vanilla,
+            net.minecraft.world.level.block.Block block,int operation){
+        var value=switch(operation){case 0->wax(block);case 1->oxide(block);case 2->previous(block,false);
+            default->throw new IllegalArgumentException("Unknown transition "+operation);};
+        return value!=null?value:vanilla.get(block);
+    }
     public static boolean compostable(net.minecraft.world.item.ItemStack stack) { return compost(stack)>=0; }
     public static float compost(net.minecraft.world.item.ItemStack item){
         var value=(net.neoforged.neoforge.registries.datamaps.builtin.Compostable)holder(item.typeHolder(),NeoForgeDataMaps.COMPOSTABLES);
@@ -194,11 +233,12 @@ public final class DataMaps {
     public static Object lookup(DataMapType<?, ?> type, ResourceKey<?> key) { return all(type).get(key); }
     public static Map<ResourceKey<?>, Object> all(DataMapType<?, ?> type) {
         var server=currentServer;
-        var values=server!=null && (server.isDedicatedServer() || server.isSameThread()) ? serverValues : clientValues;
+        var values=server!=null ? serverValues : clientValues;
         return values.getOrDefault(type, Map.of());
     }
     public static void close() {
         types.clear();
+        synchronized(DataMaps.class){reverse.clear();}
         clearWorld();clearClient();
     }
     public static void clearClient(){clientValues=Map.of();}

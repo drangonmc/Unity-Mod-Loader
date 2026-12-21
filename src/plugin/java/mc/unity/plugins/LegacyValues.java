@@ -5,6 +5,18 @@ import net.minecraft.util.datafix.fixes.*;
 
 final class LegacyValues {
     static UnsafeValues create(){return Views.of(UnsafeValues.class,"unsafe values",(method,args)->{
+        if (method.equals("deserializeStack")) return StackComponents.deserialize((java.util.Map<?,?>)args[0]);
+        if (method.equals("get") && args.length==2) {
+            if(args[0] instanceof io.papermc.paper.registry.RegistryKey<?> kind && args[1] instanceof NamespacedKey key)
+                return io.papermc.paper.registry.RegistryAccess.registryAccess().getRegistry((io.papermc.paper.registry.RegistryKey)kind).get(key);
+            if(args[0] instanceof Class<?> type && args[1] instanceof String name) {
+                if(type==Sound.class) {
+                    var sound=Bukkit.getRegistry(Sound.class).stream().filter(v->v.name().equalsIgnoreCase(name)).findFirst();
+                    if(sound.isPresent())return sound.get().getKey().toString();
+                }
+                return name;
+            }
+        }
         if (method.equals("getDataVersion"))return net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version();
         if (method.equals("fromLegacy")) {
             Material m=args[0] instanceof MaterialData d ? d.getItemType() : (Material)args[0];

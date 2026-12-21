@@ -39,8 +39,7 @@ public final class ModDiagnostics {
             Path stage = Files.createTempFile(dir, ".unity-diagnostic-", ".tmp");
             try {
                 Files.writeString(stage, report, StandardCharsets.UTF_8);
-                Files.move(stage, dir.resolve("unity-mod-error.txt"), StandardCopyOption.ATOMIC_MOVE,
-                           StandardCopyOption.REPLACE_EXISTING);
+                StagedFiles.replace(stage,dir.resolve("unity-mod-error.txt"));
             } finally {
                 Files.deleteIfExists(stage);
             }

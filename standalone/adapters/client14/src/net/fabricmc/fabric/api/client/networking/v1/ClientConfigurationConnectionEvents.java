@@ -59,7 +59,7 @@ public final class ClientConfigurationConnectionEvents {
                                                     (Minecraft)p.unity$executor()));
     }
     private static void connectReady() {
-        ConfigurationNetwork.CLIENT_COMPLETE.listen(
+        ConfigurationNetwork.CLIENT_READY.listen(
             p
             -> READY.invoker().onConfigurationReady((ClientConfigurationPacketListenerImpl)p,
                                                     (Minecraft)p.unity$executor()));

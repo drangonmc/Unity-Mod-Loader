@@ -47,7 +47,7 @@ public final class Host implements PluginHost, BukkitProtection {
     public boolean creature(net.minecraft.world.entity.Entity entity,String reason){return gameplay.creature(entity,reason);}
     public List<net.minecraft.core.BlockPos> explode(net.minecraft.world.level.ServerExplosion e,List<net.minecraft.core.BlockPos> blocks){return gameplay.explode(e,blocks);}
     private final PlayerLife life=new PlayerLife(this);
-    private final Map<net.minecraft.world.inventory.AbstractContainerMenu,net.minecraft.network.chat.Component> menuTitles=new WeakHashMap<>();
+    final Map<net.minecraft.world.inventory.AbstractContainerMenu,net.minecraft.network.chat.Component> menuTitles=new WeakHashMap<>();
     void clearMove(ServerPlayer p){playerEvents.forget(p.getUUID());}
     net.kyori.adventure.text.Component adventure(net.minecraft.network.chat.Component c){return playerEvents.adventure(c);}
     public boolean playerDying(ServerPlayer p,net.minecraft.world.damagesource.DamageSource s){return life.dying(p,s);}
@@ -57,6 +57,14 @@ public final class Host implements PluginHost, BukkitProtection {
     public net.minecraft.network.chat.Component deathMessage(ServerPlayer p,net.minecraft.network.chat.Component c){return life.message(p,c);}
     public void restored(ServerPlayer p,ServerPlayer old,boolean alive){life.restored(p,old,alive);}
     public net.minecraft.world.level.portal.TeleportTransition respawning(ServerPlayer p,net.minecraft.world.level.portal.TeleportTransition t,boolean alive){return life.respawn(p,t,alive);}
+    private final CommandSuggestions commandEvents=new CommandSuggestions(this);
+    public boolean suggestions(ServerPlayer player,net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket request,Runnable fallback){
+        return views!=null && commandEvents.suggest(player,request,fallback);
+    }
+    public boolean sendCommandTree(ServerPlayer player,com.mojang.brigadier.tree.RootCommandNode<CommandSourceStack> root,
+            net.minecraft.network.protocol.game.ClientboundCommandsPacket.NodeInspector<CommandSourceStack> inspector){
+        return views!=null && commandEvents.tree(player,root,inspector);
+    }
     public void worldChanged(ServerPlayer player,ServerLevel from){
         if(views!=null && org.bukkit.event.player.PlayerChangedWorldEvent.getHandlerList().getRegisteredListeners().length!=0)
             fire(new org.bukkit.event.player.PlayerChangedWorldEvent(views.player(player),views.world(from)));
@@ -232,7 +240,7 @@ public final class Host implements PluginHost, BukkitProtection {
             var plugin=loader.plugin;
             disable(plugin);
             HandlerList.unregisterAll(plugin);
-            commands.values().removeIf(command->command instanceof PluginCommand c && c.getPlugin()==plugin);
+            commands.values().removeIf(command->commandOwner(command)==plugin);
             paper.removeIf(row->row.plugin==plugin);
         }
         providers.values().removeIf(value->value==loader);
@@ -252,7 +260,7 @@ public final class Host implements PluginHost, BukkitProtection {
                 thread.setContextClassLoader(cl);
                 enabled.add(cl.plugin);
                 cl.enable();
-                if(!cl.plugin.isEnabled())continue;
+                if(!cl.plugin.isEnabled()){disable(cl.plugin);continue;}
                 fire(new org.bukkit.event.server.PluginEnableEvent(cl.plugin));
                 LOG.info("Enabled " + f.name() + " " + f.description().getVersion());
             } catch(Throwable failure){failPlugin(f,failure);}
@@ -310,17 +318,37 @@ public final class Host implements PluginHost, BukkitProtection {
             throw Views.unsupported("Paper lifecycle", m);
         });
     }
+    private Plugin commandOwner(Command command) {
+        if (command instanceof org.bukkit.command.PluginIdentifiableCommand identified) return identified.getPlugin();
+        if (command.getClass().getClassLoader() instanceof PluginFile.Loader loader) return loader.plugin;
+        return null;
+    }
+    void bindCommands() {
+        if(dispatcher==null)return;
+        for (var entry : List.copyOf(commands.entrySet())) {
+            var cmd=entry.getValue(); var name=entry.getKey(); var owner=commandOwner(cmd);
+            if(owner==null || !owner.isEnabled())continue;
+            register(name,owner,cmd::testPermissionSilent,
+                (source,args)->cmd.execute(views.sender(source),name,args)?1:0,
+                (source,args)->cmd.tabComplete(views.sender(source),name,args));
+        }
+    }
+    boolean dispatch(CommandSender sender,String line) {
+        if (line.isBlank())return false;
+        var player=sender instanceof org.bukkit.entity.Player p?game.getPlayerList().getPlayer(p.getUniqueId()):null;
+        if (player==null && !(sender instanceof org.bukkit.command.ConsoleCommandSender))
+            return views.dispatchMapped(sender,line);
+        var source=player==null?game.createCommandSourceStack():player.createCommandSourceStack();
+        var name=line.split(" ",2)[0];
+        if(dispatcher==null || dispatcher.getRoot().getChild(name)==null)return views.dispatchMapped(sender,line);
+        game.getCommands().performPrefixedCommand(source,line);
+        return true;
+    }
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void bind() {
-        for (var entry : commands.entrySet()) {
-            var cmd = entry.getValue();
-            var name = entry.getKey();
-            if(!(cmd instanceof PluginCommand pc) || !pc.getPlugin().isEnabled())continue;
-            register(name, pc.getPlugin(),cmd::testPermissionSilent,
-                     (source, args) -> cmd.execute(views.sender(source), name, args) ? 1 : 0,
-                     (source,args)->cmd.tabComplete(views.sender(source),name,args));
-        }
-        for (var entry : paper) {
+        bindCommands();
+        for (var entry : List.copyOf(paper)) {
+            if(!entry.plugin.isEnabled())continue;
             var registrar =
                 Views.of(io.papermc.paper.command.brigadier.Commands.class, "Paper commands", (m, a) -> {
                     if(m.equals("register")){
@@ -630,7 +658,10 @@ public final class Host implements PluginHost, BukkitProtection {
         return enabled.stream().map(JavaPlugin::getName).toList();
     }
     void disable(JavaPlugin plugin){
-        if(!enabled.remove(plugin))return;
+        boolean active=enabled.remove(plugin);
+        paper.removeIf(entry->entry.plugin==plugin);
+        commands.values().removeIf(command->commandOwner(command)==plugin);
+        if(views==null)return;
         if(dispatcher!=null)for(var name:List.copyOf(boundCommands.keySet())){
             if(boundCommands.get(name)!=plugin)continue;
             dropLiteral(dispatcher.getRoot(),name);boundCommands.remove(name);
@@ -638,7 +669,7 @@ public final class Host implements PluginHost, BukkitProtection {
         }
         long start=Boolean.getBoolean("mc.unity.shutdownDiagnostics")?System.nanoTime():0;
         try{
-            fire(new org.bukkit.event.server.PluginDisableEvent(plugin));
+            if(active)fire(new org.bukkit.event.server.PluginDisableEvent(plugin));
         }finally{
             try{plugin.setEnabled(false);}
             catch(Throwable problem){mc.unity.core.Events.shutdownFailure(plugin.getName(),problem);}
@@ -667,6 +698,7 @@ public final class Host implements PluginHost, BukkitProtection {
         if (closed)
             return;
         closed = true;
+        commandEvents.close();
         if (detachRespawn != null) {detachRespawn.run();detachRespawn=null;}
         if (detachGameplay != null) {
             detachGameplay.run();

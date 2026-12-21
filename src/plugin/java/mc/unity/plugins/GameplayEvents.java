@@ -60,6 +60,13 @@ final class GameplayEvents implements Actions.Adapter {
                 a.experience = event.getExpToDrop();
         }
         case PLACE -> {
+            // Item interactions that modify the clicked block have their own interaction events.
+            var itemType=a.usedStack.getItem();
+            if (a.changes.size()==1 && a.pos.equals(a.against) &&
+                    (itemType instanceof net.minecraft.world.item.AxeItem || itemType instanceof net.minecraft.world.item.HoeItem ||
+                     itemType instanceof net.minecraft.world.item.ShovelItem || itemType instanceof net.minecraft.world.item.HoneycombItem))
+                break;
+            if(itemType instanceof net.minecraft.world.item.BoneMealItem)break;
             var snapshots = a.changes.stream().map(c -> blocks.snapshot(level, c.pos(), c.old())).toList();
             var against = blocks.block(level, a.against);
             var item = new BlockViews.Stack(a.usedStack);

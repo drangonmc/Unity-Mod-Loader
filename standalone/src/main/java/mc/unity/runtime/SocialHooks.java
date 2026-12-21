@@ -15,6 +15,20 @@ public final class SocialHooks {
         var host=ServerHooks.pluginHost();
         if(host==null || !host.chat(sender,message,bound)) list.broadcastChatMessage(message,sender,bound);
     }
+    private static final ThreadLocal<Boolean> vanillaSuggestions=new ThreadLocal<>();
+    public static boolean suggestions(net.minecraft.server.network.ServerGamePacketListenerImpl listener,
+            net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket packet){
+        var host=ServerHooks.pluginHost();
+        return host!=null && vanillaSuggestions.get()==null && host.suggestions(listener.getPlayer(),packet,()->{
+            vanillaSuggestions.set(true);
+            try{listener.handleCustomCommandSuggestions(packet);}finally{vanillaSuggestions.remove();}
+        });
+    }
+    public static boolean commandTree(ServerPlayer player,com.mojang.brigadier.tree.RootCommandNode<CommandSourceStack> root,
+            net.minecraft.network.protocol.game.ClientboundCommandsPacket.NodeInspector<CommandSourceStack> inspector){
+        var host=ServerHooks.pluginHost();
+        return host!=null && host.sendCommandTree(player,root,inspector);
+    }
     public static String consoleCommand(CommandSourceStack source,String command,boolean remote) {
         var host=ServerHooks.pluginHost();
         return host==null ? command : host.consoleCommand(source,command,remote);

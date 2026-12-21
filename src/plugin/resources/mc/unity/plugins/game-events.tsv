@@ -59,3 +59,5 @@ player.PlayerDropItemEvent	LivingEntity.drop for a live server player
 server.ServerCommandEvent	Dedicated console input before command execution; supports cancellation and replacement
 server.RemoteServerCommandEvent	Dedicated remote console execution before command dispatch
 player.PlayerChangedWorldEvent	Completed dimension-changing teleport or respawn, with original world
+com.destroystokyo.paper.event.server.AsyncTabCompleteEvent	Player command suggestion requests before Brigadier completion
+com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent	Per-player outgoing command tree; asynchronous then synchronous callback

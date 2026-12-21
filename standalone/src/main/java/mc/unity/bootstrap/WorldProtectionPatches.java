@@ -96,6 +96,14 @@ final class WorldProtectionPatches {
             if(hit)b.iconst_1().ireturn();else b.return_();
             b.labelBinding(allow).with(call);return true;
         });
+        patch(plan,"world/inventory/AbstractContainerMenu","menu drop source",Set.of("doClick"),5,(code,method,call)->{
+            if(!call.owner().asInternalName().equals("net/minecraft/world/entity/player/Player") || !call.name().equalsString("drop"))return false;
+            var proceed=code.newLabel();
+            code.aload(0).iload(1).aload(3).invokestatic(H,"menuDrop",mt(CD_boolean,mc("world.entity.player.Player"),
+                mc("world.item.ItemStack"),CD_boolean,mc("world.inventory.AbstractContainerMenu"),CD_int,mc("world.inventory.ContainerInput")))
+                .ifne(proceed).return_().labelBinding(proceed).aconst_null();
+            return true;
+        });
         patch(plan,"world/entity/LivingEntity","drop from player",Set.of("drop"),1,(b,m,call)->{
             if(!call.name().equalsString("createItemStackToDrop"))return false;
             var allow=b.newLabel();b.with(call).dup().aload(0).invokestatic(H,"drop",mt(CD_boolean,ITEM,LIVING)).ifne(allow).pop().aconst_null().areturn().labelBinding(allow);return true;

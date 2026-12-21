@@ -273,7 +273,10 @@ public final class AccessTransforms {
                         int apply(int flags, Target t, String n, String d) {
                             var m = matching(applies, t, n, d);
                             found.addAll(m);
-                            return change(flags, m);
+                            int changed=change(flags,m);
+                            if(itf && t==Target.METHOD && (changed & ACC_PROTECTED)!=0)
+                                return (changed & ~VIS & ~ACC_FINAL)|ACC_PUBLIC;
+                            return changed;
                         }
                         public void visit(int v, int a, String n, String sig, String sup, String[] faces) {
                             itf = (a & ACC_INTERFACE) != 0;

@@ -182,6 +182,21 @@ final class GameActionProbe {
                 try {out.addProperty("values",(String)Class.forName(action.equals("qaMachineAttachments")?"qa.unity33.Routes":"qa.unity32.SyncProbe",true,mc.unity.core.Attachments.class.getClassLoader()).getMethod("inspect",net.minecraft.world.entity.player.Player.class).invoke(null,me));}
                 catch(ReflectiveOperationException ex){throw new IllegalStateException("Attachment witness",ex);}
             }
+            case "qaKey63" -> {
+                String key=req.get("name").getAsString();
+                var binding=java.util.Arrays.stream(mc.options.keyMappings).filter(k->k.getName().equals(key)).findFirst().orElseThrow();
+                binding.setDown(req.get("down").getAsBoolean());
+                out.addProperty("held",binding.isDown());
+            }
+            case "qaServerCompletions63" -> {
+                var connection=mc.getConnection();String input=req.get("command").getAsString();
+                if(first)completions=connection.getSuggestionsProvider().customSuggestion(connection.getCommands()
+                    .parse(input,connection.getSuggestionsProvider()).getContext().build(input));
+                if(!completions.isDone())return false;
+                var choices=new JsonArray();
+                completions.join().getList().forEach(v->choices.add(v.getText()));
+                out.add("choices",choices);out.addProperty("tree",connection.getCommands().getRoot().getChild("u63tree")!=null);
+            }
             case "qaCompletions" -> {
                 var connection=mc.getConnection();var commands=connection.getCommands();
                 if(first)completions=commands.getCompletionSuggestions(commands.parse(req.get("command").getAsString(),connection.getSuggestionsProvider()));

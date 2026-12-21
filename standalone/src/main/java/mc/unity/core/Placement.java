@@ -6,6 +6,7 @@ import net.minecraft.server.level.*;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.*;
 import net.minecraft.world.item.*;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -223,7 +224,10 @@ public final class Placement {
                 if (Actions.post(event).cancelled)
                     return InteractionResult.FAIL;
             }
-            player.setItemInHand(hand, after);
+            // Paper commits the simulated hand only when a listener did not supply its own replacement.
+            if (player.getItemInHand(hand) == before && ItemStack.matches(before,use.inventory.get(
+                    hand==InteractionHand.MAIN_HAND?player.getInventory().getSelectedSlot():Inventory.SLOT_OFFHAND)))
+                player.setItemInHand(hand, after);
             for (var transition : net)
                 if (transition.start.old == transition.end && transition.start.data != null &&
                     capture.originalEntities.get(transition.start.pos) !=

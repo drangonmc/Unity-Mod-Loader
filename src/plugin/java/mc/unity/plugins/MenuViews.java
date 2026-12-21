@@ -22,7 +22,7 @@ final class MenuViews {
     final InventoryType type;
 
     MenuViews(Host host, ServerPlayer player) {
-        this(host,player,player.containerMenu,null);
+        this(host,player,player.containerMenu,host.menuTitles.get(player.containerMenu));
     }
     MenuViews(Host host,ServerPlayer player,AbstractContainerMenu candidate,net.minecraft.network.chat.Component title) {
         this.host=host;this.player=player;
@@ -31,7 +31,16 @@ final class MenuViews {
         owner = host.views.player(player);
         type = type(menu);
         bottom = Views.of(PlayerInventory.class, "player inventory", player.getUUID(), (m,a) -> inventory(false,m,a));
-        top = Views.of(Inventory.class, type.name(), menu, (m,a) -> inventory(true,m,a));
+        if(menu instanceof ChestMenu chest && chest.getContainer() instanceof PluginChest.Contents contents) {
+            top=contents.inventory;
+        } else if(menu instanceof ChestMenu chest && chest.getContainer() instanceof net.minecraft.world.CompoundContainer doubleChest) {
+            top=Views.of(org.bukkit.inventory.DoubleChestInventory.class,"double chest",doubleChest,(m,a)->switch(m){
+                case "getHolder" -> new org.bukkit.block.DoubleChest((org.bukkit.inventory.DoubleChestInventory)this.topInventory());
+                case "getLeftSide" -> chestSide(doubleChest,true);
+                case "getRightSide" -> chestSide(doubleChest,false);
+                default -> inventory(true,m,a);
+            });
+        } else top=Views.of(Inventory.class,type.name(),menu,(m,a)->inventory(true,m,a));
         view = Views.of(InventoryView.class, type.name(), menu, (m,a) -> switch (m) {
             case "getTitle","getOriginalTitle" -> title==null?type.name():StackMeta.legacy(title);
             case "title" -> title==null?net.kyori.adventure.text.Component.text(type.name()):host.adventure(title);
@@ -45,7 +54,7 @@ final class MenuViews {
             case "getSlotType" -> slotType((int)a[0]);
             case "getItem" -> valid((int)a[0]) ? slotItem(menu.getSlot((int)a[0])) : null;
             case "setItem" -> { menu.getSlot((int)a[0]).setByPlayer(nativeItem(a[1])); yield null; }
-            case "getCursor" -> BlockViews.Stack.mirror(menu.getCarried(), menu::broadcastChanges);
+            case "getCursor" -> BlockViews.Stack.mirror(menu.getCarried(), menu::broadcastChanges,menu::setCarried);
             case "setCursor" -> { menu.setCarried(nativeItem(a[0])); yield null; }
             case "close" -> { mc.unity.runtime.LifeHooks.close(player,"PLUGIN",true); yield null; }
             default -> throw Views.unsupported("InventoryView", m);
@@ -82,7 +91,26 @@ final class MenuViews {
         if (menu instanceof AbstractFurnaceMenu && raw == 1) return SlotType.FUEL;
         return SlotType.CONTAINER;
     }
-    private Object inventory(boolean upper,String m,Object[] a) {
+    private Inventory topInventory(){return top;}
+    private static final class Sides {
+        static final java.lang.invoke.VarHandle LEFT, RIGHT;
+        static {
+            try {
+                var type=net.minecraft.world.CompoundContainer.class;
+                var lookup=java.lang.invoke.MethodHandles.privateLookupIn(type,java.lang.invoke.MethodHandles.lookup());
+                LEFT=lookup.findVarHandle(type,"container1",net.minecraft.world.Container.class);
+                RIGHT=lookup.findVarHandle(type,"container2",net.minecraft.world.Container.class);
+            }catch(ReflectiveOperationException e){throw new ExceptionInInitializerError(e);}
+        }
+    }
+    private Inventory chestSide(net.minecraft.world.CompoundContainer parent,boolean left){
+        var container=(net.minecraft.world.Container)(left?Sides.LEFT:Sides.RIGHT).get(parent);
+        var slots=new ArrayList<Slot>(container.getContainerSize());
+        for(int i=0;i<container.getContainerSize();i++)slots.add(new Slot(container,i,0,0));
+        return Views.of(Inventory.class,"chest",container,(method,args)->inventory(true,method,args,slots));
+    }
+    private Object inventory(boolean upper,String m,Object[] a) {return inventory(upper,m,a,upperSlots);}
+    private Object inventory(boolean upper,String m,Object[] a,List<Slot> upperSlots) {
         return switch(m) {
             case "getType" -> upper ? type : InventoryType.PLAYER;
             case "getSize" -> upper ? upperSlots.size() : player.getInventory().getContainerSize();
@@ -100,7 +128,8 @@ final class MenuViews {
                     Class<? extends org.bukkit.block.Container> holder=be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity?org.bukkit.block.Chest.class:
                         be instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity?org.bukkit.block.Barrel.class:org.bukkit.block.Container.class;
                     yield Views.of(holder,"container",be,(name,args)->switch(name){
-                        case "getInventory","getBlockInventory","getSnapshotInventory"->top;
+                        case "getInventory","getBlockInventory","getSnapshotInventory"->upperSlots==this.upperSlots?top:
+                            Views.of(Inventory.class,"chest",be,(op,params)->inventory(true,op,params,upperSlots));
                         case "getBlock"->block;case "getLocation"->block.getLocation();case "getX"->block.getX();case "getY"->block.getY();case "getZ"->block.getZ();
                         case "getWorld"->block.getWorld();case "getType"->block.getType();case "isPlaced"->true;default->throw Views.unsupported("Container",name);
                     });
@@ -148,8 +177,8 @@ final class MenuViews {
                 playerItem(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS)),
                 playerItem(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)),
                 playerItem(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD))};
-            case "getItemInMainHand" -> BlockViews.Stack.mirror(player.getMainHandItem(), player.getInventory()::setChanged);
-            case "getItemInOffHand" -> BlockViews.Stack.mirror(player.getOffhandItem(), player.getInventory()::setChanged);
+            case "getItemInMainHand" -> BlockViews.Stack.mirror(player.getMainHandItem(), player.getInventory()::setChanged,v->player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,v));
+            case "getItemInOffHand" -> BlockViews.Stack.mirror(player.getOffhandItem(), player.getInventory()::setChanged,v->player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,v));
             case "getHeldItemSlot" -> player.getInventory().getSelectedSlot();
             default -> throw Views.unsupported("Inventory",m);
         };
@@ -162,10 +191,10 @@ final class MenuViews {
         };
     }
     private BlockViews.Stack playerItem(ItemStack stack) {
-        return stack.isEmpty() ? null : BlockViews.Stack.mirror(stack, player.getInventory()::setChanged);
+        return stack.isEmpty() ? null : BlockViews.Stack.mirror(stack, player.getInventory()::setChanged, v->{var bag=player.getInventory();for(int i=0;i<bag.getContainerSize();i++)if(bag.getItem(i)==stack){bag.setItem(i,v);break;}});
     }
     private static BlockViews.Stack slotItem(Slot slot) {
-        return slot.hasItem() ? BlockViews.Stack.mirror(slot.getItem(), slot::setChanged) : null;
+        return slot.hasItem() ? BlockViews.Stack.mirror(slot.getItem(), slot::setChanged,slot::set) : null;
     }
     static BlockViews.Stack item(ItemStack s) { return s.isEmpty() ? null : new BlockViews.Stack(s); }
     static ItemStack nativeItem(Object value) { return BlockViews.Stack.nativeCopy((org.bukkit.inventory.ItemStack)value); }

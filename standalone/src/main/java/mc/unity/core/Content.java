@@ -182,6 +182,10 @@ public final class Content {
                     }
             }
             Attachments.register(PluginData.KEY);
+            Attachments.register(mc.unity.runtime.ProtectionHooks.REFUNDS);
+            Events.SERVER_TICK_POST.listen((server,time)->{
+                if(server.getTickCount()%20==0)for(var player:server.getPlayerList().getPlayers())mc.unity.runtime.ProtectionHooks.returnPending(player);
+            });
             Attachments.register(AuxiliaryLights.VALUES);
             Attachments.register(mc.unity.api.MachineActors.OWNER);
             ExtraRegistries.freeze();
@@ -310,6 +314,8 @@ public final class Content {
             throw new IllegalStateException(e);
         }
     }
+    private static final Set<Path> upstreamPacks=new HashSet<>();
+    public static void upstreamPack(Path file){upstreamPacks.add(file);}
     private static final Set<Path> dataArchives = new HashSet<>();
     private static final Set<Path> assetArchives = new HashSet<>();
     public static void dataArchive(String id, Path file, boolean assets, boolean data) {
@@ -325,7 +331,7 @@ public final class Content {
                        ? PackType.SERVER_DATA
                        : PackType.CLIENT_RESOURCES;
         for (var e : packs.entrySet())
-            if ((type == PackType.SERVER_DATA ? dataArchives : assetArchives).contains(e.getValue())) {
+            if (!upstreamPacks.contains(e.getValue()) && (type == PackType.SERVER_DATA ? dataArchives : assetArchives).contains(e.getValue())) {
                 String name = "unity/" + e.getKey();
                 var title = Component.literal(e.getKey());
                 var pack =
@@ -341,7 +347,7 @@ public final class Content {
         mount(target, "unity_common_tags", "Unity common item tags", coreArchive());
         var mounted = new HashSet<Path>();
         packs.forEach((id, file) -> {
-            if (!dataArchives.contains(file) && !assetArchives.contains(file) && mounted.add(file))
+            if (!upstreamPacks.contains(file) && !dataArchives.contains(file) && !assetArchives.contains(file) && mounted.add(file))
                 mount(target, "unity/" + id, id, file);
         });
     }
@@ -376,7 +382,7 @@ public final class Content {
         ExtraRegistries.clear();
         EntityAttributes.clear();
         packs.clear();
-        dataArchives.clear();
+        dataArchives.clear(); upstreamPacks.clear();
         assetArchives.clear();
         localResourcePacks.clear();networkOwners.clear();
         versions.clear();

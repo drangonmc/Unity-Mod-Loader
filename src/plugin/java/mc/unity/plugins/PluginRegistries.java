@@ -21,8 +21,19 @@ public final class PluginRegistries implements RegistryAccess {
     private final Map<NamespacedKey,Keyed> blocks=new ConcurrentHashMap<>(), items=new ConcurrentHashMap<>();
     private final Map<NamespacedKey,Keyed> fluids=new ConcurrentHashMap<>(), gameEvents=new ConcurrentHashMap<>();
     private final Map<NamespacedKey,BukkitAttribute> attributes=new ConcurrentHashMap<>();
+    private final Map<NamespacedKey,Keyed> sounds=new ConcurrentHashMap<>(), componentTypes=new ConcurrentHashMap<>();
+    private static final ClassValue<Boolean> INTERACTABLE = new ClassValue<>() {
+        protected Boolean computeValue(Class<?> type) {
+            for(Class<?> c=type; c!=null && c!=net.minecraft.world.level.block.state.BlockBehaviour.class; c=c.getSuperclass())
+                for(var method:c.getDeclaredMethods()) if(method.getReturnType()==net.minecraft.world.InteractionResult.class &&
+                    (method.getName().equals("useWithoutItem") || method.getName().equals("useItemOn"))) return true;
+            return false;
+        }
+    };
     private final Map<NamespacedKey,Keyed> effects=new ConcurrentHashMap<>();
     public <T extends Keyed> Registry<T> getRegistry(Class<T> type) {
+        if (type==org.bukkit.Sound.class)return registry(RegistryKey.SOUND_EVENT);
+        if (type==io.papermc.paper.datacomponent.DataComponentType.class)return registry(RegistryKey.DATA_COMPONENT_TYPE);
         if (type==org.bukkit.attribute.Attribute.class)return registry(RegistryKey.ATTRIBUTE);
         if (type==org.bukkit.potion.PotionEffectType.class)return registry(RegistryKey.MOB_EFFECT);
         if(type==org.bukkit.enchantments.Enchantment.class)return registry(RegistryKey.ENCHANTMENT);
@@ -46,6 +57,8 @@ public final class PluginRegistries implements RegistryAccess {
         var view=Views.of(Registry.class,key.toString(),(m,a)->{
             net.minecraft.core.Registry<?> source;
             if(key==RegistryKey.ENCHANTMENT)source=Host.active().game.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+            else if(key==RegistryKey.SOUND_EVENT)source=BuiltInRegistries.SOUND_EVENT;
+            else if(key==RegistryKey.DATA_COMPONENT_TYPE)source=BuiltInRegistries.DATA_COMPONENT_TYPE;
             else if(key==RegistryKey.GAME_RULE)source=BuiltInRegistries.GAME_RULE;
             else if(key==RegistryKey.MENU)source=BuiltInRegistries.MENU;
             else if(key==RegistryKey.MOB_EFFECT)source=BuiltInRegistries.MOB_EFFECT;
@@ -98,6 +111,31 @@ public final class PluginRegistries implements RegistryAccess {
     }
     private static org.bukkit.entity.EntityType entityType(String name) { return Entities.byName.get(name); }
     private Keyed value(Object key, NamespacedKey name) {
+        if(key==RegistryKey.SOUND_EVENT){
+            var found=sounds.get(name);if(found!=null)return found;
+            var sound=BuiltInRegistries.SOUND_EVENT.getValue(Identifier.parse(name.toString()));int ordinal=BuiltInRegistries.SOUND_EVENT.getId(sound);
+            var value=Views.of(org.bukkit.Sound.class,name.toString(),name,(m,a)->switch(m){
+                case "key","getKey","asSoundEvent" -> name;
+                case "name" -> name.getKey().replace('.','_').toUpperCase(Locale.ROOT);
+                case "ordinal" -> ordinal;
+                case "compareTo" -> Integer.compare(ordinal,((org.bukkit.Sound)a[0]).ordinal());
+                default -> throw Views.unsupported("Sound",m);
+            });
+            var old=sounds.putIfAbsent(name,value);return old==null?value:old;
+        }
+        if(key==RegistryKey.DATA_COMPONENT_TYPE){
+            var found=componentTypes.get(name);if(found!=null)return found;
+            var component=BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(Identifier.parse(name.toString()));
+            boolean flag=component==net.minecraft.core.component.DataComponents.UNBREAKABLE ||
+                component==net.minecraft.core.component.DataComponents.INTANGIBLE_PROJECTILE || component==net.minecraft.core.component.DataComponents.GLIDER;
+            Class<? extends Keyed> api=flag?io.papermc.paper.datacomponent.DataComponentType.NonValued.class:io.papermc.paper.datacomponent.DataComponentType.Valued.class;
+            var value=Views.of(api,name.toString(),name,(m,a)->switch(m){
+                case "key","getKey" -> name;
+                case "isPersistent" -> component.codec()!=null;
+                default -> throw Views.unsupported("DataComponentType",m);
+            });
+            var old=componentTypes.putIfAbsent(name,value);return old==null?value:old;
+        }
         if(key==RegistryKey.MOB_EFFECT){
             var found=effects.get(name);if(found!=null)return found;
             var value=new EffectView(name,BuiltInRegistries.MOB_EFFECT.getOptional(Identifier.parse(name.toString())).orElseThrow());
@@ -173,6 +211,19 @@ public final class PluginRegistries implements RegistryAccess {
                     }
                     yield stack;
                 }
+                case "isSolid","isOccluding","isFlammable","isBurnable","isInteractable","getHardness" -> {
+                    var block=BuiltInRegistries.BLOCK.getOptional(Identifier.parse(name.toString())).orElseThrow();
+                    var state=block.defaultBlockState();var level=net.minecraft.world.level.EmptyBlockGetter.INSTANCE;var pos=net.minecraft.core.BlockPos.ZERO;
+                    yield switch(m){
+                        case "isSolid"->state.blocksMotion();
+                        case "isOccluding"->state.isRedstoneConductor(level,pos);
+                        case "isFlammable"->state.ignitedByLava();
+                        case "isBurnable"->((net.neoforged.neoforge.common.extensions.IBlockExtension)block).getFireSpreadSpeed(state,level,pos,net.minecraft.core.Direction.UP)>0;
+                        case "isInteractable"->INTERACTABLE.get(block.getClass());
+                        default->state.getDestroySpeed(level,pos);
+                    };
+                }
+                case "isFuel" -> Host.active().game.fuelValues().isFuel(new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(name.toString()))));
                 case "getMaxDurability" -> (short)BuiltInRegistries.ITEM.getValue(Identifier.parse(name.toString())).components().getOrDefault(net.minecraft.core.component.DataComponents.MAX_DAMAGE,0).intValue();
                 case "getMaxStackSize" -> BuiltInRegistries.ITEM.getValue(Identifier.parse(name.toString())).components().getOrDefault(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE,1);
                 case "hasBlockType" -> BuiltInRegistries.ITEM.getValue(Identifier.parse(name.toString())) instanceof net.minecraft.world.item.BlockItem;

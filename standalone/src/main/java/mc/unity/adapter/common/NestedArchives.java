@@ -157,7 +157,10 @@ public final class NestedArchives implements AutoCloseable {
                 for(var root:active){
                     if(result.kinds.get(root.file)!=mc.unity.adapter.Entry.Kind.FABRIC)continue;
                     try(var candidate=new JarFile(root.file.toFile())){
-                        if(!inspector.needs(candidate) && !(solution==null && Baseline.satisfies(root)))continue;
+                        boolean needsBundle = root.requires.stream().anyMatch(req -> req.fabric && !req.exclude &&
+                            Baseline.versions.containsKey(req.id) && !provided.containsKey(req.id) &&
+                            mc.unity.adapter.fabric.FabricAdapter.fixed(req.id)==null);
+                        if(!needsBundle && !inspector.needs(candidate) && !(solution==null && Baseline.satisfies(root)))continue;
                     }
                     if(result.tmp==null)result.tmp=Files.createTempDirectory("unity-nested-");
                     var bundle=result.tmp.resolve("fabric-api-0.161.0+26.2.jar");result.owned.add(bundle);
@@ -389,8 +392,9 @@ public final class NestedArchives implements AutoCloseable {
         for (var member : provided.getOrDefault(option.node.file, Map.of()).entrySet()) {
             for (var req : requirements.getOrDefault(member.getKey(), List.of())) {
                 try {
-                    if (req.fabric)
-                        mc.unity.adapter.fabric.FabricVersions.check(member.getValue(), req.range);
+                    if (req.fabric) {
+                        if(mc.unity.adapter.fabric.FabricVersions.matches(member.getValue(),req.range)==req.exclude)return false;
+                    }
                     else
                         if (FmlDescriptor.inRange(member.getValue(), req.range) == req.exclude) return false;
                 } catch (IOException excluded) {
@@ -499,7 +503,10 @@ public final class NestedArchives implements AutoCloseable {
                         if (!dep.kind().equals("discouraged") && (dep.negative() || dep.range() != null && !dep.range().isBlank()))
                             requires.add(new Requirement(dep.id(), dep.range(), false, dep.negative()));
             } else if (fabric != null) {
-                provided.put(f, Map.of(id, version));
+                var names=new LinkedHashMap<String,String>();
+                names.put(id,version);
+                for(String alias:mc.unity.adapter.fabric.FabricAdapter.aliases(fabric)) names.put(alias,version);
+                provided.put(f,Map.copyOf(names));
             }
             if (fabric != null && fabric.has("jars"))
                 for (var child : fabric.getAsJsonArray("jars")) {
@@ -534,15 +541,15 @@ public final class NestedArchives implements AutoCloseable {
                                 identifier.get("artifact").getAsString(),
                             v.get("range").getAsString(), v.get("artifactVersion").getAsString(), inner);
                 }
-            if (fabric != null && fabric.has("depends"))
-                for (var dep : fabric.getAsJsonObject("depends").entrySet()) {
+            if (fabric != null) for(String relation:List.of("depends","breaks")) if(fabric.has(relation))
+                for (var dep : fabric.getAsJsonObject(relation).entrySet()) {
                     var alternatives = new ArrayList<String>();
                     if (dep.getValue().isJsonArray())
                         for (var v : dep.getValue().getAsJsonArray())
                             alternatives.add(v.getAsString());
                     else
                         alternatives.add(dep.getValue().getAsString());
-                    requires.add(new Requirement(dep.getKey(), String.join(" || ", alternatives), true, false));
+                    requires.add(new Requirement(dep.getKey(), String.join(" || ", alternatives), true, relation.equals("breaks")));
                 }
             if (isMod)
                 kinds.put(f, fabric != null ? mc.unity.adapter.Entry.Kind.FABRIC

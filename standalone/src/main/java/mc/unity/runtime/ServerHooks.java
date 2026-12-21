@@ -11,7 +11,7 @@ import net.minecraft.server.MinecraftServer;
 public final class ServerHooks {
     private static NativeLoader nativeMods;
     private static Platforms forge;
-    private static PluginSession plugins;
+    private static volatile PluginSession plugins;
     private static List<TickingMod> ticking = List.of();
     private static volatile MinecraftServer running, preparing;
     public static MinecraftServer currentServer(){return running!=null?running:preparing;}
@@ -198,7 +198,7 @@ public final class ServerHooks {
             })).executes(c -> {
             c.getSource().sendSuccess(
                 ()
-                    -> Component.literal("Unity 0.6.2-Beta standalone | MC 26.2 | native " + names() +
+                    -> Component.literal("Unity " + mc.unity.bootstrap.Main.VERSION + " standalone | MC 26.2 | native " + names() +
                                          " | platform mods " + forge.ids() + " | plugins " +
                                          (plugins == null ? List.of() : plugins.host().names())),
                 false);

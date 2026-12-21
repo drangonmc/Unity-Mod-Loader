@@ -14,13 +14,14 @@ public final class GameLoader extends URLClassLoader {
     static {
         registerAsParallelCapable();
     }
+    private final Object packageLock = new Object();
     private final JarFile vanilla;
     private final URL origin;
-    private Map<String, byte[]> patches = Map.of();
+    private volatile Map<String, byte[]> patches = Map.of();
     private boolean mixinStarted;
-    private boolean fullFabricApi;
-    private boolean physicalClient;
-    private BiFunction<String,byte[],byte[]> optionalGuard;
+    private volatile boolean fullFabricApi;
+    private volatile boolean physicalClient;
+    private volatile BiFunction<String,byte[],byte[]> optionalGuard;
     public boolean alreadyDefined(String name) {return findLoadedClass(name)!=null;}
     private Map<Path,String> childLocations=Map.of();
     public Map<Path,String> childLocations(){return childLocations;}
@@ -51,8 +52,8 @@ public final class GameLoader extends URLClassLoader {
     public boolean fullFabricApi() {
         return fullFabricApi;
     }
-    private final Set<Path> forgeMods = new HashSet<>();
-    private final Set<Path> neoMods = new HashSet<>();
+    private final Set<Path> forgeMods = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Set<Path> neoMods = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     GameLoader(URL[] urls, Path game) throws IOException {
         super("Unity Minecraft 26.2", urls, ClassLoader.getPlatformClassLoader());
@@ -72,8 +73,8 @@ public final class GameLoader extends URLClassLoader {
     private final Map<URL, JarFile> libraries = new HashMap<>();
     private final Set<URL> gameLibraries = new HashSet<>();
     private volatile BiFunction<String, byte[], byte[]> mixin;
-    private final Map<String, String> mixinOwners = new LinkedHashMap<>();
-    private Path mounted;
+    private final Map<String, String> mixinOwners = new java.util.concurrent.ConcurrentHashMap<>();
+    private volatile Path mounted;
     private AutoCloseable nested;
     private Map<Path,String[]> generatedLibraries=Map.of();
     public String[] generatedLibrary(Path path){return generatedLibraries.get(path);}
@@ -335,9 +336,9 @@ public final class GameLoader extends URLClassLoader {
     }
     private void closeLibraries() throws IOException {
         try {
-            closeAll(libraries.values());
+            synchronized(libraries) { closeAll(libraries.values()); }
         } finally {
-            libraries.clear();
+            synchronized(libraries) { libraries.clear(); }
         }
     }
     private static void closeAll(Collection<JarFile> files) throws IOException {
@@ -389,7 +390,8 @@ public final class GameLoader extends URLClassLoader {
         return entry==null?null:jar.getInputStream(entry);
     }
     private boolean privateService(String n) {
-        if (n.equals("META-INF/services/net.neoforged.neoforgespi.language.IModLanguageLoader"))return false;
+        if (n.equals("META-INF/services/net.neoforged.neoforgespi.language.IModLanguageLoader") ||
+            n.equals("META-INF/services/net.neoforged.neoforgespi.earlywindow.GraphicsBootstrapper")) return false;
         return n.startsWith("META-INF/services/") &&
             reserved(n.substring("META-INF/services/".length()).replace('.', '/'));
     }
@@ -433,13 +435,15 @@ public final class GameLoader extends URLClassLoader {
         }
         return super.getResourceAsStream(name);
     }
-    private synchronized JarFile library(URL archive) throws Exception {
+    private JarFile library(URL archive) throws Exception {
+        synchronized (libraries) {
         var jar = libraries.get(archive);
         if (jar == null) {
             jar = new JarFile(Path.of(archive.toURI()).toFile(), true, JarFile.OPEN_READ, Runtime.version());
             libraries.put(archive, jar);
         }
         return jar;
+        }
     }
     private final Set<String> invalidMixinClasses=java.util.concurrent.ConcurrentHashMap.newKeySet();
     public void invalidMixin(String name){invalidMixinClasses.add(name.replace('/','.'));}
@@ -525,7 +529,7 @@ public final class GameLoader extends URLClassLoader {
                 bytes=HarvestPatches.afterMixins(bytes);
             if (dot > 0) {
                 String pkg = name.substring(0, dot);
-                synchronized (this) {
+                synchronized (packageLock) {
                     if (getDefinedPackage(pkg) == null) {
                         var mf = jar.getManifest();
                         if (mf == null)

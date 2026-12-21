@@ -18,9 +18,21 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
     };
     private record Provider(View owner,String implementation){}
     private Map<String,Provider> adapters=Map.of();
-    private Map<String, View> mods = Map.of();
+    private volatile Map<String, View> mods = Map.of();
+    private volatile Map<String,View> aliases=Map.of();
     private Path game;
     private boolean upstream;
+    public static void installRegistryMirror(){
+        mc.unity.core.WorldRegistries.mirror(new mc.unity.core.WorldRegistries.Mirror(){
+            public <T> void register(net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<T>> key,
+                com.mojang.serialization.Codec<T> file,com.mojang.serialization.Codec<T> wire,boolean skipEmpty){
+                if(wire==null)net.fabricmc.fabric.api.event.registry.DynamicRegistries.register(key,file);
+                else net.fabricmc.fabric.api.event.registry.DynamicRegistries.registerSynced(key,file,wire,skipEmpty
+                    ?new net.fabricmc.fabric.api.event.registry.DynamicRegistries.SyncOption[]{net.fabricmc.fabric.api.event.registry.DynamicRegistries.SyncOption.SKIP_WHEN_EMPTY}
+                    :new net.fabricmc.fabric.api.event.registry.DynamicRegistries.SyncOption[0]);
+            }
+        });
+    }
     public static boolean upstream() {
         return INSTANCE.upstream;
     }
@@ -155,7 +167,8 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
             return name;
         }
         public Version getVersion() {
-            return new Number(entry.version());
+            try { return Version.parse(entry.version()); }
+            catch (net.fabricmc.loader.api.VersionParsingException invalid) { throw new IllegalStateException("Invalid version for "+entry.id(), invalid); }
         }
         public synchronized List<Path> getRootPaths() {
             try {
@@ -252,7 +265,9 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
                     throw new IOException("Duplicate or reserved Fabric language adapter "+name+" in "+view.getId());
             }
         }
-        adapters=Map.copyOf(providers);mods=Collections.unmodifiableMap(map);
+        var provided=new HashMap<String,View>();
+        for(var entry:entries)for(String id:entry.provides())provided.putIfAbsent(id,map.get(entry.id()));
+        aliases=Map.copyOf(provided);adapters=Map.copyOf(providers);mods=Collections.unmodifiableMap(map);
     }
     public MappingResolver getMappingResolver() {
         return Names.INSTANCE;
@@ -436,7 +451,7 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
                 throw failure;
         } finally {
             share=net.fabricmc.loader.impl.UnityObjectShare.create();
-            adapters=Map.of();mods=Map.of();
+            adapters=Map.of();mods=Map.of();aliases=Map.of();
             upstream = false;
             game = null;
         }
@@ -458,10 +473,10 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         }
     }
     public boolean isModLoaded(String id) {
-        return mods.containsKey(id.equals("fabric")?"fabric-api":id) || mc.unity.runtime.Platforms.present(id);
+        return aliases.containsKey(id) || mods.containsKey(id.equals("fabric")?"fabric-api":id) || mc.unity.runtime.Platforms.present(id);
     }
     public Optional<ModContainer> getModContainer(String id) {
-        return Optional.ofNullable(mods.get(id.equals("fabric")?"fabric-api":id));
+        return Optional.ofNullable(mods.getOrDefault(id.equals("fabric")?"fabric-api":id,aliases.get(id)));
     }
     public Collection<ModContainer> getAllMods() {
         return List.copyOf(mods.values());

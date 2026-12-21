@@ -583,6 +583,7 @@ public final class ConfigurationNetwork {
                     synchronized (s) {
                         if (s.terminal)
                             return;
+                        if(s.receivers.get(key)!=h)return;
                         var binding = types.get(key);
                         if (s.stage != Stage.READY || h == null || binding == null ||
                             !binding.version.equals(s.remoteCodecs.get(id)))

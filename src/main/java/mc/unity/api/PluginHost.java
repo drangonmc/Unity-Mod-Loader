@@ -7,6 +7,9 @@ import net.minecraft.server.level.ServerLevel;
 public interface PluginHost extends UnityMod, ProtectionEvents, AutoCloseable {
     default void initializePlugins(java.nio.file.Path primary,java.nio.file.Path instance) throws Exception {initialize(primary);}
     default String consoleCommand(net.minecraft.commands.CommandSourceStack source,String command,boolean remote) {return command;}
+    default boolean suggestions(net.minecraft.server.level.ServerPlayer player,net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket request,Runnable original){return false;}
+    default boolean sendCommandTree(net.minecraft.server.level.ServerPlayer player,com.mojang.brigadier.tree.RootCommandNode<net.minecraft.commands.CommandSourceStack> root,
+            net.minecraft.network.protocol.game.ClientboundCommandsPacket.NodeInspector<net.minecraft.commands.CommandSourceStack> inspector){return false;}
     default void worldChanged(net.minecraft.server.level.ServerPlayer player,ServerLevel from) {}
     default boolean chat(net.minecraft.server.level.ServerPlayer p,net.minecraft.network.chat.PlayerChatMessage message,net.minecraft.network.chat.ChatType.Bound bound){return false;}
     default String command(net.minecraft.server.level.ServerPlayer p,String input){return input;}

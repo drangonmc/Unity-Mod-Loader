@@ -18,18 +18,18 @@ public final class PlayerBlockBreakEvents {
     public interface Canceled {
         void onBlockBreakCanceled(Level level, Player player, BlockPos pos, BlockState state, BlockEntity entity);
     }
-    public static final Event<After> AFTER = new Event<>() {
-        public void register(After cb) {
+    public static final Event<After> AFTER = new mc.unity.adapter.fabric.LightEvent<After>(listeners->(world,player,pos,state,entity)->listeners.forEach(cb->cb.afterBlockBreak(world,player,pos,state,entity))) {
+        protected void attach(After cb) {
             Events.BLOCK_BROKEN.listen(e -> cb.afterBlockBreak(e.level(), e.player(), e.pos(), e.state(), e.entity()));
         }
     };
-    public static final Event<Canceled> CANCELED = new Event<>() {
-        public void register(Canceled cb) {
+    public static final Event<Canceled> CANCELED = new mc.unity.adapter.fabric.LightEvent<Canceled>(listeners->(world,player,pos,state,entity)->listeners.forEach(cb->cb.onBlockBreakCanceled(world,player,pos,state,entity))) {
+        protected void attach(Canceled cb) {
             Events.BLOCK_BREAK_CANCELED.listen(e -> cb.onBlockBreakCanceled(e.level(), e.player(), e.pos(), e.state(), e.entity()));
         }
     };
-    public static final Event<Before> BEFORE = new Event<>() {
-        public void register(Before cb) {
+    public static final Event<Before> BEFORE = new mc.unity.adapter.fabric.LightEvent<Before>(listeners->(world,player,pos,state,entity)->{for(var cb:listeners)if(!cb.beforeBlockBreak(world,player,pos,state,entity))return false;return true;}) {
+        protected void attach(Before cb) {
             Actions.attach(new Actions.Adapter() {
                 public boolean handles(Actions.Kind kind) { return kind == Actions.Kind.BREAK; }
                 public void accept(Actions.Action a) {

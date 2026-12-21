@@ -62,7 +62,7 @@ public final class ClientEntry {
             Path temp = Files.createTempFile(lib.getParent(), ".unity-", ".part");
             try {
                 Files.copy(source, temp, StandardCopyOption.REPLACE_EXISTING);
-                Files.move(temp, lib, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                StagedFiles.replace(temp,lib);
             } finally {
                 Files.deleteIfExists(temp);
             }
@@ -83,8 +83,7 @@ public final class ClientEntry {
         Path temp = Files.createTempFile(dir, ".unity-", ".part");
         try {
             Files.writeString(temp, json);
-            Files.move(temp, dir.resolve(PROFILE + ".json"), StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE);
+            StagedFiles.replace(temp,dir.resolve(PROFILE + ".json"));
         } finally {
             Files.deleteIfExists(temp);
         }

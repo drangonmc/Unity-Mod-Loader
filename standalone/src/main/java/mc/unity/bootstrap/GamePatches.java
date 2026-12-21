@@ -81,6 +81,7 @@ final class GamePatches {
         ExtensionPatches.add(plan);
         EcologyPatches.add(plan);
         InventoryPatches.add(plan);
+        CapabilityAttachmentPatches.add(plan);
         LifecyclePatches.add(plan, client);
         LevelPatches.add(plan);
         BukkitPatches.add(plan);
@@ -101,8 +102,10 @@ final class GamePatches {
         NeoFuelPatches.add(plan);
         NeoBlockEntityPatches.add(plan);
         NeoDataPatches.add(plan);
+        MaterialDataPatches.add(plan);
         NeoGameplayPatches.add(plan, client);
         if (client) {
+            HandRendering.add(plan);
             CreativePagesPatch.add(plan);
             ClientModelPatches.add(plan);
         }

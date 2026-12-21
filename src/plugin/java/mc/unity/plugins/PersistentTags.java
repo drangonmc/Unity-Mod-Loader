@@ -75,7 +75,7 @@ final class PersistentTags implements PersistentDataContainer {
     }
     public PersistentDataAdapterContext getAdapterContext(){return ()->detached(new CompoundTag());}
     public byte[] serializeToBytes() throws IOException {
-        var out=new ByteArrayOutputStream();NbtIo.write(read.get(),new DataOutputStream(out));return out.toByteArray();
+        var out=new ByteArrayOutputStream();NbtIo.writeCompressed(read.get(),out);return out.toByteArray();
     }
     public void readFromBytes(byte[] bytes,boolean clear) throws IOException {
         var stream=new ByteArrayInputStream(bytes);

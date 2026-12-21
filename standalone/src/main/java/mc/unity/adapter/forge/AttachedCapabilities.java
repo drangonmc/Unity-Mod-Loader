@@ -1,0 +1,91 @@
+package mc.unity.adapter.forge;
+
+import java.util.List;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraftforge.common.capabilities.*;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.event.AttachCapabilitiesEvent;
+
+public final class AttachedCapabilities {
+    public interface Owner extends ICapabilityProvider {
+        AttachedCapabilities unity$getCaps();
+        void unity$setCaps(AttachedCapabilities value);
+        default <T> LazyOptional<T> getCapability(Capability<T> type, Direction side) {
+            return find(this,type,side);
+        }
+        default void invalidateCaps() { invalidate(this); }
+        default void reviveCaps() { revive(this); }
+    }
+    private CapabilityDispatcher dispatcher;
+    private boolean valid = true;
+    private CompoundTag unclaimed;
+    public static void gather(Owner owner) {
+        if(owner.unity$getCaps()!=null)return;
+        AttachCapabilitiesEvent event;
+        if(owner instanceof Entity e && AttachCapabilitiesEvent.Entities.BUS.hasListeners()) event=new AttachCapabilitiesEvent.Entities(e);
+        else if(owner instanceof BlockEntity b && AttachCapabilitiesEvent.BlockEntities.BUS.hasListeners()) event=new AttachCapabilitiesEvent.BlockEntities(b);
+        else if((Object)owner instanceof ItemStack s && AttachCapabilitiesEvent.ItemStacks.BUS.hasListeners() && !s.isEmpty()) event=new AttachCapabilitiesEvent.ItemStacks(s);
+        else if(owner instanceof Level level && AttachCapabilitiesEvent.Levels.BUS.hasListeners())event=new AttachCapabilitiesEvent.Levels(level);
+        else if(owner instanceof LevelChunk c && AttachCapabilitiesEvent.LevelChunks.BUS.hasListeners())event=new AttachCapabilitiesEvent.LevelChunks(c);
+        else return;
+        synchronized(owner){
+            if(owner.unity$getCaps()!=null)return;
+            var state=new AttachedCapabilities();
+            owner.unity$setCaps(state);
+            try {
+                switch(event) {
+                    case AttachCapabilitiesEvent.Entities e -> AttachCapabilitiesEvent.Entities.BUS.post(e);
+                    case AttachCapabilitiesEvent.BlockEntities b -> AttachCapabilitiesEvent.BlockEntities.BUS.post(b);
+                    case AttachCapabilitiesEvent.ItemStacks s -> AttachCapabilitiesEvent.ItemStacks.BUS.post(s);
+                    case AttachCapabilitiesEvent.Levels l -> AttachCapabilitiesEvent.Levels.BUS.post(l);
+                    case AttachCapabilitiesEvent.LevelChunks c -> AttachCapabilitiesEvent.LevelChunks.BUS.post(c);
+                    default -> throw new IllegalStateException(event.getClass().getName());
+                }
+                state.dispatcher=new CapabilityDispatcher(event.getCapabilities(),event.getListeners());
+            } catch (RuntimeException | Error failure) {owner.unity$setCaps(null);throw failure;}
+        }
+    }
+    public static <T> LazyOptional<T> find(Owner owner,Capability<T> type,Direction side) {
+        gather(owner);
+        var state=owner.unity$getCaps();
+        return state==null || !state.valid || state.dispatcher==null ? LazyOptional.empty() : state.dispatcher.getCapability(type,side);
+    }
+    public static void invalidate(Owner owner){
+        var current=owner.unity$getCaps();
+        if(current!=null && current.valid){
+            current.valid=false;
+            if(current.dispatcher!=null)current.dispatcher.invalidate();
+        }
+    }
+    public static void revive(Owner owner) {
+        var current=owner.unity$getCaps();
+        if(current!=null)current.valid=true;
+    }
+    public static void load(Owner owner,net.minecraft.world.level.storage.ValueInput input) {
+        var raw=input.read("ForgeCaps",CompoundTag.CODEC);
+        if(raw.isEmpty())return;
+        gather(owner);
+        var state=owner.unity$getCaps();
+        if(state==null){state=new AttachedCapabilities();owner.unity$setCaps(state);}
+        state.unclaimed=raw.get().copy();
+        if(state.dispatcher!=null)state.dispatcher.deserializeNBT(input.lookup(),raw.get());
+    }
+    public static void save(Owner owner,net.minecraft.world.level.storage.ValueOutput out,HolderLookup.Provider registries) {
+        var state=owner.unity$getCaps();if(state==null)return;
+        CompoundTag data=state.unclaimed==null?new CompoundTag():state.unclaimed.copy();
+        if(state.dispatcher!=null)data.merge(state.dispatcher.serializeNBT(registries));
+        if(!data.isEmpty())out.store("ForgeCaps",CompoundTag.CODEC,data);
+    }
+    public static void clear(){
+        for(var bus:List.of(AttachCapabilitiesEvent.Entities.BUS,AttachCapabilitiesEvent.BlockEntities.BUS,
+                AttachCapabilitiesEvent.ItemStacks.BUS,AttachCapabilitiesEvent.Levels.BUS,AttachCapabilitiesEvent.LevelChunks.BUS))
+            ((CommandBus<?>)bus).clear();
+    }
+}

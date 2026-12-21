@@ -57,9 +57,11 @@ public class DeferredRegister<R> {
     }
     public Collection<DeferredHolder<R,?>> getEntries(){return Collections.unmodifiableList(entries);}
     public void register(IEventBus bus) {
-        if (!(bus instanceof NeoBus n) || n.owner() == null)
-            throw new IllegalArgumentException("Expected mod event bus");
-        Content.attach(n.owner(), type, r -> entries.forEach(e -> e.bind((Registry<R>) r)));
+        Objects.requireNonNull(bus, "mod event bus");
+        String owner=bus instanceof NeoBus neo ? neo.owner() : net.neoforged.fml.ModList.get().getSortedMods().stream()
+            .filter(mod -> mod.getEventBus()==bus).map(net.neoforged.fml.ModContainer::getModId).findFirst().orElse(null);
+        if(owner==null)throw new IllegalArgumentException("Expected a mod container's event bus");
+        Content.attach(owner,type,r->entries.forEach(entry->entry.bind((Registry<R>)r)));
     }
 
     public static class Blocks extends DeferredRegister<net.minecraft.world.level.block.Block> {

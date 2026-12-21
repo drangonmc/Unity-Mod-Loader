@@ -65,6 +65,7 @@ final class ForgeModels53 {
             var copy=new MethodNode(ACC_PUBLIC|ACC_STATIC,"renderFluid",water.desc.replace(")V","Lnet/minecraft/resources/Identifier;)V"),null,null);water.accept(copy);n.methods.add(copy);
             for(var x:copy.instructions.toArray()){
                 if(x instanceof VarInsnNode v && v.var>=3)v.var++;
+                    else if(x instanceof IincInsnNode increment && increment.var>=3)increment.var++;
                 if(x instanceof FrameNode f){while(f.local.size()<3)f.local.add(TOP);f.local.add(3,"net/minecraft/resources/Identifier");}
                 if(x instanceof FieldInsnNode f && f.name.equals("UNDERWATER_LOCATION"))copy.instructions.set(x,new VarInsnNode(ALOAD,3));
             }

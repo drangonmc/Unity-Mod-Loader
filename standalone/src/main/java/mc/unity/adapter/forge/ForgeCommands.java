@@ -20,7 +20,7 @@ public final class ForgeCommands {
     public static void subscribe(String id, ClassLoader domain, BusGroup group)
         throws ReflectiveOperationException {
         for (String n : subscribers.getOrDefault(id, List.of())) {
-            var type = Class.forName(n, false, domain);
+            var type = Class.forName(n, true, domain);
             var spec = type.getAnnotation(net.minecraftforge.fml.common.Mod.EventBusSubscriber.class);
             var lookup =
                 java.lang.invoke.MethodHandles.privateLookupIn(type, java.lang.invoke.MethodHandles.lookup());

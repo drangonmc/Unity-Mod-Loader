@@ -1,5 +1,21 @@
 # Unity 维护索引
 
+## 0.6.3 Beta 开发候选
+
+上一份交付源码为 0.6.2 Review。当前源码 `D:/测试/Unity-0.6.3`，构建与测试 `E:/UnityQA/063`。验收 JAR 的完整 SHA-256 为 `02219a9f906bee3b886cfe9f97200563400f7600b807a88bbc59a8dd14ae5757`。下表用于从源码和收据恢复工作。
+
+| 子系统 | 主要入口 | 回归证据 |
+|---|---|---|
+| Paper 物品、物品栏、命令 | BlockViews.Stack、StackComponents、PluginRegistries、MenuViews、PluginChest、Host、CommandSuggestions、SocialPatches | host/ 对照同一插件，strict/ 单独检查作者原包 |
+| 加载、注册、资源与条件 | NestedArchives、FabricAdapter、LoaderView、WorldRegistries、Content、Platforms、NeoBus、DataMaps、MaterialDataPatches | platform/、maps/ |
+| 物品返还与跨版本数据 | WorldProtectionPatches、ProtectionHooks、Attachments、PersistentTags | refund/ 和 saves/ |
+| Forge 能力与客户端 | CapabilityAttachmentPatches、AttachedCapabilities、InventoryCaps、ForgeCommands、HandRendering、client14 的 ForgeClientEvents | capability/ 官方双宿主对照与 matrix/ 实际原包 |
+| 交付 | `standalone/tests/reference/review63/delivery.py` 校验每项结果、失败重试记录、原包、静态差异、对应源文件和归档散列。源码解压后在独立目录重建。 | clean-source.json、verification.json、SHA256SUMS |
+
+固定 150 包静态清零数为 Forge 35/50、NeoForge 39/50、Fabric 44/50；未匹配引用分别为 127、72、42。Forge SDK 静态匹配 374/1162 个类型、2832/8689 个成员；NeoForge 匹配 748/1654 个类型、4772/10629 个成员。222 份去重原包的方块与物品扩展清单尚余 225 项。本轮主要增加能力挂载、事件与常见物品、容器行为，注册和静态匹配只算对应层的证据。
+
+构建与验收均沿用独立内核。详细的 C01–C12 结果、分歧和未完成事项见 [0.6.3 审查表](standalone/tests/reference/review63/AUDIT.md)。
+
 ## 0.6.2 Harvest 审查修订
 
 运行 JAR：`323414a6c528dfc00d1a94d628a6e59cf4fd7b25cb596ad32dd5c6a3244330cc`。源码工作目录为 `D:/测试/Unity-0.6.2-review`，构建、运行实例、证据和交付分别在 `E:/UnityQA/062-review/{rc10,runs,evidence,delivery}`。前一份 0.6.2 快照保存在 `E:/UnityQA/062/candidate`。

@@ -4,6 +4,7 @@ import net.minecraft.core.*;
 import net.minecraft.resources.*;
 public class ForgeRegistry<T> implements IForgeRegistry<T> {
     final Registry<T> registry;
+    public java.util.Iterator<T> iterator() { return registry.iterator(); }
     ForgeRegistry(Registry<T> registry){this.registry=registry;}
     public ResourceKey<? extends Registry<T>> getRegistryKey(){return registry.key();}
     public Identifier getKey(T value){return registry.getKey(value);}

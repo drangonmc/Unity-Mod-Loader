@@ -45,7 +45,9 @@ public final class Attachments {
             target.unity$attachments(true).unknown = data.unknown.copy();
     }
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
-    private static final String FIELD = "unity:attachments";
+    private static final String FIELD = "neoforge:attachments";
+    private static final String LEGACY_FIELD = "unity:attachments";
+    private net.minecraft.core.HolderLookup.Provider savedLookup;
     private static final Map<Identifier, Key<?>> keys = new LinkedHashMap<>();
     private final Map<Key<?>, Object> values = new IdentityHashMap<>();
     private Owner owner;
@@ -72,7 +74,12 @@ public final class Attachments {
                 var bound = key.codec(owner);
                 if (bound != null) {
                     var raw = data.unknown.get(name);
-                    var decoded = bound.parse(NbtOps.INSTANCE,raw).getOrThrow();
+                    var lookup=data.savedLookup;
+                    if(owner instanceof net.minecraft.world.entity.Entity e)lookup=e.registryAccess();
+                    else if(owner instanceof BlockEntity tile && tile.getLevel()!=null)lookup=tile.getLevel().registryAccess();
+                    else if(owner instanceof net.minecraft.world.level.Level level)lookup=level.registryAccess();
+                    var ops=lookup==null?NbtOps.INSTANCE:lookup.createSerializationContext(NbtOps.INSTANCE);
+                    var decoded = bound.parse(ops,raw).getOrThrow();
                     data.lastGood.put(name,raw.copy());
                     data.values.put(key,decoded);
                     data.unknown.remove(name);
@@ -186,7 +193,7 @@ public final class Attachments {
     }
     public static void parsed(Serialized record, CompoundTag source) {
         if (record != null)
-            source.getCompound(FIELD).ifPresent(tag -> record.unity$raw(tag.copy()));
+            source.getCompound(FIELD).or(()->source.getCompound(LEGACY_FIELD)).ifPresent(tag -> record.unity$raw(tag.copy()));
     }
     public static void written(CompoundTag output, Serialized record) {
         var raw = record.unity$raw();
@@ -215,7 +222,7 @@ public final class Attachments {
             var decoded =
                 CODEC.parse(level.registryAccess().createSerializationContext(NbtOps.INSTANCE), raw);
             decoded.resultOrPartial(reason -> LOGGER.warn("Cannot load chunk attachments: {}", reason))
-                .ifPresent(value -> copy(value, realChunk(proto).unity$attachments(true)));
+                .ifPresent(value -> {value.savedLookup=level.registryAccess();copy(value, realChunk(proto).unity$attachments(true));});
         }
     }
     public static void promote(Owner target, net.minecraft.world.level.chunk.ProtoChunk proto) {
@@ -224,23 +231,40 @@ public final class Attachments {
             copy(data, target.unity$attachments(true));
     }
     private static void copy(Attachments from, Attachments to) {
+        to.savedLookup=from.savedLookup;
         to.values.putAll(from.values);
         to.unknown = from.unknown.copy();
         to.lastGood = from.lastGood.copy();
     }
     public static void save(Owner owner, ValueOutput output) {
+        if(owner instanceof mc.unity.adapter.forge.AttachedCapabilities.Owner caps) {
+            if(owner instanceof net.minecraft.world.entity.Entity entity)
+                mc.unity.adapter.forge.AttachedCapabilities.save(caps,output,entity.registryAccess());
+            else if(owner instanceof BlockEntity be && be.getLevel()!=null)
+                mc.unity.adapter.forge.AttachedCapabilities.save(caps,output,be.getLevel().registryAccess());
+        }
         var data = owner.unity$attachments(false);
-        if (data != null && data.any())
+        if (data != null && data.any()) {
             output.store(FIELD, CODEC, data);
+            if (owner instanceof net.minecraft.world.entity.Entity) {
+                var plugin=Attachments.find(owner,PluginData.KEY);
+                if(plugin!=null && !plugin.isEmpty())output.store("BukkitValues",CompoundTag.CODEC,plugin);
+            }
+        }
     }
     public static void load(Owner owner, ValueInput input) {
-        var saved = input.read(FIELD, CODEC);
-        var data = owner.unity$attachments(saved.isPresent());
+        if(owner instanceof mc.unity.adapter.forge.AttachedCapabilities.Owner caps)
+            mc.unity.adapter.forge.AttachedCapabilities.load(caps,input);
+        var saved = input.read(FIELD, CODEC).or(()->input.read(LEGACY_FIELD,CODEC));
+        var plugin=owner instanceof net.minecraft.world.entity.Entity?input.read("BukkitValues",CompoundTag.CODEC):Optional.<CompoundTag>empty();
+        var data = owner.unity$attachments(saved.isPresent() || plugin.isPresent());
         if (data == null)
             return;
         data.values.clear();
         data.unknown = new CompoundTag();
         data.lastGood = new CompoundTag();
         saved.ifPresent(decoded -> copy(decoded, data));
+        data.savedLookup=input.lookup();
+        plugin.ifPresent(tag->data.values.put(PluginData.KEY,tag.copy()));
     }
 }
