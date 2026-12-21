@@ -21,9 +21,20 @@ jobs:
         run: |
           python -X utf8 standalone/tests/reference/review46/vanilla_ci.py --out ".work/stock-ci-${{ github.run_id }}-${{ github.run_attempt }}" --cache "$env:UNITY_CACHE" --sdk "$env:UNITY_SDK" --eula "$env:UNITY_LOCAL_EULA" --plugin "$env:UNITY_PLUGIN"
           exit $LASTEXITCODE
+      - name: Audit production source and nested runtime archives
+        shell: pwsh
+        run: |
+          $output = ".work/stock-ci-${{ github.run_id }}-${{ github.run_attempt }}"
+          $engine = @(Get-ChildItem -LiteralPath "$output/dist" -Filter 'unity-loader-*.jar' -File)
+          if ($engine.Count -ne 1) { throw 'Expected one loader from this build' }
+          $jarPath = $engine[0].FullName
+          python -X utf8 standalone/tests/reference/purity/artifact.py $jarPath "$output/purity.json"
+          exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
         with:
           name: stock-client-receipt
-          path: .work/stock-ci-*/vanilla/result.json
+          path: |
+            .work/stock-ci-*/vanilla/result.json
+            .work/stock-ci-*/purity.json
           if-no-files-found: error
 

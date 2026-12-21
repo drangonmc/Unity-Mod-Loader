@@ -14,40 +14,6 @@ import mc.unity.runtime.Platforms;
 /** Check mod-owned conditional data before vanilla decodes registry references. Higher-priority
  * packs remain free to replace a definition, including one carrying the same resource id. */
 public final class ConditionalData {
-    private record Rule(String digest,String requiredItem) {}
-    private static volatile Map<Identifier,List<Rule>> rules=Map.of();
-    public static void prepare(Collection<JarFile> archives)throws IOException {
-        var indexed=new HashMap<Identifier,List<Rule>>();
-        try(var input=ConditionalData.class.getResourceAsStream("/mc/unity/optional-data.json")){
-            if(input==null)throw new IOException("Missing optional data rules");
-            var rows=JsonParser.parseReader(new InputStreamReader(input,StandardCharsets.UTF_8)).getAsJsonArray();
-            for(var row:rows){
-                var entry=row.getAsJsonObject();var id=Identifier.parse(entry.get("resource").getAsString());
-                var rule=new Rule(entry.get("sha256").getAsString(),entry.get("requiresItem").getAsString());
-                String path="data/"+id.getNamespace()+"/"+id.getPath();
-                for(var jar:archives){
-                    if(jar.getJarEntry("META-INF/neoforge.mods.toml")==null)continue;
-                    var stored=jar.getJarEntry(path);if(stored==null)continue;
-                    try(var file=jar.getInputStream(stored)){
-                        if(rule.digest.equals(hash(file))){indexed.computeIfAbsent(id,unused->new ArrayList<>()).add(rule);break;}
-                    }
-                }
-            }
-        }
-        indexed.replaceAll((key,value)->List.copyOf(value));
-        rules=Map.copyOf(indexed);
-    }
-    private static String hash(InputStream input)throws IOException {
-        try {
-            var digest=MessageDigest.getInstance("SHA-256");
-            try(var reader=new java.security.DigestInputStream(input,digest)){reader.transferTo(OutputStream.nullOutputStream());}
-            return HexFormat.of().formatHex(digest.digest());
-        } catch(java.security.NoSuchAlgorithmException impossible){throw new AssertionError(impossible);}
-    }
-    private static String hash(byte[] data){
-        try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));}
-        catch(java.security.NoSuchAlgorithmException e){throw new AssertionError(e);}
-    }
     private static boolean enabled(JsonObject condition,Tags tags) {
         String type=condition.get("type").getAsString();
         String operation=type.startsWith("forge:") ? "neoforge:"+type.substring(6) : type;
@@ -99,33 +65,24 @@ public final class ConditionalData {
         }
     }
     public static Map<Identifier,Resource> select(Map<Identifier,Resource> input,net.minecraft.server.packs.resources.ResourceManager resources){
-        var known=rules;
         Map<Identifier,Resource> selected=null;
         var tags=new Tags(resources);
         for(var candidate:input.entrySet()){
             var id=candidate.getKey();var resource=candidate.getValue();String path=id.getPath();
             if(!(path.startsWith("recipe/")||path.startsWith("loot_table/")||path.startsWith("advancement/")||path.startsWith("data_maps/")) || !path.endsWith(".json"))continue;
             // Vanilla's own pack contains no mod conditions. A data pack can override the same ID.
-            var originals=known.getOrDefault(id,List.of());
-            if(originals.isEmpty() && resource.sourcePackId().equals("vanilla"))continue;
+            if (resource.sourcePackId().equals("vanilla")) continue;
             boolean passed=true;String reason="";
             try {
                 byte[] bytes;try(var stream=resource.open()){bytes=stream.readAllBytes();}
-                Rule exact=null;
-                if(!originals.isEmpty()){
-                    var digest=hash(bytes);for(var rule:originals)if(rule.digest.equals(digest)){exact=rule;break;}
-                }
-                JsonElement conditions=null;
-                if(exact!=null && exact.requiredItem!=null && !BuiltInRegistries.ITEM.containsKey(Identifier.parse(exact.requiredItem))){
-                    passed=false;reason="missing optional output "+exact.requiredItem;
-                }
-                if(passed && conditions==null){
+                JsonElement conditions;
+                {
                     String json=new String(bytes,StandardCharsets.UTF_8);
                     if(!json.contains("\"neoforge:conditions\"") && !json.contains("\"forge:conditions\""))continue;
                     var doc=JsonParser.parseString(json).getAsJsonObject();
                     conditions=doc.has("neoforge:conditions")?doc.get("neoforge:conditions"):doc.get("forge:conditions");
                 }
-                if(passed && conditions!=null){
+                if(conditions!=null){
                     passed=conditions.getAsJsonArray().asList().stream().allMatch(c->enabled(c.getAsJsonObject(),tags));reason=conditions.toString();
                 }
             } catch (RuntimeException | IOException failure) {
@@ -141,5 +98,5 @@ public final class ConditionalData {
         }
         return selected==null?input:selected;
     }
-    public static void clear(){rules=Map.of();warned.clear();contexts.clear();}
+    public static void clear(){warned.clear();contexts.clear();}
 }

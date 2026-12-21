@@ -89,6 +89,10 @@ public final class PlayNetwork {
     public interface Peer {
         boolean hasChannel(CustomPacketPayload.Type<?> type);
     }
+    public static boolean optionalClientbound(CustomPacketPayload payload) {
+        var binding=lookup(payload.type().id(), PacketFlow.CLIENTBOUND);
+        return binding != null && binding.optional;
+    }
     public static void checkPeer(Object listener, CustomPacketPayload payload) {
         var binding = lookup(payload.type().id(),
                              ((net.minecraft.network.PacketListener)listener).flow().getOpposite());

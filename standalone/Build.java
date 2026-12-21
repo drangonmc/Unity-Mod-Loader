@@ -8,7 +8,7 @@ import javax.tools.ToolProvider;
 
 /** JDK-only source build. Arguments: project directory, original 26.2 Mojang server bundle. */
 class Build {
-    static final String VERSION = "0.5.3-Beta";
+    static final String VERSION = "0.5.3-Beta.1";
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || args.length > 3)
             throw new IllegalArgumentException(
@@ -105,10 +105,6 @@ class Build {
             attr.putValue("Main-Class", "mc.unity.bootstrap.Main");
             attr.putValue("Implementation-Version", VERSION);
             var asmVersion=new Attributes();asmVersion.putValue("Implementation-Version","9.10.1");manifest.getEntries().put("org/objectweb/asm/",asmVersion);
-            var weAdapter=root.resolve("src/plugin/resources/META-INF/unity/worldedit-7.4.6.jar");
-            String weLock=Files.readString(root.resolve("standalone/adapters/worldedit/SHA256SUMS")).strip();
-            if(!weLock.equals(checksum(weAdapter)+"  "+weAdapter.getFileName()))
-                throw new IOException("Changed WorldEdit adapter "+weAdapter);
             Path pluginDir=root.resolve("standalone/vendor/bukkit");
             Path embedded=Files.createDirectories(bundled.resolve("META-INF/unity/bukkit"));
             List<Path> pluginClasspath=new ArrayList<>(List.of(classes));

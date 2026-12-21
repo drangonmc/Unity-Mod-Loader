@@ -1,36 +1,19 @@
-# Unity 0.5.3 Beta
+# Unity 0.5.3 Beta.1
 
-Minecraft Java 26.2，Java 25。解压 Standalone ZIP 后运行 `Start-Unity.cmd`。服务端模组放在 `standalone-instance/mods/`，Bukkit、Spigot 和 Paper 插件及前置放在启动脚本旁的 `plugins/`。客户端先安装原版 26.2，再运行 `Install-Unity-Client.cmd`。
+基于 Minecraft Java 26.2 和 Java 25 的独立加载器。此修订移除了生产包中为特定模组、插件写的私有桥接和资源豁免规则。可安装的范围由 Unity 已实现的平台接口以及模组、插件自身的依赖决定。
 
-## 作者原包兼容清单
+解压单 JAR 发行包，运行 `Start-Unity.cmd` 启动专服。模组放入 `standalone-instance/mods/`，插件及前置直接放入 `plugins/`。客户端先安装原版 26.2，再运行 `Install-Unity-Client.cmd`。源码构建使用 `java standalone/Build.java . <原版服务端捆绑JAR>`。
 
-| 原包 | 0.5.3 实机验收 |
-| --- | --- |
-| JEI NeoForge 30.42.0.236 | 作者 JAR 和它内嵌的 Mezz Config 0.6.6 在独立 Unity 上启动。两个客户端分别在工作台搜索铁块、打开九格配方、点击 JEI 的转移按钮并拿取成品。服务端核对转移前后数量。 |
-| JEI Fabric 30.42.0.236 | 同一份 Unity JAR，另一份世界副本，换用作者的 Fabric 版 JEI，重复同一套双人操作。两个版本各自占用模组 ID `jei`，分两轮验收。 |
-| Architectury Fabric 21.2.14 | 在上述两组的专服和客户端初始化。探针调用作者实现的 `GameInstance.getServer()`，核对返回对象就是当前运行的专服。 |
-| Jade NeoForge 26.2.10、Simple Voice Chat NeoForge 2.6.22+26.2 | 双端观察到 Jade 的世界内方块提示，打开作者配置页。两端收到语音密钥并完成本机鉴权，使用静默音频设备。 |
+## 已验证的行为
 
-每组用两个隐藏窗口中的真实客户端连接本机专服。输入清单各含服务端 98 个模组 JAR、每个客户端 106 个，另有 18 个服务端插件，包括 WorldEdit、WorldGuard、Residence、Dominion、LuckPerms、Vault 和 EssentialsX。测试探针另行装载。数量统计表示共同加载的输入，本轮逐项验证的玩法见上表。
+- 两名真实客户端在工作台和 JEI 配方页可以看到物品列表、输入的搜索文字与工具按钮。验收使用 JEI NeoForge 和 JEI Fabric 30.42.0.236 两套作者原包，各自与 Copper Hopper、Crop Harvest、Deepslate Tweaks、Tom’s Simple Storage、DeathCoords 和 CommandBlocker 同服。两组均覆盖合成转移，并与服务端核对重启后的背包和箱子。
+- NeoForge 六种广播播发方式会按接收端协商结果过滤可选载荷。同批次的必选载荷继续按序送达。两名客户端使用同一份测试模组，一名登记可选接收器，另一名跳过登记。
+- Forge 工具事件沿用 65.1.5 的契约，先通知监听器，再求默认状态。监听器可取消或替换操作，也可为原本没有斧动作的石头新增行为。从底面锄普通泥土不再触发默认耕地。斧的原版四参方法保留。
+- 酿造台容器与玩家槽位接受注册的非药水底物。堆肥桶及其漏斗输入使用同一数据映射。模组可以在自身 ID 以外的命名空间提供这些数据。客户端接入了物品选中名称字体、效果图标可见性和眼部流体覆盖层三个实际绘制路径。其他客户端扩展的具体方法仍需分别验证。
+- 插件域在关闭时回收其可变换类直接创建的线程、定时器和线程池。测试包含作者插件，以及故意留下长周期任务的独立见证插件。Forge `BlockEvent.java` 的源码和许可证标识已收入主 JAR。
 
-合成前每人背包 18 枚铁锭。转移后服务端数到合成格中 9 枚、背包中 9 枚。每人合成一个铁块，A 把铁块放进共享箱子，B 保留自己的铁块。重启后两名玩家重新进服，客户端和服务端核对双方背包与同一箱子，数量一致。
+## 旧组合迁移
 
-## 平台行为
+上一版 98 个服务端模组原样混装，本版会在 Kotlin for Forge 语言提供者处拒载。单独安装 Puzzles Lib 26.2.5 也会报告缺失平台接口。标准 NeoForge 语言提供者 SPI 尚未完成。Tiny Pipes 单独或与 Tiny Redstone 同装均可启动，引用缺失物品的原始资源由原版逐条报告。WorldEdit 7.4.6 和 WorldGuard 7.0.19 在空世界报告启用，但存在方块属性异常，旧版的批量编辑和保护认证已撤回。机器直接写区块或容器时，也不能据玩家事件推断领地规则一定生效。
 
-- **NeoForge**。接入两类实体/区块追踪分发器和仅追踪实体的分发器、专服 setup 与延迟任务、客户端聊天、八个世界渲染阶段，以及 JEI 涉及的酿造、流体配方展示、堆肥数据、工具提示和物品扩展。分发测试包含同区块、离开追踪范围、实体自身和多个连续载荷。水桶查询返回 1,000 mB 水。
-- **名牌与骑乘**。`CanRender` 支持强制显示、隐藏和替换文字。`DoRender` 只作用于主名牌，计分行保留原版位置。乘客的 `rideTick()` 在两端派发 Pre/Post，Pre 取消时跳过实际更新和 Post。这里采用 Unity 的明确行为。锁定的 NeoForge 26.2.0.93 补丁也会包裹计分行，并未包裹乘客的 `rideTick()`。[上游名牌补丁](https://github.com/neoforged/NeoForge/blob/b6c967adb1ed258f36639204cdea70800d198c0f/patches/net/minecraft/client/renderer/entity/EntityRenderer.java.patch) [上游服务端实体补丁](https://github.com/neoforged/NeoForge/blob/b6c967adb1ed258f36639204cdea70800d198c0f/patches/net/minecraft/server/level/ServerLevel.java.patch)
-- **Forge**。斧、锹和锄的实际使用支持替换结果与取消，耕地践踏、传送门生成支持放行与拦截。完成 IMC 入队与处理、客户端流体外观接口和模型数据查询。回归使用工具交互、两条 IMC 消息和原版水纹理；大型渲染模组的完整行为仍需逐包验证。
-- **Fabric**。Loader 兼容基线升至 0.19.5。对照官方 0.19.3 与 0.19.5，公开与受保护的类型和成员签名均为 207 项。补齐成员级 `@Environment` 处理，初次嵌套求解失败时也会考虑随包 Fabric API 模块。随包 Fabric API 为 0.161.0+26.2。[Fabric Loader 0.19.5 官方发行目录](https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.19.5/)
-- **审查回归**。非法权限处理器标识会回退至默认实现并继续收集权限节点。NeoForge 的模组容器、逐文件扫描和整表扫描缓存随会话释放。登录时按服务端登记的配方序列化器逐项校验名称和数字 ID，允许客户端在末尾追加 JEI 展示用序列化器。
-
-## 固定样本扫描
-
-每个平台使用与 0.5.2 相同的 50 个原始 JAR。清零同时要求平台符号与模组描述符通过。JEI NeoForge 的 12 项缺失已清零，另外检查了它直接引用的 1,012 个 Minecraft/Mojang 成员。
-
-| 平台 | 静态清零，0.5.2 → 0.5.3 | 缺失引用，0.5.2 → 0.5.3 |
-| --- | ---: | ---: |
-| Forge | 33 → 33 / 50 | 281 → 266 |
-| NeoForge | 35 → 36 / 50 | 266 → 226 |
-| Fabric | 41 → 42 / 50 | 193 → 192 |
-
-三组均无未解释的新增缺失。Evidence 提供两版 JEI 的混装清单、游戏截图、重启前后实际数量、静态扫描与 Top 20、八个适配器从源码或锁定 SDK 重建的散列、四组无 Unity 客户端连接测试与发行 ZIP 解压复验。ForgeConfigAPIPort 的重名类限制、其他游戏版本、正版在线鉴权及公网语音质量均在本版验收范围之外。
+发行包内附 `NOTICE.md`。源码目录的 `standalone/PURITY-0.5.3.md` 逐项列出审计结果与测试边界。Evidence 压缩包包含旧包与修订包扫描、原包输入、双端运行结果、实际画面、像素对照和解压后重启记录。

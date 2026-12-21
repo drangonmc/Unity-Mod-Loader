@@ -79,8 +79,6 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
                                .sorted()
                                .toList()) {
                 var file = read(jar);
-                if(file.name().equals("UnityEditRegions") && file.description.getMain().equals("mc.unity.editregions.EditRegions") &&
-                        mc.unity.bootstrap.VanillaBundle.hash(jar).equals("7175974a1d4d0a3bf3ffc18c8bbc284dfe59954cc371cb6746e78859f283deb8"))continue;
                 var previous=files.putIfAbsent(file.name(),file);
                 if(previous!=null && !previous.jar.getParent().equals(jar.getParent()) && Files.mismatch(previous.jar,jar)==-1)continue;
                 if (previous!=null)
@@ -149,53 +147,36 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
         final PluginFile file;
         final Host host;
         private URLClassLoader libraries;
-        private final Set<java.util.Timer> migrationTimers=Collections.newSetFromMap(new IdentityHashMap<>());
-        private boolean timersClosed;
-        synchronized void ownTimer(java.util.Timer timer){if(timersClosed)timer.cancel();else migrationTimers.add(timer);}
-        private synchronized void closeTimers(){
-            timersClosed=true;
-            for(var timer:migrationTimers)timer.cancel();
-            if(!migrationTimers.isEmpty())Host.LOG.info("Released WorldGuard UUID migration timers: "+migrationTimers.size());
-            migrationTimers.clear();
+        private final java.lang.ref.ReferenceQueue<Object> released=new java.lang.ref.ReferenceQueue<>();
+        private final Set<java.lang.ref.WeakReference<Object>> ownedResources=new HashSet<>();
+        private boolean resourcesClosed;
+        synchronized void own(Object resource) {
+            if (resourcesClosed) stop(resource);
+            else {
+                for(var stale=released.poll();stale!=null;stale=released.poll())ownedResources.remove(stale);
+                ownedResources.add(new java.lang.ref.WeakReference<>(resource,released));
+            }
+        }
+        private static void stop(Object resource) {
+            if (resource instanceof java.util.Timer timer) timer.cancel();
+            else if (resource instanceof java.util.concurrent.ExecutorService pool) pool.shutdownNow();
+            else if (resource instanceof Thread thread && thread!=Thread.currentThread() && thread.isAlive()) thread.interrupt();
+        }
+        private void closeResources() {
+            List<Object> snapshot;
+            synchronized (this) {
+                resourcesClosed = true;
+                snapshot = ownedResources.stream().map(java.lang.ref.Reference::get).filter(Objects::nonNull).toList();
+                ownedResources.clear();
+            }
+            snapshot.forEach(Loader::stop);
         }
         JavaPlugin plugin;
-        private final Map<String,byte[]> platformClasses=new HashMap<>();
-        private static final String WE_ADAPTER="mc.unity.adapter.worldedit.UnityWorldEdit";
-        void enable() {
-            String key="worldedit.bukkit.adapter";
-            boolean useUnity=platformClasses.containsKey(WE_ADAPTER) && System.getProperty(key)==null;
-            if(useUnity)System.setProperty(key,WE_ADAPTER);
-            try {plugin.setEnabled(true);}
-            finally {if(useUnity && WE_ADAPTER.equals(System.getProperty(key)))System.clearProperty(key);}
-        }
+        void enable() { plugin.setEnabled(true); }
         @Override public void close() throws IOException {
-            closeTimers();
-            try {
-                // 7.4.6 creates a private non-daemon timer for command feedback and exposes no shutdown method.
-                // Only inspect the feedback class if this loader has already defined it.
-                Class<?> progress=platformClasses.containsKey(WE_ADAPTER) ?
-                    findLoadedClass("com.sk89q.worldedit.command.util.FutureProgressListener") : null;
-                // EssentialsX 2.22 uses a private non-daemon pool for locale bundles with no public close method.
-                // The pool belongs exclusively to this plugin class loader and is drained after onDisable.
-                var i18n = file.description().getMain().equals("com.earth2me.essentials.Essentials") ?
-                    findLoadedClass("com.earth2me.essentials.I18n") : null;
-                if(i18n!=null)try{
-                    var accessor=java.lang.invoke.MethodHandles.privateLookupIn(i18n,java.lang.invoke.MethodHandles.lookup())
-                            .findStaticVarHandle(i18n,"BUNDLE_LOADER_EXECUTOR",java.util.concurrent.ExecutorService.class);
-                    var pool=(java.util.concurrent.ExecutorService)accessor.get();pool.shutdown();
-                    try {if(!pool.awaitTermination(5,java.util.concurrent.TimeUnit.SECONDS))pool.shutdownNow();}
-                    catch(InterruptedException interrupted){pool.shutdownNow();Thread.currentThread().interrupt();}
-                } catch (ReflectiveOperationException | RuntimeException ex){Host.LOG.log(java.util.logging.Level.WARNING,"Closing EssentialsX locale executor",ex);}
-                if(progress!=null) try {
-                    var timer=java.lang.invoke.MethodHandles.privateLookupIn(progress,java.lang.invoke.MethodHandles.lookup())
-                        .findStaticVarHandle(progress,"timer",java.util.Timer.class);
-                    ((java.util.Timer)timer.get()).cancel();
-                } catch(ReflectiveOperationException | RuntimeException ex){Host.LOG.log(java.util.logging.Level.WARNING,"Closing WorldEdit command feedback",ex);}
-            }
-            finally {
-                try { if(libraries!=null)libraries.close(); }
-                finally {try{closeArchive();}finally{super.close();}}
-            }
+            closeResources();
+            try { if (libraries != null) libraries.close(); }
+            finally { try { closeArchive(); } finally { super.close(); } }
         }
         private URL ownResource(String name) {return super.findResource(name);}
         @Override public URL findResource(String name) {
@@ -215,11 +196,6 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
         }
         private java.util.jar.Manifest manifest;
         @Override protected Class<?> findClass(String name) throws ClassNotFoundException {
-            byte[] adapter=platformClasses.get(name);
-            if(adapter!=null)return defineClass(name,adapter,0,adapter.length);
-            boolean timer=name.equals("com.sk89q.worldguard.protection.managers.migration.UUIDMigration") &&
-                file.description().getMain().equals("com.sk89q.worldguard.bukkit.WorldGuardPlugin");
-            if(!timer && file.description().getAPIVersion()==null)return super.findClass(name);
             try {
                 byte[] bytes;
                 java.security.CodeSigner[] signers;
@@ -232,8 +208,8 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
                     signers=entry.getCodeSigners();
                 }finally{lock.unlock();}
                 if(signers==null){
+                    bytes=PluginResources.transform(bytes,this);
                     if(file.description().getAPIVersion()!=null)bytes=ModernMaterials.transform(bytes,this);
-                    if(timer)bytes=PluginTimers.migration(bytes,this);
                 }
                 var origin=file.jar().toUri().toURL();
                 int dot=name.lastIndexOf('.');
@@ -253,18 +229,6 @@ record PluginFile(Path jar, PluginDescriptionFile description, boolean paper, Li
             super(file.name(), new URL[] {file.jar.toUri().toURL()}, Host.class.getClassLoader());
             this.file = file;
             this.host = host;
-            if(file.description().getMain().equals("com.sk89q.worldedit.bukkit.WorldEditPlugin")) {
-                try (var candidate = new java.util.jar.JarFile(file.jar().toFile(),true,java.util.zip.ZipFile.OPEN_READ,Runtime.version())) {
-                    try(var in=new java.util.jar.JarInputStream(Objects.requireNonNull(Host.class.getResourceAsStream("/META-INF/unity/worldedit-7.4.6.jar")))) {
-                        for(var entry=in.getNextJarEntry();entry!=null;entry=in.getNextJarEntry()){
-                            String n=entry.getName();
-                            if(n.endsWith(".class"))platformClasses.put(n.substring(0,n.length()-6).replace('/','.'),in.readAllBytes());
-                        }
-                    }
-                    mc.unity.bootstrap.JarContract.check(candidate, platformClasses.values(),"com/sk89q/worldedit/","org/enginehub/linbus/");
-
-                }
-            }
             archive=new JarFile(file.jar().toFile(),true,java.util.zip.ZipFile.OPEN_READ,Runtime.version());
             try{manifest=archive.getManifest();}catch(IOException failure){archive.close();throw failure;}
         }

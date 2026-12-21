@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 /** Read-only inventory and a bounded excerpt of Unity diagnostics. Does not load candidate JAR classes. */
 public final class Diagnostics {
     private Diagnostics(){}
-    private static final Pattern SYMBOL=Pattern.compile("(Unsupported platform (?:type|member): [A-Za-z0-9_$/;().<>\\[\\]-]+|Missing (?:optional )?(?:API|dependency) [A-Za-z0-9_.:/-]+|WorldEdit denied a write because [A-Za-z0-9_.-]+ could not evaluate its region rule|Machine access denied: [A-Za-z0-9_.-]+ region query failed)");
+    private static final Pattern SYMBOL=Pattern.compile("(Unsupported platform (?:type|member): [A-Za-z0-9_$/;().<>\\[\\]-]+|Missing (?:optional )?(?:API|dependency) [A-Za-z0-9_.:/-]+)");
     public static void failure(Path dir,Throwable cause){
         var messages=new LinkedHashSet<String>();
         for(Throwable ex=cause;ex!=null;ex=ex.getCause()){

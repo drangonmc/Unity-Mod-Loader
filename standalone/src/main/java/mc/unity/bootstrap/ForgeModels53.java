@@ -13,6 +13,20 @@ final class ForgeModels53 {
             m.visitInsn(ARETURN);
         });
         if(!client)return;
+        String hook="mc/unity/client/PresentationExtensions";
+        ForgeAction53.install(plan,"net/minecraft/client/gui/Hud","client extension rendering",n->{
+            int fonts=0, effects=0;
+            for (var m:n.methods) for(var x:m.instructions.toArray()) if(x instanceof MethodInsnNode call){
+                if (m.name.equals("extractSelectedItemName") && call.name.equals("getFont")){
+                    var ins=new InsnList();ins.add(new VarInsnNode(ALOAD,0));
+                    ins.add(new FieldInsnNode(GETFIELD,n.name,"lastToolHighlight","Lnet/minecraft/world/item/ItemStack;"));
+                    ins.add(new MethodInsnNode(INVOKESTATIC,hook,"selectedItemFont","(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/client/gui/Font;"));m.instructions.insert(call,ins);fonts++;
+                } else if(m.name.equals("extractEffects") && call.name.equals("showIcon")){
+                    m.instructions.set(call,new MethodInsnNode(INVOKESTATIC,hook,"showIcon","(Lnet/minecraft/world/effect/MobEffectInstance;)Z"));effects++;
+                }
+            }
+            if(fonts!=2 || effects!=1)throw new java.io.IOException("Changed HUD extension anchors");
+        });
         ForgeAction53.install(plan,"net/minecraft/world/level/BlockGetter",n->{
             n.interfaces.add(MAN+"$World");var m=new MethodNode(ACC_PUBLIC,"getModelDataManager","()L"+MAN+";",null,null);n.methods.add(m);m.visitInsn(ACONST_NULL);m.visitInsn(ARETURN);
         });
@@ -31,6 +45,22 @@ final class ForgeModels53 {
         });
         ForgeAction53.install(plan,"net/minecraft/client/renderer/ScreenEffectRenderer",n->{
             var water=n.methods.stream().filter(m->m.name.equals("submitWater")).findFirst().orElseThrow();
+            int eye=0;
+            for (var m:List.copyOf(n.methods)) for(var x:m.instructions.toArray())
+                if(x instanceof MethodInsnNode draw && draw.name.equals("submitWater") && draw.desc.equals(water.desc)){
+                    var sink=draw.getPrevious();var pose=sink.getPrevious();
+                    if(!(sink instanceof VarInsnNode a) || !(pose instanceof VarInsnNode b) || a.getOpcode()!=ALOAD || b.getOpcode()!=ALOAD)
+                        throw new java.io.IOException("Changed camera overlay arguments");
+                    var check=pose.getPrevious();
+                    while(check!=null && !(check instanceof MethodInsnNode invoke && invoke.name.equals("isEyeInFluid"))) check=check.getPrevious();
+                    if(check==null)throw new java.io.IOException("Missing camera fluid check");
+                    var args=new InsnList();args.add(new VarInsnNode(ALOAD,b.var));args.add(new VarInsnNode(ALOAD,a.var));m.instructions.insertBefore(check,args);
+                    m.instructions.set(check,new MethodInsnNode(INVOKESTATIC,hook,"eyeOverlay","(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/tags/TagKey;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;)Z"));eye++;
+                }
+            if(eye!=1)throw new java.io.IOException("Changed fluid overlay anchor");
+            var forward=new MethodNode(ACC_PUBLIC|ACC_STATIC,"submitFluid",water.desc.replace(")V","Lnet/minecraft/resources/Identifier;)V"),null,null);n.methods.add(forward);
+            for(int j=0;j<4;j++)forward.visitVarInsn(ALOAD,j);
+            forward.visitMethodInsn(INVOKESTATIC,n.name,"renderFluid",forward.desc,false);forward.visitInsn(RETURN);
             var copy=new MethodNode(ACC_PUBLIC|ACC_STATIC,"renderFluid",water.desc.replace(")V","Lnet/minecraft/resources/Identifier;)V"),null,null);water.accept(copy);n.methods.add(copy);
             for(var x:copy.instructions.toArray()){
                 if(x instanceof VarInsnNode v && v.var>=3)v.var++;

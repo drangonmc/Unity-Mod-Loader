@@ -159,6 +159,7 @@ public final class DataMaps {
             throw new IllegalArgumentException("Missing mandatory registry data map");
         clientValues = Map.copyOf(result);
     }
+    public static boolean compostable(net.minecraft.world.item.ItemStack stack) { return compost(stack)>=0; }
     public static float compost(net.minecraft.world.item.ItemStack item){
         var value=(net.neoforged.neoforge.registries.datamaps.builtin.Compostable)holder(item.typeHolder(),COMPOSTABLES);
         return value==null?net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.getOrDefault(item.getItem(),-1f):value.chance();

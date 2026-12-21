@@ -70,10 +70,6 @@ public final class NestedArchives implements AutoCloseable {
         return Set.copyOf(providers);
     }
     public boolean officialFabricApi() throws IOException { return !fabricProviders().isEmpty(); }
-    public boolean puzzles(Path file) {
-        var version=provided.getOrDefault(file,Map.of()).get("puzzleslib");
-        return version!=null && version.matches("26\\.2\\.[0-9]+(?:[-+].*)?");
-    }
     public int searchSteps() {
         return searchSteps;
     }

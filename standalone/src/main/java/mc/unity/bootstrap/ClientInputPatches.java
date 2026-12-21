@@ -153,6 +153,29 @@ final class ClientInputPatches {
                 });
             }));if(hits[0]!=2 || hits[1]!=2)throw new IOException("Changed screen initialization brackets "+Arrays.toString(hits));return bytes;
         });
+        String recipeBook = CLIENT+"gui/screens/inventory/AbstractRecipeBookScreen";
+        for (boolean recipe : List.of(false,true)) {
+            String owner = recipe ? recipeBook : SCREEN;
+            String method = recipe ? "extractRenderState" : "extractRenderStateWithTooltipAndSubtitles";
+            String receiver = recipe ? CLIENT+"gui/screens/recipebook/RecipeBookComponent" : SCREEN;
+            String signature = "("+GFX+"IIF)V";
+            plan.add(owner,82,"Unity client screens","screen foreground",(cf,model)->{
+                int[] hits={0};
+                var data=cf.transformClass(model,ClassTransform.transformingMethodBodies(
+                    m->m.methodName().equalsString(method) && m.methodType().equalsString(signature),(b,e)->{
+                        b.with(e);
+                        if(e instanceof InvokeInstruction call && call.owner().asInternalName().equals(receiver)
+                                && call.name().equalsString("extractRenderState") && call.type().equalsString(signature)){
+                            hits[0]++;
+                            var done=b.newLabel();
+                            if(!recipe)b.aload(0).instanceOf(ClassDesc.ofInternalName(CLIENT+"gui/screens/inventory/AbstractContainerScreen")).ifne(done);
+                            b.aload(0).aload(1).iload(2).iload(3).fload(4).invokestatic(SCREENS,"foreground",mt("(L"+SCREEN+";"+GFX+"IIF)V")).labelBinding(done);
+                        }
+                    }));
+                if(hits[0]!=1)throw new IOException("Changed foreground anchor in "+owner);
+                return data;
+            });
+        }
         for(boolean container:List.of(false,true)){
             String target=container?CLIENT+"gui/screens/inventory/AbstractContainerScreen":SCREEN;
             String method=container?"extractRenderState":"extractRenderStateWithTooltipAndSubtitles";

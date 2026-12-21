@@ -43,6 +43,7 @@ public final class PacketDistributor {
      * Send the given payload(s) to all players in the given dimension
      */
     public static void sendToPlayersInDimension(ServerLevel level, CustomPacketPayload payload, CustomPacketPayload... payloads) {
+        if (filtered(payload,payloads)) { level.players().forEach(p->sendAdvertised(p,payload,payloads)); return; }
         level.getServer().getPlayerList().broadcastAll(makeClientboundPacket(payload, payloads), level.dimension());
     }
 
@@ -59,6 +60,10 @@ public final class PacketDistributor {
             double radius,
             CustomPacketPayload payload,
             CustomPacketPayload... payloads) {
+        if (filtered(payload,payloads)) {
+            for (var player : level.players()) if (player != excluded && player.distanceToSqr(x,y,z) < radius*radius) sendAdvertised(player,payload,payloads);
+            return;
+        }
         Packet<?> packet = makeClientboundPacket(payload, payloads);
         level.getServer().getPlayerList().broadcast(excluded, x, y, z, radius, level.dimension(), packet);
     }
@@ -68,6 +73,7 @@ public final class PacketDistributor {
      */
     public static void sendToAllPlayers(CustomPacketPayload payload, CustomPacketPayload... payloads) {
         MinecraftServer server = Objects.requireNonNull(ServerLifecycleHooks.getCurrentServer(), "Cannot send clientbound payloads on the client");
+        if (filtered(payload,payloads)) { server.getPlayerList().getPlayers().forEach(p->sendAdvertised(p,payload,payloads)); return; }
         server.getPlayerList().broadcastAll(makeClientboundPacket(payload, payloads));
     }
 
@@ -78,6 +84,10 @@ public final class PacketDistributor {
         if (entity.level().isClientSide()) {
             throw new IllegalStateException("Cannot send clientbound payloads on the client");
         } else if (entity.level().getChunkSource() instanceof ServerChunkCache chunkCache) {
+            if (filtered(payload,payloads)) {
+                mc.unity.runtime.EntityPresentation.tracking(entity).forEach(p->sendAdvertised(p,payload,payloads));
+                return;
+            }
             chunkCache.sendToTrackingPlayers(entity, makeClientboundPacket(payload, payloads));
         }
         // Silently ignore custom Level implementations which may not return ServerChunkCache.
@@ -90,6 +100,11 @@ public final class PacketDistributor {
         if (entity.level().isClientSide()) {
             throw new IllegalStateException("Cannot send clientbound payloads on the client");
         } else if (entity.level().getChunkSource() instanceof ServerChunkCache chunkCache) {
+            if (filtered(payload,payloads)) {
+                mc.unity.runtime.EntityPresentation.tracking(entity).forEach(p->sendAdvertised(p,payload,payloads));
+                if (entity instanceof ServerPlayer player) sendAdvertised(player,payload,payloads);
+                return;
+            }
             chunkCache.sendToTrackingPlayersAndSelf(entity, makeClientboundPacket(payload, payloads));
         }
         // Silently ignore custom Level implementations which may not return ServerChunkCache.
@@ -100,9 +115,28 @@ public final class PacketDistributor {
      */
     public static void sendToPlayersTrackingChunk(ServerLevel level, ChunkPos chunkPos, CustomPacketPayload payload, CustomPacketPayload... payloads) {
         Packet<?> packet = makeClientboundPacket(payload, payloads);
+        boolean optional = filtered(payload,payloads);
         for (ServerPlayer player : level.getChunkSource().chunkMap.getPlayers(chunkPos, false)) {
-            player.connection.send(packet);
+            if (optional) sendAdvertised(player,payload,payloads);
+            else player.connection.send(packet);
         }
+    }
+
+    private static boolean filtered(CustomPacketPayload first, CustomPacketPayload[] rest) {
+        if (mc.unity.core.PlayNetwork.optionalClientbound(first)) return true;
+        for (var payload:rest) if (mc.unity.core.PlayNetwork.optionalClientbound(payload)) return true;
+        return false;
+    }
+    private static void sendAdvertised(ServerPlayer player, CustomPacketPayload first, CustomPacketPayload[] rest) {
+        var peer = (mc.unity.core.PlayNetwork.Peer)(Object)player.connection;
+        var packets = new ArrayList<Packet<? super ClientGamePacketListener>>();
+        for (int i=-1;i<rest.length;i++) {
+            var payload = i<0 ? first : rest[i];
+            if (!mc.unity.core.PlayNetwork.optionalClientbound(payload) || peer.hasChannel(payload.type()))
+                packets.add(new ClientboundCustomPayloadPacket(payload));
+        }
+        if (packets.size()==1) player.connection.send(packets.getFirst());
+        else if (!packets.isEmpty()) player.connection.send(new ClientboundBundlePacket(packets));
     }
 
     private static Packet<? super ClientGamePacketListener> makeClientboundPacket(CustomPacketPayload payload, CustomPacketPayload... payloads) {

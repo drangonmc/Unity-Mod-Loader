@@ -27,15 +27,6 @@ public final class UnityMixinService
                     java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
 
                 boolean changed = false;
-                boolean suggestsAmecs=false;
-                try(var metadata=(InputStream)domain.getClass().getMethod("mixinFabricMetadata",String.class).invoke(domain,name)){
-                    if(metadata!=null){
-                        var mod=com.google.gson.JsonParser.parseReader(new InputStreamReader(metadata,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
-                        var suggestions=mod.getAsJsonObject("suggests");
-                        suggestsAmecs=suggestions!=null && suggestions.has("amecs_key_modifiers") && !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("amecs_key_modifiers");
-                    }
-                }catch(ReflectiveOperationException ex){throw new IOException("Reading Mixin owner "+name,ex);}
-                final boolean absentAmecs=suggestsAmecs;
                 for(String section:List.of("mixins",client?"client":"server")){
                     var list=config.getAsJsonArray(section);if(list==null)continue;
                     for (var iterator = list.iterator(); iterator.hasNext();) {
@@ -52,9 +43,9 @@ public final class UnityMixinService
                                 for (var t : (List<?>) ann.values.get(i+1))
                                     targets.add(t instanceof Type type ? type.getInternalName() : t.toString().replace('.', '/'));
                         }
-                        boolean optional=absentAmecs && onlyOptionalInjections(node);
+                        boolean optional=onlyOptionalInjections(node);
                         if (!targets.isEmpty() && targets.stream().allMatch(t ->
-                            ((!client && (t.startsWith("net/minecraft/client/") || t.startsWith("com/mojang/blaze3d/"))) || t.startsWith("net/neoforged/neoforge/data/") || optional && t.startsWith("de/siphalor/amecs/key_modifiers/"))
+                            ((!client && (t.startsWith("net/minecraft/client/") || t.startsWith("com/mojang/blaze3d/"))) || t.startsWith("net/neoforged/neoforge/data/") || optional)
                             && getClass().getClassLoader().getResource(t + ".class") == null)) {
                             iterator.remove();
                             changed = true;

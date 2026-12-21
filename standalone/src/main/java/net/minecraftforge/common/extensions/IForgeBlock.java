@@ -26,11 +26,11 @@ public interface IForgeBlock extends mc.unity.core.Extensions.BlockBehavior {
             Block block = state.getBlock();
             if (block == Blocks.ROOTED_DIRT) {
                 if (!simulate && !context.getLevel().isClientSide()) {
-                    Block.popResourceFromFace(context.getLevel(), context.getClickedPos(), context.getClickedFace(), new ItemStack(Items.HANGING_ROOTS));
+                    Block.popResourceFromFace(context.getLevel(),context.getClickedPos(),context.getClickedFace(),new ItemStack(Items.HANGING_ROOTS));
                 }
                 return Blocks.DIRT.defaultBlockState();
             } else if ((block == Blocks.GRASS_BLOCK || block == Blocks.DIRT_PATH || block == Blocks.DIRT || block == Blocks.COARSE_DIRT) &&
-                    context.getLevel().getBlockState(context.getClickedPos().above()).isAir()) {
+                    HoeItem.onlyIfAirAbove(context)) {
                 return block == Blocks.COARSE_DIRT ? Blocks.DIRT.defaultBlockState() : Blocks.FARMLAND.defaultBlockState();
             }
         }

@@ -20,7 +20,6 @@ public final class Platforms implements AutoCloseable {
     private final Map<String, net.neoforged.fml.ModContainer> neoContainers = new LinkedHashMap<>();
     private final Set<String> presentationCandidates=new HashSet<>();
     private final Map<String,FMLJavaModLoadingContext> forgeById=new LinkedHashMap<>();
-    private final Set<String> kotlinMods=new HashSet<>();
     private List<Entry> ordered = List.of();
     private Set<String> ids = Set.of();
     private boolean closed;
@@ -74,8 +73,6 @@ public final class Platforms implements AutoCloseable {
             var metadata = new HashMap<String, FmlDescriptor.Meta>();
             var abi = new PlatformAbi();
             var unsupported = new TreeMap<String, LinkedHashMap<String, String>>();
-            String kotlinVersion=null;
-            for(var jar:jars.values())if(mc.unity.bootstrap.KffLanguage.provider(jar))kotlinVersion=jar.getManifest().getMainAttributes().getValue("Implementation-Version");
             for (var j : jars.entrySet()) {
                 Path file = j.getKey();
                 JarFile jar = j.getValue();
@@ -87,7 +84,7 @@ public final class Platforms implements AutoCloseable {
                                         .getClass()
                                         .getMethod("plainLibrary", Path.class)
                                         .invoke(domain(), file);
-                    boolean kffService=mc.unity.bootstrap.KffLanguage.provider(jar);
+
                     boolean dataPack = f && (g || n) && UniversalData.matches(jar);
                     var choice = PlatformChoice.read(jar);
                     if (choice.multiple())
@@ -102,12 +99,12 @@ public final class Platforms implements AutoCloseable {
                     for (var entry : jar.versionedStream()
                                          .filter(it
                                                  -> !it.getName().startsWith("META-INF/versions/") &&
-                                                        !omitted.contains(it.getName()) && !(kffService && mc.unity.bootstrap.KffLanguage.hostInternal(it.getName())))
+                                                        !omitted.contains(it.getName()))
                                          .toList())
                         if (entry.getName().endsWith(".class") &&
                             !entry.getName().equals("module-info.class")) {
                             try (var in = jar.getInputStream(entry)) {
-                                byte[] bytes=kffService && entry.getName().equals(mc.unity.bootstrap.KffLanguage.CONTAINER+".class")?mc.unity.bootstrap.KffLanguage.container():in.readAllBytes();
+                                byte[] bytes=in.readAllBytes();
                                 var m=ClassFile.of().parse(f?mc.unity.bootstrap.FabricSides.members(bytes,session.client,domain()):bytes);
                                 if (!(m.thisClass().asInternalName() + ".class").equals(entry.getName()))
                                     throw new IOException("Class name/path mismatch " + entry.getName());
@@ -116,11 +113,6 @@ public final class Platforms implements AutoCloseable {
                                     annotated.add(m);
                             }
                         }
-                    boolean alternateProvider =
-                        choice.kind() == Entry.Kind.NEOFORGE && (boolean)domain()
-                                                                    .getClass()
-                                                                    .getMethod("usesPuzzlesSpi", Path.class)
-                                                                    .invoke(domain(), file);
                     var inactive = FabricEntrypoints.inactive(
                         f ? NestedArchives.json(jar, "fabric.mod.json") : null, session.client, models);
                     inactive = new HashSet<>(inactive);
@@ -131,7 +123,7 @@ public final class Platforms implements AutoCloseable {
                         if (!inactive.contains(model.thisClass().asInternalName())) {
                             try {
                                 String name=model.thisClass().asInternalName();
-                                java.util.function.Predicate<String> dormant=reason->alternateProvider && PuzzlesModules.deferred(name,reason);
+                                java.util.function.Predicate<String> dormant=reason -> false;
                                 try { abi.verify(model,dormant); }
                                 catch (IOException first) {
                                     String archive=file.getFileName().toString();
@@ -166,11 +158,6 @@ public final class Platforms implements AutoCloseable {
                     } else {
                         // GameLoader processed the selected Forge script declarations before defining target classes.
                         var metas = FmlDescriptor.mods(jar, side, n);
-                        var kRange=FmlDescriptor.kotlinRange(jar,n);
-                        if(kRange!=null){
-                            if(kotlinVersion==null || !FmlDescriptor.inRange(kotlinVersion,kRange))throw new IOException("Missing compatible KFF provider for "+kRange);
-                            metas.forEach(meta->session.kotlinMods.add(meta.id()));
-                        }
                         var ids = metas.stream()
                                       .map(FmlDescriptor.Meta::id)
                                       .collect(java.util.stream.Collectors.toSet());
@@ -228,7 +215,6 @@ public final class Platforms implements AutoCloseable {
             OptionalLinkage.finishPreflight();
             session.ids = Set.copyOf(seen);
             session.ordered = order(byId);
-            mc.unity.adapter.neoforge.ConditionalData.prepare(jars.values());
             for (var e : session.ordered) {
                 Content.version(e.id(), e.version());
                 var forgeContext=new FMLJavaModLoadingContext(BusGroup.create(e.id()));
@@ -242,9 +228,7 @@ public final class Platforms implements AutoCloseable {
                 if (e.kind() == Entry.Kind.NEOFORGE) {
                     var meta = metadata.get(e.id());
                     var bus=new NeoBus(e.id());
-                    var container=session.kotlinMods.contains(e.id())?(net.neoforged.fml.ModContainer)Class.forName(
-                        mc.unity.bootstrap.KffLanguage.CONTAINER.replace('/','.'),true,domain()).getConstructor(String.class,net.neoforged.bus.api.IEventBus.class,String.class,String.class,String.class)
-                        .newInstance(e.id(),bus,meta.title(),meta.description(),e.version()):new net.neoforged.fml.ModContainer(e.id(),bus,meta.title(),meta.description(),e.version());
+                    var container=new net.neoforged.fml.ModContainer(e.id(),bus,meta.title(),meta.description(),e.version());
                     session.neoContainers.put(e.id(),container);
                 }
                 boolean clientOnly=e.kind()==Entry.Kind.FORGE && FmlDescriptor.clientSideOnly(jar);
@@ -274,11 +258,9 @@ public final class Platforms implements AutoCloseable {
                                         UniversalData.hasData(jar));
                     continue;
                 }
-                Content.source(
-                    e.id(), e.file(),
-                    jar.versionedStream().anyMatch(x
-                                                   -> clientOnly && x.getName().startsWith("assets/") || x.getName().startsWith("assets/" + e.id() + "/") ||
-                                                          x.getName().startsWith("data/" + e.id() + "/")));
+                // The data namespace belongs to the registry or pack author, and may differ from the mod ID.
+                Content.source(e.id(), e.file(), !assetOnly || jar.versionedStream().anyMatch(
+                    member -> !member.isDirectory() && member.getName().startsWith(clientOnly ? "assets/" : "assets/"+e.id()+"/")));
             }
             net.minecraftforge.fml.loading.FMLPaths.setup(game);
             Content.dependencies(
@@ -482,15 +464,6 @@ public final class Platforms implements AutoCloseable {
                 case NEOFORGE -> {
                     var container = neoContainers.get(e.id());
                     var bus = container.getEventBus();
-                    if(kotlinMods.contains(e.id())){
-                        java.lang.reflect.Field singleton=null;
-                        try{singleton=type.getField("INSTANCE");}catch(NoSuchFieldException ordinaryClass){}
-                        if(singleton!=null && singleton.getType()==type && java.lang.reflect.Modifier.isStatic(singleton.getModifiers())){
-                            var previous=net.neoforged.fml.ModLoadingContext.enter(container);
-                            try{Objects.requireNonNull(singleton.get(null));}finally{net.neoforged.fml.ModLoadingContext.enter(previous);}
-                            break;
-                        }
-                    }
                     var ctor = NeoAdapter.constructor(type);
                     var args = new ArrayList<Object>();
                     for (var param : ctor.getParameterTypes()) {
@@ -549,15 +522,6 @@ public final class Platforms implements AutoCloseable {
                     var listener = Class.forName(name, true, domain());
                     ((NeoBus) container.getEventBus()).register(listener, true);
                     ((NeoBus) net.neoforged.neoforge.common.NeoForge.EVENT_BUS).register(listener, true);
-                    if(kotlinMods.contains(entry.id())){
-                        java.lang.reflect.Field singleton=null;
-                        try{singleton=listener.getField("INSTANCE");}catch(NoSuchFieldException ordinaryClass){}
-                        if(singleton!=null && singleton.getType()==listener && java.lang.reflect.Modifier.isStatic(singleton.getModifiers())){
-                            var instance=singleton.get(null);
-                            ((NeoBus)container.getEventBus()).register(instance,true);
-                            ((NeoBus)net.neoforged.neoforge.common.NeoForge.EVENT_BUS).register(instance,true);
-                        }
-                    }
                 }
             } finally { net.neoforged.fml.ModLoadingContext.enter(previous); }
         }

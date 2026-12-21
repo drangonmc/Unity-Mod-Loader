@@ -16,7 +16,7 @@ def fixture(cache,sdk,engine,work):
 def run(o):
     work=o.out;work.mkdir(parents=True);dist=work/'dist'
     subprocess.run(['java','-Dmc.unity.buildOutput='+str(dist),ROOT/'standalone/Build.java',ROOT,o.cache/'mojang-server-26.2.jar'],cwd=ROOT,check=True)
-    engine,=dist.glob("unity-loader-*-Beta.jar")
+    engine,=dist.glob("unity-loader-*.jar")
     servermod=fixture(o.cache,o.sdk,engine,work/'probe')
     subprocess.run([sys.executable,'-X','utf8',HERE/'vanilla.py','--engine',engine,'--home',o.cache/'client-home','--cache',o.cache,'--eula',o.eula,'--plugin',o.plugin,'--servermod',servermod,'--out',work/'vanilla'],check=True)
 if __name__=='__main__':

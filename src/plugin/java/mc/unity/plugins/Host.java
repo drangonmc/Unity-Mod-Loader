@@ -43,10 +43,6 @@ public final class Host implements PluginHost {
         return new mc.unity.runtime.PortalHooks.Plan(((NativeWorldView)to.getWorld()).unityLevel(),new net.minecraft.world.phys.Vec3(to.getX(),to.getY(),to.getZ()),
             to.getYaw(),to.getPitch(),Math.max(0,event.getSearchRadius()),event.getCanCreatePortal(),Math.max(0,event.getCreationRadius()));
     }
-    private final MachineRegions machineRegions=new MachineRegions(this);
-    public boolean machineAccess(net.minecraft.server.level.ServerLevel world,net.minecraft.core.BlockPos pos,net.minecraft.server.players.NameAndId owner,String op){
-        return machineRegions.allows(world,pos,owner,op);
-    }
     final WorldGameplay gameplay=new WorldGameplay(this);
     public boolean creature(net.minecraft.world.entity.Entity entity,String reason){return gameplay.creature(entity,reason);}
     public List<net.minecraft.core.BlockPos> explode(net.minecraft.world.level.ServerExplosion e,List<net.minecraft.core.BlockPos> blocks){return gameplay.explode(e,blocks);}
@@ -93,16 +89,6 @@ public final class Host implements PluginHost {
     private boolean worldsReady;
     private Runnable detachGameplay;
     private boolean closed;
-    private AutoCloseable editRegions;
-    private void enableRegionEdits(PluginFile.Loader loader){
-        if(editRegions!=null || !loader.file.description().getMain().equals("com.sk89q.worldedit.bukkit.WorldEditPlugin") || !(java.util.stream.Stream.of("WorldGuard","Residence","GriefPrevention","JustClaim","Lands","Dominion").anyMatch(providers::containsKey)))return;
-        try{
-            var bridge=loader.loadClass("mc.unity.adapter.worldedit.RegionEdits");
-            RegionWritePolicy policy=machineRegions::allowsEdit;
-            editRegions=(AutoCloseable)bridge.getMethod("install",RegionWritePolicy.class).invoke(null,policy);
-            LOG.info("Enabled built-in WorldEdit region protection (WorldGuard / Residence / GriefPrevention / JustClaim / Lands / Dominion)");
-        }catch(ReflectiveOperationException e){throw new IllegalStateException("Installing WorldEdit region protection",e);}
-    }
     private record PaperHandler(Plugin plugin, LifecycleEventHandler handler) {}
     public static final Logger LOG = Logger.getLogger("mc.unity.plugins");
 
@@ -188,7 +174,6 @@ public final class Host implements PluginHost {
                 enabled.add(cl.plugin);
                 cl.enable();
                 if(!cl.plugin.isEnabled())continue;
-                enableRegionEdits(cl);
                 fire(new org.bukkit.event.server.PluginEnableEvent(cl.plugin));
                 LOG.info("Enabled " + f.name() + " " + f.description().getVersion());
             } finally {
@@ -565,12 +550,7 @@ public final class Host implements PluginHost {
     }
     void disable(JavaPlugin plugin){
         if(!enabled.remove(plugin))return;
-        if(editRegions!=null && (plugin.getName().equalsIgnoreCase("WorldGuard") || plugin.getName().equalsIgnoreCase("Residence")))
-            LOG.info("WorldEdit region provider disabled: "+plugin.getName()+". Remaining enabled providers continue to apply.");
         long start=Boolean.getBoolean("mc.unity.shutdownDiagnostics")?System.nanoTime():0;
-        if(editRegions!=null && plugin.getDescription().getMain().equals("com.sk89q.worldedit.bukkit.WorldEditPlugin")){
-            try{editRegions.close();}catch(Exception failure){LOG.log(java.util.logging.Level.WARNING,"Closing region protection",failure);}finally{editRegions=null;}
-        }
         try{
             fire(new org.bukkit.event.server.PluginDisableEvent(plugin));
         }finally{
@@ -583,7 +563,6 @@ public final class Host implements PluginHost {
                 server.getMessenger().unregisterIncomingPluginChannel(plugin);
                 server.getMessenger().unregisterOutgoingPluginChannel(plugin);
                 mc.unity.runtime.EntityPresentation.release(plugin);
-                machineRegions.disabled(plugin);
                 if(start!=0)LOG.info("[Unity timings] disable "+plugin.getName()+" "+((System.nanoTime()-start)/1_000_000)+" ms");
             }
         }
@@ -621,7 +600,7 @@ public final class Host implements PluginHost {
                         LOG.warning(e.toString());
                     }
                 mc.unity.runtime.EntityPresentation.clear();
-                machineRegions.close();playerEvents.close();
+                playerEvents.close();
                 providers.clear();
                 loaders.clear();
                 if (current == this)

@@ -5,7 +5,7 @@ import java.lang.classfile.instruction.FieldInstruction;
 import java.lang.constant.*;
 import static java.lang.constant.ConstantDescs.*;
 
-/** Install registered mod entity keys before Bukkit and WorldEdit take their enum registry snapshots. */
+/** Install registered mod entity keys before Bukkit takes its enum registry snapshot. */
 final class BukkitEntityTypePatch {
     static byte[] apply(byte[] bytes,ClassLoader loader){
         var cf=ClassFile.of(ClassFile.ClassHierarchyResolverOption.of(ClassHierarchyResolver.ofResourceParsing(loader)));

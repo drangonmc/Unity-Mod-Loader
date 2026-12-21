@@ -9,7 +9,7 @@ from dual import exited
 def dump(p,x):p.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n','utf8')
 def prepare(o):
     o.out.mkdir();root=o.out/'instance';old=json.loads((o.previous/'result.json').read_bytes())
-    engine,=o.dist.glob('unity-loader-*-Beta.jar');names=beta25.NAMES;home=o.cache/'client-home'
+    engine,=o.dist.glob('unity-loader-*.jar');names=beta25.NAMES;home=o.cache/'client-home'
     verify=acceptance.digest
     neo=getattr(o,'neo_jei',False)
     with zipfile.ZipFile(o.jei) as z:
@@ -47,7 +47,7 @@ def prepare(o):
     makerSpec=importlib.util.spec_from_file_location('maker51',HERE.parent/'review30/run.py');maker=importlib.util.module_from_spec(makerSpec);makerSpec.loader.exec_module(maker);maker.HERE=HERE
     cp=[o.jei,engine,home/'versions/26.2/26.2.jar',*sorted((home/'libraries').rglob('*.jar'))]
     if neo:
-        maker.fixture(['JeiUi.java','NeoObserver.java'],[o.sdk/'neo-loader.jar',o.sdk/'dist.jar',*cp],'META-INF/neoforge.mods.toml','modLoader="javafml"\nloaderVersion="[4,)"\nlicense="MIT"\n[[mods]]\nmodId="unity53jei"\nversion="1"\n',o.out/'ui51.jar')
+        maker.fixture(['JeiUi.java','NeoObserver.java'],[o.sdk/'neo-loader.jar',o.sdk/'dist.jar',o.sdk/'neo.jar',o.sdk/'neo-bus.jar',*cp],'META-INF/neoforge.mods.toml','modLoader="javafml"\nloaderVersion="[4,)"\nlicense="MIT"\n[[mods]]\nmodId="unity53jei"\nversion="1"\n',o.out/'ui51.jar')
     else:maker.fixture('JeiUi.java',cp,'fabric.mod.json',json.dumps(dict(schemaVersion=1,id='unity51ui',version='1',environment='client',entrypoints={'jei_mod_plugin':['qa.unity51.JeiUi']})),o.out/'ui51.jar')
     for who in names:shutil.copy2(o.out/'ui51.jar',root/who/'mods')
     maker.fixture('Grid.java',cp,'fabric.mod.json',json.dumps(dict(schemaVersion=1,id='unity51grid',version='1',environment='server',entrypoints={'main':['qa.unity51.Grid']})),root/'server/mods/grid51.jar')
@@ -65,7 +65,7 @@ def run(o,extension=None):
     acceptance.EVIDENCE=content.EVIDENCE=o.out
     os.environ['PAPER_DEFAULT_CENTRAL_REPOSITORY']='https://repo.maven.apache.org/maven2/'
     cmd=['java','-Xmx2600m','-XX:ActiveProcessorCount=4','-Dstdout.encoding=UTF-8','-Dstderr.encoding=UTF-8','-Dmc.unity.contentQA=true','-jar',str(engine),'--server-jar',str(bundle),'--runtime-dir',str(o.cache),'nogui']
-    cmd.insert(1,'-Dmc.unity.registryQA='+os.environ.get('UNITY_FIXTURE_REGISTRY_QA','false'));cmd.insert(1,'-Dmc.unity.neoforgePermissionHandler='+getattr(o,'handler','neoforge:default_handler'))
+    cmd.insert(1,'-Dmc.unity.shutdownDiagnostics=true');cmd.insert(1,'-Dmc.unity.registryQA='+os.environ.get('UNITY_FIXTURE_REGISTRY_QA','false'));cmd.insert(1,'-Dmc.unity.neoforgePermissionHandler='+getattr(o,'handler','neoforge:default_handler'))
     runs=[]
     for phase in ('fresh','restart'):
         first=phase=='fresh';row={'players':{}};sv=acceptance.Server(root/'server',phase,engine,bundle,o.cache,cmd)

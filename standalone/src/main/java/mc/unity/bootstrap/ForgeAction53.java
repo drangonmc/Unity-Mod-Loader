@@ -9,7 +9,10 @@ final class ForgeAction53 {
         STATE="L"+BLOCK+"state/BlockState;", CTX="L"+ITEM+"context/UseOnContext;",ACTION="Lnet/minecraftforge/common/ToolAction;";
     interface Edit {void run(ClassNode n)throws IOException;}
     static void install(TransformPlan plan,String owner,Edit edit){
-        plan.addBytes(owner,187,"Forge tool actions","gameplay hooks",(cf,data)->{
+        install(plan,owner,"gameplay hooks",edit);
+    }
+    static void install(TransformPlan plan,String owner,String anchor,Edit edit){
+        plan.addBytes(owner,187,"Platform gameplay",anchor,(cf,data)->{
             var reader=new ClassReader(data);var n=new ClassNode();reader.accept(n,ClassReader.EXPAND_FRAMES);edit.run(n);
             var w=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);n.accept(w);return w.toByteArray();
         });
@@ -50,10 +53,12 @@ final class ForgeAction53 {
                 n.interfaces.add(TOOL+"$Tables");var m=new MethodNode(ACC_PUBLIC,"unityToolTable","()Ljava/util/Map;",null,null);n.methods.add(m);
                 m.visitFieldInsn(GETSTATIC,n.name,axe?"STRIPPABLES":"FLATTENABLES","Ljava/util/Map;");m.visitInsn(ARETURN);
             }
-            for(var m:n.methods){
+            for(var m:List.copyOf(n.methods)){
                 if(m.name.equals("useOn"))for(var x:m.instructions.toArray())if(x instanceof MethodInsnNode i){
                     if(axe && i.name.equals("evaluateNewBlockState")){
-                        m.instructions.insertBefore(i,new VarInsnNode(ALOAD,1));i.desc=i.desc.replace(")Ljava/util/Optional;",CTX+")Ljava/util/Optional;");calls++;
+                        m.instructions.insertBefore(i,new VarInsnNode(ALOAD,1));
+                        m.instructions.set(i,new MethodInsnNode(INVOKESTATIC,TOOL,"evaluate","(L"+n.name+";"+i.desc.substring(1).replace(")Ljava/util/Optional;",CTX+")Ljava/util/Optional;")));
+                        calls++;
                     }
                     if(!axe && i.owner.equals("java/util/Map") && i.name.equals("get")){
                         var a=new InsnList();a.add(new InsnNode(POP2));a.add(new VarInsnNode(ALOAD,1));m.instructions.insertBefore(i,a);
@@ -61,21 +66,18 @@ final class ForgeAction53 {
                     }
                 }
                 if(axe && m.name.equals("evaluateNewBlockState")){
-                    for(var x:m.instructions.toArray()){
-                        if(x instanceof VarInsnNode v && v.var>=5)v.var++;
-                        if(x instanceof IincInsnNode i && i.var>=5)i.var++;
-                        if(x instanceof FrameNode f){while(f.local.size()<5)f.local.add(TOP);f.local.add(5,ITEM+"context/UseOnContext");}
-                    }
-                    if(m.localVariables!=null)for(var v:m.localVariables)if(v.index>=5)v.index++;
-                    m.desc=m.desc.replace(")Ljava/util/Optional;",CTX+")Ljava/util/Optional;");m.signature=null;m.maxLocals++;
+                    n.interfaces.add(TOOL+"$AxeQuery");
+                    var bridge=new MethodNode(ACC_PUBLIC|ACC_SYNTHETIC,"unityEvaluate",m.desc,null,null);n.methods.add(bridge);
+                    for(int v=0;v<=4;v++) bridge.visitVarInsn(ALOAD,v);
+                    bridge.visitMethodInsn(INVOKESPECIAL,n.name,m.name,m.desc,false);bridge.visitInsn(ARETURN);
                     for(var x:m.instructions.toArray())if(x instanceof MethodInsnNode i){
                         var a=new InsnList();String action;
                         if(i.name.equals("getStripped")){a.add(new InsnNode(SWAP));a.add(new InsnNode(POP));action="AXE_STRIP";}
                         else if(i.owner.endsWith("/WeatheringCopper")&&i.name.equals("getPrevious"))action="AXE_SCRAPE";
                         else if(i.owner.equals("java/util/Optional")&&i.name.equals("map")){a.add(new InsnNode(POP2));a.add(new VarInsnNode(ALOAD,4));action="AXE_WAX_OFF";}
                         else continue;
-                        a.add(new VarInsnNode(ALOAD,5));a.add(new FieldInsnNode(GETSTATIC,"net/minecraftforge/common/ToolActions",action,ACTION));
-                        m.instructions.insertBefore(i,a);m.instructions.set(i,new MethodInsnNode(INVOKESTATIC,TOOL,"axe","("+STATE+CTX+ACTION+")Ljava/util/Optional;"));queries++;
+                        a.add(new FieldInsnNode(GETSTATIC,"net/minecraftforge/common/ToolActions",action,ACTION));
+                        m.instructions.insertBefore(i,a);m.instructions.set(i,new MethodInsnNode(INVOKESTATIC,TOOL,"axe","("+STATE+ACTION+")Ljava/util/Optional;"));queries++;
                     }
                 }
             }

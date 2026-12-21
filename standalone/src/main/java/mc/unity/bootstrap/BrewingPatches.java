@@ -14,6 +14,7 @@ final class BrewingPatches {
         ACCESS=ClassDesc.of("net.minecraft.core.RegistryAccess"),FLAGS=ClassDesc.of("net.minecraft.world.flag.FeatureFlagSet");
     private static MethodTypeDesc mt(ClassDesc result,ClassDesc... args){return MethodTypeDesc.of(result,args);}
     static void add(TransformPlan plan,boolean client){
+        ContainerDataPatches.add(plan);
         plan.add("net/minecraft/world/item/alchemy/PotionBrewing$Mix",183,"NeoForge brewing","public brewing mix",(cf,m)->cf.transformClass(m,(b,x)->{
             if(x instanceof AccessFlags a)b.withFlags((a.flagsMask()&~(ClassFile.ACC_PRIVATE|ClassFile.ACC_PROTECTED))|ClassFile.ACC_PUBLIC);
             else b.with(x);

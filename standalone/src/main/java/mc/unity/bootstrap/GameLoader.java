@@ -53,22 +53,6 @@ public final class GameLoader extends URLClassLoader {
     }
     private final Set<Path> forgeMods = new HashSet<>();
     private final Set<Path> neoMods = new HashSet<>();
-    private Path kffService;
-    private Path puzzles;
-    private java.util.function.UnaryOperator<byte[]> puzzlesGuard;
-    private boolean puzzlesContract(JarFile jar) throws IOException {
-        var consumers = new ArrayList<byte[]>();
-        for (var name:List.of("CommonPlatform","ClientPlatform","PuzzlesLifecycle","PuzzlesClient"))
-            try (var in=super.getResourceAsStream("mc/unity/adapter/puzzles/"+name+".class")) {
-                if (in==null) throw new IOException("Missing Unity Puzzles Lib adapter " +name);
-                consumers.add(in.readAllBytes());
-            }
-        JarContract.check(jar,consumers,"fuzs/puzzleslib/");
-        return true;
-    }
-    public boolean usesPuzzlesSpi(Path file) {
-        return file.equals(puzzles);
-    }
 
     GameLoader(URL[] urls, Path game) throws IOException {
         super("Unity Minecraft 26.2", urls, ClassLoader.getPlatformClassLoader());
@@ -157,20 +141,10 @@ public final class GameLoader extends URLClassLoader {
                 for (var file : selected) {
                     var jar = new JarFile(file.toFile(), true, JarFile.OPEN_READ, Runtime.version());
                     mods.put(file, jar);
-                    boolean kff=KffLanguage.provider(jar);
-                    if(kff){
-                        if(kffService!=null)throw new IOException("Multiple KFF language services");
-                        kffService=file;
-                    }
                     if (jar.getJarEntry("fabric.mod.json") == null &&
                         jar.getJarEntry("META-INF/neoforge.mods.toml") != null)
                         neoMods.add(file);
                     if(jar.getEntry("META-INF/mods.toml")!=null && jar.getEntry("fabric.mod.json")==null && jar.getEntry("META-INF/neoforge.mods.toml")==null)forgeMods.add(file);
-                    if (jar.getEntry("META-INF/services/fuzs.puzzleslib.common.impl.core.proxy.ProxyImpl") !=
-                            null &&
-                        (boolean)resolver.getMethod("puzzles",Path.class).invoke(nested,file) &&
-                        puzzlesContract(jar))
-                        puzzles = file;
                     Boolean fabricModule = null;
                     @SuppressWarnings("unchecked") var list = (List<String>)reader.invoke(null, jar, client);
                     if (list == null) {
@@ -194,7 +168,7 @@ public final class GameLoader extends URLClassLoader {
                     for (var entries = jar.versionedStream().iterator(); entries.hasNext();) {
                         var entry = entries.next();
                         String n = entry.getName();
-                        if (entry.isDirectory() || kff && KffLanguage.hostInternal(n) || omitted.contains(n) ||
+                        if (entry.isDirectory() || omitted.contains(n) ||
                             n.startsWith("META-INF/versions/") || n.equals("module-info.class") ||
                             n.equals("META-INF/MANIFEST.MF"))
                             continue;
@@ -234,7 +208,6 @@ public final class GameLoader extends URLClassLoader {
                 patches = Map.copyOf(updated);
                 System.out.println("[Unity] Access transforms " + overlay.keySet());
             }
-            var machinePlan=new HashMap<>(patches);MachineModPatches.prepare(mods.values(),(Collection<?>)resolver.getMethod("metadata").invoke(nested),machinePlan,this);patches=Map.copyOf(machinePlan);
             var scripted = new HashMap<>(patches);
             Class.forName("mc.unity.adapter.forge.CoreModScripts",true,this).getMethod("prepare",Collection.class,boolean.class,Map.class,ClassLoader.class)
                 .invoke(null,mods.values(),client,scripted,this);
@@ -246,14 +219,6 @@ public final class GameLoader extends URLClassLoader {
             };
             optionalGuard=(BiFunction<String,byte[],byte[]>)Class.forName("mc.unity.adapter.common.OptionalLinkage",true,this)
                 .getMethod("transformer",Set.class,java.util.function.Function.class).invoke(null,Set.copyOf(clientApiOnly.keySet()),oppositeSideBytes);
-            if (puzzles != null) {
-                @SuppressWarnings("unchecked")
-                var guard = (java.util.function.UnaryOperator<byte[]>)Class
-                                .forName("mc.unity.adapter.neoforge.PuzzlesModules", true, this)
-                                .getMethod("transformer")
-                                .invoke(null);
-                puzzlesGuard = guard;
-            }
             if(!fullFabricApi && mods.values().stream().anyMatch(jar->jar.getEntry("fabric.mod.json")!=null)) {configs.add("unity-resource-conditions.mixins.json");configs.add("unity-argument-types.mixins.json");configs.add("unity-light-recipes.mixins.json");}
             if(client && !mods.isEmpty())configs.add("unity-gui-health.mixins.json");
             if (client && !fullFabricApi && mods.values().stream().anyMatch(jar -> jar.getJarEntry("fabric.mod.json") != null)) {
@@ -312,9 +277,6 @@ public final class GameLoader extends URLClassLoader {
         mounted = null;
         fullFabricApi = false;
         childLocations=Map.of();containers = Map.of();
-        kffService=null;
-        puzzles = null;
-        puzzlesGuard = null;
         var linkage=findLoadedClass("mc.unity.adapter.common.OptionalLinkage");
         if(linkage!=null){
             try{linkage.getMethod("clear").invoke(null);}
@@ -423,12 +385,6 @@ public final class GameLoader extends URLClassLoader {
     @Override
     public Enumeration<URL> findResources(String n) throws IOException {
         var list = Collections.list(super.findResources(n));
-        if (puzzles != null && n.startsWith("META-INF/services/fuzs.puzzleslib.")) {
-            var provider =
-                super.findResource("META-INF/unity/puzzles/" + n.substring("META-INF/services/".length()));
-            if (provider != null)
-                list.addFirst(provider);
-        }
         if (!privateService(n))
             for (var file : resources.getOrDefault(n, List.of()))
                 list.add(url(file, n));
@@ -436,7 +392,6 @@ public final class GameLoader extends URLClassLoader {
     }
     @Override
     public InputStream getResourceAsStream(String name) {
-        if(kffService!=null && name.equals(KffLanguage.CONTAINER+".class"))return new ByteArrayInputStream(KffLanguage.container());
         if (name.endsWith(".class")) {
             var patch = patches.get(name.substring(0, name.length() - 6));
             if (patch != null)
@@ -460,11 +415,8 @@ public final class GameLoader extends URLClassLoader {
         var owners=resources.get(key+".class");
         Path file=owners==null?null:Path.of(owners.getFirst().getName());
         bytes = patches.getOrDefault(key, bytes);
-        if(key.equals(KffLanguage.CONTAINER) && file!=null && file.equals(kffService))bytes=KffLanguage.container();
         if(owners!=null && owners.getFirst().getJarEntry("fabric.mod.json")!=null)bytes=FabricSides.members(bytes,physicalClient,this);
         if (owners != null && optionalGuard != null) bytes=optionalGuard.apply(file.getFileName().toString(),bytes);
-        if (owners != null && puzzlesGuard != null && file.equals(puzzles))
-            bytes = puzzlesGuard.apply(bytes);
         if (owners != null && neoMods.contains(file))
             bytes = TypedListeners.adapt(bytes, this);
         if (owners != null && forgeMods.contains(file)) bytes = SpawnPatches.mod(bytes, this);
