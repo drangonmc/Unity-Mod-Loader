@@ -1,4 +1,12 @@
-# Unity 0.6.6 Beta 开发候选
+# Unity 0.6.7 Beta 开发候选
+
+Minecraft 26.2，Java 25。普通 Forge 物品处理器与 NeoForge 网络库存在已验证的同步入口及批量预约中支持整组存取。Storage Drawers 和 Tom’s Storage 作者原包在 108 模组、18 插件环境通过双真实客户端测试。两种目标各剩 7 件空间时，64 件请求均只移动 7 件。无关的同区块挖掘保留预约；实际拆线和玩家先取走物品会拒绝旧预约。
+
+本地交付位于 `E:/UnityQA/067/delivery/`。调用方自管的混合事务仍有普通 Forge 单件限制。正式标签以全部官方 API 行为验收为条件。
+
+[兼容清单与实测范围](standalone/tests/reference/review67/AUDIT.md) · [维护索引](MAINTENANCE.md)
+
+## 0.6.6 历史记录
 
 Minecraft 26.2，Java 25。两个作者原包 Storage Drawers Forge 26.2.0.1 和 Tom’s Storage NeoForge 2.11.3 已在 108 模组、18 插件的混装服完成跨方块网络库存验证。两名玩家分别发起存取，实测拆线、断开游戏连接，以及另一名玩家通过木桶界面抢先取走物品。重启后独立核对抽屉、网络端点、木桶与双方背包。
 

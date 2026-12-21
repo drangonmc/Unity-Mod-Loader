@@ -17,27 +17,45 @@ import net.neoforged.neoforge.transfer.transaction.*;
 /** A Forge inventory may be a remote network. Only simulate during preparation, on the real route. */
 public final class PlainItemTransactions {
     private static final ThreadLocal<Batch> current = new ThreadLocal<>();
-    private static volatile Map<Level,java.util.concurrent.atomic.AtomicLong> revisions=Map.of();
-    private static java.util.concurrent.atomic.AtomicLong watch(Level world) {
-        var revision=revisions.get(world);
-        if(revision!=null)return revision;
-        synchronized(PlainItemTransactions.class) {
-            var copy=new IdentityHashMap<>(revisions);
-            revision=copy.computeIfAbsent(world,unused->new java.util.concurrent.atomic.AtomicLong());
-            revisions=Map.copyOf(copy);
-            return revision;
+    // A synchronous Forge caller can receive the actual result after commit. A caller-owned
+    // NeoForge transaction cannot revise counts previously promised to arbitrary participants.
+    private static final ThreadLocal<Counted> counted = new ThreadLocal<>();
+    private static final class Counted {
+        Change authorized;
+        int settled;
+    }
+
+    static int independent(ResourceHandler<ItemResource> handler,int slot,ItemResource item,int amount,
+                           boolean insert,boolean simulate) {
+        if(counted.get()!=null)throw new IllegalStateException("Reentrant independent transfer");
+        var receipt=new Counted();
+        try(var root=Transaction.openRoot()){
+            counted.set(receipt);
+            int moved=move(handler,slot,item,amount,insert,root);
+            if(moved<0 || moved>amount)throw new IllegalStateException("Invalid native transfer amount");
+            var batch=current.get();
+            if(batch==null || !pendingForge()){
+                counted.remove();
+                if(!simulate)root.commit();
+                return moved;
+            }
+            if(batch.changes.size()==1 && root.unityOwnsOnly(batch)){
+                var only=batch.changes.getFirst();
+                if(only.slot.port.forge && only.count==moved && only.item.equals(item) && only.insert==insert){
+                    if(simulate)return moved;
+                    receipt.authorized=only;
+                    root.commit();
+                    return receipt.settled;
+                }
+            }
+        }finally{counted.remove();}
+        // This native handler enlisted other state. Retain its original transaction contract.
+        try(var root=Transaction.openRoot()){
+            int moved=move(handler,slot,item,amount,insert,root);
+            if(moved<0 || moved>amount)throw new IllegalStateException("Invalid native transfer amount");
+            if(!simulate)root.commit();
+            return moved;
         }
-    }
-    public static synchronized void unloaded(Level world) {
-        var revision=revisions.get(world);
-        if(revision==null)return;
-        revision.incrementAndGet();
-        var copy=new IdentityHashMap<>(revisions);
-        copy.remove(world);revisions=Map.copyOf(copy);
-    }
-    public static synchronized void clear() {
-        revisions.values().forEach(java.util.concurrent.atomic.AtomicLong::incrementAndGet);
-        revisions=Map.of();
     }
     record Port(BlockEntity owner, Direction face, boolean forge) {
         boolean live() {
@@ -56,8 +74,8 @@ public final class PlainItemTransactions {
     private record Slot(Port port,int index) {}
     private record Change(Slot slot, ItemStack before, long initialAmount, int size, Class<?> implementation,
                           ItemResource item, int count, boolean insert, BooleanSupplier valid,
-                          java.util.concurrent.atomic.AtomicLong revision, long at) {
-        void validateRoute(){if(revision.get()!=at)throw new ConcurrentModificationException("Inventory network topology changed");}
+                          InventoryRoutes.Watch route) {
+        void validateRoute(){route.validate();}
         ItemStack after() {
             long quantity = insert ? (initialAmount > Long.MAX_VALUE-count ? Long.MAX_VALUE : initialAmount+count) : initialAmount-count;
             return quantity<=0 ? ItemStack.EMPTY : item.toStack((int)Math.min(quantity,Integer.MAX_VALUE));
@@ -74,8 +92,10 @@ public final class PlainItemTransactions {
                 var handler=port.forgeHandler();
                 if(handler==null || handler.getSlots()!=size || !unchanged(size,handler.getStackInSlot(i),handler.getClass()) ||
                     move(handler,i,item,count,insert,true)!=count)throw conflict();
-                // The only non-journaled write is the final one, with two possible valid returns (0 or 1).
-                if(move(handler,i,item,count,insert,false)!=count)throw conflict();
+                int actual=move(handler,i,item,count,insert,false);
+                var receipt=counted.get();
+                if(receipt!=null && receipt.authorized==this)receipt.settled=actual;
+                else if(actual!=count)throw conflict();
             } else {
                 var handler=port.neoHandler();
                 if(handler==null || handler.size()!=size || handler.getAmountAsLong(i)!=initialAmount || !unchanged(size,stack(handler,i),handler.getClass()))throw conflict();
@@ -114,10 +134,9 @@ public final class PlainItemTransactions {
             for(var change:changes) if(change.slot.port.forge && change.slot.port.live()) change.slot.port.owner.setChanged();
         }
     }
-    /** Losing connectivity invalidates outstanding quotes in the affected world even if a mod caches its route. */
-    public static void invalidate(Level world) {
-        var revision=revisions.get(world);
-        if(revision!=null)revision.incrementAndGet();
+    static boolean pendingForge() {
+        var batch = current.get();
+        return batch != null && batch.changes.stream().anyMatch(c -> c.slot.port.forge);
     }
     static ItemStack projected(Port port,int index,ItemStack actual) {
         var b=current.get();
@@ -133,15 +152,15 @@ public final class PlainItemTransactions {
         var slot=new Slot(port,i);
         var batch=current.get();
         if(batch!=null && !batch.accepts(slot)) return 0;
-        var revision=watch(port.owner.getLevel());
-        long at=revision.get();
+        var route=InventoryRoutes.watch(port.owner);
         ItemStack before; Class<?> type; int size,count; long initialAmount;
         if(port.forge) {
             var h=port.forgeHandler();if(h==null)return 0;
             size=h.getSlots();if(i<0 || i>=size)return 0;
             type=h.getClass();before=h.getStackInSlot(i).copy();initialAmount=before.getCount();
             if(!suitable(before,item,insert))return 0;
-            count=move(h,i,item,1,insert,true);
+            int bound=counted.get()==null ? 1 : Math.min(requested,item.toStack().getMaxStackSize());
+            count=move(h,i,item,bound,insert,true);
         } else {
             var h=port.neoHandler();if(h==null)return 0;
             size=h.size();if(i<0 || i>=size)return 0;
@@ -155,7 +174,7 @@ public final class PlainItemTransactions {
         if(batch==null){batch=new Batch();current.set(batch);}
         if(!batch.accepts(slot))return 0;
         batch.updateSnapshots(context);
-        batch.changes.add(new Change(slot,before,initialAmount,size,type,item,count,insert,valid,revision,at));
+        batch.changes.add(new Change(slot,before,initialAmount,size,type,item,count,insert,valid,route));
         return count;
     }
     private static boolean suitable(ItemStack stack,ItemResource value,boolean insert) {
@@ -218,6 +237,9 @@ public final class PlainItemTransactions {
             } finally { b.resolvingNative=false; }
             b.changes.forEach(Change::validateRoute);
             for(var change:b.changes) if(change.slot.port.forge)change.apply(root);
-        } finally {current.remove();ItemTransfers.endRoot();}
+        } finally {
+            // The manager permits a new root from an onRootCommit callback.
+            current.remove();counted.remove();ItemTransfers.endRoot();
+        }
     }
 }

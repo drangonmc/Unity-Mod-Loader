@@ -1,5 +1,19 @@
 # Unity 维护索引
 
+## 0.6.7 Beta 开发候选
+
+源码位于 `D:/测试/Unity-0.6.7`，生成物、服务端、客户端、测试存档和交付位于 `E:/UnityQA/067/`。实测加载器 SHA-256 为 `e1e2c4439c73b2e4ef16b65c539d584a9ea0c47c38e0badec55bdc93a1ffcc9c`。
+
+| 文件 | 维护要点 |
+| --- | --- |
+| BulkItemTransfer、ResourceHandlerUtil | 处理标准根级 move/moveStacking 和跨 tick 批量预约。先模拟两端空间，再为 NeoForge 一侧准备可撤销的逐件状态；普通 Forge 接口一次实写，按供应者返回实收量结算，避免短收后盲目逆写。 |
+| ItemTransfers、PlainItemTransactions | 同步 Forge 调用返回实际余量或提取结果。可单独结算的普通处理器可以一次传递一组。外部事务有其他参与者时保留原有提交与撤销契约。 |
+| InventoryRoutePatches、InventoryRoutes、CapabilityChanges | 按网络发现时观察到的坐标和关联区块校验预约。运行保留原版 tick 调用及异常语义；监听位置采用弱引用的失效标记，世界关闭时释放。无可用足迹或超过 2048 个位置时保守失效。 |
+| review67/session.py、BulkProbe.java、SavedBulk.java | 查证作者能力来源与双端窗口，核对 64 件整组、双向 7 件部分接收、满目标、同区块无关变动、拆线和抢取。离线读盘核对 121 件物品和两份玩家背包。 |
+| review67/PrefixContract.java、RouteAnchors.java、delivery.py | 分别检查部分实收的结算、两个原版调用及异常处理优先级，并复编观察插件、重新计算作者散列、从源码包冷重建实测 JAR。 |
+
+上游对照通过 Forge 40/40、NeoForge 175/175。全量官方 API 行为尚未验收通过，候选未打正式标签。
+
 ## 0.6.6 Beta 开发候选
 
 开发目录 `D:/测试/Unity-0.6.6`。构建、服务器、隐藏客户端、存档、上游测试及归档均在 `E:/UnityQA/066/`，加载器 SHA-256 为 `27fe22410a26191ca406f4d8285cd0395abff063c497d0dd4691618b190000f9`。

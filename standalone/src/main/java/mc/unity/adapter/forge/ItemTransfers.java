@@ -53,24 +53,15 @@ public final class ItemTransfers {
                 int moved=PlainItemTransactions.stage(port(),present,i,ItemResource.of(input),input.getCount(),true,simulate,outer);
                 return moved==0 ? input : input.copyWithCount(input.getCount()-moved);
             }
-            try(var tx=Transaction.open(Transaction.getCurrentOpenedTransaction())){
-                int moved=h.insert(i,ItemResource.of(input),input.getCount(),tx);
-                if(moved<0 || moved>input.getCount())throw new IllegalStateException("Invalid NeoForge insertion count");
-                if(!simulate)tx.commit();
-                return moved==0?input:input.copyWithCount(input.getCount()-moved);
-            }
+            int moved=PlainItemTransactions.independent(h,i,ItemResource.of(input),input.getCount(),true,simulate);
+            return moved==0 ? input : input.copyWithCount(input.getCount()-moved);
         }
         public ItemStack extractItem(int i,int amount,boolean simulate){
             var h=handler();if(h==null || amount<=0)return ItemStack.EMPTY;
             var value=h.getResource(i);if(value.isEmpty())return ItemStack.EMPTY;
             var outer=Transaction.getCurrentOpenedTransaction();
             if(outer!=null)return value.toStack(PlainItemTransactions.stage(port(),present,i,value,amount,false,simulate,outer));
-            try(var tx=Transaction.open(Transaction.getCurrentOpenedTransaction())){
-                int moved=h.extract(i,value,amount,tx);
-                if(moved<0 || moved>amount)throw new IllegalStateException("Invalid NeoForge extraction count");
-                if(!simulate)tx.commit();
-                return value.toStack(moved);
-            }
+            return value.toStack(PlainItemTransactions.independent(h,i,value,amount,false,simulate));
         }
     }
     private static final ThreadLocal<IdentityHashMap<IItemHandlerModifiable, WritableJournal>> journals=new ThreadLocal<>();
@@ -95,6 +86,13 @@ public final class ItemTransfers {
         }
         protected void onRootCommit(List<ItemStack> snapshot){owner.setChanged();}
     }
+    static boolean ordinary(ResourceHandler<?> handler) {
+        return handler instanceof ForgeSlots view && !(view.slots instanceof IItemHandlerModifiable);
+    }
+    static PlainItemTransactions.Port port(ResourceHandler<?> handler) {
+        return ((ForgeSlots)handler).port();
+    }
+    static boolean available(ResourceHandler<?> handler) { return ((ForgeSlots)handler).available(); }
     private static final class ForgeSlots implements ResourceHandler<ItemResource> {
         final Direction side; final BlockEntity owner;final LazyOptional<?> token;final IItemHandler slots;
         ForgeSlots(BlockEntity owner,Direction side,LazyOptional<?> token,IItemHandler slots){this.side=side;this.owner=owner;this.token=token;this.slots=slots;}

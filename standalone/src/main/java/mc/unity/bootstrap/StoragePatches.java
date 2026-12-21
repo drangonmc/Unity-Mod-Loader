@@ -28,6 +28,7 @@ final class StoragePatches {
                     })));if(hits[0]!=1)throw new IllegalStateException("Changed data sync anchor "+method);return bytes;
             });
         }
+        InventoryRoutePatches.add(plan);
         var hooks=ClassDesc.of("mc.unity.adapter.neoforge.CapabilityChanges");
         String chunk="net/minecraft/world/level/chunk/LevelChunk",pos="Lnet/minecraft/core/BlockPos;";
         plan.add(chunk,166,"NeoForge capabilities","replace or remove block entity",(cf,model)->{
