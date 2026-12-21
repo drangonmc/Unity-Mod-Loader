@@ -1,6 +1,7 @@
 /* Portions copyright NeoForged and contributors. SPDX-License-Identifier: LGPL-2.1-only */
 package net.neoforged.neoforge.common.extensions;
 import net.minecraft.core.BlockPos;
+import net.neoforged.neoforge.common.util.BlockRelocability;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelReader;
@@ -31,5 +32,10 @@ public interface IBlockStateExtension extends mc.unity.adapter.common.Mining.Min
     default ItemStack getCloneItemStack(BlockPos pos,LevelReader world,boolean includeData,Player player){
         var state=(BlockState)(Object)this;
         return ((IBlockExtension)state.getBlock()).getCloneItemStack(world,pos,state,includeData,player);
+    }
+
+    default BlockRelocability getRelocability(LevelReader level, BlockPos pos) {
+        var state = (BlockState)(Object)this;
+        return ((IBlockExtension)state.getBlock()).getRelocability(level, pos, state);
     }
 }

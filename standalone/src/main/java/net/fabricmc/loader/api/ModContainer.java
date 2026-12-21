@@ -6,6 +6,7 @@ public interface ModContainer {
     net.fabricmc.loader.api.metadata.ModOrigin getOrigin();
     ModMetadata getMetadata();
     List<Path> getRootPaths();
+    @Deprecated default Path getRoot(){return getRootPath();}
     @Deprecated default Path getRootPath(){return getRootPaths().getFirst();}
     default Path getPath(String name){
         var root=getRootPaths().getFirst();var path=root.resolve(name).normalize();

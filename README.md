@@ -1,4 +1,12 @@
-# Unity 0.6.8 Beta 开发候选
+# Unity 0.6.9 Beta 开发候选
+
+Minecraft 26.2，Java 25。调用方的同一份 NeoForge 事务可以操作多个普通 Forge 物品处理器及多个槽位。对可逆、可观察的库存，提交前重新核对整批操作，提交期间冲突则按相反顺序复原已写入的物品差量。处理器必须正确模拟并支持相应的反向操作。
+
+Storage Drawers 与 Tom’s Storage 作者原包在 108 个服务端模组、18 个原有插件和两个真实客户端的组合中验证了三槽共 192 件转移、双向部分接收 135 件、嵌套回滚、拆线、竞争取物及重启读盘。Forge、NeoForge 物品和流体接口及 Fabric Loader、网络与事件入口已扩展。
+
+[0.6.9 实测范围](standalone/tests/reference/review69/AUDIT.md) · [维护索引](MAINTENANCE.md)
+
+## 0.6.8 历史记录
 
 Minecraft 26.2，Java 25。调用方持有 NeoForge 混合事务时，普通 Forge `IItemHandler` 在同槽、同向、相同物品及组件下可以累计一个物品栈。内层提交合并至父作用域，最外层提交才写入普通 Forge 库存。调用方须处理未接收的余量。
 

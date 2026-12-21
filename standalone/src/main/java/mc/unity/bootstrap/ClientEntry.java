@@ -23,7 +23,7 @@ public final class ClientEntry {
         var files = ClientFiles.paths(root);
         for (var file : files) urls.add(file.toUri().toURL());
         Path client = files.getFirst();
-        var loader = new GameLoader(urls.toArray(URL[] ::new), client);
+        var loader = new GameLoader(urls.toArray(URL[] ::new), client, args);
         var previous = Thread.currentThread().getContextClassLoader();
         Thread.currentThread().setContextClassLoader(loader);
         try (loader) {

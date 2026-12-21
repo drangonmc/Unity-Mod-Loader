@@ -13,14 +13,14 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
     public static final LoaderView INSTANCE = new LoaderView();
     public static final LanguageAdapter DEFAULT_ADAPTER=new LanguageAdapter(){
         public <T>T create(ModContainer owner,String definition,Class<T> type)throws LanguageAdapterException{
-            try{return type.cast(resolve(definition,type));}catch(ReflectiveOperationException ex){throw new LanguageAdapterException(definition,ex);}
+            try{return type.cast(resolve(definition,type));}catch(ReflectiveOperationException | IllegalArgumentException | ClassCastException ex){throw new LanguageAdapterException(definition,ex);}
         }
     };
     private record Provider(View owner,String implementation){}
     private Map<String,Provider> adapters=Map.of();
     private volatile Map<String, View> mods = Map.of();
     private volatile Map<String,View> aliases=Map.of();
-    private Path game;
+    private volatile Path game;
     private boolean upstream;
     public static void installRegistryMirror(){
         mc.unity.core.WorldRegistries.mirror(new mc.unity.core.WorldRegistries.Mirror(){
@@ -36,7 +36,47 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
     public static boolean upstream() {
         return INSTANCE.upstream;
     }
-    private EnvType side;
+    private volatile EnvType side;
+    private volatile String[] launchArguments = new String[0];
+    private static final Set<String> SENSITIVE_OPTIONS = Set.of(
+        "accesstoken", "clientid", "profileproperties", "proxypass", "proxyuser",
+        "username", "userproperties", "uuid", "xuid");
+
+    @Override
+    public String[] getLaunchArguments(boolean sanitize) {
+        String[] snapshot = launchArguments;
+        if (!sanitize) return snapshot.clone();
+        List<String> visible = new ArrayList<>(snapshot.length);
+        for (int i = 0; i < snapshot.length; i++) {
+            String arg = snapshot[i];
+            if (arg.startsWith("--")) {
+                int separator = arg.indexOf('=');
+                String option = arg.substring(2, separator < 0 ? arg.length() : separator);
+                if (SENSITIVE_OPTIONS.contains(option.toLowerCase(Locale.ROOT))) {
+                    if (separator < 0 && i + 1 < snapshot.length && !snapshot[i + 1].startsWith("--")) i++;
+                    continue;
+                }
+            }
+            visible.add(arg);
+        }
+        return visible.toArray(String[]::new);
+    }
+
+    @Override
+    @Deprecated
+    public Object getGameInstance() {
+        if (side == EnvType.SERVER) return mc.unity.runtime.ServerHooks.currentServer();
+        if (side != EnvType.CLIENT) return null;
+        // A preLaunch entrypoint must not trigger early linking of the Minecraft client.
+        var loader = getClass().getClassLoader();
+        try {
+            return loader.getClass().getMethod("clientInstance").invoke(loader);
+        } catch (NoSuchMethodException ordinaryClasspath) {
+            return null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the current Minecraft client", failure);
+        }
+    }
     private record Number(String getFriendlyString) implements Version {
         public int compareTo(Version o) {
             try {
@@ -191,6 +231,12 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
     }
     public void bind(Path game, boolean client, Collection<Entry> entries) throws Exception {
         this.game = game;
+        var domain = getClass().getClassLoader();
+        try {
+            launchArguments = (String[]) domain.getClass().getMethod("gameArguments").invoke(domain);
+        } catch (NoSuchMethodException ordinaryClasspath) {
+            launchArguments = new String[0];
+        }
         try {
             upstream = (boolean)getClass()
                            .getClassLoader()
@@ -232,6 +278,7 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
                      "fabric-resource-conditions-api-v1","fabric-screen-api-v1","fabric-object-builder-api-v1", "fabric-networking-api-v1", "fabric-command-api-v2",
                      "fabric-creative-tab-api-v1", "fabric-registry-sync-v0", "fabric-rendering-v1",
                      "fabric-model-loading-api-v1", "fabric-events-interaction-v0", "fabric-recipe-api-v1")) {
+            if (!client && FabricAdapter.clientModule(id)) continue;
             if (upstream && !id.equals("fabricloader"))
                 continue;
             var e = new Entry(id, FabricAdapter.fixed(id), List.of(), Entry.Kind.FABRIC, own, List.of());
@@ -409,9 +456,20 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         var parts = definition.split("::", 2);
         var cls = Class.forName(parts[0], true, LoaderView.class.getClassLoader());
         if (parts.length == 1)
-            return type.cast(cls.getConstructor().newInstance());
+            return cls.asSubclass(type).getDeclaredConstructor().newInstance();
+        if (parts[1].equals("<init>")) {
+            sam(type);
+            var constructors = cls.getDeclaredConstructors();
+            if (constructors.length != 1) throw new IllegalArgumentException("Ambiguous constructor " + definition);
+            var handle = java.lang.invoke.MethodHandles.publicLookup().unreflectConstructor(constructors[0]);
+            return java.lang.invoke.MethodHandleProxies.asInterfaceInstance(type, handle);
+        }
         try {
             var field = cls.getField(parts[1]);
+            if (!java.lang.reflect.Modifier.isStatic(field.getModifiers()) ||
+                    !type.isAssignableFrom(field.getType()) ||
+                    Arrays.stream(cls.getDeclaredMethods()).anyMatch(method -> method.getName().equals(parts[1])))
+                throw new IllegalArgumentException("Invalid or ambiguous Fabric entrypoint " + definition);
             return type.cast(field.get(null));
         } catch (NoSuchFieldException absent) {
             var abstractMethod = sam(type);
@@ -454,6 +512,8 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
             adapters=Map.of();mods=Map.of();aliases=Map.of();
             upstream = false;
             game = null;
+            side = null;
+            launchArguments = new String[0];
         }
     }
     public EnvType getEnvironmentType() {
@@ -463,11 +523,13 @@ public final class LoaderView implements FabricLoader, AutoCloseable {
         return false;
     }
     public Path getGameDir() {
-        return game;
+        Path directory = game;
+        if (directory == null) throw new IllegalStateException("Fabric loader has no active game directory");
+        return directory;
     }
     public Path getConfigDir() {
         try {
-            return Files.createDirectories(game.resolve("config"));
+            return Files.createDirectories(getGameDir().resolve("config"));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

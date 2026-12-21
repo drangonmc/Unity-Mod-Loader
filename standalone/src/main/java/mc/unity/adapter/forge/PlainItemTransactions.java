@@ -73,25 +73,27 @@ public final class PlainItemTransactions {
         private boolean unchanged(int slots,ItemStack stack,Class<?> type) {
             return slots==size && implementation==type && ItemStack.matches(stack,before);
         }
-        void apply(Transaction tx) {
+        void checkOwner() {
             validateRoute();
-            Port port=slot.port;
-            if(!valid.getAsBoolean() || !port.live())throw conflict();
-            int i=slot.index;
-            if(port.forge) {
-                var handler=port.forgeHandler();
-                if(handler==null || handler.getSlots()!=size || !unchanged(size,handler.getStackInSlot(i),handler.getClass()) ||
-                    move(handler,i,item,count,insert,true)!=count)throw conflict();
-                validateRoute();
-                var receipt=counted.get();
-                if(receipt!=null && receipt.authorized==this)
-                    receipt.settled=move(handler,i,item,count,insert,false);
-                else settleExact(handler,i,item,count,insert,before);
-            } else {
-                var handler=port.neoHandler();
-                if(handler==null || handler.size()!=size || handler.getAmountAsLong(i)!=initialAmount || !unchanged(size,stack(handler,i),handler.getClass()))throw conflict();
-                if(move(handler,i,item,count,insert,tx)!=count)throw conflict();
-            }
+            if(!valid.getAsBoolean() || !slot.port.live())throw conflict();
+        }
+        IItemHandler checkedForge() {
+            checkOwner();
+            var handler=slot.port.forgeHandler();
+            int index=slot.index;
+            if(handler==null || handler.getSlots()!=size ||
+                    !unchanged(size,handler.getStackInSlot(index),handler.getClass()) ||
+                    move(handler,index,item,count,insert,true)!=count)throw conflict();
+            checkOwner();
+            return handler;
+        }
+        void applyNative(Transaction tx) {
+            checkOwner();
+            var handler=slot.port.neoHandler();
+            int index=slot.index;
+            if(handler==null || handler.size()!=size || handler.getAmountAsLong(index)!=initialAmount ||
+                    !unchanged(size,stack(handler,index),handler.getClass()))throw conflict();
+            if(move(handler,index,item,count,insert,tx)!=count)throw conflict();
         }
     }
     private static ConcurrentModificationException conflict() {
@@ -100,7 +102,7 @@ public final class PlainItemTransactions {
     private static ItemStack stack(ResourceHandler<ItemResource> h,int i) {
         return h.getResource(i).toStack(h.getAmountAsInt(i));
     }
-    private static int move(IItemHandler h,int i,ItemResource item,int count,boolean insert,boolean simulate) {
+    static int move(IItemHandler h,int i,ItemResource item,int count,boolean insert,boolean simulate) {
         ItemStack result=insert ? h.insertItem(i,item.toStack(count),simulate) : h.extractItem(i,count,simulate);
         if(result.getCount()<0 || result.getCount()>count || !result.isEmpty() && !item.matches(result))
             throw new IllegalStateException("Invalid Forge inventory result");
@@ -137,19 +139,22 @@ public final class PlainItemTransactions {
         }
         Change prior(Slot slot) {
             for(var change:changes)
-                if(change.slot.equals(slot) || slot.port.forge && change.slot.port.forge)return change;
+                if(change.slot.equals(slot))return change;
             return null;
         }
         boolean accepts(Slot slot,ItemResource item,boolean insert){
             if(preparing && !(resolvingNative && slot.port.forge))return false;
             var prior=prior(slot);
-            // A single physical Forge call can cover repeated writes on one route, even
-            // across nested scopes. Independent opaque writes cannot be atomically undone.
-            return prior==null || prior.slot.equals(slot) &&
-                   prior.item.equals(item) && prior.insert==insert;
+            // Different sides can expose the same inventory with different permissions.
+            // Coalesce only matching quotes from the exact same side and slot.
+            return prior==null || prior.item.equals(item) && prior.insert==insert;
         }
         protected void onRootCommit(List<Change> initial) {
-            for(var change:changes) if(change.slot.port.forge && change.slot.port.live()) change.slot.port.owner.setChanged();
+            var dirty=Collections.newSetFromMap(new IdentityHashMap<BlockEntity,Boolean>());
+            for(var change:changes) {
+                var port=change.slot.port;
+                if(port.forge && dirty.add(port.owner) && port.live())port.owner.setChanged();
+            }
         }
     }
     static boolean pendingForge() {
@@ -245,8 +250,12 @@ public final class PlainItemTransactions {
             if(tx==null || tx!=Transaction.getCurrentOpenedTransaction())
                 throw new IllegalStateException("Expected the current transaction");
             var batch=current.get();
-            if(batch!=null && (batch.preparing || !batch.changes.isEmpty()))
-                throw new IllegalStateException("Cannot merge independent inventory reservations");
+            if(batch!=null){
+                if(batch.preparing)throw new IllegalStateException("Inventory commit in progress");
+                for(var change:changes)
+                    if(batch.prior(change.slot)!=null)
+                        throw new IllegalStateException("Reservation overlaps an already staged slot");
+            }
             closed=true;
             if(player!=null && (player.connection==null || !player.connection.isAcceptingMessages() ||
                 player.level().getServer().getPlayerList().getPlayer(player.getUUID())!=player))
@@ -272,7 +281,34 @@ public final class PlainItemTransactions {
         return quote;
     }
 
-    /** All reversible native operations enlist in the still-open root before the final Forge operation. */
+    private static void commitForge(List<Change> changes) {
+        var writes=changes.stream().filter(change->change.slot.port.forge).toList();
+        if(writes.isEmpty())return;
+        if(writes.size()==1){
+            var change=writes.getFirst();
+            var handler=change.checkedForge();
+            var receipt=counted.get();
+            if(receipt!=null && receipt.authorized==change)
+                receipt.settled=move(handler,change.slot.index,change.item,change.count,change.insert,false);
+            else settleExact(handler,change.slot.index,change.item,change.count,change.insert,change.before);
+            return;
+        }
+
+        // Check the entire batch before the first ordinary write. Resolve again before each
+        // write because an earlier handler may alias a later port or change its routing.
+        writes.forEach(Change::checkedForge);
+        var journal=new ForgeWriteJournal();
+        try {
+            for(var change:writes) {
+                journal.apply(change.checkedForge(),change.slot.index,change.item,change.count,change.insert);
+            }
+        } catch(RuntimeException | Error failure) {
+            journal.rollback(failure);
+            throw failure;
+        }
+    }
+
+    /** Native participants can still be rolled back when the Forge phase rejects a write. */
     public static void finish(Transaction root,boolean aborted) {
         var b=current.get();
         try {
@@ -281,18 +317,17 @@ public final class PlainItemTransactions {
             if(b.preparing)throw new IllegalStateException("Recursive inventory commit");
             b.preparing=true;
             b.changes.forEach(Change::validateRoute);
-            // A native network may itself route into one ordinary Forge handler.
-            // Let that final delegate join the same journal during the native call.
+            // A native network can discover further Forge slots while resolving its delegates.
             int staged=b.changes.size();
             b.resolvingNative=true;
             try {
                 for(int i=0;i<staged;i++){
                     Change change=b.changes.get(i);
-                    if(!change.slot.port.forge)change.apply(root);
+                    if(!change.slot.port.forge)change.applyNative(root);
                 }
             } finally { b.resolvingNative=false; }
             b.changes.forEach(Change::validateRoute);
-            for(var change:b.changes) if(change.slot.port.forge)change.apply(root);
+            commitForge(b.changes);
         } finally {
             // The manager permits a new root from an onRootCommit callback.
             current.remove();counted.remove();ItemTransfers.endRoot();

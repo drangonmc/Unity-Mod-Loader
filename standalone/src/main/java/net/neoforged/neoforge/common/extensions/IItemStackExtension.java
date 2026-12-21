@@ -1,3 +1,4 @@
+/* Portions copyright NeoForged and contributors. SPDX-License-Identifier: LGPL-2.1-only */
 package net.neoforged.neoforge.common.extensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -13,6 +14,10 @@ public interface IItemStackExtension extends mc.unity.adapter.common.Mining.Mini
     default float getXpRepairRatio() {
         ItemStack stack = (ItemStack)(Object)this;
         return ((IItemExtension)stack.getItem()).getXpRepairRatio(stack);
+    }
+    default boolean canFitInsideContainerItems() {
+        var stack = (ItemStack)(Object)this;
+        return ((IItemExtension)stack.getItem()).canFitInsideContainerItems(stack);
     }
     default boolean canEquip(EquipmentSlot armorType, LivingEntity entity) {
         return ((IItemExtension)((ItemStack)(Object)this).getItem()).canEquip((ItemStack)(Object)this, armorType, entity);

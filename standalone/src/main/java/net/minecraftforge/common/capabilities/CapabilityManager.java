@@ -24,6 +24,7 @@ public final class CapabilityManager {
             base=switch(name){
                 case "net/minecraftforge/items/IItemHandler" -> ForgeCapabilities.ITEM_HANDLER;
                 case "net/minecraftforge/fluids/capability/IFluidHandler" -> ForgeCapabilities.FLUID_HANDLER;
+                case "net/minecraftforge/fluids/capability/IFluidHandlerItem" -> ForgeCapabilities.FLUID_HANDLER_ITEM;
                 case "net/minecraftforge/energy/IEnergyStorage" -> ForgeCapabilities.ENERGY;
                 default -> new Capability<>(name,false);
             };

@@ -34,6 +34,9 @@ public interface IItemExtension extends mc.unity.adapter.common.Mining.MiningIte
     default ItemStackTemplate getCraftingRemainder(ItemInstance instance) {
         return ((Item)this).getCraftingRemainder();
     }
+    default boolean canFitInsideContainerItems(ItemStack stack) {
+        return ((Item)this).canFitInsideContainerItems();
+    }
     default boolean canEquip(ItemStack stack, EquipmentSlot armorType, LivingEntity entity) {
         return entity.isEquippableInSlot(stack, armorType);
     }

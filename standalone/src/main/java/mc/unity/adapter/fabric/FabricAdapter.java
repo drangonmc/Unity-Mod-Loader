@@ -8,6 +8,12 @@ import java.util.jar.*;
 import mc.unity.adapter.Entry;
 import mc.unity.adapter.common.FmlDescriptor;
 public final class FabricAdapter {
+    static boolean clientModule(String id) {
+        return switch (id) {
+            case "fabric-screen-api-v1", "fabric-rendering-v1", "fabric-model-loading-api-v1" -> true;
+            default -> false;
+        };
+    }
     public static String fixed(String key) {
         return switch (key) {
             case "minecraft" -> "26.2";
@@ -100,6 +106,7 @@ public final class FabricAdapter {
                 String range=val.isJsonArray()?String.join(" || ",val.getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList()):val.getAsString();
                 if(val.isJsonArray() && val.getAsJsonArray().isEmpty()) continue;
                 var dep=new FmlDescriptor.Dependency(kv.getKey(),range,relation.equals("breaks")?"incompatible":"discouraged","NONE");
+                if (side.equals("SERVER") && clientModule(kv.getKey())) continue;
                 String fixed=fixed(kv.getKey());
                 if(fixed!=null && (!LoaderView.upstream() || Set.of("minecraft","java","fabricloader").contains(kv.getKey())))validate(id,dep,fixed);
                 else deps.add(dep);

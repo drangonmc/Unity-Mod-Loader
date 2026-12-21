@@ -171,6 +171,21 @@ final class ActionPatches {
         if (client)
             right(plan, true);
         if (client) {
+            // Keep the vanilla send instruction available to the official Fabric API mixin.
+            patch(plan, CLIENT, "attack", "(" + t(P) + t(E) + ")V", 1, (b, instruction, hits) -> {
+                if (!(instruction instanceof InvokeInstruction send) || !send.name().equalsString("send") ||
+                    !send.owner().asInternalName().equals(N + "client/multiplayer/ClientPacketListener") ||
+                    !send.type().equalsString("(" + t(N + "network/protocol/Packet") + ")V")) return false;
+                int result = b.allocateLocal(TypeKind.INT);
+                var transmit = b.newLabel();
+                var vanilla = b.newLabel();
+                call(b.aload(1).aload(2), "mc/unity/adapter/fabric/FabricGameEvents", "clientAttack",
+                     "(" + t(P) + t(E) + ")I");
+                // The connection and packet are still on the stack.
+                b.istore(result).iload(result).ifge(transmit).pop2().return_().labelBinding(transmit)
+                    .with(send).iload(result).ifeq(vanilla).return_().labelBinding(vanilla);
+                return true;
+            });
             String mc = N + "client/Minecraft";
             patch(plan, mc, "startAttack", "()Z", 1, (b, e, k) -> {
                 if (!invoke(e, "resetAttackStrengthTicker"))

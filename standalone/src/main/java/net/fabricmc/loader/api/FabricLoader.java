@@ -7,6 +7,8 @@ public interface FabricLoader {
         return mc.unity.adapter.fabric.LoaderView.INSTANCE;
     }
     EnvType getEnvironmentType();
+    @Deprecated Object getGameInstance();
+    String[] getLaunchArguments(boolean sanitize);
     default String getRawGameVersion(){return "26.2";}
     Path getGameDir();
     Path getConfigDir();

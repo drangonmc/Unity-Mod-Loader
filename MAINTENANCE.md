@@ -1,5 +1,19 @@
 # Unity 维护索引
 
+## 0.6.9 Beta 开发候选
+
+源码位于 `D:/测试/Unity-0.6.9`，构建和双端实测在 `E:/UnityQA/069/`。候选 `beta1` 的实测加载器 SHA-256 为 `eaa866db8de75128bcb45fd755d10deab54cee34ee607513c68c2aea45c675df`。
+
+| 文件 | 维护要点 |
+| --- | --- |
+| PlainItemTransactions.Batch、Reservation | 每条记录使用方块实体、面、平台和槽位定位。同槽同物品同向的操作合并；不同槽位及不同普通处理器可一起进入根事务。一次性预约可加入当前作用域，重叠的独立预约拒绝合并。 |
+| ForgeWriteJournal、commitForge | 预检全部普通写入，执行前按当前端口重新模拟。记录实际变化的槽位和组件，包括自动路由槽；出现异常、短写或别名冲突时逆序恢复经核验的差量。第三方单向或不可见写入无法保证完整恢复。 |
+| review69/MultiProbe.java、session.py、SavedMulti.java | 观察插件额外计入测试环境，两个客户端均有实测窗口记录。双控制器共三槽，测试 192 件、部分接收 135 件、撤销和只提交父层。停服后独立检查区域文件、两个玩家 NBT 和三种物品的总数。无网络发现足迹的独立端点仍沿用保守失效。 |
+| review69/ForgeApiCompare.py、ForgeApiTanks.py、NeoApiCompare.py、FabricApiCheck.py | 官方 SDK 同一消费端差分。流体储罐比较两侧均使用 Unity FluidStack，不能据此推断 Forge 原生数据层完全一致。各结果与加载器散列及测试源码一并归档。 |
+| review69/delivery.py、ExactContract.java | 打包前检查真实插件启用、观察代码重编译、部分接收及多写入故障撤销，并比较与 0.6.8 相同的 22134 个 SDK 声明。 |
+
+Forge 新匹配 21 个类型、181 个成员，NeoForge 新匹配 61 个类型、451 个成员。上版已匹配声明没有退化。静态覆盖与实际行为分别记录。Forge 40/40、NeoForge 175/175 上游样本已通过。完整官方 API 行为验收仍未完成，本次保持本地候选。
+
 ## 0.6.8 Beta 开发候选
 
 源码 `D:/测试/Unity-0.6.8`，构建、运行与验收 `E:/UnityQA/068`，候选 `rc2`。实际运行 JAR SHA-256 为 `3559245a3582eea00c174cd58b269da2abce2426ebb7d4b2a7620d61df605d33`。

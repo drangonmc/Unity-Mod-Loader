@@ -4,6 +4,6 @@ public interface EntrypointContainer<T> {
     T getEntrypoint();
     ModContainer getProvider();
     default String getDefinition() {
-        return getEntrypoint().getClass().getName();
+        return "";
     }
 }

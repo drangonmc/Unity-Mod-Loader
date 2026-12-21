@@ -55,8 +55,22 @@ public final class GameLoader extends URLClassLoader {
     private final Set<Path> forgeMods = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final Set<Path> neoMods = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    private volatile String[] gameArguments;
+
+    public String[] gameArguments() { return gameArguments.clone(); }
+
+    public Object clientInstance() throws ReflectiveOperationException {
+        var client = findLoadedClass("net.minecraft.client.Minecraft");
+        return client == null ? null : client.getMethod("getInstance").invoke(null);
+    }
+
     GameLoader(URL[] urls, Path game) throws IOException {
+        this(urls, game, new String[0]);
+    }
+
+    GameLoader(URL[] urls, Path game, String[] arguments) throws IOException {
         super("Unity Minecraft 26.2", urls, ClassLoader.getPlatformClassLoader());
+        gameArguments = arguments.clone();
         vanilla = new JarFile(game.toFile(), true, JarFile.OPEN_READ, Runtime.version());
         origin = game.toUri().toURL();
         gameLibraries.addAll(Arrays.asList(urls));
@@ -565,6 +579,7 @@ public final class GameLoader extends URLClassLoader {
     }
     @Override
     public synchronized void close() throws IOException {
+        gameArguments = new String[0];
         try (Closeable game = vanilla; Closeable urls = super::close; Closeable deps = this::closeLibraries;
              Closeable mods = this::releaseMods) {
             if (mixinStarted) {

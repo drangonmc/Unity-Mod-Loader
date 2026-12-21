@@ -26,7 +26,7 @@ def run(o):
         args=["java","-cp",cp([classes,*jars,*libs]),"org.junit.platform.console.ConsoleLauncher","execute",
               "--disable-banner","--disable-ansi-colors","--details=summary","--reports-dir",out]
         for name in selected:args+=["--select-class",name]
-        with (o.out/(who+".log")).open("wb") as log:proc=subprocess.run(args,stdout=log,stderr=subprocess.STDOUT)
+        with (o.out/(who+".log")).open("wb") as log:proc=subprocess.run(args,cwd=o.out,stdout=log,stderr=subprocess.STDOUT)
         tests={}
         for xml in out.glob("*.xml"):
             for case in ElementTree.parse(xml).iter("testcase"):

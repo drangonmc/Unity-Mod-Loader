@@ -6,7 +6,7 @@ import java.nio.file.*;
 import java.util.*;
 
 public final class Main {
-    public static final String VERSION = "0.6.8-Beta";
+    public static final String VERSION = "0.6.9-Beta";
     public static void main(String[] args) throws Throwable {
         try{launch(args);}catch(Throwable failure){
             if(!(failure instanceof VirtualMachineError) && !(failure instanceof ThreadDeath))Diagnostics.failure(Path.of("."),failure);
@@ -61,7 +61,8 @@ public final class Main {
             Path.of(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toUri().toURL());
         urls.add(runtime.game().toUri().toURL());
         for (Path lib : runtime.libraries()) urls.add(lib.toUri().toURL());
-        var loader = new GameLoader(urls.toArray(URL[] ::new), runtime.game());
+        var launchArgs = gameArgs.toArray(String[]::new);
+        var loader = new GameLoader(urls.toArray(URL[] ::new), runtime.game(), launchArgs);
         var previous = Thread.currentThread().getContextClassLoader();
         try (loader) {
             Thread.currentThread().setContextClassLoader(loader);
@@ -72,7 +73,7 @@ public final class Main {
             try {
                 Class.forName("mc.unity.runtime.Dedicated", true, loader)
                     .getMethod("launch", String[].class)
-                    .invoke(null, (Object) gameArgs.toArray(String[] ::new));
+                    .invoke(null, (Object) launchArgs);
             } catch (InvocationTargetException e) {
                 throw e.getCause();
             }

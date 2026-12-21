@@ -5,6 +5,9 @@ import net.fabricmc.fabric.api.networking.v1.*;
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
 import net.fabricmc.fabric.api.event.player.*;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 public final class FabricGameEvents implements Actions.Adapter {
     private static final class Conditions {
         static final boolean READY=register();
@@ -56,16 +59,38 @@ public final class FabricGameEvents implements Actions.Adapter {
             (server, time) -> ServerTickEvents.END_SERVER_TICK.invoker().onEndTick(server));
         Actions.attach(new FabricGameEvents());
     }
+    /** Negative skips the packet, zero continues vanilla, positive sends only the packet. */
+    public static int clientAttack(Player player, Entity target) {
+        if (LoaderView.upstream() || !((SessionEvent<?>)AttackEntityCallback.EVENT).subscribed()) return 0;
+        var result = AttackEntityCallback.EVENT.invoker().interact(player, player.level(), InteractionHand.MAIN_HAND, target, null);
+        if (result == InteractionResult.PASS) return 0;
+        return result == InteractionResult.SUCCESS ? 1 : -1;
+    }
     public boolean handles(Actions.Kind kind) {
-        return kind==Actions.Kind.LEFT_BLOCK && ((SessionEvent<?>)AttackBlockCallback.EVENT).subscribed() || kind==Actions.Kind.INTERACT_ENTITY && ((SessionEvent<?>)UseEntityCallback.EVENT).subscribed() || kind == Actions.Kind.RIGHT_BLOCK && ((SessionEvent<?>)UseBlockCallback.EVENT).subscribed() ||
-            kind == Actions.Kind.RIGHT_ITEM && ((SessionEvent<?>)UseItemCallback.EVENT).subscribed();
+        return switch (kind) {
+            case LEFT_BLOCK -> ((SessionEvent<?>)AttackBlockCallback.EVENT).subscribed();
+            case INTERACT_ENTITY -> ((SessionEvent<?>)UseEntityCallback.EVENT).subscribed();
+            case ATTACK_ENTITY -> ((SessionEvent<?>)AttackEntityCallback.EVENT).subscribed();
+            case RIGHT_BLOCK -> ((SessionEvent<?>)UseBlockCallback.EVENT).subscribed();
+            case RIGHT_ITEM -> ((SessionEvent<?>)UseItemCallback.EVENT).subscribed();
+            default -> false;
+        };
     }
     public void accept(Actions.Action a) {
-        if (a.level.isClientSide() && a.kind!=Actions.Kind.INTERACT_ENTITY && a.kind!=Actions.Kind.LEFT_BLOCK || a.cancelled)
+        if (a.cancelled) return;
+        if (a.level.isClientSide() && a.kind!=Actions.Kind.INTERACT_ENTITY && a.kind!=Actions.Kind.LEFT_BLOCK)
             return;
-        var result = a.kind==Actions.Kind.LEFT_BLOCK ? AttackBlockCallback.EVENT.invoker().interact(a.player,a.level,net.minecraft.world.InteractionHand.MAIN_HAND,a.pos,a.face) : a.kind==Actions.Kind.INTERACT_ENTITY ? UseEntityCallback.EVENT.invoker().interact(a.player,a.level,a.hand,a.target,a.location==null?null:new net.minecraft.world.phys.EntityHitResult(a.target,a.target.position().add(a.location))) : a.kind == Actions.Kind.RIGHT_BLOCK
-                         ? UseBlockCallback.EVENT.invoker().interact(a.player, a.level, a.hand, a.hit)
-                         : UseItemCallback.EVENT.invoker().interact(a.player, a.level, a.hand);
+        if (a.kind == Actions.Kind.ATTACK_ENTITY && !(a.player instanceof net.minecraft.server.level.ServerPlayer))
+            return;
+        var result = switch (a.kind) {
+            case LEFT_BLOCK -> AttackBlockCallback.EVENT.invoker().interact(a.player, a.level, InteractionHand.MAIN_HAND, a.pos, a.face);
+            case ATTACK_ENTITY -> AttackEntityCallback.EVENT.invoker().interact(a.player, a.level, InteractionHand.MAIN_HAND, a.target, null);
+            case INTERACT_ENTITY -> UseEntityCallback.EVENT.invoker().interact(a.player, a.level, a.hand, a.target,
+                a.location == null ? null : new net.minecraft.world.phys.EntityHitResult(a.target,a.target.position().add(a.location)));
+            case RIGHT_BLOCK -> UseBlockCallback.EVENT.invoker().interact(a.player, a.level, a.hand, a.hit);
+            case RIGHT_ITEM -> UseItemCallback.EVENT.invoker().interact(a.player, a.level, a.hand);
+            default -> InteractionResult.PASS;
+        };
         if (result != InteractionResult.PASS) {
             a.result = result;
             a.cancelled = true;
